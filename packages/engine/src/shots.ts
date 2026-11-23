@@ -9,7 +9,7 @@ export function updateShots(ctx: World): void {
   ctx.shots = ctx.shots.filter((p) => {
     const tg = M[1 - p.o];
     // クラスター：相手に近づくか射程の端で割れて、子弾を前方へばらまく
-    if (p.cluster && (Math.hypot(tg.x - p.x, tg.y - p.y) < p.split || p.dist >= p.max * 0.95)) {
+    if (p.cluster && (Math.hypot(tg.x - p.x, tg.y - p.y) < p.split! || p.dist >= p.max * 0.95)) {
       const c = p.cluster,
         base = Math.atan2(p.vy, p.vx);
       for (let k = 0; k < c.n; k++) {
@@ -89,8 +89,8 @@ export function updateShots(ctx: World): void {
       p.y += (p.vy * dt) / steps;
       p.dist += (Math.hypot(p.vx, p.vy) * dt) / steps;
       if (p.x < 0 || p.x > 600 || p.y < 0 || p.y > 600) {
-        if (p.bounce > 0) {
-          p.bounce--;
+        if ((p.bounce ?? 0) > 0) {
+          p.bounce!--;
           if (p.x < 0 || p.x > 600) {
             p.vx = -p.vx;
             p.x = clamp(p.x, 0, 600);
@@ -108,8 +108,8 @@ export function updateShots(ctx: World): void {
       let hitObs = false;
       for (const [cx, cy, cr] of obs)
         if (Math.hypot(p.x - cx, p.y - cy) < cr + p.size) {
-          if (p.bounce > 0) {
-            p.bounce--;
+          if ((p.bounce ?? 0) > 0) {
+            p.bounce!--;
             const nx = (p.x - cx) / (Math.hypot(p.x - cx, p.y - cy) || 1),
               ny = (p.y - cy) / (Math.hypot(p.x - cx, p.y - cy) || 1),
               dot = p.vx * nx + p.vy * ny;
@@ -150,7 +150,7 @@ export function updateShots(ctx: World): void {
           if (p.kind === 'net') tg.slowT = p.slow;
           if (p.kind === 'wire' && !tg.dead) {
             tg.pullT = 0.3;
-            tg.pullV = p.pull / 0.3;
+            tg.pullV = p.pull! / 0.3;
             tg.pullBy = p.o;
             tg.evPulled = ctx.t;
             tg.slowT = Math.max(tg.slowT, 0.8);

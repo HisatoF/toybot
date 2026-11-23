@@ -1,5 +1,5 @@
 import type { ActionDef, ActionKey, BattleEvent, FrameRecord, Obstacle, Role } from '@toybot/types';
-import type { Machine, WorldObject } from './state';
+import type { Bomb, Chaff, Machine, Magnet, Mine, Shot, Turret } from './state';
 
 /**
  * 1試合の計算中に共有する状態。sim がフレームごとに各フェーズへ渡す。
@@ -24,12 +24,12 @@ export interface World {
   justWindow: number;
   guardMax: number;
   defaultAction: Record<Role, ActionKey | null>;
-  mines: WorldObject[];
-  turrets: WorldObject[];
-  bombs: WorldObject[];
-  shots: WorldObject[];
+  mines: Mine[];
+  turrets: Turret[];
+  bombs: Bomb[];
+  shots: Shot[];
   /** はね返しで生まれた弾。弾の更新が終わってから shots に加える */
-  extra: WorldObject[];
-  magnets: WorldObject[];
-  chaffs: WorldObject[];
+  extra: Shot[];
+  magnets: Magnet[];
+  chaffs: Chaff[];
 }

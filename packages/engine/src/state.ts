@@ -1,5 +1,6 @@
 import type { ActionKey, BattleEvent, Build, FrameRecord, Role, StageKey, Winner } from '@toybot/types';
-import type { MachineStats } from './stats';
+import type { ClusterSpec } from '@toybot/types';
+import type { MachineStats, ResolvedPart } from './stats';
 
 /**
  * 対戦中のマシン1台の状態（試作の形のまま）。
@@ -83,12 +84,69 @@ export interface Machine {
   dead?: boolean;
 }
 
-/**
- * 弾・地雷・タレット・ボムなど、場に置かれるもの。
- * 移植の第一段では試作の形のまま緩い型にしている。種類ごとの型に分けるのは次の段。
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type WorldObject = Record<string, any>;
+/** 場に置かれるものの共通部分。o は持ち主（0 = 先手、1 = 後手） */
+interface Placed {
+  x: number;
+  y: number;
+  o: number;
+}
+
+/** 飛んでいる弾（クラスターの子弾・はね返しの弾を含む） */
+export interface Shot extends Placed {
+  vx: number;
+  vy: number;
+  dmg: number;
+  /** 何から出た弾か（main・missile・net・turret・finish・reflect など） */
+  kind: string;
+  size: number;
+  shape: string;
+  splash: number;
+  home: number;
+  /** 飛んだ距離と最大距離 */
+  dist: number;
+  max: number;
+  /** 溜めのある攻撃の弾（避けると読み勝ち） */
+  tele: boolean;
+  dodged: boolean;
+  slow: number;
+  pull?: number;
+  bounce?: number;
+  aa?: boolean;
+  readMiss?: boolean;
+  cluster?: ClusterSpec | null;
+  /** クラスターが割れる距離 */
+  split?: number;
+}
+
+export interface Mine extends Placed {
+  /** 起動までの残り秒数 */
+  arm: number;
+}
+
+export interface Chaff extends Placed {
+  life: number;
+  rad: number;
+}
+
+export interface Magnet extends Placed {
+  life: number;
+  dv: ResolvedPart;
+}
+
+export interface Turret extends Placed {
+  life: number;
+  cd: number;
+  dv: ResolvedPart;
+}
+
+/** 時間差で落ちる・爆発するもの（ボム・上空攻撃） */
+export interface Bomb extends Placed {
+  /** 爆発までの残り秒数 */
+  t: number;
+  sb: ResolvedPart;
+  /** 相手を追いかける残り秒数 */
+  follow: number;
+}
 
 export interface BattleResult {
   win: Winner;
