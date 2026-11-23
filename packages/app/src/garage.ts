@@ -4,7 +4,8 @@
  * ここからリーグの次の相手へ挑む（ADR-096）。
  */
 import type { Build, League, Slot } from '@toybot/types';
-import { GAME_DATA } from '@toybot/data';
+import { GAME_DATA, LEAGUES } from '@toybot/data';
+import type { ItemState } from './wallet';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
 import { renderChips } from './chips';
@@ -64,6 +65,19 @@ export interface NextMatch {
   retry: boolean;
 }
 
+/** 店とお金への窓口（main.ts が持つ財布を読む・買う） */
+export interface ShopAccess {
+  money(): number;
+  state(key: string): ItemState;
+  price(key: string): number;
+  /** その品物が店に並ぶリーグ */
+  league(key: string): number;
+  /** 買えたら true */
+  buy(key: string): boolean;
+  /** 今のリーグでフリー対戦に勝ったときの賞金 */
+  freePrize(): number;
+}
+
 export class GarageScreen {
   readonly view: ShowroomView;
   private tab: Tab = 'chassis';
@@ -74,15 +88,21 @@ export class GarageScreen {
   private nameEl = document.getElementById('gname')!;
   private oppEl = document.getElementById('gopp')!;
   private fightBtn = document.getElementById('fightBtn') as HTMLButtonElement;
+  private freeBtn = document.getElementById('freeBtn') as HTMLButtonElement;
   private hint = document.getElementById('ghint')!;
   private next: NextMatch;
+  private moneyEl = document.getElementById('gmoney')!;
+  /** 買うかどうか選んでいる品物 */
+  private forSale: string | null = null;
 
   constructor(
     pixelRatio: number,
     public build: Build,
     private onChange: (b: Build) => void,
     next: NextMatch,
-    private onFight: (me: Build, opp: Build) => void,
+    private shop: ShopAccess,
+    /** league: リーグの次の相手に挑む。free: フリー対戦（ADR-106） */
+    private onFight: (me: Build, kind: 'league' | 'free') => void,
   ) {
     this.next = next;
     this.view = new ShowroomView(this.canvas, { pixelRatio });
@@ -103,8 +123,11 @@ export class GarageScreen {
     };
     this.canvas.addEventListener('pointerup', up);
     this.canvas.addEventListener('pointercancel', up);
+    this.freeBtn.onclick = () => {
+      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, 'free');
+    };
     this.fightBtn.onclick = () => {
-      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, this.next.opp);
+      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, 'league');
     };
     this.view.setBuild(build, GAME_DATA.frames[build.frame].r);
     this.render();
@@ -158,7 +181,9 @@ export class GarageScreen {
     else this.renderPaint();
 
     this.renderNext();
+    this.moneyEl.textContent = `${this.shop.money()} ${t('coins')}`;
     this.fightBtn.disabled = !s.valid;
+    this.freeBtn.disabled = !s.valid;
     if (!s.valid) this.oppEl.append(h('span', 'why', t('overO')));
     this.hint.textContent = t('drag');
   }
@@ -180,6 +205,12 @@ export class GarageScreen {
     );
     if (retry) this.oppEl.append(h('span', 'retry', t('lostLast')));
     this.fightBtn.textContent = t(retry ? 'retry' : lg ? 'fight' : 'freeFight');
+    // フリー対戦（小さいボタン）: いつでも選べて、勝てばコイン。リーグの進みには数えない。制覇後は大きいボタンが同じ役目
+    this.freeBtn.hidden = !lg;
+    this.freeBtn.replaceChildren(
+      h('b', '', t('freeFight')),
+      h('small', '', `${t('winGet')}${this.shop.freePrize()} ${t('coins')}`),
+    );
   }
 
   /** 候補の構成に触れている間、数値の増減を先に見せる（ADR-102: 選ぶ前に結果が見える） */
@@ -265,6 +296,52 @@ export class GarageScreen {
     return c;
   }
 
+  /**
+   * 品物の札に店の状態を足す。持っていれば付ける。並んでいれば値段を出し、押すと「買って付ける」を出す。
+   * まだ並んでいなければ、どのリーグで並ぶかを出す（触れると数値の増減は見える）。
+   */
+  private shopCard(card: HTMLButtonElement, key: string, patch: Partial<Build>): HTMLElement[] {
+    const st = this.shop.state(key);
+    if (st === 'owned') {
+      card.onclick = () => {
+        this.forSale = null;
+        this.set(patch);
+      };
+      return [card];
+    }
+    const top = card.querySelector('.top')!;
+    if (st === 'locked') {
+      const lg = LEAGUES[this.shop.league(key)];
+      card.classList.add('locked');
+      top.insertBefore(
+        h('span', 'ptag lock', `${lg ? leagueName(lg.key, lg.name) : ''}${t('unlockAt')}`),
+        top.querySelector('.fit'),
+      );
+      card.onclick = () => (this.forSale = null);
+      return [card];
+    }
+    const price = this.shop.price(key);
+    card.classList.add('sale');
+    top.insertBefore(h('span', 'ptag price', `${price} ${t('coins')}`), top.querySelector('.fit'));
+    card.onclick = () => {
+      this.forSale = this.forSale === key ? null : key;
+      this.render();
+    };
+    if (this.forSale !== key) return [card];
+    const row = h('div', 'buyrow');
+    const btn = h('button', 'buy', `${price} ${t('coins')}${t('buyEquip')}`) as HTMLButtonElement;
+    const short = price - this.shop.money();
+    btn.disabled = short > 0;
+    btn.onclick = () => {
+      if (!this.shop.buy(key)) return;
+      this.forSale = null;
+      this.set(patch);
+    };
+    row.append(btn);
+    if (short > 0) row.append(h('span', 'why', `${t('short')}${short} ${t('coins')}`));
+    return [card, row];
+  }
+
   private renderChassis(cur: string | undefined): void {
     const out: HTMLElement[] = [];
     for (const z of ['S', 'M', 'L'] as const) {
@@ -281,8 +358,7 @@ export class GarageScreen {
         const card = this.card(on, chassisName(k, c.name), [on ? descText(c.d) : '', acts]);
         const patch = { frame: c.frame, legs: c.legs, defense: c.defense };
         this.hover(card, patch);
-        card.onclick = () => this.set(patch);
-        out.push(card);
+        out.push(...this.shopCard(card, `chassis.${k}`, patch));
       }
     }
     this.list.replaceChildren(...out);
@@ -301,8 +377,7 @@ export class GarageScreen {
         const card = this.card(on, k === 'none' ? t('none') : partName(k, p.name), lines, badge);
         const patch = { [slot]: k } as Partial<Build>;
         this.hover(card, patch);
-        card.onclick = () => this.set(patch);
-        out.push(card);
+        out.push(...this.shopCard(card, `${slot}.${k}`, patch));
       }
     }
     this.list.replaceChildren(...out);

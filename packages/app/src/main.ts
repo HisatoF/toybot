@@ -5,12 +5,13 @@
  * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数を表示
  */
 import type { Build, StageKey, Winner } from '@toybot/types';
-import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
+import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import { BattleScreen } from './battle';
-import { GarageScreen, type NextMatch } from './garage';
+import { GarageScreen, type NextMatch, type ShopAccess } from './garage';
 import { getLang, leagueName, setLang, t, type Lang } from './i18n';
 import { afterMatch, nextOpponent } from './league';
-import { loadBuild, loadLang, loadProgress, saveBuild, saveLang, saveProgress } from './store';
+import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
+import { buy, itemState, itemsOf, prize } from './wallet';
 
 const q = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -30,16 +31,53 @@ type Screen = 'garage' | 'battle';
 let screen: Screen = 'garage';
 const watching = q.has('a') || q.has('b');
 
-// リーグの進み（勝ち抜き、ADR-096）
+// リーグの進み（勝ち抜き、ADR-096・103）
 let progress = loadProgress();
+
+// お金と持ち物（ADR-097）
+const chassisOf = (b: Build) =>
+  Object.entries(GAME_DATA.chassis).find(
+    ([, c]) => c.frame === b.frame && c.legs === b.legs && c.defense === b.defense,
+  )?.[0];
+const firstBuild = loadBuild();
+let wallet = loadWallet(itemsOf(firstBuild, chassisOf(firstBuild)));
+const shop: ShopAccess = {
+  money: () => wallet.money,
+  state: (k) => itemState(wallet, SHOP, k, progress.league),
+  price: (k) => SHOP.items[k]?.price ?? 0,
+  league: (k) => SHOP.items[k]?.league ?? 0,
+  freePrize: () => prize(SHOP, progress.league, 0, 'free'),
+  buy: (k) => {
+    const w = buy(wallet, SHOP, k, progress.league);
+    if (!w) return false;
+    wallet = w;
+    saveWallet(wallet);
+    return true;
+  },
+};
 function nextMatch(): NextMatch {
   const name = nextOpponent(progress, LEAGUES);
   const opp = (name && npc(name)) || pick(NPCS); // 全制覇の後はフリー対戦
   const league = name ? LEAGUES[progress.league] : null;
   return { opp, league, beaten: progress.beaten, retry: !!name && progress.lostTo === name };
 }
-/** 勝敗で進みを更新し、結果の下に出す一言を返す */
-function onResult(win: Winner): string | undefined {
+type Kind = 'league' | 'free';
+/** 勝敗で賞金と進みを更新し、結果の下に出す一言を返す。フリー対戦はリーグの進みに数えない（ADR-106） */
+function onResult(win: Winner, kind: Kind): string | undefined {
+  const coins = prize(SHOP, progress.league, win, kind);
+  wallet = { ...wallet, money: wallet.money + coins };
+  saveWallet(wallet);
+  const got = coins > 0 ? `+${coins} ${t('coins')}` : undefined;
+  const note = kind === 'league' ? leagueNote(win) : undefined;
+  return [got, note].filter(Boolean).join(' · ') || undefined;
+}
+/** フリー対戦の相手: 今のリーグの誰か（制覇後は全員から） */
+function freeOpponent(): Build {
+  const lg = LEAGUES[progress.league];
+  return (lg && npc(pick(lg.npcs))) || pick(NPCS);
+}
+function leagueNote(win: Winner): string | undefined {
+  if (nextOpponent(progress, LEAGUES) === null) return undefined;
   const o = afterMatch(progress, LEAGUES, win);
   progress = o.progress;
   saveProgress(progress);
@@ -55,15 +93,16 @@ const battle = new BattleScreen(pixelRatio, () => {
   if (watching) watchMatch(false);
   else show('garage');
 });
-const garage = new GarageScreen(pixelRatio, loadBuild(), saveBuild, nextMatch(), (me, opp) => {
-  const league = nextOpponent(progress, LEAGUES) !== null;
+const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, (me, kind) => {
+  // 制覇後は大きいボタンもフリー対戦
+  const k: Kind = kind === 'free' || nextOpponent(progress, LEAGUES) === null ? 'free' : 'league';
   battle.start({
     a: me,
-    b: opp,
+    b: k === 'league' ? nextMatch().opp : freeOpponent(),
     stage: randomStage(),
     seed: randomSeed(),
     mine: true,
-    onResult: league ? onResult : undefined,
+    onResult: (win) => onResult(win, k),
   });
   show('battle');
 });

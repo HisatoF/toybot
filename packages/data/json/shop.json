@@ -1,0 +1,143 @@
+{
+  "startMoney": 200,
+  "prize": {
+    "league": [
+      100,
+      150,
+      220,
+      300
+    ],
+    "free": [
+      60,
+      90,
+      130,
+      180
+    ]
+  },
+  "items": {
+    "chassis.buggy": {
+      "price": 0,
+      "league": 0
+    },
+    "chassis.apc": {
+      "price": 0,
+      "league": 0
+    },
+    "main.blaster": {
+      "price": 0,
+      "league": 0
+    },
+    "sub.none": {
+      "price": 0,
+      "league": 0
+    },
+    "sub.missile": {
+      "price": 0,
+      "league": 0
+    },
+    "device.none": {
+      "price": 0,
+      "league": 0
+    },
+    "chassis.dozer": {
+      "price": 250,
+      "league": 0
+    },
+    "main.scatter": {
+      "price": 150,
+      "league": 0
+    },
+    "main.rifle": {
+      "price": 200,
+      "league": 0
+    },
+    "sub.bomb": {
+      "price": 150,
+      "league": 0
+    },
+    "sub.net": {
+      "price": 150,
+      "league": 0
+    },
+    "device.mine": {
+      "price": 200,
+      "league": 0
+    },
+    "chassis.jump": {
+      "price": 300,
+      "league": 1
+    },
+    "chassis.scout": {
+      "price": 300,
+      "league": 1
+    },
+    "main.hammer": {
+      "price": 300,
+      "league": 1
+    },
+    "main.cannon": {
+      "price": 350,
+      "league": 1
+    },
+    "sub.cluster": {
+      "price": 300,
+      "league": 1
+    },
+    "sub.wire": {
+      "price": 300,
+      "league": 1
+    },
+    "device.chaff": {
+      "price": 300,
+      "league": 1
+    },
+    "chassis.mirror": {
+      "price": 450,
+      "league": 2
+    },
+    "chassis.hover": {
+      "price": 450,
+      "league": 2
+    },
+    "main.bounce": {
+      "price": 450,
+      "league": 2
+    },
+    "main.upper": {
+      "price": 450,
+      "league": 2
+    },
+    "sub.aa": {
+      "price": 400,
+      "league": 2
+    },
+    "sub.rockets": {
+      "price": 450,
+      "league": 2
+    },
+    "device.turret": {
+      "price": 500,
+      "league": 2
+    },
+    "chassis.shovel": {
+      "price": 600,
+      "league": 3
+    },
+    "main.laser": {
+      "price": 600,
+      "league": 3
+    },
+    "sub.shime": {
+      "price": 550,
+      "league": 3
+    },
+    "sub.sky": {
+      "price": 600,
+      "league": 3
+    },
+    "device.magnet": {
+      "price": 600,
+      "league": 3
+    }
+  }
+}
