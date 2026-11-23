@@ -1,7 +1,8 @@
 /**
  * 依存の向きの点検（ADR-086・087）。破れたら CI が止まる。
  * 向きは技術整理文書「コンポーネントの分け方」の表に従う:
- *   types ← data ← engine ← tools、types ← record ← tools（render/ui/app/server は作ったときに足す）
+ *   types ← data ← engine ← tools、types ← record ← tools、types・record ← render ← app（app は engine・data も使う）
+ *   （ui・server は作ったときに足す）
  */
 const pkg = (name) => `^packages/${name}/src`;
 module.exports = {
@@ -34,6 +35,27 @@ module.exports = {
       comment: 'record が使ってよいのは types だけ（エンジンを知らずに記録を読み書きできるように）',
       from: { path: pkg('record') },
       to: { path: '^packages/(?!(types|record)/)' },
+    },
+    {
+      name: 'render-only-types-record',
+      severity: 'error',
+      comment: 'render が使ってよいのは types と record（と three）だけ。記録だけを見て描き、エンジンを知らない',
+      from: { path: pkg('render') },
+      to: { path: '^packages/(?!(types|record|render)/)' },
+    },
+    {
+      name: 'render-no-node',
+      severity: 'error',
+      comment: 'render は Node を知らない（ブラウザと Electron の画面で動く）',
+      from: { path: pkg('render') },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'nothing-depends-on-app',
+      severity: 'error',
+      comment: 'app は一番上。ほかのパッケージは app を使わない',
+      from: { path: '^packages/(?!app/)' },
+      to: { path: '^packages/app/' },
     },
     {
       name: 'pure-packages-no-node',

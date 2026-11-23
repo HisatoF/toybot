@@ -9,7 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
     "test": "vitest run",
     "deps": "depcruise packages --config .dependency-cruiser.cjs",
     "check:size": "node scripts/check-size.mjs",
@@ -19,14 +19,18 @@
     "golden": "node scripts/make-golden.cjs proto/v013.html",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "data:extract": "node scripts/extract-proto-data.cjs proto/v013.html"
+    "data:extract": "node scripts/extract-proto-data.cjs proto/v013.html",
+    "app": "npm run dev -w @toybot/app",
+    "app:build": "npm run build -w @toybot/app"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "@types/three": "^0.187.0",
     "dependency-cruiser": "^16.10.4",
     "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
+    "vite": "^8.3.8",
     "vitest": "^4.1.12"
   }
 }
