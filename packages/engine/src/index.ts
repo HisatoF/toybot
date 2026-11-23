@@ -1,0 +1,10 @@
+/**
+ * @toybot/engine — 対戦計算。使ってよい先: types, data（データは引数で受け取る）。
+ * 画面も Node も知らず、同じ入力なら同じ結果を返す（ADR-086・087）。
+ */
+export { rngF } from './rng';
+export { clamp, segBlocked } from './geometry';
+export { stats, sized } from './stats';
+export type { MachineStats, ResolvedPart } from './stats';
+export { sim } from './sim';
+export type { BattleResult, Machine, WorldObject } from './state';
