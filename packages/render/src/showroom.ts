@@ -68,7 +68,8 @@ export class ShowroomView {
     this.rig = buildVehicle(b, R, '#FFFFFF');
     this.rig.ring.visible = false;
     this.rig.root.position.y = 2;
-    this.rig.root.scale.setScalar(1.6);
+    // 大きさの違いは残しつつ、重機が台からはみ出さず、バギーが小さすぎないように縮める
+    this.rig.root.scale.setScalar(1.6 * (17 / R) ** 0.7);
     this.turntable.add(this.rig.root);
   }
 

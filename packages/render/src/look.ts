@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Paint } from '@toybot/types';
 
@@ -123,4 +124,43 @@ export function setupRenderer(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = envIntensity;
   pmrem.dispose();
+}
+
+/**
+ * 動かない物（場の机・マット・障害物）を材質ごとに1つの形にまとめる（描画回数を減らす、ADR-095）。
+ * InstancedMesh・線・透明な物はそのまま残す。
+ */
+export function mergeStatic(group: THREE.Group): THREE.Group {
+  group.updateMatrixWorld(true);
+  const byMat = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; cast: boolean; receive: boolean }>();
+  const keep: THREE.Object3D[] = [];
+  group.traverse((o) => {
+    if (o instanceof THREE.Group) return;
+    const plain = o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh);
+    if (!plain || Array.isArray(o.material) || (o.material as THREE.Material).transparent) {
+      keep.push(o);
+      return;
+    }
+    const m = o.material as THREE.Material;
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    const e = byMat.get(m) ?? { geos: [], cast: false, receive: false };
+    e.geos.push(g);
+    e.cast ||= o.castShadow;
+    e.receive ||= o.receiveShadow;
+    byMat.set(m, e);
+  });
+  const out = new THREE.Group();
+  for (const o of keep) {
+    o.updateMatrixWorld(true);
+    o.matrixWorld.decompose(o.position, o.quaternion, o.scale);
+    out.add(o);
+  }
+  for (const [m, e] of byMat) {
+    const mesh = new THREE.Mesh(mergeGeometries(e.geos), m);
+    mesh.castShadow = e.cast;
+    mesh.receiveShadow = e.receive;
+    out.add(mesh);
+  }
+  return out;
 }

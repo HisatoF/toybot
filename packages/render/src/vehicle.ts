@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { Build, FrameSize } from '@toybot/types';
+import { buggyDetails, heavyDetails } from './details';
 import {
   DEFAULT_PAINT,
   GLASS,
@@ -56,9 +57,10 @@ function wheelSet(g: THREE.Group, frame: FrameSize, R: number, out: THREE.Mesh[]
   const hub = mat(HUB, { rough: 0.35 });
   const xs = frame === 'S' ? [-0.8, 0.85] : [-0.75, 0, 0.75];
   const zr = frame === 'S' ? 0.78 : 0.95;
-  const rad = frame === 'S' ? 0.34 * R : 0.27 * R;
   for (const x of xs)
     for (const s of [-1, 1]) {
+      // バギーは後ろの車輪を大きく（おもちゃのバギーらしい前傾の姿）
+      const rad = frame === 'S' ? (x < 0 ? 0.38 : 0.3) * R : 0.27 * R;
       const w = cyl(rad, rad, 0.3 * R, 10, ink);
       w.rotation.x = Math.PI / 2;
       w.position.set(x * R, rad, s * zr * R);
@@ -317,6 +319,11 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     l.position.set(lampX, y0 + H * 0.4, s * 0.42 * R);
     body.add(l);
   }
+
+  // 大きさごとの飾り
+  const size = { L, W, H, y0, R, x0: hull.position.x, c2: p.c2 };
+  if (b.frame === 'S') buggyDetails(body, size);
+  else if (b.frame === 'L') heavyDetails(body, size, tracked);
 
   // サブ・装置（後ろ）
   let back = 0;

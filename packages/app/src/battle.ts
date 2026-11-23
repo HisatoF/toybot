@@ -87,6 +87,7 @@ export class BattleScreen {
       builds: [a, b],
       radii: [fr[a.frame].r, fr[b.frame].r],
       stage: GAME_DATA.stages[stage],
+      stageKey: stage,
       frames: r.F,
       events: r.E,
       win: r.win,
