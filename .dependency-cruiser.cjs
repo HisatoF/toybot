@@ -1,7 +1,7 @@
 /**
  * 依存の向きの点検（ADR-086・087）。破れたら CI が止まる。
  * 向きは技術整理文書「コンポーネントの分け方」の表に従う:
- *   types ← data ← engine ← tools（record/render/ui/app/server は作ったときに足す）
+ *   types ← data ← engine ← tools、types ← record ← tools（render/ui/app/server は作ったときに足す）
  */
 const pkg = (name) => `^packages/${name}/src`;
 module.exports = {
@@ -29,17 +29,24 @@ module.exports = {
       to: { path: '^packages/(?!(types|data|engine)/)' },
     },
     {
+      name: 'record-only-types',
+      severity: 'error',
+      comment: 'record が使ってよいのは types だけ（エンジンを知らずに記録を読み書きできるように）',
+      from: { path: pkg('record') },
+      to: { path: '^packages/(?!(types|record)/)' },
+    },
+    {
       name: 'pure-packages-no-node',
       severity: 'error',
-      comment: 'types・data・engine は Node を知らない（ブラウザ・Electron・サーバーで同じものを使うため）',
-      from: { path: '^packages/(types|data|engine)/src' },
+      comment: 'types・data・engine・record は Node を知らない（ブラウザ・Electron・サーバーで同じものを使うため）',
+      from: { path: '^packages/(types|data|engine|record)/src' },
       to: { dependencyTypes: ['core'] },
     },
     {
       name: 'pure-packages-no-npm',
       severity: 'error',
-      comment: 'types・data・engine は外部ライブラリに頼らない（決定性と移植性のため）',
-      from: { path: '^packages/(types|data|engine)/src' },
+      comment: 'types・data・engine・record は外部ライブラリに頼らない（決定性と移植性のため）',
+      from: { path: '^packages/(types|data|engine|record)/src' },
       to: {
         dependencyTypes: ['npm', 'npm-dev', 'npm-optional', 'npm-peer', 'npm-no-pkg', 'npm-unknown'],
         pathNot: '^packages/',
