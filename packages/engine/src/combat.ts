@@ -1,6 +1,6 @@
 // 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
 import { clamp } from './geometry';
-import type { Machine, WorldObject } from './state';
+import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
 
@@ -53,14 +53,14 @@ export function spawn(
   if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, fire: true, kind });
 }
 // 溜めを見て避けた結果、狙い弾が外れたら読み勝ち
-export function readOut(ctx: World, p: WorldObject) {
+export function readOut(ctx: World, p: Shot) {
   if (!p.readMiss || p.dodged) return;
   const tg = ctx.M[1 - p.o];
   tg.reads++;
   p.readMiss = false;
   if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
 }
-export function blast(ctx: World, p: WorldObject, x: number, y: number) {
+export function blast(ctx: World, p: Shot, x: number, y: number) {
   const tg = ctx.M[1 - p.o],
     src = ctx.M[p.o];
   if (!(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
