@@ -2,7 +2,30 @@
 
 カスタマイズしたマシンを完全オートで戦わせて育てる Steam 向けゲーム。初回EAは1on1＋ゲーム内通貨の賭け試合。
 
-- `proto/` 試作（単一HTML）。最新は一番大きい番号のファイル。ブラウザで開けば遊べる
-- `tools/` 自動対戦スクリプト（node）。`node tools/harness.js proto/v013.html` で対戦部分を `tools/engine.js` に切り出し、`bal.js`（総当たり勝率表）などが使う
+## 構成
 
-決定事項は ADR 文書、技術の整理は「開発環境と技術スタックの整理」文書にある（リンクは CLAUDE.md）。
+本番構成（TypeScript のモノレポ、ADR-086・088）への移行中。依存は一方向で、左のものだけを使える。
+
+| パッケージ | 役割 | 使ってよい先 |
+| --- | --- | --- |
+| `packages/types` | 構成・パーツ・チップ・対戦記録の型 | なし |
+| `packages/data` | 車体・パーツ・チップ・NPC の JSON と検証 | types |
+| `packages/engine` | 対戦計算。画面も Node も知らず、同じ入力なら同じ結果 | types, data |
+| `packages/tools` | 総当たり・勝率表などの道具（Node） | types, data, engine |
+
+record・render（Three.js）・ui・app（Electron）・server は作るときに足す。
+
+- `proto/` 試作（単一HTML）。最新は一番大きい番号のファイル。ブラウザで開けば遊べる
+- `tools/` 試作用の自動対戦スクリプト（`node tools/harness.js proto/v013.html` → `node tools/bal.js`）
+- `scripts/` 試作からのデータ書き出し、試作との一致の基準づくり、点検スクリプト
+
+## 使い方
+
+```sh
+npm ci
+npm run check      # 型・整形・依存の向き・純粋さ・肥大化・テストをまとめて
+npm test           # 本番エンジンが試作 v0.13 と同じ結果か（NPC総当たり1,224試合を記録まで照合）
+npm run bal -- 20  # 総当たり勝率表
+```
+
+決定事項は ADR 文書、技術の整理は「開発環境と技術スタックの整理」文書、製品化の段階は「製品化ロードマップ」にある（リンクは CLAUDE.md）。
