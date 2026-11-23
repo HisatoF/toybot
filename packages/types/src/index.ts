@@ -1,0 +1,261 @@
+/**
+ * @toybot/types — 構成・パーツ・チップ・対戦記録の型だけを置く。
+ * ほかのどのパッケージにも依存しない（依存の向きは技術整理文書「コンポーネントの分け方」）。
+ *
+ * フィールド名は試作（proto/v013.html）のデータに合わせた短い名前のまま。
+ * 本番での名前の整理は、エンジンが試作と同じ結果を返すことを確かめた後に行う。
+ */
+
+/** マシンの大きさ。S=バギー / M=装甲車 / L=重機（ADR-057） */
+export type FrameSize = 'S' | 'M' | 'L';
+
+/** パーツの差し込み口 */
+export type Slot = 'main' | 'sub' | 'device' | 'legs' | 'defense';
+export const SLOTS: readonly Slot[] = ['main', 'sub', 'device', 'legs', 'defense'];
+
+/** チップの役割。移動・攻撃・防御（ADR-048） */
+export type Role = 'mv' | 'at' | 'df';
+export const ROLES: readonly Role[] = ['mv', 'at', 'df'];
+
+export type StageKey = string;
+export type PartKey = string;
+export type ConditionKey = string;
+export type ActionKey = string;
+
+/** 着地の衝撃波を伴うジャンプ */
+export interface JumpSpec {
+  wind: number;
+  air: number;
+  rad: number;
+  kb: number;
+  dmg: number;
+  cd: number;
+  dist: number;
+}
+
+export interface Frame {
+  name: string;
+  trait: string;
+  jump: JumpSpec;
+  hp: number;
+  spd: number;
+  /** 重量の上限 */
+  wcap: number;
+  /** 出力の上限 */
+  ocap: number;
+  /** 体の半径 */
+  r: number;
+  hitMod: number;
+}
+
+/** 大きさごとの武装の倍率 */
+export interface SizeScale {
+  size: number;
+  dmg: number;
+  spd: number;
+  splash: number;
+  cd: number;
+}
+
+export interface ClusterSpec {
+  n: number;
+  spd: number;
+  size: number;
+  splash: number;
+  life: number;
+}
+
+/** 弾の性質 */
+export interface ShotSpec {
+  spd: number;
+  n?: number;
+  spread?: number;
+  burst?: number;
+  bgap?: number;
+  size: number;
+  shape: string;
+  splash?: number;
+  home?: number;
+  acc?: number;
+  cluster?: ClusterSpec;
+}
+
+/**
+ * パーツ1つ。差し込み口ごとに使う項目が違うので、項目はほぼすべて任意。
+ * 共通: name / w（重量）/ o（出力）/ fit（相性の良い大きさ）/ bonus（相性ボーナスで上書きする値）
+ */
+export interface Part {
+  name: string;
+  w: number;
+  o: number;
+  d?: string;
+  fit?: FrameSize;
+  bonus?: Partial<Part>;
+  /** 相性ボーナスの説明 */
+  bt?: string;
+  /** このパーツが足すチップ行動 */
+  act?: ActionKey;
+  sh?: ShotSpec;
+  range?: number;
+  dmg?: number;
+  cd?: number;
+  aim?: number;
+  bounce?: number;
+  beam?: boolean;
+  melee?: boolean;
+  launch?: number;
+  kb?: number;
+  lwind?: number;
+  spread?: number;
+  // sub
+  radius?: number;
+  delay?: number;
+  slow?: number;
+  pull?: number;
+  aa?: boolean;
+  perChain?: number;
+  maxChain?: number;
+  noAuto?: boolean;
+  follow?: number;
+  sky?: boolean;
+  split?: number;
+  // device
+  max?: number;
+  trig?: number;
+  dur?: number;
+  magnet?: boolean;
+  mrad?: number;
+  mpull?: number;
+  chaff?: boolean;
+  crad?: number;
+  rate?: number;
+  // legs
+  mul?: number;
+  noKB?: boolean;
+  hover?: boolean;
+  dodgeCd?: number;
+  // defense
+  guard?: number;
+  gcd?: number;
+  reflect?: number;
+  hp?: number;
+}
+
+export type PartTable = Record<Slot, Record<PartKey, Part>>;
+
+/** 車体 = 大きさ＋足回り＋防御の組（ADR-071） */
+export interface Chassis {
+  name: string;
+  frame: FrameSize;
+  legs: PartKey;
+  defense: PartKey;
+  d: string;
+}
+
+export interface ConditionDef {
+  name: string;
+  /** 分類（基本・自分・相手・位置・読む） */
+  g: string;
+  price?: number;
+}
+
+export interface ActionDef {
+  name: string;
+  role: Role;
+  need?: string;
+  note?: string;
+}
+
+/** 障害物 [x, y, 半径] */
+export type Obstacle = [number, number, number];
+
+export interface Stage {
+  name: string;
+  obs: Obstacle[];
+}
+
+/** AIチップ1枚 = 条件×行動（ADR-016、ADR-045〜047） */
+export interface Chip {
+  if: ConditionKey;
+  do: ActionKey;
+}
+
+export type ChipSet = Record<Role, Chip[]>;
+
+export interface Paint {
+  c1: string;
+  c2: string;
+  pat: string;
+  em: string;
+}
+
+/** マシンの構成 */
+export interface Build {
+  name: string;
+  frame: FrameSize;
+  main: PartKey;
+  sub: PartKey;
+  device: PartKey;
+  legs: PartKey;
+  defense: PartKey;
+  chips: ChipSet;
+  tip?: string;
+  paint?: Paint;
+}
+
+/** 作戦の見本（ADR-052） */
+export interface Preset {
+  name: string;
+  from: string;
+  d: string;
+}
+
+export interface Rules {
+  /** 「直後」の長さ（秒） */
+  justWindow: number;
+  /** 構えの最長時間（秒） */
+  guardMax: number;
+  /** チップ枚数の上限（合計） */
+  maxChips: number;
+  /** どのチップも当てはまらないときの行動 */
+  defaultAction: Record<Role, ActionKey | null>;
+  /** 賭け試合の胴元の取り分 */
+  betTake: number;
+}
+
+/** ゲームのデータ一式。engine はこれだけを受け取って計算する */
+export interface GameData {
+  frames: Record<FrameSize, Frame>;
+  sizeScale: Record<FrameSize, SizeScale>;
+  parts: PartTable;
+  chassis: Record<string, Chassis>;
+  conditions: Record<ConditionKey, ConditionDef>;
+  actions: Record<ActionKey, ActionDef>;
+  stages: Record<StageKey, Stage>;
+  rules: Rules;
+}
+
+/** 勝者。0 = 先手（A）、1 = 後手（B）、-1 = 引き分け */
+export type Winner = 0 | 1 | -1;
+
+/**
+ * 対戦記録の1フレーム（試作の形のまま）。
+ * a/b はマシンの状態の配列、そのほかは設置物・弾など。描画（render）はこれだけを見て再生する。
+ */
+export interface FrameRecord {
+  a: unknown[];
+  b: unknown[];
+  m: unknown[];
+  tu: unknown[];
+  bo: unknown[];
+  cf: unknown[];
+  pr: unknown[];
+  mg: unknown[];
+}
+
+/** 対戦中の出来事（命中・読み勝ち・発射など） */
+export interface BattleEvent {
+  f: number;
+  from: number;
+  [k: string]: unknown;
+}

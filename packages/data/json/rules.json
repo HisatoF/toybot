@@ -1,0 +1,11 @@
+{
+  "justWindow": 1,
+  "guardMax": 1.5,
+  "maxChips": 6,
+  "defaultAction": {
+    "mv": "hold",
+    "at": null,
+    "df": null
+  },
+  "betTake": 0.1
+}

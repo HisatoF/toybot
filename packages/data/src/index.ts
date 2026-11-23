@@ -1,0 +1,97 @@
+/**
+ * @toybot/data — 車体・パーツ・チップ・NPC のデータ（JSON）と、その検証。
+ * 使ってよい先: types だけ。
+ * JSON は試作から scripts/extract-proto-data.cjs で書き出したもの。
+ */
+import type {
+  Build,
+  Chassis,
+  ConditionDef,
+  ActionDef,
+  Frame,
+  FrameSize,
+  GameData,
+  PartTable,
+  Preset,
+  Rules,
+  SizeScale,
+  Stage,
+} from '@toybot/types';
+import { SLOTS, ROLES } from '@toybot/types';
+import frames from '../json/frames.json' with { type: 'json' };
+import sizeScale from '../json/size-scale.json' with { type: 'json' };
+import parts from '../json/parts.json' with { type: 'json' };
+import chassis from '../json/chassis.json' with { type: 'json' };
+import conditions from '../json/conditions.json' with { type: 'json' };
+import actions from '../json/actions.json' with { type: 'json' };
+import stages from '../json/stages.json' with { type: 'json' };
+import npcs from '../json/npcs.json' with { type: 'json' };
+import presets from '../json/presets.json' with { type: 'json' };
+import ghosts from '../json/ghosts.json' with { type: 'json' };
+import defaultBuild from '../json/default-build.json' with { type: 'json' };
+import rules from '../json/rules.json' with { type: 'json' };
+
+/** 対戦計算に使うデータ一式 */
+export const GAME_DATA: GameData = {
+  frames: frames as Record<FrameSize, Frame>,
+  sizeScale: sizeScale as Record<FrameSize, SizeScale>,
+  parts: parts as unknown as PartTable,
+  chassis: chassis as Record<string, Chassis>,
+  conditions: conditions as Record<string, ConditionDef>,
+  actions: actions as Record<string, ActionDef>,
+  stages: stages as unknown as Record<string, Stage>,
+  rules: rules as Rules,
+};
+
+export const NPCS: readonly Build[] = npcs as Build[];
+export const PRESETS: readonly Preset[] = presets as Preset[];
+/** ゴースト対戦の相手に使う NPC の名前 */
+export const GHOST_NAMES: readonly string[] = ghosts as string[];
+export const DEFAULT_BUILD: Build = defaultBuild as Build;
+
+/**
+ * 構成がデータに照らして正しいかを調べ、問題の一覧を返す（空なら正しい）。
+ * サーバーでの構成の検証（不正対策）にも同じものを使う。
+ */
+export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
+  const errs: string[] = [];
+  if (!data.frames[b.frame]) errs.push(`${b.name}: 大きさ ${b.frame} がない`);
+  for (const s of SLOTS) if (!data.parts[s][b[s]]) errs.push(`${b.name}: ${s} のパーツ ${b[s]} がない`);
+  let total = 0;
+  for (const role of ROLES) {
+    const list = b.chips?.[role];
+    if (!Array.isArray(list)) {
+      errs.push(`${b.name}: 役割 ${role} のチップ列がない`);
+      continue;
+    }
+    total += list.length;
+    for (const c of list) {
+      if (!data.conditions[c.if]) errs.push(`${b.name}: 条件 ${c.if} がない`);
+      const act = data.actions[c.do];
+      if (!act) errs.push(`${b.name}: 行動 ${c.do} がない`);
+      else if (act.role !== role)
+        errs.push(`${b.name}: 行動 ${c.do} は役割 ${act.role} のもの（${role} に置かれている）`);
+    }
+  }
+  if (total > data.rules.maxChips) errs.push(`${b.name}: チップが ${total} 枚（上限 ${data.rules.maxChips}）`);
+  return errs;
+}
+
+/** データ全体の整合性（車体・見本・ゴーストが存在するパーツや NPC を指しているか） */
+export function validateData(data: GameData = GAME_DATA): string[] {
+  const errs: string[] = [];
+  for (const [k, c] of Object.entries(data.chassis)) {
+    if (!data.frames[c.frame]) errs.push(`車体 ${k}: 大きさ ${c.frame} がない`);
+    if (!data.parts.legs[c.legs]) errs.push(`車体 ${k}: 足回り ${c.legs} がない`);
+    if (!data.parts.defense[c.defense]) errs.push(`車体 ${k}: 防御 ${c.defense} がない`);
+  }
+  for (const s of SLOTS)
+    for (const [k, p] of Object.entries(data.parts[s])) {
+      if (p.act && !data.actions[p.act]) errs.push(`パーツ ${s}.${k}: 行動 ${p.act} がない`);
+      if (p.fit && !data.frames[p.fit]) errs.push(`パーツ ${s}.${k}: 相性の大きさ ${p.fit} がない`);
+    }
+  const names = new Set(NPCS.map((n) => n.name));
+  for (const p of PRESETS) if (!names.has(p.from)) errs.push(`見本 ${p.name}: NPC ${p.from} がない`);
+  for (const g of GHOST_NAMES) if (!names.has(g)) errs.push(`ゴースト: NPC ${g} がない`);
+  return errs;
+}
