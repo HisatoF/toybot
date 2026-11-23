@@ -14,6 +14,8 @@ export interface HudMatch {
   actions: Record<string, { name: string }>;
   win: Winner;
   ko: boolean;
+  /** A が自分のマシン（名前はそのまま出し、結果は「あなたの勝ち・負け」で出す） */
+  mine?: boolean;
 }
 
 type Ev = BattleEvent & {
@@ -76,7 +78,7 @@ export class Hud {
     if (!m) return;
     if (frameNames) m.frameNames = frameNames;
     m.builds.forEach((b, k) => {
-      this.plates[k].name.textContent = npcName(b.name);
+      this.plates[k].name.textContent = m.mine && k === 0 ? b.name : npcName(b.name);
       this.plates[k].sub.textContent = m.frameNames[k];
     });
   }
@@ -161,7 +163,12 @@ export class Hud {
 
     // 結果
     if (post > 0.4 && this.banner.hidden) {
-      const big = m.win === -1 ? t('draw') : `${npcName(m.builds[m.win].name)}${t('win')}`;
+      const big =
+        m.win === -1
+          ? t('draw')
+          : m.mine
+            ? t(m.win === 0 ? 'youWin' : 'youLose')
+            : `${npcName(m.builds[m.win].name)}${t('win')}`;
       this.banner.innerHTML = '';
       el('big', this.banner).textContent = big;
       el('small', this.banner).textContent = m.ko ? t('ko') : t('timeUp');
