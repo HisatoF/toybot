@@ -54,5 +54,19 @@
     "legs": "treads",
     "defense": "shield",
     "d": "排土板を構えて正面から受け止める。装甲は薄い"
+  },
+  "hoverbuggy": {
+    "name": "ホバーバギー",
+    "frame": "S",
+    "legs": "hover",
+    "defense": "none",
+    "d": "浮いて走る小型車。地雷を踏まず速いが、押し返されやすい"
+  },
+  "spikedozer": {
+    "name": "はねかえし重機",
+    "frame": "L",
+    "legs": "treads",
+    "defense": "reflector",
+    "d": "重い車体に、はねかえし板。押されずに撃ち返す"
   }
 }

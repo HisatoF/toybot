@@ -16,6 +16,7 @@
     "check:purity": "node scripts/check-purity.mjs",
     "check": "npm run typecheck && npm run format:check && npm run deps && npm run check:purity && npm run check:size && npm test",
     "bal": "tsx packages/tools/src/bal.ts",
+    "parts": "tsx packages/tools/src/parts.ts",
     "golden": "node scripts/make-golden.cjs proto/v013.html",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

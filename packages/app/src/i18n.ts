@@ -143,6 +143,8 @@ const CHASSIS_EN: Record<string, string> = {
   scout: 'Scout APC',
   dozer: 'Bulldozer',
   shovel: 'Guard Dozer',
+  hoverbuggy: 'Hover Buggy',
+  spikedozer: 'Mirror Dozer',
 };
 const PARTS_EN: Record<string, string> = {
   blaster: 'Pop Blaster',
@@ -153,6 +155,9 @@ const PARTS_EN: Record<string, string> = {
   laser: 'Aim Laser',
   upper: 'Uppercut Arm',
   hammer: 'Swing Hammer',
+  gatling: 'Twin Gatling',
+  drill: 'Grind Drill',
+  bow: 'Aim Bow',
   bomb: 'Roll Bomb',
   net: 'Sticky Net',
   missile: 'Mini Missile',
@@ -162,10 +167,15 @@ const PARTS_EN: Record<string, string> = {
   shime: 'Finisher Bazooka',
   sky: 'Sky Drop',
   rockets: 'Rocket Spread',
+  sticky: 'Sticky Bomb',
+  net2: 'Twin Net',
+  lowmissile: 'Low Missile',
   mine: 'Pop Mine',
   magnet: 'Magnet Buoy',
   chaff: 'Chaff',
   turret: 'Mini Turret',
+  rocketpod: 'Rocket Pod',
+  bigmine: 'Big Mine',
   none: 'None',
 };
 const PATTERNS: Record<string, [string, string]> = {
