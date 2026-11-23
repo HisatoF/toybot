@@ -6,11 +6,12 @@
 - 本番は Web 技術（TypeScript＋Three.js＋Electron）で、コンポーネント化を綿密に行う（ADR-086）。依存の向きは技術整理文書の「コンポーネントの分け方」の表に従い一方向にする。engine は描画もNodeも知らず、同じ入力なら同じ結果を返す。
 
 ## 本番構成（packages/）を直すとき
-- 依存の向きは types ← data ← engine ← tools（README の表）。engine・data・types は Node・画面・外部ライブラリを使わない。
+- 依存の向きは types ← data ← engine ← tools、types ← record ← tools（README の表）。engine・data・types・record は Node・画面・外部ライブラリを使わない。
 - engine で使ってよい乱数は `rngF` だけ。Math.random・Date・タイマーは禁止（`npm run check:purity` が止める）。
 - 取り込む前に `npm run check` を通す（型・整形・依存の向き・純粋さ・肥大化・テスト）。CI でも同じものが走る。
 - ファイルは500行が基準。超えている既存ファイルは scripts/size-baseline.json の行数より増やさない（割るのは歓迎）。
 - 対戦の結果が変わる変更（数値調整・仕様変更）をしたら、試作との一致テストの基準を意図して更新し、PR に理由を書く。結果を変えない書き換え（型付け・分割）では一致テストが通り続けること。
+- 対戦の結果が変わる変更をしたら engine の ENGINE_VERSION を上げる（記録の再計算の可否に使う）。
 - パーツ・チップの追加は data の JSON と engine の行動の登録で済ませる。それ以外を触ったら節目の見直し（ADR-087）。
 
 ## 試作を直すとき

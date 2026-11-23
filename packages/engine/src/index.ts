@@ -8,3 +8,4 @@ export { stats, sized } from './stats';
 export type { MachineStats, ResolvedPart } from './stats';
 export { sim } from './sim';
 export type { BattleResult, Machine, WorldObject } from './state';
+export { ENGINE_VERSION } from './version';

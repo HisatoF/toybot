@@ -15,5 +15,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["packages/types/src", "packages/data/src", "packages/engine/src"]
+  "include": ["packages/types/src", "packages/data/src", "packages/engine/src", "packages/record/src"]
 }

@@ -11,9 +11,10 @@
 | `packages/types` | 構成・パーツ・チップ・対戦記録の型 | なし |
 | `packages/data` | 車体・パーツ・チップ・NPC の JSON と検証 | types |
 | `packages/engine` | 対戦計算。画面も Node も知らず、同じ入力なら同じ結果 | types, data |
-| `packages/tools` | 総当たり・勝率表などの道具（Node） | types, data, engine |
+| `packages/record` | 対戦記録の形と版番号（入力＝構成・ステージ・シード・エンジンの版、結果、任意でフレーム） | types |
+| `packages/tools` | 総当たり・勝率表などの道具（Node） | types, data, engine, record |
 
-record・render（Three.js）・ui・app（Electron）・server は作るときに足す。
+render（Three.js）・ui・app（Electron）・server は作るときに足す。
 
 - `proto/` 試作（単一HTML）。最新は一番大きい番号のファイル。ブラウザで開けば遊べる
 - `tools/` 試作用の自動対戦スクリプト（`node tools/harness.js proto/v013.html` → `node tools/bal.js`）
