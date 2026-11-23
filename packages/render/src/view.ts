@@ -16,6 +16,8 @@ export interface Match {
   /** 2台の体の半径（データの frames[大きさ].r） */
   radii: [number, number];
   stage: Stage;
+  /** ステージの種類（見た目の切り替えに使う。open=プレイマット、blocks=庭） */
+  stageKey?: string;
   frames: FrameRecord[];
   events: BattleEvent[];
   win: Winner;
@@ -118,7 +120,7 @@ export class BattleView {
   load(match: Match): void {
     this.match = match;
     this.world.clear();
-    this.world.add(buildArena(match.stage));
+    this.world.add(buildArena(match.stage, match.stageKey));
     this.props = new Props();
     this.world.add(this.props.group);
     this.rigs = match.builds.map((b, k) => {
@@ -265,11 +267,11 @@ export class BattleView {
 
   private aimCamera(a: MachineSnapshot, b: MachineSnapshot, post: number): void {
     const sep = Math.hypot(a.x - b.x, a.y - b.y);
-    // 場の全体（距離 1）から、近づいたときの寄り（0.5）まで
-    const want = Math.min(1, Math.max(0.5, (sep + 260) / 700)) * (post > 0 ? 0.85 : 1);
-    const w = Math.min(1, (1 - want) * 2);
+    // 場の全体（距離 1）から、近づいたときの寄り（0.42）まで。離れていても少し寄せて車体を大きく見せる
+    const want = Math.min(0.95, Math.max(0.42, (sep + 200) / 720)) * (post > 0 ? 0.85 : 1);
+    const w = Math.min(1, (1 - want) * 2.4);
     const lx = ((a.x + b.x) / 2 - 300) * w,
-      lz = ((a.y + b.y) / 2 - 300) * w + 40;
+      lz = ((a.y + b.y) / 2 - 300) * w + 10;
     const k = this.camSnap ? 1 : 0.06;
     this.camSnap = false;
     this.camDist += (want - this.camDist) * k;
