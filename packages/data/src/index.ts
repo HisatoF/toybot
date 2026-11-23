@@ -121,7 +121,7 @@ export function validateData(data: GameData = GAME_DATA): string[] {
     if (!want.includes(k)) errs.push(`店: ${k} はない品物`);
     if (it.league < 0 || it.league >= LEAGUES.length) errs.push(`店: ${k} のリーグ ${it.league} がない`);
   }
-  for (const w of ['win', 'lose'] as const)
+  for (const w of ['league', 'free'] as const)
     if (SHOP.prize[w].length !== LEAGUES.length) errs.push(`店: 賞金 ${w} の数がリーグの数と違う`);
   return errs;
 }

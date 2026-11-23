@@ -4,7 +4,7 @@ import { buy, itemState, prize, sanitizeWallet, startWallet } from './wallet';
 
 const S: Shop = {
   startMoney: 100,
-  prize: { win: [50, 80], lose: [10, 20] },
+  prize: { league: [50, 80], free: [30, 40] },
   items: { 'main.a': { price: 0, league: 0 }, 'main.b': { price: 60, league: 0 }, 'main.c': { price: 30, league: 1 } },
 };
 
@@ -21,10 +21,12 @@ describe('お金と店', () => {
     expect(itemState(w2, S, 'main.b', 0)).toBe('owned');
     expect(buy({ ...w, money: 10 }, S, 'main.b', 0)).toBeNull();
   });
-  it('勝てば賞金、負けても参加賞。制覇後は最後のリーグの額', () => {
-    expect(prize(S, 0, 0)).toBe(50);
-    expect(prize(S, 1, 1)).toBe(20);
-    expect(prize(S, 2, -1)).toBe(20);
+  it('勝ったときだけ賞金。フリー対戦は少なめ。制覇後は最後のリーグの額', () => {
+    expect(prize(S, 0, 0, 'league')).toBe(50);
+    expect(prize(S, 0, 0, 'free')).toBe(30);
+    expect(prize(S, 1, 1, 'league')).toBe(0);
+    expect(prize(S, 1, -1, 'free')).toBe(0);
+    expect(prize(S, 2, 0, 'free')).toBe(40);
   });
   it('壊れた保存は最初から、知らない品物は捨てる', () => {
     expect(sanitizeWallet(null, S, []).money).toBe(100);

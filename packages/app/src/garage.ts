@@ -74,6 +74,8 @@ export interface ShopAccess {
   league(key: string): number;
   /** 買えたら true */
   buy(key: string): boolean;
+  /** 今のリーグでフリー対戦に勝ったときの賞金 */
+  freePrize(): number;
 }
 
 export class GarageScreen {
@@ -86,6 +88,7 @@ export class GarageScreen {
   private nameEl = document.getElementById('gname')!;
   private oppEl = document.getElementById('gopp')!;
   private fightBtn = document.getElementById('fightBtn') as HTMLButtonElement;
+  private freeBtn = document.getElementById('freeBtn') as HTMLButtonElement;
   private hint = document.getElementById('ghint')!;
   private next: NextMatch;
   private moneyEl = document.getElementById('gmoney')!;
@@ -98,7 +101,8 @@ export class GarageScreen {
     private onChange: (b: Build) => void,
     next: NextMatch,
     private shop: ShopAccess,
-    private onFight: (me: Build, opp: Build) => void,
+    /** league: リーグの次の相手に挑む。free: フリー対戦（ADR-106） */
+    private onFight: (me: Build, kind: 'league' | 'free') => void,
   ) {
     this.next = next;
     this.view = new ShowroomView(this.canvas, { pixelRatio });
@@ -119,8 +123,11 @@ export class GarageScreen {
     };
     this.canvas.addEventListener('pointerup', up);
     this.canvas.addEventListener('pointercancel', up);
+    this.freeBtn.onclick = () => {
+      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, 'free');
+    };
     this.fightBtn.onclick = () => {
-      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, this.next.opp);
+      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, 'league');
     };
     this.view.setBuild(build, GAME_DATA.frames[build.frame].r);
     this.render();
@@ -176,6 +183,7 @@ export class GarageScreen {
     this.renderNext();
     this.moneyEl.textContent = `${this.shop.money()} ${t('coins')}`;
     this.fightBtn.disabled = !s.valid;
+    this.freeBtn.disabled = !s.valid;
     if (!s.valid) this.oppEl.append(h('span', 'why', t('overO')));
     this.hint.textContent = t('drag');
   }
@@ -197,6 +205,12 @@ export class GarageScreen {
     );
     if (retry) this.oppEl.append(h('span', 'retry', t('lostLast')));
     this.fightBtn.textContent = t(retry ? 'retry' : lg ? 'fight' : 'freeFight');
+    // フリー対戦（小さいボタン）: いつでも選べて、勝てばコイン。リーグの進みには数えない。制覇後は大きいボタンが同じ役目
+    this.freeBtn.hidden = !lg;
+    this.freeBtn.replaceChildren(
+      h('b', '', t('freeFight')),
+      h('small', '', `${t('winGet')}${this.shop.freePrize()} ${t('coins')}`),
+    );
   }
 
   /** 候補の構成に触れている間、数値の増減を先に見せる（ADR-102: 選ぶ前に結果が見える） */

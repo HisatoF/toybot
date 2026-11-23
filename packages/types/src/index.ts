@@ -228,11 +228,11 @@ export interface ShopItem {
 
 /**
  * 店とお金の決まり（ADR-097）。品物の名前は「chassis.<車体>」「main.<主武器>」「sub.<副武器>」「device.<装置>」。
- * 賞金はリーグごと（0 から）。数値は仮で、数値調整でまとめて決める。
+ * 賞金は勝ったときだけ、リーグごと（0 から）。league はリーグ戦、free はフリー対戦（ADR-106）。数値は仮で、数値調整でまとめて決める。
  */
 export interface Shop {
   startMoney: number;
-  prize: { win: number[]; lose: number[] };
+  prize: { league: number[]; free: number[] };
   items: Record<string, ShopItem>;
 }
 

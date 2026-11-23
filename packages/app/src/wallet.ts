@@ -42,10 +42,13 @@ export function buy(w: Wallet, shop: Shop, key: string, league: number): Wallet 
   return { money: w.money - it.price, owned: [...w.owned, key] };
 }
 
-/** 試合の賞金。勝ちは賞金、負け・引き分けは参加賞。制覇後は最後のリーグの額 */
-export function prize(shop: Shop, league: number, win: Winner): number {
-  const i = Math.min(league, shop.prize.win.length - 1);
-  return win === 0 ? shop.prize.win[i] : shop.prize.lose[i];
+/**
+ * 試合の賞金。勝ったときだけ出る（負け・引き分けは 0）。フリー対戦はリーグ戦より少ない（ADR-106）。
+ * 制覇後は最後のリーグの額
+ */
+export function prize(shop: Shop, league: number, win: Winner, kind: 'league' | 'free'): number {
+  const table = shop.prize[kind];
+  return win === 0 ? table[Math.min(league, table.length - 1)] : 0;
 }
 
 /** 保存から読んだ値を確かめる */

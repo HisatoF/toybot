@@ -47,7 +47,7 @@ const UI = {
   unlockAt: { ja: 'で並ぶ', en: ' unlocks' },
   buyEquip: { ja: 'で買って付ける', en: ': buy & equip' },
   short: { ja: 'コインが足りません。あと ', en: 'Not enough coins. Need ' },
-  earned: { ja: '獲得', en: 'earned' },
+  winGet: { ja: '勝てば +', en: 'Win +' },
   freeFight: { ja: 'フリー対戦', en: 'Free match' },
   lostLast: { ja: '前回は負け。組み直して再挑戦', en: 'Lost last time. Rebuild and try again' },
   allClear: { ja: '全リーグ制覇！', en: 'All leagues cleared!' },

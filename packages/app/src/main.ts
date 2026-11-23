@@ -46,6 +46,7 @@ const shop: ShopAccess = {
   state: (k) => itemState(wallet, SHOP, k, progress.league),
   price: (k) => SHOP.items[k]?.price ?? 0,
   league: (k) => SHOP.items[k]?.league ?? 0,
+  freePrize: () => prize(SHOP, progress.league, 0, 'free'),
   buy: (k) => {
     const w = buy(wallet, SHOP, k, progress.league);
     if (!w) return false;
@@ -60,14 +61,20 @@ function nextMatch(): NextMatch {
   const league = name ? LEAGUES[progress.league] : null;
   return { opp, league, beaten: progress.beaten, retry: !!name && progress.lostTo === name };
 }
-/** 勝敗で進みを更新し、結果の下に出す一言を返す */
-function onResult(win: Winner): string | undefined {
-  const coins = prize(SHOP, progress.league, win);
+type Kind = 'league' | 'free';
+/** 勝敗で賞金と進みを更新し、結果の下に出す一言を返す。フリー対戦はリーグの進みに数えない（ADR-106） */
+function onResult(win: Winner, kind: Kind): string | undefined {
+  const coins = prize(SHOP, progress.league, win, kind);
   wallet = { ...wallet, money: wallet.money + coins };
   saveWallet(wallet);
-  const got = `+${coins} ${t('coins')}`;
-  const note = leagueNote(win);
-  return note ? `${got} · ${note}` : got;
+  const got = coins > 0 ? `+${coins} ${t('coins')}` : undefined;
+  const note = kind === 'league' ? leagueNote(win) : undefined;
+  return [got, note].filter(Boolean).join(' · ') || undefined;
+}
+/** フリー対戦の相手: 今のリーグの誰か（制覇後は全員から） */
+function freeOpponent(): Build {
+  const lg = LEAGUES[progress.league];
+  return (lg && npc(pick(lg.npcs))) || pick(NPCS);
 }
 function leagueNote(win: Winner): string | undefined {
   if (nextOpponent(progress, LEAGUES) === null) return undefined;
@@ -86,14 +93,16 @@ const battle = new BattleScreen(pixelRatio, () => {
   if (watching) watchMatch(false);
   else show('garage');
 });
-const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, (me, opp) => {
+const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, (me, kind) => {
+  // 制覇後は大きいボタンもフリー対戦
+  const k: Kind = kind === 'free' || nextOpponent(progress, LEAGUES) === null ? 'free' : 'league';
   battle.start({
     a: me,
-    b: opp,
+    b: k === 'league' ? nextMatch().opp : freeOpponent(),
     stage: randomStage(),
     seed: randomSeed(),
     mine: true,
-    onResult,
+    onResult: (win) => onResult(win, k),
   });
   show('battle');
 });
