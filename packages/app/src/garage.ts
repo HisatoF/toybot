@@ -177,7 +177,15 @@ export class GarageScreen {
     // 一覧
     if (this.tab === 'chassis') this.renderChassis(chKey);
     else if (this.tab === 'arms') this.renderArms();
-    else if (this.tab === 'chips') this.list.replaceChildren(...renderChips(b, (chips) => this.set({ chips })));
+    else if (this.tab === 'chips')
+      this.list.replaceChildren(
+        ...renderChips(
+          b,
+          (chips) => this.set({ chips }),
+          this.shop,
+          () => this.render(),
+        ),
+      );
     else this.renderPaint();
 
     this.renderNext();

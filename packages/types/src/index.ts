@@ -156,6 +156,7 @@ export interface ConditionDef {
   name: string;
   /** 分類（基本・自分・相手・位置・読む） */
   g: string;
+  /** 試作の値段（使っていない。店の値段は shop.json） */
   price?: number;
 }
 
@@ -227,7 +228,7 @@ export interface ShopItem {
 }
 
 /**
- * 店とお金の決まり（ADR-097）。品物の名前は「chassis.<車体>」「main.<主武器>」「sub.<副武器>」「device.<装置>」。
+ * 店とお金の決まり（ADR-097）。品物の名前は「chassis.<車体>」「main.<主武器>」「sub.<副武器>」「device.<装置>」「cond.<読む条件>」。
  * 賞金は勝ったときだけ、リーグごと（0 から）。league はリーグ戦、free はフリー対戦（ADR-106）。数値は仮で、数値調整でまとめて決める。
  */
 export interface Shop {

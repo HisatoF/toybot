@@ -1,13 +1,14 @@
 /**
  * ガレージの「作戦」タブ: AIチップ（条件×行動）の編集（ADR-014・045〜053）。
  * 役割（移動・攻撃・防御）ごとに上から並べ、上ほど優先。枚数は合計で上限まで（rules.maxChips）。
- * 読む条件の購入（ADR-097 の店）は段階3。今はすべての条件を使える。
+ * 相手を読む条件は店で買う（ADR-063・097）。持っていない読む条件は選べず、見本も使えない（理由をその場で出す）。
  */
 import type { Build, Chip, ChipSet, Role } from '@toybot/types';
 import { ROLES } from '@toybot/types';
-import { GAME_DATA, NPCS, PRESETS } from '@toybot/data';
+import { GAME_DATA, LEAGUES, NPCS, PRESETS } from '@toybot/data';
 import { stats } from '@toybot/engine';
-import { actionName, condName, getLang, presetText, t, type UiKey } from './i18n';
+import { actionName, condName, getLang, leagueName, presetText, t, type UiKey } from './i18n';
+import type { ShopAccess } from './garage';
 
 const ROLE_LABEL: Record<Role, UiKey> = { mv: 'roleMv', at: 'roleAt', df: 'roleDf' };
 const ROLE_DEFAULT: Record<Role, UiKey> = { mv: 'dfltMv', at: 'dfltAt', df: 'dfltDf' };
@@ -24,8 +25,13 @@ const copy = (c: ChipSet): ChipSet => ({ mv: [...c.mv], at: [...c.at], df: [...c
 /** 「自分で組む」を開いたままにするか（画面を描き直しても閉じないように） */
 let ownOpen = false;
 
-/** 作戦タブの中身を作る。変えたら onChips で新しいチップ一式を返す */
-export function renderChips(b: Build, onChips: (c: ChipSet) => void): HTMLElement[] {
+/** 作戦タブの中身を作る。変えたら onChips で新しいチップ一式を返す。読む条件を買ったら onBuy */
+export function renderChips(
+  b: Build,
+  onChips: (c: ChipSet) => void,
+  shop: ShopAccess,
+  onBuy: () => void,
+): HTMLElement[] {
   const D = GAME_DATA;
   const s = stats(D, b);
   const max = D.rules.maxChips;
@@ -43,11 +49,20 @@ export function renderChips(b: Build, onChips: (c: ChipSet) => void): HTMLElemen
     const [name, d] = presetText(p.name, p.d);
     const on = same(from.chips, b.chips);
     matched ||= on;
+    // 持っていない読む条件を使う見本は選べない。何を買えばよいかをその場で出す（ADR-102）
+    const missing = [...new Set(ROLES.flatMap((r) => from.chips[r].map((c) => c.if)))].filter(
+      (k) => shop.state(`cond.${k}`) !== 'owned',
+    );
     const btn = h('button', 'opt' + (on ? ' on' : '')) as HTMLButtonElement;
     const tp = h('div', 'top');
     tp.append(h('b', '', name));
     btn.append(tp);
     if (d) btn.append(h('small', '', d));
+    if (missing.length) {
+      btn.disabled = true;
+      const names = missing.map((k) => condName(k, D.conditions[k].name)).join('・');
+      btn.append(h('small', 'why', `${t('needCond')}${names}`));
+    }
     btn.onclick = () => onChips(copy(from.chips));
     grid.append(btn);
   }
@@ -61,14 +76,42 @@ export function renderChips(b: Build, onChips: (c: ChipSet) => void): HTMLElemen
   own.append(sum, h('p', 'note', t('chipsNote')));
   out.push(own);
 
+  // 読む条件の棚: まだ持っていない読む条件を、値段・並ぶリーグつきで並べる（ADR-097）
+  const shelf = Object.entries(D.conditions).filter(([k, c]) => c.g === '読む' && shop.state(`cond.${k}`) !== 'owned');
+  if (shelf.length) {
+    const box = h('div', 'shelf');
+    box.append(h('div', 'group', t('readShelf')));
+    for (const [k, c] of shelf) {
+      const key = `cond.${k}`;
+      const row = h('div', 'shelfrow');
+      row.append(h('span', 'cname', condName(k, c.name)));
+      if (shop.state(key) === 'locked') {
+        const lg = LEAGUES[shop.league(key)];
+        row.append(h('span', 'ptag lock', `${lg ? leagueName(lg.key, lg.name) : ''}${t('unlockAt')}`));
+      } else {
+        const price = shop.price(key);
+        const btn = h('button', 'buy', `${price} ${t('coins')}${t('buyOnly')}`) as HTMLButtonElement;
+        const short = price - shop.money();
+        btn.disabled = short > 0;
+        btn.onclick = () => shop.buy(key) && onBuy();
+        row.append(btn);
+        if (short > 0) row.append(h('span', 'why', `${t('short')}${short} ${t('coins')}`));
+      }
+      box.append(row);
+    }
+    out.push(box);
+  }
+
   const condSelect = (cur: string, onPick: (k: string) => void) => {
     const sel = h('select', 'if') as HTMLSelectElement;
     for (const [k, c] of Object.entries(D.conditions)) {
       const o = document.createElement('option');
       o.value = k;
       const tag = getLang() === 'en' ? `[${t('readTag')}] ` : `【${t('readTag')}】`;
-      o.textContent = (c.g === '読む' ? tag : '') + condName(k, c.name);
+      const has = shop.state(`cond.${k}`) === 'owned';
+      o.textContent = (c.g === '読む' ? tag : '') + condName(k, c.name) + (has ? '' : ` (${t('inShop')})`);
       o.selected = k === cur;
+      o.disabled = !has && k !== cur;
       sel.append(o);
     }
     sel.onchange = () => onPick(sel.value);
