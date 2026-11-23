@@ -5,7 +5,24 @@
  */
 import * as THREE from 'three';
 import type { Build, FrameSize } from '@toybot/types';
-import { DEFAULT_PAINT, GLASS, GLOW, INK, LAMP, METAL, box, cyl, mat, ownMat } from './look';
+import {
+  DEFAULT_PAINT,
+  GLASS,
+  GLOW,
+  INK,
+  LAMP,
+  METAL,
+  box,
+  chamfer,
+  contactShadow,
+  cyl,
+  mat,
+  ownMat,
+  rbox,
+} from './look';
+
+/** 車輪の中心の色（明るい灰色で、黒いタイヤとの差で回転と形を読みやすく） */
+const HUB = '#D5D8E2';
 
 /** 動かす部品への手がかり */
 export interface VehicleRig {
@@ -35,15 +52,21 @@ const BODY: Record<FrameSize, { len: number; wid: number; hgt: number; lift: num
 };
 
 function wheelSet(g: THREE.Group, frame: FrameSize, R: number, out: THREE.Mesh[]): void {
-  const ink = mat(INK, { rough: 0.8 });
+  const ink = mat(INK, { rough: 0.75 });
+  const hub = mat(HUB, { rough: 0.35 });
   const xs = frame === 'S' ? [-0.8, 0.85] : [-0.75, 0, 0.75];
   const zr = frame === 'S' ? 0.78 : 0.95;
   const rad = frame === 'S' ? 0.34 * R : 0.27 * R;
   for (const x of xs)
     for (const s of [-1, 1]) {
-      const w = cyl(rad, rad, 0.3 * R, 7, ink);
+      const w = cyl(rad, rad, 0.3 * R, 10, ink);
       w.rotation.x = Math.PI / 2;
       w.position.set(x * R, rad, s * zr * R);
+      // 外側の面に明るい車輪の中心（回すと一緒に回る）
+      const h = cyl(rad * 0.55, rad * 0.55, 0.04 * R, 6, hub);
+      h.castShadow = false;
+      h.position.y = s * 0.16 * R;
+      w.add(h);
       g.add(w);
       out.push(w);
     }
@@ -54,7 +77,7 @@ function trackSet(g: THREE.Group, frame: FrameSize, R: number): void {
   const len = frame === 'L' ? 2.15 : 2.35;
   const zr = frame === 'L' ? 0.98 : frame === 'M' ? 0.95 : 0.78;
   for (const s of [-1, 1]) {
-    const t = box(len * R, 0.42 * R, 0.34 * R, ink);
+    const t = rbox(len * R, 0.42 * R, 0.34 * R, ink, 0.12 * R);
     t.position.set(frame === 'L' ? -0.05 * R : 0, 0.21 * R, s * zr * R);
     g.add(t);
     const cap = mat(METAL);
@@ -185,6 +208,10 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.6;
   root.add(ring);
+  // 接地の影
+  const shadow = contactShadow(R * 1.7);
+  shadow.position.y = 0.3;
+  root.add(shadow);
 
   // 足回り
   const tracked = b.legs === 'treads' || (b.frame === 'L' && b.legs !== 'hover');
@@ -220,21 +247,36 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     shape.lineTo(L * 0.1, H);
     shape.lineTo(-L / 2, H);
     shape.closePath();
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: W, bevelEnabled: false });
-    geo.translate(0, 0, -W / 2);
-    hull = new THREE.Mesh(geo, paint);
-    hull.castShadow = true;
+    hull = chamfer(shape, W, paint, 0.06 * R);
+  } else if (b.frame === 'M') {
+    // 装甲車: 前が斜めに落ちる箱。後ろも少し落として、おもちゃらしい丸みを出す
+    const shape = new THREE.Shape();
+    shape.moveTo(-L / 2, 0);
+    shape.lineTo(L / 2, 0);
+    shape.lineTo(L / 2, H * 0.5);
+    shape.lineTo(L / 2 - 0.38 * R, H);
+    shape.lineTo(-L / 2 + 0.12 * R, H);
+    shape.lineTo(-L / 2, H * 0.78);
+    shape.closePath();
+    hull = chamfer(shape, W, paint, 0.07 * R);
   } else {
-    hull = box(L, H, W, paint);
+    hull = rbox(L, H, W, paint, 0.12 * R);
     hull.geometry.translate(0, H / 2, 0);
   }
   hull.position.set(b.frame === 'L' ? -0.12 * R : 0, y0, 0);
   body.add(hull);
   if (b.defense === 'armor')
     for (const s of [-1, 1]) {
-      const plate = box(L * 0.8, H * 0.6, 0.12 * R, mat('#8A91AD'));
+      const plate = rbox(L * 0.8, H * 0.6, 0.14 * R, mat('#8A91AD'), 0.05 * R);
       plate.position.set(0, y0 + H * 0.45, s * (W / 2 + 0.06 * R));
       body.add(plate);
+    }
+  else if (b.frame !== 'S')
+    // 側面の帯（2色目）。横から見ても塗りの組み合わせが分かる
+    for (const s of [-1, 1]) {
+      const skirt = rbox(L * 0.82, H * 0.22, 0.08 * R, mat(p.c2), 0.03 * R);
+      skirt.position.set(hull.position.x - 0.04 * R, y0 + H * 0.3, s * (W / 2 + 0.02 * R));
+      body.add(skirt);
     }
 
   // 模様（上面）
@@ -250,23 +292,25 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     g.position.set(0.3 * R, y0 + H + 0.1 * R, 0);
     body.add(g);
   } else if (b.frame === 'M') {
-    const g = box(0.1 * R, 0.35 * R, 1.0 * R, glass);
-    g.position.set(L / 2, y0 + H * 0.6, 0);
+    // 斜めの前面にのぞき窓
+    const g = rbox(0.08 * R, 0.3 * R, 1.0 * R, glass, 0.03 * R);
+    g.position.set(L / 2 - 0.19 * R, y0 + H * 0.76, 0);
+    g.rotation.z = Math.atan2(0.38 * R, H * 0.5);
     body.add(g);
   } else {
-    const cab = box(0.7 * R, 0.7 * R, 1.1 * R, mat(METAL));
+    const cab = rbox(0.7 * R, 0.7 * R, 1.1 * R, mat(METAL), 0.08 * R);
     cab.position.set(-0.65 * R, y0 + H + 0.35 * R, 0);
     body.add(cab);
     const g = box(0.72 * R, 0.3 * R, 0.8 * R, glass);
     g.position.set(-0.65 * R, y0 + H + 0.45 * R, 0);
     body.add(g);
     // 排土板
-    const blade = box(0.22 * R, 0.8 * R, 2.4 * R, mat(METAL));
+    const blade = rbox(0.22 * R, 0.8 * R, 2.4 * R, mat(METAL), 0.06 * R);
     blade.position.set(1.1 * R, 0.45 * R, 0);
     blade.rotation.z = -0.15;
     body.add(blade);
   }
-  const lampX = b.frame === 'L' ? 0.72 * R : b.frame === 'M' ? L / 2 : L / 2 - 0.05 * R;
+  const lampX = b.frame === 'L' ? 0.72 * R : b.frame === 'M' ? L / 2 + 0.02 * R : L / 2 - 0.05 * R;
   for (const s of [-1, 1]) {
     const l = cyl(0.11 * R, 0.11 * R, 0.1 * R, 6, mat(LAMP, { emissive: '#8A7A30' }));
     l.rotation.z = Math.PI / 2;
@@ -279,7 +323,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   for (const key of [b.sub, b.device]) {
     const c = BACK_COLOR[key];
     if (!c) continue;
-    const k = box(0.5 * R, 0.35 * R, 0.5 * R, mat(c));
+    const k = rbox(0.5 * R, 0.35 * R, 0.5 * R, mat(c), 0.07 * R);
     k.position.set(-L / 2 + 0.35 * R, y0 + H + 0.18 * R, (back ? 0.35 : -0.35) * R);
     body.add(k);
     back++;
@@ -298,10 +342,22 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     body.add(e);
   }
 
+  // アンテナ（先に2色目の玉）。おもちゃらしさと、小さくても向きが分かる目印
+  if (b.frame !== 'S') {
+    const ax = b.frame === 'L' ? -0.85 * R : -L / 2 + 0.28 * R;
+    const ay = b.frame === 'L' ? y0 + H + 0.7 * R : y0 + H;
+    const rod = cyl(0.03 * R, 0.03 * R, 0.8 * R, 4, mat(INK));
+    rod.position.set(ax, ay + 0.4 * R, -0.5 * R);
+    body.add(rod);
+    const tip = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09 * R, 0), mat(p.c2));
+    tip.position.set(ax, ay + 0.82 * R, -0.5 * R);
+    body.add(tip);
+  }
+
   // 砲塔と主武器（相手を向く）
   const turret = new THREE.Group();
   turret.position.set(b.frame === 'S' ? -0.05 * R : b.frame === 'L' ? 0.05 * R : 0, y0 + H, 0);
-  const dome = cyl(0.42 * R, 0.46 * R, 0.3 * R, 8, paint);
+  const dome = cyl(0.4 * R, 0.47 * R, 0.3 * R, 10, paint);
   dome.position.y = 0.15 * R;
   turret.add(dome);
   const cap = cyl(0.16 * R, 0.16 * R, 0.06 * R, 8, mat(p.c2));
@@ -317,10 +373,13 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   if (b.defense === 'shield' || b.defense === 'reflector') {
     guardPart = new THREE.Group();
     const m = b.defense === 'shield' ? mat('#C9C3FF', { emissive: '#2A2260' }) : mat('#DDE6F0', { rough: 0.15 });
-    const part = b.defense === 'shield' ? cyl(0.7 * R, 0.7 * R, 0.12 * R, 8, m) : box(0.14 * R, 0.9 * R, 1.4 * R, m);
+    const part = b.defense === 'shield' ? cyl(0.7 * R, 0.7 * R, 0.12 * R, 12, m) : box(0.14 * R, 0.9 * R, 1.4 * R, m);
     if (b.defense === 'shield') part.rotation.z = Math.PI / 2;
     guardPart.add(part);
+    // 構えていない間は横に畳んでおく（構えると前に出る。view.ts）
     guardPart.position.set(0.1 * R, y0 + H * 0.6, 0.85 * R);
+    guardPart.rotation.y = Math.PI / 2;
+    guardPart.scale.setScalar(0.6);
     body.add(guardPart);
   }
 
