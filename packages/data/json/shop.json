@@ -138,6 +138,22 @@
     "device.magnet": {
       "price": 600,
       "league": 3
+    },
+    "cond.ewind": {
+      "price": 0,
+      "league": 0
+    },
+    "cond.ejustdodge": {
+      "price": 300,
+      "league": 0
+    },
+    "cond.ejustatk": {
+      "price": 300,
+      "league": 1
+    },
+    "cond.ejustguard": {
+      "price": 300,
+      "league": 2
     }
   }
 }

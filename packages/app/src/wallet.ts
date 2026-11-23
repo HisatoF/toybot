@@ -10,9 +10,11 @@ export interface Wallet {
   owned: string[];
 }
 
-/** 構成が使っている店の品物（車体は車体の名前で数える） */
+/** 構成が使っている店の品物（車体は車体の名前で数える。チップの条件も含む。店にない物は使う側で無視する） */
 export function itemsOf(b: Build, chassisKey: string | undefined): string[] {
   const out = [`main.${b.main}`, `sub.${b.sub}`, `device.${b.device}`];
+  for (const r of Object.values(b.chips))
+    for (const c of r) if (!out.includes(`cond.${c.if}`)) out.push(`cond.${c.if}`);
   if (chassisKey) out.push(`chassis.${chassisKey}`);
   return out;
 }
@@ -27,6 +29,19 @@ export function startWallet(shop: Shop, using: string[]): Wallet {
 }
 
 export type ItemState = 'owned' | 'buy' | 'locked';
+
+/** 店とお金への窓口（main.ts が持つ財布を読む・買う） */
+export interface ShopAccess {
+  money(): number;
+  state(key: string): ItemState;
+  price(key: string): number;
+  /** その品物が店に並ぶリーグ */
+  league(key: string): number;
+  /** 買えたら true */
+  buy(key: string): boolean;
+  /** 今のリーグでフリー対戦に勝ったときの賞金 */
+  freePrize(): number;
+}
 
 /** 品物の状態。league は今いるリーグ（制覇後はリーグの数） */
 export function itemState(w: Wallet, shop: Shop, key: string, league: number): ItemState {

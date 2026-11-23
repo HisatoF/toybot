@@ -115,6 +115,10 @@ export function validateData(data: GameData = GAME_DATA): string[] {
   const want = [
     ...Object.keys(data.chassis).map((k) => `chassis.${k}`),
     ...(['main', 'sub', 'device'] as const).flatMap((s) => Object.keys(data.parts[s]).map((k) => `${s}.${k}`)),
+    // 相手を読む条件は店で買う（ADR-063・097）
+    ...Object.entries(data.conditions)
+      .filter(([, c]) => c.g === '読む')
+      .map(([k]) => `cond.${k}`),
   ];
   for (const k of want) if (!SHOP.items[k]) errs.push(`店: ${k} の値段がない`);
   for (const [k, it] of Object.entries(SHOP.items)) {

@@ -646,3 +646,57 @@ details.own .role {
   opacity: 0.4;
   cursor: default;
 }
+.shelf {
+  margin-top: 14px;
+}
+.shelfrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: rgba(155, 140, 255, 0.1);
+}
+.shelfrow .cname {
+  flex: 1;
+  min-width: 10em;
+  font-weight: 700;
+  font-size: 14px;
+}
+.shelfrow .buy {
+  font: inherit;
+  font-weight: 900;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: 9px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.shelfrow .buy:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.shelfrow .ptag,
+.shelfrow .why {
+  font-size: 12px;
+  font-weight: 800;
+}
+.shelfrow .ptag.lock {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(243, 241, 234, 0.6);
+}
+.shelfrow .why,
+.presets .opt .why {
+  color: var(--b);
+  font-weight: 800;
+}
+.presets .opt:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

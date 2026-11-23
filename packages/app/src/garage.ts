@@ -5,7 +5,7 @@
  */
 import type { Build, League, Slot } from '@toybot/types';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
-import type { ItemState } from './wallet';
+import type { ShopAccess } from './wallet';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
 import { renderChips } from './chips';
@@ -63,19 +63,6 @@ export interface NextMatch {
   beaten: number;
   /** 前回この相手に負けた */
   retry: boolean;
-}
-
-/** 店とお金への窓口（main.ts が持つ財布を読む・買う） */
-export interface ShopAccess {
-  money(): number;
-  state(key: string): ItemState;
-  price(key: string): number;
-  /** その品物が店に並ぶリーグ */
-  league(key: string): number;
-  /** 買えたら true */
-  buy(key: string): boolean;
-  /** 今のリーグでフリー対戦に勝ったときの賞金 */
-  freePrize(): number;
 }
 
 export class GarageScreen {
@@ -177,7 +164,15 @@ export class GarageScreen {
     // 一覧
     if (this.tab === 'chassis') this.renderChassis(chKey);
     else if (this.tab === 'arms') this.renderArms();
-    else if (this.tab === 'chips') this.list.replaceChildren(...renderChips(b, (chips) => this.set({ chips })));
+    else if (this.tab === 'chips')
+      this.list.replaceChildren(
+        ...renderChips(
+          b,
+          (chips) => this.set({ chips }),
+          this.shop,
+          () => this.render(),
+        ),
+      );
     else this.renderPaint();
 
     this.renderNext();

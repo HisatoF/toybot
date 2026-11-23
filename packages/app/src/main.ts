@@ -7,11 +7,11 @@
 import type { Build, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import { BattleScreen } from './battle';
-import { GarageScreen, type NextMatch, type ShopAccess } from './garage';
+import { GarageScreen, type NextMatch } from './garage';
 import { getLang, leagueName, setLang, t, type Lang } from './i18n';
 import { afterMatch, nextOpponent } from './league';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
-import { buy, itemState, itemsOf, prize } from './wallet';
+import { buy, itemState, itemsOf, prize, type ShopAccess } from './wallet';
 
 const q = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
