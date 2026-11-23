@@ -7,6 +7,7 @@ import type { Build, Slot } from '@toybot/types';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
+import { renderChips } from './chips';
 import {
   EMBLEM_KEYS,
   PATTERN_KEYS,
@@ -35,7 +36,8 @@ const PAINTS = [
   '#7A5536',
   '#8FD3E8',
 ];
-type Tab = 'chassis' | 'arms' | 'paint';
+type Tab = 'chassis' | 'arms' | 'chips' | 'paint';
+const TAB_LABEL: Record<Tab, UiKey> = { chassis: 'tabChassis', arms: 'tabArms', chips: 'tabChips', paint: 'tabPaint' };
 const ARMS: [Slot, UiKey][] = [
   ['main', 'slotMain'],
   ['sub', 'slotSub'],
@@ -122,48 +124,12 @@ export class GarageScreen {
       h('div', 'sub', ch ? chassisName(chKey!, ch.name) : frameName(b.frame, GAME_DATA.frames[b.frame].name)),
     );
 
-    // 数値（耐久・速さ・重量・出力・使える行動）
-    const bar = (label: string, v: number, cap: number) => {
-      const row = h('div', 'meter' + (v > cap ? ' over' : ''));
-      row.append(h('span', 'k', label), h('span', 'v', `${v} / ${cap}`));
-      const track = h('div', 'track');
-      const fill = h('i');
-      fill.style.width = `${Math.min(100, (100 * v) / cap)}%`;
-      track.append(fill);
-      row.append(track);
-      return row;
-    };
-    const nums = h('div', 'nums');
-    for (const [k, v] of [
-      ['hp', s.hp],
-      ['spd', s.spd],
-    ] as [UiKey, number][]) {
-      const n = h('div', 'num');
-      n.append(h('b', '', String(v)), h('span', '', t(k)));
-      nums.append(n);
-    }
-    const acts = h('div', 'acts');
-    acts.append(h('span', 'k', t('acts')));
-    for (const a of s.acts) acts.append(h('span', 'pill', actionName(a, GAME_DATA.actions[a]?.name ?? a)));
-    const warn = h('div', 'warn');
-    warn.textContent = !s.valid ? t('overO') : s.overW ? t('overW') : '';
-    warn.hidden = s.valid && !s.overW;
-    this.statsEl.replaceChildren(
-      nums,
-      bar(t('weight'), s.weight, s.wcap),
-      bar(t('output'), s.output, s.ocap),
-      acts,
-      warn,
-    );
+    this.renderStats();
 
     // タブ
     this.tabs.replaceChildren(
-      ...(['chassis', 'arms', 'paint'] as Tab[]).map((k) => {
-        const btn = h(
-          'button',
-          k === this.tab ? 'on' : '',
-          t(k === 'chassis' ? 'tabChassis' : k === 'arms' ? 'tabArms' : 'tabPaint'),
-        );
+      ...(Object.keys(TAB_LABEL) as Tab[]).map((k) => {
+        const btn = h('button', k === this.tab ? 'on' : '', t(TAB_LABEL[k]));
         btn.onclick = () => {
           this.tab = k;
           this.render();
@@ -175,6 +141,7 @@ export class GarageScreen {
     // 一覧
     if (this.tab === 'chassis') this.renderChassis(chKey);
     else if (this.tab === 'arms') this.renderArms();
+    else if (this.tab === 'chips') this.list.replaceChildren(...renderChips(b, (chips) => this.set({ chips })));
     else this.renderPaint();
 
     // 相手と出撃
@@ -186,7 +153,81 @@ export class GarageScreen {
     );
     this.fightBtn.textContent = t('fight');
     this.fightBtn.disabled = !s.valid;
+    if (!s.valid) this.oppEl.append(h('span', 'why', t('overO')));
     this.hint.textContent = t('drag');
+  }
+
+  /** 候補の構成に触れている間、数値の増減を先に見せる（ADR-102: 選ぶ前に結果が見える） */
+  private preview(patch: Partial<Build> | null): void {
+    this.renderStats(patch ? { ...this.build, ...patch } : undefined);
+  }
+
+  private renderStats(next?: Build): void {
+    const s = stats(GAME_DATA, this.build);
+    const n = next ? stats(GAME_DATA, next) : null;
+    const delta = (a: number, b: number | undefined, higherIsGood = true) => {
+      if (b === undefined || b === a) return null;
+      const d = h('span', 'delta ' + (b > a === higherIsGood ? 'up' : 'down'), `${b > a ? '+' : ''}${b - a}`);
+      return d;
+    };
+    const bar = (label: string, v: number, cap: number, nv?: number) => {
+      const shown = nv ?? v;
+      const row = h('div', 'meter' + (shown > cap ? ' over' : ''));
+      const val = h('span', 'v', `${shown} / ${cap}`);
+      const d = delta(v, nv, false);
+      if (d) val.prepend(d);
+      row.append(h('span', 'k', label), val);
+      const track = h('div', 'track');
+      const fill = h('i');
+      fill.style.width = `${Math.min(100, (100 * shown) / cap)}%`;
+      track.append(fill);
+      row.append(track);
+      return row;
+    };
+    const nums = h('div', 'nums');
+    for (const [k, v, nv] of [
+      ['hp', s.hp, n?.hp],
+      ['spd', s.spd, n?.spd],
+    ] as [UiKey, number, number | undefined][]) {
+      const box = h('div', 'num');
+      const big = h('b', '', String(nv ?? v));
+      box.append(big, h('span', '', t(k)));
+      const d = delta(v, nv);
+      if (d) box.append(d);
+      nums.append(box);
+    }
+    const acts = h('div', 'acts');
+    acts.append(h('span', 'k', t('acts')));
+    const shownActs = (n ?? s).acts;
+    for (const a of shownActs) {
+      const pill = h(
+        'span',
+        'pill' + (n && !s.acts.includes(a) ? ' new' : ''),
+        actionName(a, GAME_DATA.actions[a]?.name ?? a),
+      );
+      acts.append(pill);
+    }
+    if (n)
+      for (const a of s.acts)
+        if (!n.acts.includes(a)) acts.append(h('span', 'pill gone', actionName(a, GAME_DATA.actions[a]?.name ?? a)));
+    const v = n ?? s;
+    const warn = h('div', 'warn');
+    warn.textContent = !v.valid ? t('overO') : v.overW ? t('overW') : '';
+    warn.hidden = v.valid && !v.overW;
+    this.statsEl.classList.toggle('previewing', !!n);
+    this.statsEl.replaceChildren(
+      nums,
+      bar(t('weight'), s.weight, s.wcap, n?.weight),
+      bar(t('output'), s.output, s.ocap, n?.output),
+      acts,
+      warn,
+    );
+  }
+
+  /** カードに触れたら先読み、離れたら戻す（キーボードの移動でも同じ） */
+  private hover(c: HTMLElement, patch: Partial<Build>): void {
+    c.onmouseenter = c.onfocus = () => this.preview(patch);
+    c.onmouseleave = c.onblur = () => this.preview(null);
   }
 
   private card(on: boolean, title: string, lines: string[], badge?: { text: string; hit: boolean }): HTMLButtonElement {
@@ -211,11 +252,11 @@ export class GarageScreen {
           .filter((a): a is string => !!a)
           .map((a) => actionName(a, GAME_DATA.actions[a]?.name ?? a))
           .join('・');
-        const card = this.card(k === cur, chassisName(k, c.name), [
-          descText(c.d),
-          `${partName(c.legs, lg.name)} · ${partName(c.defense, df.name)}${acts ? ` · ${acts}` : ''}`,
-        ]);
-        card.onclick = () => this.set({ frame: c.frame, legs: c.legs, defense: c.defense });
+        const on = k === cur;
+        const card = this.card(on, chassisName(k, c.name), [on ? descText(c.d) : '', acts]);
+        const patch = { frame: c.frame, legs: c.legs, defense: c.defense };
+        this.hover(card, patch);
+        card.onclick = () => this.set(patch);
         out.push(card);
       }
     }
@@ -228,11 +269,14 @@ export class GarageScreen {
     for (const [slot, label] of ARMS) {
       out.push(h('div', 'group', t(label)));
       for (const [k, p] of Object.entries(GAME_DATA.parts[slot])) {
-        const lines = [descText(p.d), `${t('weight')} ${p.w} · ${t('output')} ${p.o}`];
+        const on = b[slot] === k;
+        const lines = [on ? descText(p.d) : ''];
         if (p.act) lines.push(`${t('acts')}: ${actionName(p.act, GAME_DATA.actions[p.act]?.name ?? p.act)}`);
         const badge = p.fit ? { text: `${p.fit}${t('fit')}`, hit: p.fit === b.frame } : undefined;
-        const card = this.card(b[slot] === k, k === 'none' ? t('none') : partName(k, p.name), lines, badge);
-        card.onclick = () => this.set({ [slot]: k } as Partial<Build>);
+        const card = this.card(on, k === 'none' ? t('none') : partName(k, p.name), lines, badge);
+        const patch = { [slot]: k } as Partial<Build>;
+        this.hover(card, patch);
+        card.onclick = () => this.set(patch);
         out.push(card);
       }
     }

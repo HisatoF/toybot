@@ -333,3 +333,204 @@ button:focus-visible {
     grid-column: span 2;
   }
 }
+
+/* 作戦タブ（AIチップ） */
+.chiphead {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.chiphead .count {
+  font-weight: 800;
+  font-size: 14px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.chiphead .count.full {
+  background: var(--glow);
+  color: var(--ink);
+}
+.role {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rolehead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.rolehead b {
+  font-size: 16px;
+}
+.rolehead .dflt {
+  font-size: 12px;
+  opacity: 0.6;
+}
+.chiprow2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.chiprow2 .num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+.chiprow2 select {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--paper);
+  background: #2b3843;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  padding: 6px 8px;
+  min-width: 0;
+}
+.chiprow2 select.if {
+  flex: 1.3;
+}
+.chiprow2 select.do {
+  flex: 1;
+}
+.chiprow2 .arrow {
+  opacity: 0.5;
+}
+.mini {
+  font: inherit;
+  font-size: 12px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--paper);
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+.mini:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.need {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--b);
+  padding-left: 28px;
+}
+.addchip {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--paper);
+  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  padding: 7px;
+  cursor: pointer;
+}
+.addchip:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* 先読み（触れた候補の増減）と、できない理由（ADR-102） */
+.delta {
+  font-size: 12px;
+  font-weight: 900;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 6px;
+}
+.num .delta {
+  margin: 2px 0 0;
+}
+.delta.up {
+  color: #7fe0b0;
+  background: rgba(127, 224, 176, 0.14);
+}
+.delta.down {
+  color: var(--b);
+  background: rgba(255, 122, 107, 0.14);
+}
+#gstats.previewing {
+  box-shadow: 0 0 0 2px rgba(255, 200, 69, 0.55);
+}
+.pill.new {
+  background: rgba(127, 224, 176, 0.3);
+  color: #c9ffe6;
+}
+.pill.gone {
+  text-decoration: line-through;
+  opacity: 0.45;
+}
+#gopp .why {
+  color: var(--b);
+  font-size: 12px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+/* 自分で組む（奥にたたむ） */
+details.own {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 14px;
+  padding: 4px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+details.own > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  font-size: 15px;
+}
+details.own > summary::before {
+  content: '▸';
+  opacity: 0.6;
+}
+details.own[open] > summary::before {
+  content: '▾';
+}
+details.own > summary .count {
+  margin-left: auto;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+}
+details.own > summary .count.full {
+  background: var(--glow);
+  color: var(--ink);
+}
+details.own .role {
+  margin-top: 8px;
+}
+.chiprow2 .mini {
+  opacity: 0.55;
+}
+.chiprow2:hover .mini,
+.chiprow2 .mini:focus-visible {
+  opacity: 1;
+}
