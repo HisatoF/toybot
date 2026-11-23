@@ -1,0 +1,110 @@
+/**
+ * ガレージの展示台（ADR-098）。自分のマシンを大きく立体で見せ、パーツや塗りを変えるとその場で形が変わる。
+ * 試合と同じ形（vehicle.ts）を使うので、ガレージで見た姿がそのまま試合に出る。
+ */
+import * as THREE from 'three';
+import type { Build } from '@toybot/types';
+import { box, cyl, mat } from './look';
+import { buildVehicle, type VehicleRig } from './vehicle';
+
+export class ShowroomView {
+  readonly renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(30, 1, 1, 2000);
+  private turntable = new THREE.Group();
+  private rig: VehicleRig | null = null;
+  private angle = -0.6;
+  private spin = 0.25;
+  private held = false;
+  private t = 0;
+
+  constructor(canvas: HTMLCanvasElement, opts: { pixelRatio?: number } = {}) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(opts.pixelRatio ?? 1);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    // 光: 正面上からのやわらかい光＋縁を立てる逆光
+    this.scene.add(new THREE.HemisphereLight('#F4F7FF', '#2B3A44', 1.5));
+    const key = new THREE.DirectionalLight('#FFF1DC', 2.4);
+    key.position.set(-60, 140, 90);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    Object.assign(key.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 10, far: 400 });
+    this.scene.add(key);
+    const rim = new THREE.DirectionalLight('#9FD8FF', 1.2);
+    rim.position.set(80, 60, -120);
+    this.scene.add(rim);
+
+    // 展示台: おもちゃの回転台
+    const base = cyl(62, 66, 8, 28, mat('#2F4450', { rough: 0.7 }));
+    base.position.y = -4;
+    base.receiveShadow = true;
+    this.turntable.add(base);
+    const top = cyl(58, 58, 2, 28, mat('#3E5A68', { rough: 0.6 }));
+    top.position.y = 1;
+    top.receiveShadow = true;
+    this.turntable.add(top);
+    for (let k = 0; k < 12; k++) {
+      const tick = box(5, 1.5, 1.5, mat('#FFC845'));
+      const a = (k / 12) * Math.PI * 2;
+      tick.position.set(Math.cos(a) * 61, 2, Math.sin(a) * 61);
+      tick.rotation.y = -a;
+      tick.castShadow = false;
+      this.turntable.add(tick);
+    }
+    this.scene.add(this.turntable);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(400, 32), mat('#22303A', { rough: 1 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -8;
+    floor.receiveShadow = true;
+    this.scene.add(floor);
+  }
+
+  /** 構成を載せ替える。R は体の半径（データの frames[大きさ].r） */
+  setBuild(b: Build, R: number): void {
+    if (this.rig) this.turntable.remove(this.rig.root);
+    // 展示では大きさの違いが分かるように、半径をそのまま使いつつ全体を拡大して見せる
+    this.rig = buildVehicle(b, R, '#FFFFFF');
+    this.rig.ring.visible = false;
+    this.rig.root.position.y = 2;
+    this.rig.root.scale.setScalar(1.6);
+    this.turntable.add(this.rig.root);
+  }
+
+  /** ドラッグで回す。dx は横に動かしたピクセル */
+  drag(dx: number): void {
+    this.held = true;
+    this.angle += dx * 0.01;
+  }
+  release(): void {
+    this.held = false;
+  }
+
+  resize(width: number, height: number): void {
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height;
+    const fit = Math.max(1, 1.1 / this.camera.aspect);
+    // 下に数値の板が重なるので、台をやや上に見せる（見る点を台より下に置く）
+    this.camera.position.set(0, 120 * fit, 255 * fit);
+    this.camera.lookAt(0, -8, 0);
+    this.camera.updateProjectionMatrix();
+  }
+
+  draw(dt: number): void {
+    this.t += dt;
+    if (!this.held) this.angle += this.spin * dt;
+    this.turntable.rotation.y = this.angle;
+    if (this.rig) {
+      // 待機中の小さな揺れと砲塔の首振り（生きているおもちゃに見せる）
+      this.rig.body.position.y = Math.sin(this.t * 3) * 0.4 + 0.4;
+      this.rig.turret.rotation.y = Math.sin(this.t * 0.8) * 0.5;
+      for (const w of this.rig.wheels) w.rotation.y = 0;
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose(): void {
+    this.renderer.dispose();
+  }
+}

@@ -24,6 +24,17 @@ body {
   display: flex;
   flex-direction: column;
 }
+[hidden] {
+  display: none !important;
+}
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+#battleScr {
+  flex-direction: column;
+}
 #stage {
   position: relative;
   flex: 1;

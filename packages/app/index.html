@@ -5,22 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Toybot Gambit</title>
     <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/garage.css" />
   </head>
   <body>
-    <div id="stage">
-      <canvas id="view"></canvas>
-      <div id="hud"></div>
-      <div id="pops"></div>
-      <div id="banner" hidden></div>
-    </div>
-    <div id="bar">
-      <button id="playBtn"></button>
-      <input id="seek" type="range" min="0" max="1" step="1" value="0" />
-      <span id="clock">0.0</span>
-      <button id="speedBtn">1×</button>
-      <button id="nextBtn"></button>
-      <button id="langBtn"></button>
-    </div>
+    <section id="garageScr" class="screen">
+      <div class="gview">
+        <canvas id="showroom"></canvas>
+        <div id="gname"></div>
+        <div id="gstats"></div>
+        <div id="ghint"></div>
+      </div>
+      <aside class="gpanel">
+        <div class="ghead">
+          <div id="gtabs" class="tabs"></div>
+          <button class="langBtn ghost"></button>
+        </div>
+        <div id="glist"></div>
+        <div class="gfoot">
+          <div id="gopp"></div>
+          <button id="fightBtn" class="primary"></button>
+        </div>
+      </aside>
+    </section>
+    <section id="battleScr" class="screen" hidden>
+      <div id="stage">
+        <canvas id="view"></canvas>
+        <div id="hud"></div>
+        <div id="pops"></div>
+        <div id="banner" hidden></div>
+      </div>
+      <div id="bar">
+        <button id="playBtn"></button>
+        <input id="seek" type="range" min="0" max="1" step="1" value="0" />
+        <span id="clock">0.0</span>
+        <button id="speedBtn">1×</button>
+        <button id="nextBtn"></button>
+        <button class="langBtn"></button>
+      </div>
+    </section>
     <div id="dev" hidden></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
