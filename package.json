@@ -1,0 +1,32 @@
+{
+  "name": "toybot",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "test": "vitest run",
+    "deps": "depcruise packages --config .dependency-cruiser.cjs",
+    "check:size": "node scripts/check-size.mjs",
+    "check:purity": "node scripts/check-purity.mjs",
+    "check": "npm run typecheck && npm run format:check && npm run deps && npm run check:purity && npm run check:size && npm test",
+    "bal": "tsx packages/tools/src/bal.ts",
+    "golden": "node scripts/make-golden.cjs proto/v013.html",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "data:extract": "node scripts/extract-proto-data.cjs proto/v013.html"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "dependency-cruiser": "^16.10.4",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
