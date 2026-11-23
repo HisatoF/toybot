@@ -30,6 +30,19 @@ export function startWallet(shop: Shop, using: string[]): Wallet {
 
 export type ItemState = 'owned' | 'buy' | 'locked';
 
+/** 店とお金への窓口（main.ts が持つ財布を読む・買う） */
+export interface ShopAccess {
+  money(): number;
+  state(key: string): ItemState;
+  price(key: string): number;
+  /** その品物が店に並ぶリーグ */
+  league(key: string): number;
+  /** 買えたら true */
+  buy(key: string): boolean;
+  /** 今のリーグでフリー対戦に勝ったときの賞金 */
+  freePrize(): number;
+}
+
 /** 品物の状態。league は今いるリーグ（制覇後はリーグの数） */
 export function itemState(w: Wallet, shop: Shop, key: string, league: number): ItemState {
   const it = shop.items[key];
