@@ -1,0 +1,149 @@
+// 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
+import { clamp } from './geometry';
+import type { Machine, WorldObject } from './state';
+import type { ResolvedPart } from './stats';
+import type { World } from './world';
+
+/* 弾を撃つ：弾速・弾数・広がり・大きさ・形・爆発範囲・追尾は部品ごとに違う。当たるかどうかは弾と体の大きさで決まる */
+export function spawn(
+  ctx: World,
+  src: Machine,
+  tx: number,
+  ty: number,
+  spec: ResolvedPart,
+  dmg: number,
+  kind: string,
+  tele: boolean,
+  x0: number,
+  y0: number,
+  readMiss?: boolean,
+) {
+  const sh = spec.sh,
+    base = Math.atan2(ty - y0, tx - x0),
+    n = sh.n || 1,
+    spr = spec.spread != null ? spec.spread : sh.spread || 0;
+  for (let k = 0; k < n; k++) {
+    const a = base + (n > 1 ? spr * (k / (n - 1) - 0.5) : 0) + (ctx.r() - 0.5) * 2 * (sh.acc || 0);
+    ctx.shots.push({
+      x: x0,
+      y: y0,
+      vx: Math.cos(a) * sh.spd,
+      vy: Math.sin(a) * sh.spd,
+      o: src.i,
+      dmg,
+      kind,
+      size: sh.size,
+      shape: sh.shape,
+      splash: sh.splash || 0,
+      home: sh.home || 0,
+      dist: 0,
+      max: spec.range * (spec.bounce ? 1.8 : 1.15),
+      tele: !!tele,
+      dodged: false,
+      slow: spec.slow || 0,
+      pull: spec.pull || 0,
+      bounce: spec.bounce || 0,
+      aa: !!spec.aa,
+      readMiss: !!readMiss,
+      cluster: sh.cluster || null,
+      split: spec.split || 80,
+    });
+    src.shots++;
+  }
+  if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, fire: true, kind });
+}
+// 溜めを見て避けた結果、狙い弾が外れたら読み勝ち
+export function readOut(ctx: World, p: WorldObject) {
+  if (!p.readMiss || p.dodged) return;
+  const tg = ctx.M[1 - p.o];
+  tg.reads++;
+  p.readMiss = false;
+  if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
+}
+export function blast(ctx: World, p: WorldObject, x: number, y: number) {
+  const tg = ctx.M[1 - p.o],
+    src = ctx.M[p.o];
+  if (!(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
+    hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele);
+  if (ctx.rec)
+    ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
+}
+export function hurt(ctx: World, src: Machine, tgt: Machine, dmg: number, kind: string, kb?: number, tele?: boolean) {
+  // 読み勝ち：溜めのある攻撃（狙い撃ち・踏み込み）を回避か盾で受けたとき
+  const telegraphed = !!tele || (kind === 'main' && src.lungeT > 0);
+  if (tgt.dodgeT > 0) {
+    if (telegraphed) {
+      tgt.reads++;
+      if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tgt.i, read: true, tx: tgt.x, ty: tgt.y });
+    }
+    if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, hit: false, kind, sx: src.x, sy: src.y, tx: tgt.x, ty: tgt.y });
+    return;
+  }
+  let blk = 0;
+  if (tgt.guard && kind !== 'mine') {
+    blk = dmg * (1 - tgt.s.p.defense.guard);
+    if (telegraphed) {
+      tgt.reads++;
+      if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tgt.i, read: true, tx: tgt.x, ty: tgt.y });
+    }
+    const rf = tgt.s.p.defense.reflect;
+    if (rf && !(kind === 'main' && src.s.p.main.melee) && ['main', 'missile', 'net', 'turret'].includes(kind)) {
+      // はね返し：同じ形の弾を撃った相手へ打ち返す
+      ctx.extra.push({
+        x: tgt.x,
+        y: tgt.y,
+        vx: 0,
+        vy: 0,
+        o: tgt.i,
+        dmg: dmg * rf,
+        kind: 'reflect',
+        size: 6,
+        shape: 'reflect',
+        splash: 0,
+        home: 0,
+        dist: 0,
+        max: 400,
+        tele: false,
+        dodged: false,
+        slow: 0,
+      });
+      const q = ctx.extra[ctx.extra.length - 1],
+        a = Math.atan2(src.y - tgt.y, src.x - tgt.x);
+      q.vx = Math.cos(a) * 700;
+      q.vy = Math.sin(a) * 700;
+    }
+    dmg -= blk;
+  }
+  if (tgt.s.p.legs.hover && kb) kb *= 1.5;
+  tgt.hp -= dmg;
+  src.dealt += dmg;
+  tgt.taken += dmg;
+  tgt.blocked += blk;
+  src.hits++;
+  // 連続ヒット：1.5秒以内に次を当てると数が増える
+  if (dmg > 0 && kind !== 'finish') {
+    src.chainN = ctx.t - src.lastHit <= 1.5 ? src.chainN + 1 : 1;
+    src.lastHit = ctx.t;
+    src.maxChain = Math.max(src.maxChain || 0, src.chainN);
+  }
+  if (kb && !tgt.s.noKB) {
+    const ddx = tgt.x - src.x,
+      ddy = tgt.y - src.y,
+      d = Math.hypot(ddx, ddy) || 1;
+    tgt.x = clamp(tgt.x + (ddx / d) * kb, 20, 580);
+    tgt.y = clamp(tgt.y + (ddy / d) * kb, 20, 580);
+  }
+  if (ctx.rec)
+    ctx.E.push({
+      f: ctx.fi,
+      from: src.i,
+      hit: true,
+      dmg: Math.round(dmg),
+      g: blk > 0,
+      kind,
+      sx: src.x,
+      sy: src.y,
+      tx: tgt.x,
+      ty: tgt.y,
+    });
+}

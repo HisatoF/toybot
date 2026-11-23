@@ -1,0 +1,79 @@
+// AIチップの評価：行動が使えるか・条件が成り立つか・役割ごとに1枚選ぶ（ADR-045〜048）
+import type { ActionKey, ConditionKey, Role } from '@toybot/types';
+import { devList, losOK } from './queries';
+import type { Machine } from './state';
+import type { World } from './world';
+
+export function usable(ctx: World, me: Machine, act: ActionKey, d: number): boolean {
+  const p = me.s.p;
+  if (act === 'guard') return !!p.defense.guard && me.guardCd <= 0;
+  if (act === 'dodge') return !!p.legs.dodgeCd && me.dodgeCd <= 0;
+  if (act === 'lunge') return !!p.main.melee && me.lungeCd <= 0 && d < 200;
+  if (act === 'focus') return me.focusCd <= 0;
+  if (act === 'place') {
+    const dv = p.device;
+    if (!dv.act) return false;
+    const n = devList(ctx, dv).filter((o) => o.o === me.i).length;
+    return me.placeCd <= 0 && n < dv.max;
+  }
+  if (act === 'hide') return ctx.obs.length > 0;
+  if (act === 'finish') return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && losOK(ctx, me, ctx.M[1 - me.i]);
+  if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && d < me.s.jump.dist + 40;
+  return true;
+}
+export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: number): boolean {
+  switch (c) {
+    case 'always':
+      return true;
+    case 'hp50':
+      return me.hp / me.s.hp <= 0.5;
+    case 'hp30':
+      return me.hp / me.s.hp <= 0.3;
+    case 'ehp50':
+      return en.hp / en.s.hp <= 0.5;
+    case 'eguard':
+      return en.guard;
+    case 'emelee':
+      return !!en.s.p.main.melee;
+    case 'far':
+      return d > me.s.p.main.range;
+    case 'near':
+      return d < 120;
+    case 'wall':
+      return me.x < 60 || me.x > 540 || me.y < 60 || me.y > 540;
+    case 'nolos':
+      return !losOK(ctx, me, en);
+    case 'ewind':
+      return en.windT > 0;
+    case 'ejustdodge':
+      return ctx.t - en.evDodge <= ctx.justWindow;
+    case 'ejustatk':
+      return ctx.t - en.evAtk <= ctx.justWindow;
+    case 'ejustguard':
+      return ctx.t - en.evGuard <= ctx.justWindow;
+    case 'eslow':
+      return en.slowT > 0;
+    case 'epulled':
+      return ctx.t - en.evPulled <= ctx.justWindow;
+    case 'eair':
+      return en.airT > 0;
+    case 'chain3':
+      return me.chainN >= 3 && ctx.t - me.lastHit <= 1.5;
+    case 'chain5':
+      return me.chainN >= 5 && ctx.t - me.lastHit <= 1.5;
+  }
+  return false;
+}
+export function pick(ctx: World, me: Machine, en: Machine, d: number, role: Role): [ActionKey | null, number] {
+  const list = me.b.chips[role];
+  for (let k = 0; k < list.length; k++) {
+    const c = list[k];
+    if (ctx.acts[c.do].role === role && cond(ctx, c.if, me, en, d) && usable(ctx, me, c.do, d)) return [c.do, k];
+  }
+  return [ctx.defaultAction[role], -1];
+}
+export function setRule(ctx: World, me: Machine, role: Role, k: number, act: ActionKey | null) {
+  if (k !== me.rule[role] && k >= 0) me.fired[role][k]++;
+  me.rule[role] = k;
+  me.act[role] = act;
+}

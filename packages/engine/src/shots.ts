@@ -1,0 +1,173 @@
+// フェーズ4：弾の移動と当たり
+import { blast, hurt, readOut } from './combat';
+import { clamp } from './geometry';
+import type { World } from './world';
+
+/** 弾を進め、当たり・跳ね返り・分裂・チャフでの消滅を処理する */
+export function updateShots(ctx: World): void {
+  const { M, dt, rec, E, obs, r } = ctx;
+  ctx.shots = ctx.shots.filter((p) => {
+    const tg = M[1 - p.o];
+    // クラスター：相手に近づくか射程の端で割れて、子弾を前方へばらまく
+    if (p.cluster && (Math.hypot(tg.x - p.x, tg.y - p.y) < p.split || p.dist >= p.max * 0.95)) {
+      const c = p.cluster,
+        base = Math.atan2(p.vy, p.vx);
+      for (let k = 0; k < c.n; k++) {
+        const a = base + (r() - 0.5) * 2.4,
+          v = c.spd * (0.6 + r() * 0.8);
+        ctx.extra.push({
+          x: p.x,
+          y: p.y,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v,
+          o: p.o,
+          dmg: p.dmg,
+          kind: 'missile',
+          size: c.size,
+          shape: 'bomblet',
+          splash: c.splash,
+          home: 0,
+          dist: 0,
+          max: c.life * (0.7 + r() * 0.6),
+          tele: false,
+          dodged: false,
+          slow: 0,
+          readMiss: false,
+          cluster: null,
+        });
+      }
+      if (rec)
+        E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: 'split', tx: p.x, ty: p.y, rad: 10, dmg: 0 });
+      return false;
+    }
+    // チャフ：雲の中では敵味方どちらの弾も消える
+    for (const cf of ctx.chaffs)
+      if (Math.hypot(p.x - cf.x, p.y - cf.y) < cf.rad) {
+        if (rec && r() < 0.3)
+          E.push({ f: ctx.fi, from: cf.o, hit: true, boom: true, kind: 'chaff', tx: p.x, ty: p.y, rad: 5, dmg: 0 });
+        readOut(ctx, p);
+        return false;
+      }
+    // 磁石ブイ：近くを通る相手の弾を吸い寄せ、ぶつかったら止める
+    for (const g of ctx.magnets) {
+      if (g.o === p.o || p.shape === 'hook') continue;
+      const gx = g.x - p.x,
+        gy = g.y - p.y,
+        gd = Math.hypot(gx, gy);
+      if (gd < 12) {
+        if (rec)
+          E.push({ f: ctx.fi, from: g.o, hit: true, boom: true, kind: 'absorb', tx: g.x, ty: g.y, rad: 8, dmg: 0 });
+        readOut(ctx, p);
+        return false;
+      }
+      if (gd < g.dv.mrad * 0.7) {
+        const want = Math.atan2(gy, gx),
+          cur = Math.atan2(p.vy, p.vx);
+        let dd = want - cur;
+        while (dd > Math.PI) dd -= 2 * Math.PI;
+        while (dd < -Math.PI) dd += 2 * Math.PI;
+        const na = cur + clamp(dd, -6 * dt, 6 * dt),
+          sp = Math.hypot(p.vx, p.vy);
+        p.vx = Math.cos(na) * sp;
+        p.vy = Math.sin(na) * sp;
+      }
+    }
+    if (p.home) {
+      const want = Math.atan2(tg.y - p.y, tg.x - p.x),
+        cur = Math.atan2(p.vy, p.vx);
+      let dd = want - cur;
+      while (dd > Math.PI) dd -= 2 * Math.PI;
+      while (dd < -Math.PI) dd += 2 * Math.PI;
+      const na = cur + clamp(dd, -p.home * dt, p.home * dt),
+        sp = Math.hypot(p.vx, p.vy);
+      p.vx = Math.cos(na) * sp;
+      p.vy = Math.sin(na) * sp;
+    }
+    const steps = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 8));
+    for (let k = 0; k < steps; k++) {
+      p.x += (p.vx * dt) / steps;
+      p.y += (p.vy * dt) / steps;
+      p.dist += (Math.hypot(p.vx, p.vy) * dt) / steps;
+      if (p.x < 0 || p.x > 600 || p.y < 0 || p.y > 600) {
+        if (p.bounce > 0) {
+          p.bounce--;
+          if (p.x < 0 || p.x > 600) {
+            p.vx = -p.vx;
+            p.x = clamp(p.x, 0, 600);
+          }
+          if (p.y < 0 || p.y > 600) {
+            p.vy = -p.vy;
+            p.y = clamp(p.y, 0, 600);
+          }
+          if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
+          continue;
+        }
+        readOut(ctx, p);
+        return false;
+      }
+      let hitObs = false;
+      for (const [cx, cy, cr] of obs)
+        if (Math.hypot(p.x - cx, p.y - cy) < cr + p.size) {
+          if (p.bounce > 0) {
+            p.bounce--;
+            const nx = (p.x - cx) / (Math.hypot(p.x - cx, p.y - cy) || 1),
+              ny = (p.y - cy) / (Math.hypot(p.x - cx, p.y - cy) || 1),
+              dot = p.vx * nx + p.vy * ny;
+            p.vx -= 2 * dot * nx;
+            p.vy -= 2 * dot * ny;
+            p.x = cx + nx * (cr + p.size + 0.5);
+            p.y = cy + ny * (cr + p.size + 0.5);
+            if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
+            continue;
+          }
+          hitObs = true;
+          break;
+        }
+      if (hitObs) {
+        if (p.splash) blast(ctx, p, p.x, p.y);
+        else readOut(ctx, p);
+        return false;
+      }
+      if ((!(tg.airT > 0) || p.aa) && Math.hypot(tg.x - p.x, tg.y - p.y) < tg.s.r + p.size) {
+        if (tg.dodgeT > 0) {
+          if (!p.dodged) {
+            p.dodged = true;
+            hurt(ctx, M[p.o], tg, 0, p.kind, 0, p.tele);
+          }
+          continue;
+        }
+        if (p.splash) blast(ctx, p, p.x, p.y);
+        else {
+          hurt(
+            ctx,
+            M[p.o],
+            tg,
+            p.dmg * (0.9 + r() * 0.2) * (p.aa && tg.airT > 0 ? 1.6 : 1),
+            p.kind === 'reflect' ? 'reflected' : p.kind,
+            0,
+            p.tele,
+          );
+          if (p.kind === 'net') tg.slowT = p.slow;
+          if (p.kind === 'wire' && !tg.dead) {
+            tg.pullT = 0.3;
+            tg.pullV = p.pull / 0.3;
+            tg.pullBy = p.o;
+            tg.evPulled = ctx.t;
+            tg.slowT = Math.max(tg.slowT, 0.8);
+          }
+        }
+        return false;
+      }
+      if (p.dist >= p.max) {
+        if (p.splash) blast(ctx, p, p.x, p.y);
+        else readOut(ctx, p);
+        return false;
+      }
+    }
+    return true;
+  });
+  if (ctx.extra.length) {
+    ctx.shots = ctx.shots.concat(ctx.extra);
+    ctx.extra = [];
+  }
+}

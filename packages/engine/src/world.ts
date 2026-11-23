@@ -1,0 +1,35 @@
+import type { ActionDef, ActionKey, BattleEvent, FrameRecord, Obstacle, Role } from '@toybot/types';
+import type { Machine, WorldObject } from './state';
+
+/**
+ * 1試合の計算中に共有する状態。sim がフレームごとに各フェーズへ渡す。
+ * 試作では sim の中のクロージャ変数だったもの。
+ */
+export interface World {
+  /** 2台のマシン（0 = 先手、1 = 後手） */
+  M: Machine[];
+  /** シード付き乱数。対戦計算で使ってよい乱数はこれだけ */
+  r: () => number;
+  obs: Obstacle[];
+  /** 1フレームの秒数 */
+  dt: number;
+  /** 経過秒数とフレーム番号 */
+  t: number;
+  fi: number;
+  /** 記録を取るか。取るときは F（フレーム）と E（出来事）に足していく */
+  rec: boolean;
+  F: FrameRecord[];
+  E: BattleEvent[];
+  acts: Record<ActionKey, ActionDef>;
+  justWindow: number;
+  guardMax: number;
+  defaultAction: Record<Role, ActionKey | null>;
+  mines: WorldObject[];
+  turrets: WorldObject[];
+  bombs: WorldObject[];
+  shots: WorldObject[];
+  /** はね返しで生まれた弾。弾の更新が終わってから shots に加える */
+  extra: WorldObject[];
+  magnets: WorldObject[];
+  chaffs: WorldObject[];
+}
