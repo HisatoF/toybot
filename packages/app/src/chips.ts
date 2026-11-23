@@ -21,6 +21,8 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
 
 const total = (c: ChipSet) => ROLES.reduce((n, r) => n + c[r].length, 0);
 const copy = (c: ChipSet): ChipSet => ({ mv: [...c.mv], at: [...c.at], df: [...c.df] });
+/** 「自分で組む」を開いたままにするか（画面を描き直しても閉じないように） */
+let ownOpen = false;
 
 /** 作戦タブの中身を作る。変えたら onChips で新しいチップ一式を返す */
 export function renderChips(b: Build, onChips: (c: ChipSet) => void): HTMLElement[] {
@@ -30,9 +32,34 @@ export function renderChips(b: Build, onChips: (c: ChipSet) => void): HTMLElemen
   const n = total(b.chips);
   const out: HTMLElement[] = [];
 
-  const head = h('div', 'chiphead');
-  head.append(h('span', 'count' + (n >= max ? ' full' : ''), `${t('chipCount')} ${n} / ${max}`));
-  out.push(head, h('p', 'note', t('chipsNote')));
+  // よく使う道を先に（ADR-102）: 見本を選ぶのが先、自分で組むのは開いてから
+  const same = (a: ChipSet, b2: ChipSet) => JSON.stringify(a) === JSON.stringify(b2);
+  out.push(h('div', 'group', t('presets')));
+  const grid = h('div', 'presets');
+  let matched = false;
+  for (const p of PRESETS) {
+    const from = NPCS.find((x) => x.name === p.from);
+    if (!from) continue;
+    const [name, d] = presetText(p.name, p.d);
+    const on = same(from.chips, b.chips);
+    matched ||= on;
+    const btn = h('button', 'opt' + (on ? ' on' : '')) as HTMLButtonElement;
+    const tp = h('div', 'top');
+    tp.append(h('b', '', name));
+    btn.append(tp);
+    if (d) btn.append(h('small', '', d));
+    btn.onclick = () => onChips(copy(from.chips));
+    grid.append(btn);
+  }
+  out.push(grid);
+
+  const own = h('details', 'own') as HTMLDetailsElement;
+  own.open = ownOpen || !matched;
+  own.ontoggle = () => (ownOpen = own.open);
+  const sum = h('summary');
+  sum.append(h('b', '', t('ownTactics')), h('span', 'count' + (n >= max ? ' full' : ''), `${n} / ${max}`));
+  own.append(sum, h('p', 'note', t('chipsNote')));
+  out.push(own);
 
   const condSelect = (cur: string, onPick: (k: string) => void) => {
     const sel = h('select', 'if') as HTMLSelectElement;
@@ -109,24 +136,7 @@ export function renderChips(b: Build, onChips: (c: ChipSet) => void): HTMLElemen
       change((l) => l.push({ if: 'always', do: first }));
     };
     sec.append(add);
-    out.push(sec);
+    own.append(sec);
   }
-
-  // 作戦の見本（ADR-052）: NPC のチップをそのまま入れる。入れた後は普通に組み替えられる
-  out.push(h('div', 'group', t('presets')));
-  const grid = h('div', 'presets');
-  for (const p of PRESETS) {
-    const from = NPCS.find((x) => x.name === p.from);
-    if (!from) continue;
-    const [name, d] = presetText(p.name, p.d);
-    const btn = h('button', 'opt') as HTMLButtonElement;
-    const tp = h('div', 'top');
-    tp.append(h('b', '', name));
-    btn.append(tp);
-    if (d) btn.append(h('small', '', d));
-    btn.onclick = () => onChips(copy(from.chips));
-    grid.append(btn);
-  }
-  out.push(grid);
   return out;
 }

@@ -70,11 +70,12 @@ const UI = {
     en: 'For each role, the first matching chip from the top runs; all three roles act at once. Weapons fire automatically in range.',
   },
   needPart: { ja: 'が無いので、このチップは飛ばされます', en: ' is missing, so this chip is skipped' },
-  presets: { ja: '作戦の見本（入れたあと組み替えられます）', en: 'Sample tactics (editable after loading)' },
+  presets: { ja: '作戦を選ぶ', en: 'Pick tactics' },
   up: { ja: '上へ', en: 'Up' },
   down: { ja: '下へ', en: 'Down' },
   remove: { ja: '外す', en: 'Remove' },
   readTag: { ja: '読む', en: 'Read' },
+  ownTactics: { ja: '自分で組む', en: 'Build your own' },
 } as const;
 export type UiKey = keyof typeof UI;
 
