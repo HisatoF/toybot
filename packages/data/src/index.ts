@@ -12,6 +12,7 @@ import type {
   FrameSize,
   GameData,
   League,
+  Shop,
   PartTable,
   Preset,
   Rules,
@@ -32,6 +33,7 @@ import ghosts from '../json/ghosts.json' with { type: 'json' };
 import defaultBuild from '../json/default-build.json' with { type: 'json' };
 import rules from '../json/rules.json' with { type: 'json' };
 import leagues from '../json/leagues.json' with { type: 'json' };
+import shop from '../json/shop.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
 export const GAME_DATA: GameData = {
@@ -52,6 +54,8 @@ export const GHOST_NAMES: readonly string[] = ghosts as string[];
 export const DEFAULT_BUILD: Build = defaultBuild as Build;
 /** 一人遊びのリーグ。下から順に勝ち上がる（ADR-096） */
 export const LEAGUES: readonly League[] = leagues as League[];
+/** 店の品ぞろえと賞金（ADR-097） */
+export const SHOP: Shop = shop as Shop;
 
 /**
  * 構成がデータに照らして正しいかを調べ、問題の一覧を返す（空なら正しい）。
@@ -107,5 +111,17 @@ export function validateData(data: GameData = GAME_DATA): string[] {
       seen.add(n);
     }
   }
+  // 店: 車体と武装・装置はすべて店の品物になっている。品物は実在する
+  const want = [
+    ...Object.keys(data.chassis).map((k) => `chassis.${k}`),
+    ...(['main', 'sub', 'device'] as const).flatMap((s) => Object.keys(data.parts[s]).map((k) => `${s}.${k}`)),
+  ];
+  for (const k of want) if (!SHOP.items[k]) errs.push(`店: ${k} の値段がない`);
+  for (const [k, it] of Object.entries(SHOP.items)) {
+    if (!want.includes(k)) errs.push(`店: ${k} はない品物`);
+    if (it.league < 0 || it.league >= LEAGUES.length) errs.push(`店: ${k} のリーグ ${it.league} がない`);
+  }
+  for (const w of ['win', 'lose'] as const)
+    if (SHOP.prize[w].length !== LEAGUES.length) errs.push(`店: 賞金 ${w} の数がリーグの数と違う`);
   return errs;
 }

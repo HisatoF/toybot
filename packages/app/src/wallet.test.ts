@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import type { Shop } from '@toybot/types';
+import { buy, itemState, prize, sanitizeWallet, startWallet } from './wallet';
+
+const S: Shop = {
+  startMoney: 100,
+  prize: { win: [50, 80], lose: [10, 20] },
+  items: { 'main.a': { price: 0, league: 0 }, 'main.b': { price: 60, league: 0 }, 'main.c': { price: 30, league: 1 } },
+};
+
+describe('お金と店', () => {
+  it('最初は値段0の品物と、今使っている品物を持つ', () => {
+    expect(startWallet(S, ['main.c'])).toEqual({ money: 100, owned: ['main.a', 'main.c'] });
+  });
+  it('並んでいる品物だけ、お金が足りれば買える', () => {
+    const w = startWallet(S, []);
+    expect(itemState(w, S, 'main.c', 0)).toBe('locked');
+    expect(buy(w, S, 'main.c', 0)).toBeNull();
+    const w2 = buy(w, S, 'main.b', 0)!;
+    expect(w2).toEqual({ money: 40, owned: ['main.a', 'main.b'] });
+    expect(itemState(w2, S, 'main.b', 0)).toBe('owned');
+    expect(buy({ ...w, money: 10 }, S, 'main.b', 0)).toBeNull();
+  });
+  it('勝てば賞金、負けても参加賞。制覇後は最後のリーグの額', () => {
+    expect(prize(S, 0, 0)).toBe(50);
+    expect(prize(S, 1, 1)).toBe(20);
+    expect(prize(S, 2, -1)).toBe(20);
+  });
+  it('壊れた保存は最初から、知らない品物は捨てる', () => {
+    expect(sanitizeWallet(null, S, []).money).toBe(100);
+    expect(sanitizeWallet({ money: 5.7, owned: ['main.b', 'x'] }, S, [])).toEqual({
+      money: 5,
+      owned: ['main.b', 'main.a'],
+    });
+  });
+});

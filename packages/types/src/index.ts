@@ -220,6 +220,22 @@ export interface League {
   npcs: string[];
 }
 
+/** 店の品物1つ（ADR-097）。league のリーグに上がると店に並ぶ。値段 0 は最初から持っている */
+export interface ShopItem {
+  price: number;
+  league: number;
+}
+
+/**
+ * 店とお金の決まり（ADR-097）。品物の名前は「chassis.<車体>」「main.<主武器>」「sub.<副武器>」「device.<装置>」。
+ * 賞金はリーグごと（0 から）。数値は仮で、数値調整でまとめて決める。
+ */
+export interface Shop {
+  startMoney: number;
+  prize: { win: number[]; lose: number[] };
+  items: Record<string, ShopItem>;
+}
+
 export interface Rules {
   /** 「直後」の長さ（秒） */
   justWindow: number;

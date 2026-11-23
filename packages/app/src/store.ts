@@ -1,10 +1,11 @@
 /**
- * 手元の保存（自分のマシン・リーグの進み・言語）。保存できない環境（プライベートウィンドウなど）でも動くようにする。
+ * 手元の保存（自分のマシン・リーグの進み・お金と持ち物・言語）。保存できない環境（プライベートウィンドウなど）でも動くようにする。
  * サーバーへの保存は段階4（ADR-092・093）。
  */
 import type { Build } from '@toybot/types';
-import { DEFAULT_BUILD, LEAGUES, validateBuild } from '@toybot/data';
+import { DEFAULT_BUILD, LEAGUES, SHOP, validateBuild } from '@toybot/data';
 import { sanitize, START, type Progress } from './league';
+import { sanitizeWallet, startWallet, type Wallet } from './wallet';
 
 const KEY = 'toybot.build.v1';
 
@@ -58,6 +59,25 @@ export function loadProgress(): Progress {
 export function saveProgress(p: Progress): void {
   try {
     localStorage.setItem(PROGRESS, JSON.stringify(p));
+  } catch {
+    /* 保存できなくても遊べる */
+  }
+}
+
+const WALLET = 'toybot.wallet.v1';
+
+/** using: 今の構成で使っている品物（前の版の保存から来た人も、今のマシンは持っている扱いにする） */
+export function loadWallet(using: string[]): Wallet {
+  try {
+    const raw = localStorage.getItem(WALLET);
+    return raw ? sanitizeWallet(JSON.parse(raw), SHOP, using) : startWallet(SHOP, using);
+  } catch {
+    return startWallet(SHOP, using);
+  }
+}
+export function saveWallet(w: Wallet): void {
+  try {
+    localStorage.setItem(WALLET, JSON.stringify(w));
   } catch {
     /* 保存できなくても遊べる */
   }
