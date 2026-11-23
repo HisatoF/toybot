@@ -10,6 +10,12 @@ const P = loadProto(src);
 const out = path.join(__dirname, '..', 'packages', 'data', 'json');
 fs.mkdirSync(out, { recursive: true });
 const plain = (o) => JSON.parse(JSON.stringify(o));
+// NPC の塗り（ADR-054・055）は試作では描画の側にあるので、HTML から読み出して NPC の構成に添える
+const html = fs.readFileSync(src, 'utf8');
+const paintSrc = html.match(/const NPC_PAINT=(\{[\s\S]*?\n\});/);
+if (!paintSrc) throw new Error('NPC_PAINT が見つからない: ' + src);
+const NPC_PAINT = Function('return ' + paintSrc[1])();
+const npcs = plain(P.NPCS).map((b) => (NPC_PAINT[b.name] ? { ...b, paint: NPC_PAINT[b.name] } : b));
 const files = {
   'frames.json': P.FR,
   'size-scale.json': P.SZ,
@@ -18,7 +24,7 @@ const files = {
   'conditions.json': P.CONDS,
   'actions.json': P.ACTS,
   'stages.json': P.STAGES,
-  'npcs.json': P.NPCS,
+  'npcs.json': npcs,
   'presets.json': P.SETS,
   'ghosts.json': P.GHOSTS,
   'default-build.json': P.DEF,
