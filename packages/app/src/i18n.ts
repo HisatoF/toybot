@@ -56,6 +56,25 @@ const UI = {
   youWin: { ja: 'あなたの勝ち！', en: 'You win!' },
   youLose: { ja: 'あなたの負け', en: 'You lose' },
   drag: { ja: 'ドラッグで回せます', en: 'Drag to rotate' },
+  tabChips: { ja: '作戦', en: 'Tactics' },
+  roleMv: { ja: '移動', en: 'Move' },
+  roleAt: { ja: '攻撃', en: 'Attack' },
+  roleDf: { ja: '防御', en: 'Defense' },
+  dfltMv: { ja: '何も当てはまらなければ、その場に留まる', en: 'If nothing matches: hold position' },
+  dfltAt: { ja: '何も当てはまらなければ、武器の自動射撃だけ', en: 'If nothing matches: auto-fire only' },
+  dfltDf: { ja: '何も当てはまらなければ、何もしない', en: 'If nothing matches: do nothing' },
+  addChip: { ja: '＋ チップを足す', en: '+ Add chip' },
+  chipCount: { ja: 'チップ', en: 'Chips' },
+  chipsNote: {
+    ja: '役割ごとに、上から見て最初に当てはまったチップを1枚ずつ選び、同時に実行します。武器は射程に入ると自動で撃ちます。',
+    en: 'For each role, the first matching chip from the top runs; all three roles act at once. Weapons fire automatically in range.',
+  },
+  needPart: { ja: 'が無いので、このチップは飛ばされます', en: ' is missing, so this chip is skipped' },
+  presets: { ja: '作戦の見本（入れたあと組み替えられます）', en: 'Sample tactics (editable after loading)' },
+  up: { ja: '上へ', en: 'Up' },
+  down: { ja: '下へ', en: 'Down' },
+  remove: { ja: '外す', en: 'Remove' },
+  readTag: { ja: '読む', en: 'Read' },
 } as const;
 export type UiKey = keyof typeof UI;
 
@@ -148,6 +167,39 @@ const EMBLEMS: Record<string, [string, string]> = {
 export const PATTERN_KEYS = Object.keys(PATTERNS);
 export const EMBLEM_KEYS = Object.keys(EMBLEMS);
 
+const CONDS_EN: Record<string, string> = {
+  always: 'Always',
+  hp50: 'My HP ≤ 50%',
+  hp30: 'My HP ≤ 30%',
+  ehp50: 'Enemy HP ≤ 50%',
+  eguard: 'Enemy is guarding',
+  emelee: 'Enemy has melee weapon',
+  far: 'Enemy out of range',
+  near: 'Enemy is near (≤120)',
+  wall: 'I am at a wall',
+  nolos: 'Enemy hidden behind cover',
+  ewind: 'Enemy is winding up',
+  ejustdodge: 'Enemy just dodged',
+  ejustatk: 'Enemy just attacked (opening)',
+  ejustguard: 'Enemy guard just ended',
+  eslow: 'Enemy is slowed (net)',
+  epulled: 'Just pulled the enemy',
+  eair: 'Enemy is airborne',
+  chain3: 'My combo ≥ 3 hits',
+  chain5: 'My combo ≥ 5 hits',
+};
+const PRESETS_EN: Record<string, [string, string]> = {
+  張り付き: ['Brawler', 'Lunge in and keep swinging (for hammers)'],
+  逃げ回り: ['Runner', 'Dodge and back off when pressed, keep circling'],
+  待ち伏せ: ['Ambush', 'Mine the approach, guard when you see a wind-up'],
+  隠れん坊: ['Hide-n-Seek', 'Flee melee, take cover when hurt'],
+  読み合い: ['Mind game', 'Dodge wind-ups, punish openings (uses Read conditions)'],
+  引き寄せ: ['Reel-in', 'Lunge right after pulling with the wire (hammer + wire)'],
+  浮かせて追撃: ['Juggle', 'Launch with the uppercut, chase with AA vulcan'],
+  締め: ['Closer', 'Finisher after a 5-hit combo'],
+  はね返し: ['Rebound', 'Net them, close in, reflect wind-ups with the panel'],
+};
+
 let lang: Lang = 'ja';
 export const getLang = (): Lang => lang;
 export const setLang = (l: Lang): void => {
@@ -167,3 +219,6 @@ export const descText = (ja: string | undefined): string => (lang === 'en' ? '' 
 const FRAMES_EN: Record<string, string> = { S: 'S Buggy', M: 'M Armored car', L: 'L Heavy machine' };
 /** 大きさの名前（データの frames[大きさ].name） */
 export const frameName = (key: string, ja: string): string => (lang === 'en' ? (FRAMES_EN[key] ?? key) : ja);
+export const condName = (key: string, ja: string): string => (lang === 'en' ? (CONDS_EN[key] ?? key) : ja);
+export const presetText = (name: string, d: string): [string, string] =>
+  lang === 'en' ? (PRESETS_EN[name] ?? [name, '']) : [name, d];

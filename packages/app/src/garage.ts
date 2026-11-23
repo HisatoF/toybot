@@ -7,6 +7,7 @@ import type { Build, Slot } from '@toybot/types';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
+import { renderChips } from './chips';
 import {
   EMBLEM_KEYS,
   PATTERN_KEYS,
@@ -35,7 +36,8 @@ const PAINTS = [
   '#7A5536',
   '#8FD3E8',
 ];
-type Tab = 'chassis' | 'arms' | 'paint';
+type Tab = 'chassis' | 'arms' | 'chips' | 'paint';
+const TAB_LABEL: Record<Tab, UiKey> = { chassis: 'tabChassis', arms: 'tabArms', chips: 'tabChips', paint: 'tabPaint' };
 const ARMS: [Slot, UiKey][] = [
   ['main', 'slotMain'],
   ['sub', 'slotSub'],
@@ -158,12 +160,8 @@ export class GarageScreen {
 
     // タブ
     this.tabs.replaceChildren(
-      ...(['chassis', 'arms', 'paint'] as Tab[]).map((k) => {
-        const btn = h(
-          'button',
-          k === this.tab ? 'on' : '',
-          t(k === 'chassis' ? 'tabChassis' : k === 'arms' ? 'tabArms' : 'tabPaint'),
-        );
+      ...(Object.keys(TAB_LABEL) as Tab[]).map((k) => {
+        const btn = h('button', k === this.tab ? 'on' : '', t(TAB_LABEL[k]));
         btn.onclick = () => {
           this.tab = k;
           this.render();
@@ -175,6 +173,7 @@ export class GarageScreen {
     // 一覧
     if (this.tab === 'chassis') this.renderChassis(chKey);
     else if (this.tab === 'arms') this.renderArms();
+    else if (this.tab === 'chips') this.list.replaceChildren(...renderChips(b, (chips) => this.set({ chips })));
     else this.renderPaint();
 
     // 相手と出撃
