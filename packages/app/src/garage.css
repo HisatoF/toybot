@@ -534,3 +534,32 @@ details.own .role {
 .chiprow2 .mini:focus-visible {
   opacity: 1;
 }
+#gopp .k {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#gopp .dots {
+  display: inline-flex;
+  gap: 4px;
+}
+#gopp .dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid rgba(243, 241, 234, 0.5);
+}
+#gopp .dots i.done {
+  background: var(--glow);
+  border-color: var(--glow);
+}
+#gopp .dots i.now {
+  border-color: var(--paper);
+  box-shadow: 0 0 0 2px rgba(255, 200, 69, 0.45);
+}
+#gopp .retry {
+  color: var(--glow);
+  font-size: 12px;
+  font-weight: 800;
+  margin-top: 2px;
+}

@@ -1,10 +1,10 @@
 /**
  * ガレージ（ADR-098）: 起動して最初に入る中心の画面。
  * 自分のマシンを展示台で立体に見せ、車体・武装・塗りを変えるとその場で形と数値が変わる。
- * ここから試合（今はリーグ戦の代わりに NPC との1戦）へ出る。
+ * ここからリーグの次の相手へ挑む（ADR-096）。
  */
-import type { Build, Slot } from '@toybot/types';
-import { GAME_DATA, NPCS } from '@toybot/data';
+import type { Build, League, Slot } from '@toybot/types';
+import { GAME_DATA } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
 import { renderChips } from './chips';
@@ -16,6 +16,7 @@ import {
   descText,
   frameName,
   emblemName,
+  leagueName,
   npcName,
   partName,
   patternName,
@@ -52,6 +53,17 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
   return e;
 }
 
+/** ガレージの下に出す次の試合（リーグの何人目か、制覇後はフリー対戦） */
+export interface NextMatch {
+  opp: Build;
+  /** 今いるリーグ（制覇後は null） */
+  league: League | null;
+  /** そのリーグで倒した人数 */
+  beaten: number;
+  /** 前回この相手に負けた */
+  retry: boolean;
+}
+
 export class GarageScreen {
   readonly view: ShowroomView;
   private tab: Tab = 'chassis';
@@ -63,16 +75,17 @@ export class GarageScreen {
   private oppEl = document.getElementById('gopp')!;
   private fightBtn = document.getElementById('fightBtn') as HTMLButtonElement;
   private hint = document.getElementById('ghint')!;
-  opponent: Build;
+  private next: NextMatch;
 
   constructor(
     pixelRatio: number,
     public build: Build,
     private onChange: (b: Build) => void,
+    next: NextMatch,
     private onFight: (me: Build, opp: Build) => void,
   ) {
+    this.next = next;
     this.view = new ShowroomView(this.canvas, { pixelRatio });
-    this.opponent = this.pickOpponent();
     // ドラッグで展示台を回す
     let lastX: number | null = null;
     this.canvas.addEventListener('pointerdown', (e) => {
@@ -91,16 +104,16 @@ export class GarageScreen {
     this.canvas.addEventListener('pointerup', up);
     this.canvas.addEventListener('pointercancel', up);
     this.fightBtn.onclick = () => {
-      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, this.opponent);
+      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, this.next.opp);
     };
     this.view.setBuild(build, GAME_DATA.frames[build.frame].r);
     this.render();
   }
 
-  /** 次の相手（リーグの並びは段階3。今は NPC から選ぶ） */
-  pickOpponent(): Build {
-    this.opponent = NPCS[Math.floor(Math.random() * NPCS.length)];
-    return this.opponent;
+  /** 次の相手を差し替える（試合から戻ったとき） */
+  setNext(next: NextMatch): void {
+    this.next = next;
+    this.render();
   }
 
   private set(patch: Partial<Build>): void {
@@ -144,17 +157,29 @@ export class GarageScreen {
     else if (this.tab === 'chips') this.list.replaceChildren(...renderChips(b, (chips) => this.set({ chips })));
     else this.renderPaint();
 
-    // 相手と出撃
-    const o = this.opponent;
-    this.oppEl.replaceChildren(
-      h('span', 'k', t('nextOpp')),
-      h('b', '', npcName(o.name)),
-      h('span', 'sub', frameName(o.frame, GAME_DATA.frames[o.frame].name)),
-    );
-    this.fightBtn.textContent = t('fight');
+    this.renderNext();
     this.fightBtn.disabled = !s.valid;
     if (!s.valid) this.oppEl.append(h('span', 'why', t('overO')));
     this.hint.textContent = t('drag');
+  }
+
+  /** リーグのどこにいて、次は誰か。次の一手は大きなボタン1つ（ADR-102） */
+  private renderNext(): void {
+    const { opp: o, league: lg, beaten, retry } = this.next;
+    const head = h('div', 'k');
+    if (lg) {
+      head.append(h('span', '', leagueName(lg.key, lg.name)));
+      const dots = h('span', 'dots');
+      lg.npcs.forEach((_, i) => dots.append(h('i', i < beaten ? 'done' : i === beaten ? 'now' : '')));
+      head.append(dots);
+    } else head.textContent = t('allClear');
+    this.oppEl.replaceChildren(
+      head,
+      h('b', '', npcName(o.name)),
+      h('span', 'sub', `${frameName(o.frame, GAME_DATA.frames[o.frame].name)}${lg ? '' : ' · ' + t('freeFight')}`),
+    );
+    if (retry) this.oppEl.append(h('span', 'retry', t('lostLast')));
+    this.fightBtn.textContent = t(retry ? 'retry' : lg ? 'fight' : 'freeFight');
   }
 
   /** 候補の構成に触れている間、数値の増減を先に見せる（ADR-102: 選ぶ前に結果が見える） */

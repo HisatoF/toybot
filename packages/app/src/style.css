@@ -213,3 +213,9 @@ body {
     flex-wrap: wrap;
   }
 }
+#banner .note {
+  margin-top: 10px;
+  color: var(--a);
+  font-size: 18px;
+  font-weight: 800;
+}

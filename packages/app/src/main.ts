@@ -1,15 +1,16 @@
 /**
- * 画面の入口（段階2の縦切り）。起動するとガレージに入り（ADR-098）、そこから試合へ出る。
+ * 画面の入口（段階2の縦切り）。起動するとガレージに入り（ADR-098）、リーグの次の相手へ挑む（ADR-096）。
  *
  * URL で観戦もできる: ?a=ドスコイ&b=ピョンタ&stage=blocks&seed=42 （a・b を付けると NPC どうしの観戦）
  * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数を表示
  */
-import type { Build, StageKey } from '@toybot/types';
-import { GAME_DATA, NPCS } from '@toybot/data';
+import type { Build, StageKey, Winner } from '@toybot/types';
+import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { BattleScreen } from './battle';
-import { GarageScreen } from './garage';
-import { getLang, setLang, t, type Lang } from './i18n';
-import { loadBuild, loadLang, saveBuild, saveLang } from './store';
+import { GarageScreen, type NextMatch } from './garage';
+import { getLang, leagueName, setLang, t, type Lang } from './i18n';
+import { afterMatch, nextOpponent } from './league';
+import { loadBuild, loadLang, loadProgress, saveBuild, saveLang, saveProgress } from './store';
 
 const q = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -29,12 +30,41 @@ type Screen = 'garage' | 'battle';
 let screen: Screen = 'garage';
 const watching = q.has('a') || q.has('b');
 
+// リーグの進み（勝ち抜き、ADR-096）
+let progress = loadProgress();
+function nextMatch(): NextMatch {
+  const name = nextOpponent(progress, LEAGUES);
+  const opp = (name && npc(name)) || pick(NPCS); // 全制覇の後はフリー対戦
+  const league = name ? LEAGUES[progress.league] : null;
+  return { opp, league, beaten: progress.beaten, retry: !!name && progress.lostTo === name };
+}
+/** 勝敗で進みを更新し、結果の下に出す一言を返す */
+function onResult(win: Winner): string | undefined {
+  const o = afterMatch(progress, LEAGUES, win);
+  progress = o.progress;
+  saveProgress(progress);
+  if (o.champion) return t('champion');
+  if (o.promotedTo) return leagueName(o.promotedTo.key, o.promotedTo.name) + t('promoted');
+  const lg = LEAGUES[progress.league];
+  if (!lg) return undefined;
+  if (win !== 0) return t('tryAgain');
+  return `${t('toPromote')}${lg.npcs.length - progress.beaten}${t('people')}`;
+}
+
 const battle = new BattleScreen(pixelRatio, () => {
   if (watching) watchMatch(false);
   else show('garage');
 });
-const garage = new GarageScreen(pixelRatio, loadBuild(), saveBuild, (me, opp) => {
-  battle.start({ a: me, b: opp, stage: randomStage(), seed: randomSeed(), mine: true });
+const garage = new GarageScreen(pixelRatio, loadBuild(), saveBuild, nextMatch(), (me, opp) => {
+  const league = nextOpponent(progress, LEAGUES) !== null;
+  battle.start({
+    a: me,
+    b: opp,
+    stage: randomStage(),
+    seed: randomSeed(),
+    mine: true,
+    onResult: league ? onResult : undefined,
+  });
   show('battle');
 });
 
@@ -49,7 +79,7 @@ function watchMatch(first: boolean): void {
 }
 
 function show(s: Screen): void {
-  if (screen === 'battle' && s === 'garage') garage.pickOpponent();
+  if (screen === 'battle' && s === 'garage') garage.setNext(nextMatch());
   screen = s;
   $('garageScr').hidden = s !== 'garage';
   $('battleScr').hidden = s !== 'battle';
