@@ -13,8 +13,10 @@
 | `packages/engine` | 対戦計算。画面も Node も知らず、同じ入力なら同じ結果 | types, data |
 | `packages/record` | 対戦記録の形と版番号（入力＝構成・ステージ・シード・エンジンの版、結果、任意でフレーム） | types |
 | `packages/tools` | 総当たり・勝率表などの道具（Node） | types, data, engine, record |
+| `packages/render` | 対戦記録を Three.js で立体に再生（記録だけを見て描く。エンジンは知らない） | types, record, three |
+| `packages/app` | 画面（ブラウザ／Electron の殻）。試合を計算して記録にし、render で再生 | すべて |
 
-render（Three.js）・ui・app（Electron）・server は作るときに足す。
+ui（画面部品）・server は作るときに足す。
 
 - `proto/` 試作（単一HTML）。最新は一番大きい番号のファイル。ブラウザで開けば遊べる
 - `tools/` 試作用の自動対戦スクリプト（`node tools/harness.js proto/v013.html` → `node tools/bal.js`）
@@ -27,6 +29,10 @@ npm ci
 npm run check      # 型・整形・依存の向き・純粋さ・肥大化・テストをまとめて
 npm test           # 本番エンジンが試作 v0.13 と同じ結果か（NPC総当たり1,224試合を記録まで照合）
 npm run bal -- 20  # 総当たり勝率表
+npm run app        # 画面をブラウザで（http://localhost:5173/?dev=1 で fps と起動時間を表示）
+npm run electron -w @toybot/app  # Electron の殻で起動
 ```
+
+画面の URL で試合を選べる: `?a=ドスコイ&b=ネライ&stage=blocks&seed=7&lang=en&dev=1`
 
 決定事項は ADR 文書、技術の整理は「開発環境と技術スタックの整理」文書、製品化の段階は「製品化ロードマップ」にある（リンクは CLAUDE.md）。
