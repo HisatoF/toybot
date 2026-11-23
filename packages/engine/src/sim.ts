@@ -1,0 +1,128 @@
+/**
+ * 対戦計算の入口（試作 proto/v013.html の sim を移植し、フェーズごとのファイルに分けたもの）。
+ * 画面も Node も知らない。乱数はシード付きの rngF だけを使い、同じ入力なら同じ結果を返す
+ * （test/golden.test.ts が試作の結果と記録まで照合する）。
+ */
+import type { ActionKey, BattleEvent, Build, FrameRecord, GameData, Role, StageKey, Winner } from '@toybot/types';
+import { updateDevices } from './devices';
+import { recordFrame } from './frame-record';
+import { moveMachines } from './motion';
+import { rngF } from './rng';
+import { updateShots } from './shots';
+import { stats } from './stats';
+import type { BattleResult, Machine } from './state';
+import { thinkAndSteer } from './think';
+import { fireWeapons } from './weapons';
+import type { World } from './world';
+
+export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, seed: number, rec: boolean): BattleResult {
+  const stage = data.stages[stageKey];
+  if (!stage) throw new Error(`unknown stage: ${stageKey}`);
+  const r = rngF(seed),
+    obs = stage.obs;
+  const mk = (b: Build, i: number): Machine => {
+    const s = stats(data, b);
+    return {
+      i,
+      b,
+      s,
+      hp: s.hp,
+      x: i ? 490 : 110,
+      y: 300 + (r() - 0.5) * 200,
+      cd: 0.2 + r() * 0.4,
+      scd: 0.5 + r(),
+      act: { mv: 'hold', at: null, df: null } as Record<Role, ActionKey | null>,
+      rule: { mv: -1, at: -1, df: -1 },
+      dir: r() < 0.5 ? 1 : -1,
+      dirT: 1.5 + r(),
+      fired: { mv: b.chips.mv.map(() => 0), at: b.chips.at.map(() => 0), df: b.chips.df.map(() => 0) },
+      tally: {} as Record<string, number>,
+      uses: 0,
+      dealt: 0,
+      taken: 0,
+      blocked: 0,
+      shots: 0,
+      hits: 0,
+      guard: false,
+      vx: 0,
+      vy: 0,
+      dodgeT: 0,
+      dodgeCd: 0,
+      lungeT: 0,
+      lungeCd: 0,
+      placeCd: 0,
+      dx: 0,
+      dy: 0,
+      windT: 0,
+      windAct: null as string | null,
+      focusT: 0,
+      focusCd: 0,
+      focusRec: 0,
+      evDodge: -9,
+      evAtk: -9,
+      guardT: 0,
+      guardCd: 0,
+      evGuard: -9,
+      evPulled: -9,
+      pullT: 0,
+      chainN: 0,
+      lastHit: -9,
+      airMax: 1,
+      launched: false,
+      pullV: 0,
+      pullBy: 0,
+      slowT: 0,
+      reads: 0,
+      aimShot: false,
+      airT: 0,
+      jumpCd: 0,
+    } as Machine;
+  };
+  const M = [mk(A, 0), mk(Bb, 1)],
+    dt = 1 / 30,
+    maxT = 60,
+    F: FrameRecord[] = [],
+    E: BattleEvent[] = [];
+  const ctx: World = {
+    M,
+    r,
+    obs,
+    dt,
+    t: 0,
+    fi: 0,
+    rec,
+    F,
+    E,
+    acts: data.actions,
+    justWindow: data.rules.justWindow,
+    guardMax: data.rules.guardMax,
+    defaultAction: data.rules.defaultAction,
+    mines: [],
+    turrets: [],
+    bombs: [],
+    shots: [],
+    extra: [],
+    magnets: [],
+    chaffs: [],
+  };
+  // 1フレームごとに、判断 → 移動 → 武器 → 弾 → 設置物 → 記録 の順に進める
+  while (ctx.t < maxT) {
+    thinkAndSteer(ctx);
+    moveMachines(ctx);
+    fireWeapons(ctx);
+    updateShots(ctx);
+    updateDevices(ctx);
+    recordFrame(ctx);
+    ctx.fi++;
+    ctx.t += dt;
+    if (M[0].hp <= 0 || M[1].hp <= 0) break;
+  }
+  const p0 = Math.max(0, M[0].hp) / M[0].s.hp,
+    p1 = Math.max(0, M[1].hp) / M[1].s.hp;
+  let win: Winner;
+  if (M[0].hp <= 0 && M[1].hp <= 0) win = -1;
+  else if (M[1].hp <= 0) win = 0;
+  else if (M[0].hp <= 0) win = 1;
+  else win = Math.abs(p0 - p1) < 0.005 ? -1 : p0 > p1 ? 0 : 1;
+  return { win, t: Math.min(ctx.t, maxT), M, F, E, ko: M[0].hp <= 0 || M[1].hp <= 0, stage: stageKey };
+}

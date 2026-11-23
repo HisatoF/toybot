@@ -1,0 +1,51 @@
+// フェーズ6：記録（rec=true のとき）
+import type { Machine } from './state';
+import type { World } from './world';
+
+/** 記録ありのとき、このフレームの状態を記録に足す */
+export function recordFrame(ctx: World): void {
+  const { M, rec, F } = ctx;
+  if (rec) {
+    const snap = (m: Machine): unknown[] => [
+      m.x,
+      m.y,
+      Math.max(0, m.hp),
+      m.act.mv,
+      m.launched
+        ? null
+        : m.airT > 0 || m.windAct === 'jump'
+          ? 'jump'
+          : m.lungeT > 0 || m.windAct === 'lunge'
+            ? 'lunge'
+            : m.windAct === 'place'
+              ? 'place'
+              : m.focusT > 0
+                ? 'focus'
+                : null,
+      m.dodgeT > 0 ? 'dodge' : m.guard ? 'guard' : null,
+      m.rule.mv,
+      m.rule.at,
+      m.rule.df,
+      m.guard,
+      m.dodgeT > 0,
+      m.windT > 0,
+      m.focusRec > 0,
+      m.lungeT > 0,
+      m.slowT > 0,
+      m.airT > 0 ? Math.sin(Math.PI * (1 - m.airT / (m.airMax || 1))) : 0,
+      m.pullT > 0 ? 1 : 0,
+      ctx.t - m.lastHit <= 1.5 && m.chainN >= 2 ? m.chainN : 0,
+      m.windAct === 'fire' && m.s.p.main.beam ? [m.aimX, m.aimY] : null,
+    ];
+    F.push({
+      a: snap(M[0]),
+      b: snap(M[1]),
+      m: ctx.mines.map((m) => [m.x, m.y, m.o]),
+      tu: ctx.turrets.map((x) => [x.x, x.y, x.o]),
+      bo: ctx.bombs.map((x) => [x.x, x.y, x.o, x.t, x.sb.radius, x.sb.sky ? 1 : 0, x.follow > 0 ? 1 : 0]),
+      cf: ctx.chaffs.map((g) => [g.x, g.y, g.o, g.life, g.rad]),
+      pr: ctx.shots.map((p) => [p.x, p.y, p.o, p.size, p.shape, Math.atan2(p.vy, p.vx)]),
+      mg: ctx.magnets.map((g) => [g.x, g.y, g.o, g.life, g.dv.mrad]),
+    });
+  }
+}

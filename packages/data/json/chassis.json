@@ -1,0 +1,58 @@
+{
+  "buggy": {
+    "name": "スピードバギー",
+    "frame": "S",
+    "legs": "dash",
+    "defense": "none",
+    "d": "いちばん身軽。守りの道具は持たず、速さで逃げ切る"
+  },
+  "jump": {
+    "name": "ジャンプバギー",
+    "frame": "S",
+    "legs": "booster",
+    "defense": "none",
+    "d": "ブースターで横に跳んで避ける（回避ダッシュ）"
+  },
+  "mirror": {
+    "name": "はねかえしバギー",
+    "frame": "S",
+    "legs": "dash",
+    "defense": "reflector",
+    "d": "はねかえし板を構えて、弾の一部を撃ち返す"
+  },
+  "apc": {
+    "name": "盾つき装甲車",
+    "frame": "M",
+    "legs": "dash",
+    "defense": "shield",
+    "d": "丸い盾を構えて受ける。いつ構えるかの判断が腕の見せ所"
+  },
+  "hover": {
+    "name": "ホバー装甲車",
+    "frame": "M",
+    "legs": "hover",
+    "defense": "none",
+    "d": "浮いて走る。地雷を踏まないが、押し返されやすい"
+  },
+  "scout": {
+    "name": "偵察装甲車",
+    "frame": "M",
+    "legs": "booster",
+    "defense": "shield",
+    "d": "回避も盾も持つ読み合い向き。そのぶん出力をたくさん使う"
+  },
+  "dozer": {
+    "name": "ブルドーザー",
+    "frame": "L",
+    "legs": "treads",
+    "defense": "armor",
+    "d": "履帯と厚い装甲。押し返されず、当たりながら前に出る"
+  },
+  "shovel": {
+    "name": "構える重機",
+    "frame": "L",
+    "legs": "treads",
+    "defense": "shield",
+    "d": "排土板を構えて正面から受け止める。装甲は薄い"
+  }
+}

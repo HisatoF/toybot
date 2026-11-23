@@ -1,0 +1,38 @@
+{
+  "name": "マイマシン",
+  "frame": "M",
+  "main": "blaster",
+  "sub": "missile",
+  "device": "none",
+  "legs": "dash",
+  "defense": "shield",
+  "chips": {
+    "mv": [
+      {
+        "if": "hp30",
+        "do": "retreat"
+      },
+      {
+        "if": "far",
+        "do": "approach"
+      },
+      {
+        "if": "always",
+        "do": "keep"
+      }
+    ],
+    "at": [],
+    "df": [
+      {
+        "if": "near",
+        "do": "guard"
+      }
+    ]
+  },
+  "paint": {
+    "c1": "#3C7BD9",
+    "c2": "#F1EDE2",
+    "pat": "stripe",
+    "em": "star"
+  }
+}

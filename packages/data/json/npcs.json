@@ -1,0 +1,564 @@
+[
+  {
+    "name": "ドスコイ",
+    "frame": "L",
+    "main": "hammer",
+    "sub": "bomb",
+    "device": "none",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "ejustdodge",
+          "do": "jump"
+        },
+        {
+          "if": "always",
+          "do": "lunge"
+        }
+      ],
+      "df": []
+    },
+    "tip": "張り付き型"
+  },
+  {
+    "name": "ピョンタ",
+    "frame": "S",
+    "main": "blaster",
+    "sub": "missile",
+    "device": "none",
+    "legs": "booster",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "ewind",
+          "do": "jump"
+        }
+      ],
+      "df": [
+        {
+          "if": "near",
+          "do": "dodge"
+        }
+      ]
+    },
+    "tip": "逃げ回り型"
+  },
+  {
+    "name": "カタメ",
+    "frame": "M",
+    "main": "rifle",
+    "sub": "bomb",
+    "device": "mine",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        },
+        {
+          "if": "eguard",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "待ち伏せ型"
+  },
+  {
+    "name": "ガジェットくん",
+    "frame": "M",
+    "main": "blaster",
+    "sub": "missile",
+    "device": "none",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "hp30",
+          "do": "retreat"
+        },
+        {
+          "if": "ehp50",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ehp50",
+          "do": "focus"
+        }
+      ],
+      "df": []
+    }
+  },
+  {
+    "name": "モチモチ号",
+    "frame": "S",
+    "main": "rifle",
+    "sub": "none",
+    "device": "mine",
+    "legs": "booster",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        },
+        {
+          "if": "emelee",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        }
+      ]
+    },
+    "tip": "地雷を撒きつつ逃げる型"
+  },
+  {
+    "name": "ゴロンゴ",
+    "frame": "L",
+    "main": "rifle",
+    "sub": "rockets",
+    "device": "turret",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "nolos",
+          "do": "strafe"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "jump"
+        },
+        {
+          "if": "always",
+          "do": "place"
+        }
+      ],
+      "df": []
+    }
+  },
+  {
+    "name": "カクレンボ",
+    "frame": "M",
+    "main": "blaster",
+    "sub": "cluster",
+    "device": "none",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "emelee",
+          "do": "retreat"
+        },
+        {
+          "if": "hp50",
+          "do": "hide"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ejustguard",
+          "do": "jump"
+        }
+      ],
+      "df": []
+    }
+  },
+  {
+    "name": "ヨミスケ",
+    "frame": "M",
+    "main": "blaster",
+    "sub": "missile",
+    "device": "none",
+    "legs": "booster",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "ejustatk",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ejustdodge",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        },
+        {
+          "if": "near",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "読み合い型"
+  },
+  {
+    "name": "ドッカン",
+    "frame": "L",
+    "main": "cannon",
+    "sub": "bomb",
+    "device": "none",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "hp30",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [],
+      "df": []
+    },
+    "tip": "大砲型（溜めが長い）"
+  },
+  {
+    "name": "ハネカエシ",
+    "frame": "S",
+    "main": "blaster",
+    "sub": "net",
+    "device": "none",
+    "legs": "dash",
+    "defense": "reflector",
+    "chips": {
+      "mv": [
+        {
+          "if": "eslow",
+          "do": "approach"
+        },
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "足止めと はね返し型"
+  },
+  {
+    "name": "ツリアゲ",
+    "frame": "L",
+    "main": "hammer",
+    "sub": "wire",
+    "device": "none",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "epulled",
+          "do": "lunge"
+        },
+        {
+          "if": "near",
+          "do": "lunge"
+        }
+      ],
+      "df": []
+    },
+    "tip": "引き寄せて殴る型"
+  },
+  {
+    "name": "カベウチ",
+    "frame": "M",
+    "main": "bounce",
+    "sub": "missile",
+    "device": "none",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "hp50",
+          "do": "hide"
+        },
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "隠れたまま壁で跳ね返して当てる型"
+  },
+  {
+    "name": "ジシャクヤ",
+    "frame": "M",
+    "main": "scatter",
+    "sub": "bomb",
+    "device": "magnet",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "磁石で呼び寄せて散弾とボム"
+  },
+  {
+    "name": "ウチアゲ",
+    "frame": "M",
+    "main": "upper",
+    "sub": "aa",
+    "device": "none",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "浮かせて対空で追い撃つ型"
+  },
+  {
+    "name": "シメクク",
+    "frame": "M",
+    "main": "blaster",
+    "sub": "shime",
+    "device": "none",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "chain5",
+          "do": "finish"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "当て続けて締めの一発"
+  },
+  {
+    "name": "ネライ",
+    "frame": "L",
+    "main": "laser",
+    "sub": "sky",
+    "device": "none",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [],
+      "df": []
+    },
+    "tip": "照準レーザーと落下弾で遠くから"
+  },
+  {
+    "name": "モクモク",
+    "frame": "M",
+    "main": "hammer",
+    "sub": "sky",
+    "device": "chaff",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        },
+        {
+          "if": "always",
+          "do": "lunge"
+        }
+      ],
+      "df": []
+    },
+    "tip": "チャフで弾を消して殴り込む"
+  },
+  {
+    "name": "バラバラ",
+    "frame": "S",
+    "main": "scatter",
+    "sub": "net",
+    "device": "none",
+    "legs": "dash",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "eslow",
+          "do": "approach"
+        },
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [],
+      "df": []
+    },
+    "tip": "網で止めて散弾を浴びせる型"
+  }
+]

@@ -1,9 +1,17 @@
 # CLAUDE.md
 
 ## このリポジトリ
-- 本人＋AIで作るゲームの試作と道具。MVPの目的は体験価値の検証（ADR-022）。UIの作り込みと数値の偏り調整は後回し。
-- 本番構成（TypeScript の対戦エンジン共有など）への移行は MVP の後（ADR-085）。それまでは試作を単一HTMLのまま育てる。
+- 本人＋AIで作るゲーム。MVP（体験価値の検証、ADR-022）の間は UI の作り込みを後回しにしていた。数値の偏り調整はパーツが揃ってからまとめて行う。
+- MVPは完了とみなし、本番構成（TypeScript のモノレポ）へ移行中（ADR-088、ADR-085 の時期を置き換え）。製品は商用クオリティを目指す（ADR-089）。段階は製品化ロードマップに従う。
 - 本番は Web 技術（TypeScript＋Three.js＋Electron）で、コンポーネント化を綿密に行う（ADR-086）。依存の向きは技術整理文書の「コンポーネントの分け方」の表に従い一方向にする。engine は描画もNodeも知らず、同じ入力なら同じ結果を返す。
+
+## 本番構成（packages/）を直すとき
+- 依存の向きは types ← data ← engine ← tools（README の表）。engine・data・types は Node・画面・外部ライブラリを使わない。
+- engine で使ってよい乱数は `rngF` だけ。Math.random・Date・タイマーは禁止（`npm run check:purity` が止める）。
+- 取り込む前に `npm run check` を通す（型・整形・依存の向き・純粋さ・肥大化・テスト）。CI でも同じものが走る。
+- ファイルは500行が基準。超えている既存ファイルは scripts/size-baseline.json の行数より増やさない（割るのは歓迎）。
+- 対戦の結果が変わる変更（数値調整・仕様変更）をしたら、試作との一致テストの基準を意図して更新し、PR に理由を書く。結果を変えない書き換え（型付け・分割）では一致テストが通り続けること。
+- パーツ・チップの追加は data の JSON と engine の行動の登録で済ませる。それ以外を触ったら節目の見直し（ADR-087）。
 
 ## 試作を直すとき
 - 必ず `proto/` の最新版を元に、新しい番号のファイル（例: v014.html）として追加する。古い版は消さない。
@@ -20,6 +28,7 @@
 - 決定はすべて ADR 文書に1件ずつ記録する: https://claude.ai/artifact/RR8sNck3hSz6SwVs3ECGge
 - ADR番号は追記の直前に最新番号を読み直して決める（複数スレッドが並行で追記する）。
 - 技術の整理: https://claude.ai/artifact/8q1yG5pMSPEduJQMsMMP5W
+- 製品化ロードマップ: https://claude.ai/artifact/TM9dMZbLGrhfPqHtKx1DfU
 
 ## 進め方
 - 作業は枝を切って PR で取り込む。コミットは小さく、何を変えたかを日本語で書く。
