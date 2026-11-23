@@ -20,11 +20,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        env:
+          # 点検では Electron 本体は使わない（画面の組み立てだけ確かめる）
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - run: npm run typecheck
       - run: npm run format:check
       - run: npm run deps
       - run: npm run check:purity
       - run: npm run check:size
       - run: npm test
+      - name: 画面の組み立て（vite build）
+        run: npm run app:build
       - name: 総当たり勝率表（参考。偏りでは止めない）
         run: npm run bal -- 10
