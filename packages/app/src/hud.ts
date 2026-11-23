@@ -16,6 +16,8 @@ export interface HudMatch {
   ko: boolean;
   /** A が自分のマシン（名前はそのまま出し、結果は「あなたの勝ち・負け」で出す） */
   mine?: boolean;
+  /** 結果の下に出す一言（昇格・あと何人など） */
+  note?: string;
 }
 
 type Ev = BattleEvent & {
@@ -172,6 +174,7 @@ export class Hud {
       this.banner.innerHTML = '';
       el('big', this.banner).textContent = big;
       el('small', this.banner).textContent = m.ko ? t('ko') : t('timeUp');
+      if (m.note) el('note', this.banner).textContent = m.note;
       this.banner.hidden = false;
     }
     if (post === 0) this.banner.hidden = true;

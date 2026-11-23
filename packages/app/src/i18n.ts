@@ -41,7 +41,16 @@ const UI = {
   fit: { ja: '向き', en: ' fit' },
   overW: { ja: '重量オーバー: 遅くなります', en: 'Overweight: slower' },
   overO: { ja: '出力オーバー: このままでは出られません', en: 'Over power limit: cannot enter' },
-  fight: { ja: 'リーグ戦へ', en: 'To league match' },
+  fight: { ja: '挑戦する', en: 'Challenge' },
+  retry: { ja: '再挑戦', en: 'Rematch' },
+  freeFight: { ja: 'フリー対戦', en: 'Free match' },
+  lostLast: { ja: '前回は負け。組み直して再挑戦', en: 'Lost last time. Rebuild and try again' },
+  allClear: { ja: '全リーグ制覇！', en: 'All leagues cleared!' },
+  promoted: { ja: 'へ昇格！', en: ': promoted!' },
+  champion: { ja: '全リーグ制覇！ おめでとう', en: 'All leagues cleared! Congratulations' },
+  toPromote: { ja: '昇格まであと', en: 'Wins to promotion: ' },
+  people: { ja: '人', en: '' },
+  tryAgain: { ja: '組み直してもう一度挑もう', en: 'Rebuild and try again' },
   nextOpp: { ja: '次の相手', en: 'Next opponent' },
   watch: { ja: '観戦', en: 'Spectate' },
   name: { ja: 'マシン名', en: 'Machine name' },
@@ -217,6 +226,13 @@ export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key]
 export const emblemName = (key: string): string => (EMBLEMS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 /** 日本語だけの説明文（データの d）。英語では出さない（データ側の多言語化は段階3） */
 export const descText = (ja: string | undefined): string => (lang === 'en' ? '' : (ja ?? ''));
+const LEAGUES_EN: Record<string, string> = {
+  tin: 'Tin League',
+  windup: 'Wind-up League',
+  rc: 'R/C League',
+  champ: 'Champion League',
+};
+export const leagueName = (key: string, ja: string): string => (lang === 'en' ? (LEAGUES_EN[key] ?? key) : ja);
 const FRAMES_EN: Record<string, string> = { S: 'S Buggy', M: 'M Armored car', L: 'L Heavy machine' };
 /** 大きさの名前（データの frames[大きさ].name） */
 export const frameName = (key: string, ja: string): string => (lang === 'en' ? (FRAMES_EN[key] ?? key) : ja);

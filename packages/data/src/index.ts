@@ -11,6 +11,7 @@ import type {
   Frame,
   FrameSize,
   GameData,
+  League,
   PartTable,
   Preset,
   Rules,
@@ -30,6 +31,7 @@ import presets from '../json/presets.json' with { type: 'json' };
 import ghosts from '../json/ghosts.json' with { type: 'json' };
 import defaultBuild from '../json/default-build.json' with { type: 'json' };
 import rules from '../json/rules.json' with { type: 'json' };
+import leagues from '../json/leagues.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
 export const GAME_DATA: GameData = {
@@ -48,6 +50,8 @@ export const PRESETS: readonly Preset[] = presets as Preset[];
 /** ゴースト対戦の相手に使う NPC の名前 */
 export const GHOST_NAMES: readonly string[] = ghosts as string[];
 export const DEFAULT_BUILD: Build = defaultBuild as Build;
+/** 一人遊びのリーグ。下から順に勝ち上がる（ADR-096） */
+export const LEAGUES: readonly League[] = leagues as League[];
 
 /**
  * 構成がデータに照らして正しいかを調べ、問題の一覧を返す（空なら正しい）。
@@ -93,5 +97,15 @@ export function validateData(data: GameData = GAME_DATA): string[] {
   const names = new Set(NPCS.map((n) => n.name));
   for (const p of PRESETS) if (!names.has(p.from)) errs.push(`見本 ${p.name}: NPC ${p.from} がない`);
   for (const g of GHOST_NAMES) if (!names.has(g)) errs.push(`ゴースト: NPC ${g} がない`);
+  // リーグ: どの NPC もちょうど1つのリーグに入る
+  const seen = new Set<string>();
+  for (const l of LEAGUES) {
+    if (l.npcs.length === 0) errs.push(`リーグ ${l.key}: 相手がいない`);
+    for (const n of l.npcs) {
+      if (!names.has(n)) errs.push(`リーグ ${l.key}: NPC ${n} がない`);
+      if (seen.has(n)) errs.push(`リーグ ${l.key}: NPC ${n} が2つのリーグにいる`);
+      seen.add(n);
+    }
+  }
   return errs;
 }

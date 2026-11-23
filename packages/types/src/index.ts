@@ -210,6 +210,16 @@ export interface Preset {
   d: string;
 }
 
+/**
+ * 一人遊びのリーグ（ADR-096）。相手に並び順に挑み、全員に勝つと次のリーグへ昇格する（勝ち抜き）。
+ * npcs は NPC の名前で、弱い順に並べる。
+ */
+export interface League {
+  key: string;
+  name: string;
+  npcs: string[];
+}
+
 export interface Rules {
   /** 「直後」の長さ（秒） */
   justWindow: number;

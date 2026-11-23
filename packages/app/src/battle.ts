@@ -2,7 +2,7 @@
  * 試合の画面: 試合を手元で計算して記録にし、立体で再生する。
  * 流れは本番と同じ: 入力 → エンジンで計算 → 記録 → 描画（ADR-091）。
  */
-import type { Build, StageKey } from '@toybot/types';
+import type { Build, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { ENGINE_VERSION, sim } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
@@ -19,6 +19,8 @@ export interface MatchSetup {
   seed: number;
   /** 自分のマシンが A のとき true（結果を「あなたの勝ち」で出す） */
   mine?: boolean;
+  /** 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す */
+  onResult?: (win: Winner) => string | undefined;
 }
 
 export class BattleScreen {
@@ -79,6 +81,7 @@ export class BattleScreen {
       { win: r.win, t: r.t, ko: r.ko },
       { frames: r.F, events: r.E },
     );
+    const note = m.onResult?.(r.win);
     const fr = GAME_DATA.frames;
     this.view.load({
       builds: [a, b],
@@ -96,6 +99,7 @@ export class BattleScreen {
       win: r.win,
       ko: r.ko,
       mine: this.mine,
+      note,
     });
     this.seek.max = String(r.F.length - 1);
     this.pos = 0;
