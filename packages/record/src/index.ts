@@ -1,0 +1,144 @@
+/**
+ * @toybot/record — 対戦記録の形と版番号。サーバーから本体へ渡すもの、保存するもの。
+ * 使ってよい先: types だけ。
+ *
+ * 記録の中心は「入力」（2台の構成・ステージ・シード・エンジンの版）。エンジンは同じ入力なら
+ * 同じ結果を返すので、入力があれば手元で再計算して再生できる。フレームと出来事は任意で、
+ * 版の違う手元で再生したいときなどに添える。
+ */
+import type { BattleEvent, Build, FrameRecord, StageKey, Winner } from '@toybot/types';
+
+export const RECORD_FORMAT = 'toybot-battle';
+/** 記録の形の版。形を変えたら上げ、古い版の読み方を decodeRecord に残す */
+export const RECORD_VERSION = 1;
+
+/** 再計算に必要な入力のすべて */
+export interface BattleInput {
+  /** 計算したエンジンとデータの版。手元の版と違えば再計算の結果は一致しない */
+  engineVersion: string;
+  a: Build;
+  b: Build;
+  stage: StageKey;
+  seed: number;
+}
+
+/** 試合の結果の要約。再計算した結果と照らして、記録が正しいかを確かめるのにも使う */
+export interface BattleSummary {
+  win: Winner;
+  t: number;
+  ko: boolean;
+}
+
+export interface BattleRecord {
+  format: typeof RECORD_FORMAT;
+  version: typeof RECORD_VERSION;
+  input: BattleInput;
+  result: BattleSummary;
+  frames?: FrameRecord[];
+  events?: BattleEvent[];
+}
+
+export class RecordFormatError extends Error {
+  override name = 'RecordFormatError';
+}
+
+export function createRecord(
+  input: BattleInput,
+  result: BattleSummary,
+  detail?: { frames: FrameRecord[]; events: BattleEvent[] },
+): BattleRecord {
+  const rec: BattleRecord = {
+    format: RECORD_FORMAT,
+    version: RECORD_VERSION,
+    input,
+    result: { win: result.win, t: result.t, ko: result.ko },
+  };
+  if (detail) {
+    rec.frames = detail.frames;
+    rec.events = detail.events;
+  }
+  return rec;
+}
+
+export function encodeRecord(rec: BattleRecord): string {
+  return JSON.stringify(rec);
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** 文字列から記録を読む。形が違う・版が新しすぎるときは RecordFormatError */
+export function decodeRecord(text: string): BattleRecord {
+  let v: unknown;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    throw new RecordFormatError('記録が JSON ではない');
+  }
+  if (!isObj(v) || v.format !== RECORD_FORMAT) throw new RecordFormatError('対戦記録ではない');
+  if (typeof v.version !== 'number') throw new RecordFormatError('版番号がない');
+  if (v.version > RECORD_VERSION) throw new RecordFormatError(`記録の版 ${v.version} はこの本体より新しい`);
+  const input = v.input,
+    result = v.result;
+  if (!isObj(input) || typeof input.engineVersion !== 'string' || typeof input.stage !== 'string')
+    throw new RecordFormatError('入力が壊れている');
+  if (typeof input.seed !== 'number' || !Number.isInteger(input.seed))
+    throw new RecordFormatError('シードが壊れている');
+  if (!isObj(input.a) || !isObj(input.b)) throw new RecordFormatError('構成が壊れている');
+  if (!isObj(result) || ![0, 1, -1].includes(result.win as number) || typeof result.t !== 'number')
+    throw new RecordFormatError('結果が壊れている');
+  if (v.frames !== undefined && !Array.isArray(v.frames)) throw new RecordFormatError('フレームが壊れている');
+  if (v.events !== undefined && !Array.isArray(v.events)) throw new RecordFormatError('出来事が壊れている');
+  return v as unknown as BattleRecord;
+}
+
+/** フレーム記録の中のマシン1台の状態を、名前付きで読んだもの（描画が使う） */
+export interface MachineSnapshot {
+  x: number;
+  y: number;
+  hp: number;
+  /** 今の移動の行動 */
+  move: string | null;
+  /** 見た目に出す攻撃の動き（jump・lunge・place・focus） */
+  attackPose: string | null;
+  /** 見た目に出す防御の動き（dodge・guard） */
+  defensePose: string | null;
+  /** 役割ごとに今効いているチップの番号（-1 は既定の行動） */
+  rule: { mv: number; at: number; df: number };
+  guard: boolean;
+  dodging: boolean;
+  /** 溜め中（予備動作。黄色の光で見せる、ADR-055） */
+  windingUp: boolean;
+  focusRecovering: boolean;
+  lunging: boolean;
+  slowed: boolean;
+  /** 高さ（0〜1）。ジャンプ・打ち上げ中の放物線 */
+  height: number;
+  pulled: boolean;
+  /** 連続ヒット数（2以上のときだけ） */
+  chain: number;
+  /** 照準レーザーの狙い先 */
+  aim: [number, number] | null;
+}
+
+/** フレーム記録のマシンの配列（エンジンの出力の形）を名前付きの形にする */
+export function readMachine(t: readonly unknown[]): MachineSnapshot {
+  return {
+    x: t[0] as number,
+    y: t[1] as number,
+    hp: t[2] as number,
+    move: (t[3] as string | null) ?? null,
+    attackPose: (t[4] as string | null) ?? null,
+    defensePose: (t[5] as string | null) ?? null,
+    rule: { mv: t[6] as number, at: t[7] as number, df: t[8] as number },
+    guard: t[9] as boolean,
+    dodging: t[10] as boolean,
+    windingUp: t[11] as boolean,
+    focusRecovering: t[12] as boolean,
+    lunging: t[13] as boolean,
+    slowed: t[14] as boolean,
+    height: t[15] as number,
+    pulled: t[16] === 1,
+    chain: t[17] as number,
+    aim: (t[18] as [number, number] | null) ?? null,
+  };
+}
