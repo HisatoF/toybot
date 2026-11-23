@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import type { Build } from '@toybot/types';
-import { box, cyl, mat } from './look';
+import { box, contactShadow, cyl, mat, setupRenderer } from './look';
 import { buildVehicle, type VehicleRig } from './vehicle';
 
 export class ShowroomView {
@@ -22,7 +22,7 @@ export class ShowroomView {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(opts.pixelRatio ?? 1);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    setupRenderer(this.renderer, this.scene, 0.5);
 
     // 光: 正面上からのやわらかい光＋縁を立てる逆光
     this.scene.add(new THREE.HemisphereLight('#F4F7FF', '#2B3A44', 1.5));

@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
-import { buildArena, buildLights } from './arena';
-import { SIDE, yaw } from './look';
+import { ROOM, buildArena, buildLights } from './arena';
+import { SIDE, setupRenderer, yaw } from './look';
 import { Props } from './props';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
 
@@ -107,8 +107,9 @@ export class BattleView {
     this.renderer.setPixelRatio(opts.pixelRatio ?? 1);
     this.renderer.shadowMap.enabled = opts.shadows ?? true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.scene.background = new THREE.Color('#22303A');
+    setupRenderer(this.renderer, this.scene);
+    this.scene.background = new THREE.Color(ROOM);
+    this.scene.fog = new THREE.Fog(ROOM, 900, 2200);
     this.scene.add(buildLights());
     this.scene.add(this.world);
     this.resize(16, 9);
@@ -226,6 +227,7 @@ export class BattleView {
         const g = s.guard ? 1 : 0;
         rig.guardPart.position.set(R * (0.1 + 1.1 * g), rig.guardPart.position.y, R * 0.85 * (1 - g));
         rig.guardPart.rotation.y = g ? 0 : Math.PI / 2;
+        rig.guardPart.scale.setScalar(g ? 1 : 0.6);
       }
       (rig.ring.material as THREE.MeshBasicMaterial).opacity = s.dodging ? 0.35 : 0.9;
       rig.ring.position.y = 0.6;
