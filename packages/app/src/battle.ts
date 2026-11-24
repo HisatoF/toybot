@@ -13,6 +13,7 @@ import { BattleView, FPS } from '@toybot/render';
 import { Hud } from './hud';
 import { frameName, npcName, stageName, t } from './i18n';
 import { renderResult, type SideStats } from './result';
+import { motionReduced } from './settings';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -26,7 +27,6 @@ const RESULT_AT = 1.1;
 /** 大きな当たりで一瞬止める長さ（秒）。読み勝ち・締めは少し長め */
 const STOP_HIT = 0.07;
 const STOP_BIG = 0.13;
-const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 export interface MatchSetup {
   a: Build;
@@ -193,7 +193,7 @@ export class BattleScreen {
     this.post = 0;
     this.playing = true;
     this.hideResult();
-    this.intro = reduceMotion() ? 0 : INTRO;
+    this.intro = motionReduced() ? 0 : INTRO;
     this.renderIntro();
     this.labels();
   }
@@ -280,7 +280,7 @@ export class BattleScreen {
     if (now <= this.checked) return;
     const span = now - this.checked;
     this.checked = now;
-    if (this.speed > 1 || reduceMotion()) return;
+    if (this.speed > 1 || motionReduced()) return;
     for (const { e } of this.view.eventsAround(now, span)) {
       const x = e as BattleEvent & { read?: boolean; finish?: boolean; dmg?: number; boom?: boolean };
       if (x.read || x.finish) this.stop = Math.max(this.stop, STOP_BIG);
@@ -290,7 +290,7 @@ export class BattleScreen {
 
   /** 画面全体の光: KO の瞬間は白く光り、読み勝ちでは紫のふちが脈打つ */
   private screenLight(post: number): void {
-    const flash = this.ko && post > 0 && !reduceMotion() ? Math.max(0, 1 - post / 0.28) * 0.85 : 0;
+    const flash = this.ko && post > 0 && !motionReduced() ? Math.max(0, 1 - post / 0.28) * 0.85 : 0;
     this.flashEl.style.opacity = flash.toFixed(3);
     let read = 0;
     for (const { e, age } of this.view.eventsAround(Math.floor(this.pos), 14))
@@ -319,7 +319,7 @@ export class BattleScreen {
       if (this.stop > 0) this.stop -= dt;
       else if (this.pos < end) {
         // 決着の直前はゆっくり（KO のときだけ）
-        const slow = this.ko && this.pos > end - SLOW_FRAMES && !reduceMotion() ? SLOW_RATE : 1;
+        const slow = this.ko && this.pos > end - SLOW_FRAMES && !motionReduced() ? SLOW_RATE : 1;
         this.pos = Math.min(end, this.pos + dt * FPS * this.speed * slow);
         this.hitStop();
       } else {

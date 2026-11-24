@@ -734,10 +734,11 @@ strong {
 }
 
 /* 動きを減らす設定では、演出の動きを止める */
+/* 設定で「減らさない」を選んだとき（html.full-motion）は端末の設定より優先する */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not(.full-motion) *,
+  html:not(.full-motion) *::before,
+  html:not(.full-motion) *::after {
     animation-duration: 0.001s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001s !important;

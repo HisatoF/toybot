@@ -103,6 +103,8 @@ export class BattleView {
   private fx = new Effects();
   /** 画面の揺れ（0〜1）。大きな命中・爆発・KO で揺らす */
   private shake = 0;
+  /** 揺れの強さの倍率（設定で 0 にすると揺れない） */
+  shakeScale = 1;
   private rigs: VehicleRig[] = [];
   private match: Match | null = null;
   private head: number[][] = [];
@@ -328,8 +330,8 @@ export class BattleView {
     this.camera.position.set(this.camLook.x + ox, 760 * d * lift, this.camLook.z - 40 + oz);
     this.camera.lookAt(this.camLook);
     // 揺れ: 再生位置から決まる揺れ方なので、止めると揺れも止まる
-    if (this.shake > 0.01) {
-      const amp = this.shake * 7 * d;
+    if (this.shake * this.shakeScale > 0.01) {
+      const amp = this.shake * this.shakeScale * 7 * d;
       this.camera.position.x += Math.sin(pos * 2.9) * amp;
       this.camera.position.y += Math.cos(pos * 3.7) * amp * 0.6;
       this.camera.position.z += Math.sin(pos * 2.3 + 1) * amp * 0.5;
