@@ -215,6 +215,17 @@ export class GarageScreen {
     if (n >= 0) this.setTab((Object.keys(TAB_LABEL) as Tab[])[n]);
   }
 
+  /** パッドの LB・RB: タブを1つ前・後ろへ（端から端へ回る） */
+  cycleTab(d: 1 | -1): void {
+    const ks = Object.keys(TAB_LABEL) as Tab[];
+    this.setTab(ks[(ks.indexOf(this.tab) + d + ks.length) % ks.length]);
+  }
+
+  /** パッドの Start: 大きなボタン（挑戦）を押す */
+  fight(): void {
+    this.fightBtn.click();
+  }
+
   /** コイン: 増えたり減ったりしたら、その差をふわっと出す */
   private renderMoney(): void {
     const m = this.shop.money();

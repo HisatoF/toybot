@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./src/style.css" />
     <link rel="stylesheet" href="./src/garage.css" />
     <link rel="stylesheet" href="./src/polish.css" />
+    <link rel="stylesheet" href="./src/settings.css" />
   </head>
   <body>
     <section id="titleScr" class="screen" hidden>
@@ -21,6 +22,7 @@
         <div class="tsub">
           <button id="watchBtn" class="ghost"></button>
           <button class="langBtn ghost"></button>
+          <button class="setBtn ghost" aria-label="Settings"></button>
         </div>
       </div>
       <div id="tfoot"></div>
@@ -36,7 +38,7 @@
         <div class="ghead">
           <div id="gtabs" class="tabs"></div>
           <div id="gmoney"></div>
-          <button class="langBtn ghost"></button>
+          <button class="setBtn ghost icon" aria-label="Settings"></button>
         </div>
         <div id="glist"></div>
         <div class="gfoot">
@@ -63,6 +65,8 @@
         <button class="langBtn"></button>
       </div>
     </section>
+    <div id="settings" hidden></div>
+    <div id="padHints" hidden></div>
     <div id="dev" hidden></div>
     <script type="module" src="./src/main.ts"></script>
   </body>

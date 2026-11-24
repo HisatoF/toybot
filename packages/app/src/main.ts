@@ -13,12 +13,16 @@ import { getLang, leagueName, setLang, t, type Lang } from './i18n';
 import { afterMatch, nextOpponent } from './league';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
 import { buy, itemState, itemsOf, prize, type ShopAccess } from './wallet';
+import { Pad } from './pad';
+import { renderPadHints, routePad, type PadContext } from './padnav';
+import { loadSettings, pixelRatioFor, settings, type Settings } from './settings';
+import { GEAR_SVG, SettingsPanel } from './settings-ui';
 
 const q = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const dev = q.has('dev');
-// Deck（1280×800）では細かさ 1。高解像度の画面でも 1.5 までに抑えて 60fps を守る（ADR-095）
-const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+// Deck（1280×800）では細かさ 1。高解像度の画面でも 1.5 までに抑えて 60fps を守る（ADR-095）。設定で「軽め」なら 1
+const pixelRatio = pixelRatioFor(loadSettings());
 
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
 const npc = (name: string | null): Build | undefined => NPCS.find((n) => n.name === name);
@@ -150,6 +154,12 @@ function show(s: Screen): void {
 
 function labels(): void {
   document.title = t('title');
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.setBtn')) {
+    b.innerHTML = GEAR_SVG;
+    if (!b.classList.contains('icon')) b.append(t('settings'));
+    b.title = t('settings');
+    b.setAttribute('aria-label', t('settings'));
+  }
   $('homeBtn').textContent = t('toTitle');
   $('homeBtn').onclick = () => show('title');
   for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn')) b.textContent = t('lang');
@@ -164,6 +174,25 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn'))
     labels();
   };
 
+// 設定の窓（タイトルとガレージの歯車から）
+function applySettings(s: Settings): void {
+  const pr = pixelRatioFor(s);
+  battle.view.renderer.setPixelRatio(pr);
+  garage.view.renderer.setPixelRatio(pr);
+  title.view.renderer.setPixelRatio(Math.min(pr, 1));
+  battle.view.shakeScale = title.view.shakeScale = s.shake ? 1 : 0;
+  fit();
+}
+const panel = new SettingsPanel({
+  setLang: (l) => {
+    setLang(l);
+    saveLang(l);
+    labels();
+  },
+  changed: applySettings,
+});
+for (const b of document.querySelectorAll<HTMLButtonElement>('.setBtn')) b.onclick = () => panel.open();
+
 function fit(): void {
   if (screen === 'garage') garage.resize();
   else if (screen === 'title') title.resize();
@@ -172,6 +201,7 @@ function fit(): void {
 window.addEventListener('resize', fit);
 // キーボード: 試合ではスペース・矢印・Enter・Esc（battle.ts）、ガレージでは 1〜4 でタブ
 window.addEventListener('keydown', (e) => {
+  if (panel.isOpen) return panel.key(e);
   if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
   if (screen === 'battle') {
     // タイトルの観戦は Esc でタイトルへ戻る
@@ -182,6 +212,21 @@ window.addEventListener('keydown', (e) => {
   else garage.key(e);
 });
 
+// ゲームパッド: 毎フレーム読んで画面ごとの操作に振り分ける（padnav.ts）
+const padCtx: PadContext = {
+  screen: () => screen,
+  settingsOpen: () => panel.isOpen,
+  settingsEl: () => panel.el,
+  openSettings: () => panel.open(),
+  closeSettings: () => panel.close(),
+  start: () => show('garage'),
+  back: () => show('title'),
+  cycleTab: (d) => garage.cycleTab(d),
+  fight: () => garage.fight(),
+};
+const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
+
+applySettings(settings());
 if (watching) watchMatch(true);
 else show(q.has('skip') ? 'garage' : 'title');
 
@@ -198,6 +243,9 @@ function tick(now: number): void {
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   if (stats.startupMs) stats.worstFrameMs = Math.max(stats.worstFrameMs, now - last);
   last = now;
+  const presses = pad.poll(dt);
+  if (presses.length) routePad(presses, padCtx);
+  renderPadHints(pad.active, padCtx);
   if (screen === 'garage') garage.tick(dt);
   else if (screen === 'title') title.tick(dt);
   else battle.tick(dt);

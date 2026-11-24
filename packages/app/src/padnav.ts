@@ -1,0 +1,137 @@
+/**
+ * パッドのボタンを、画面ごとの操作に振り分ける。下にボタンの案内を出す（パッドを使っている間だけ）。
+ *
+ * 決まり（Steam Deck・Xbox の並び）:
+ * - どの画面でも: 十字キー/左スティック=焦点の移動、A=決定、Y=設定、B=戻る
+ * - タイトル: Start=はじめる
+ * - ガレージ: LB/RB=タブ、Start=挑戦
+ * - 試合: A/Start=再生・停止、左右=1秒戻す/進める、RB=速さ、B=次へ（結果が出たら焦点の移動と決定）
+ * 試合中はキーボードの操作（battle.ts の key）と同じ動きになるよう、キーの押下として渡す。
+ */
+import { t, type UiKey } from './i18n';
+import { focusEl, focusables, moveFocus, pressFocused, type Dir, type PadButton } from './pad';
+
+export type PadScreen = 'title' | 'garage' | 'battle';
+
+export interface PadContext {
+  screen: () => PadScreen;
+  settingsOpen: () => boolean;
+  settingsEl: () => HTMLElement;
+  openSettings: () => void;
+  closeSettings: () => void;
+  start: () => void;
+  back: () => void;
+  cycleTab: (d: 1 | -1) => void;
+  fight: () => void;
+}
+
+const $ = (id: string) => document.getElementById(id)!;
+const isDir = (b: PadButton): b is Dir => b === 'up' || b === 'down' || b === 'left' || b === 'right';
+/** 試合の画面にはキーの押下として渡す（同じ処理を通す） */
+const key = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+
+/** ガレージで最初に焦点を当てる物: 今のタブで選んでいるカード（無ければ最初のカード、それも無ければ挑戦） */
+function garageFirst(): HTMLElement {
+  const list = $('glist');
+  return list.querySelector<HTMLElement>('.opt.on') ?? focusables(list)[0] ?? $('fightBtn');
+}
+
+/** 焦点の移動と決定（範囲 root、最初は first） */
+function navigate(b: PadButton, root: HTMLElement, first: HTMLElement | null): boolean {
+  if (isDir(b)) moveFocus(root, b, first);
+  else if (b === 'a') {
+    const cur = document.activeElement;
+    if (cur && cur !== document.body && root.contains(cur)) pressFocused(root);
+    else moveFocus(root, 'down', first);
+  } else return false;
+  return true;
+}
+
+export function routePad(bs: PadButton[], c: PadContext): void {
+  for (const b of bs) {
+    if (c.settingsOpen()) {
+      if (!navigate(b, c.settingsEl(), null) && (b === 'b' || b === 'y' || b === 'start')) c.closeSettings();
+      continue;
+    }
+    const s = c.screen();
+    if (s !== 'battle' && b === 'y') {
+      c.openSettings();
+      continue;
+    }
+    if (s === 'title') {
+      if (b === 'start') c.start();
+      else navigate(b, $('titleScr'), $('startBtn'));
+    } else if (s === 'garage') {
+      if (b === 'lb' || b === 'rb') {
+        c.cycleTab(b === 'lb' ? -1 : 1);
+        const first = garageFirst();
+        if (first !== $('fightBtn')) focusEl(first);
+      } else if (b === 'start') c.fight();
+      else if (b === 'b') c.back();
+      else navigate(b, $('garageScr'), garageFirst());
+    } else {
+      const banner = $('banner');
+      if (!banner.hidden) {
+        if (b === 'b') key('Escape');
+        else navigate(b, banner, banner.querySelector<HTMLElement>('.rnext'));
+      } else if (b === 'a' || b === 'start') key('Space');
+      else if (b === 'left') key('ArrowLeft');
+      else if (b === 'right') key('ArrowRight');
+      else if (b === 'rb') $('speedBtn').click();
+      else if (b === 'b') key('Escape');
+    }
+  }
+}
+
+type Hint = [string, UiKey];
+const A: Hint = ['a', 'padOk'];
+
+/** 今の画面で使えるボタンの一覧 */
+function hintsFor(c: PadContext): Hint[] {
+  if (c.settingsOpen()) return [A, ['b', 'close']];
+  const s = c.screen();
+  if (s === 'title') return [A, ['start', 'padStart'], ['y', 'padSettings']];
+  if (s === 'garage') return [A, ['lbrb', 'padTabs'], ['start', 'padFight'], ['b', 'padBack'], ['y', 'padSettings']];
+  if (!$('banner').hidden) return [A, ['b', 'padNext']];
+  return [
+    ['a', 'padPlay'],
+    ['lr', 'padSeek'],
+    ['rb', 'padSpeed'],
+    ['b', 'padNext'],
+  ];
+}
+
+const GLYPH: Record<string, string> = {
+  a: 'A',
+  b: 'B',
+  y: 'Y',
+  start: '≡',
+  lbrb: 'LB RB',
+  rb: 'RB',
+  lr: '◀ ▶',
+};
+
+let shown = '';
+/** ボタンの案内を描く（変わったときだけ描き直す） */
+export function renderPadHints(on: boolean, c: PadContext): void {
+  const el = $('padHints');
+  const hs = on ? hintsFor(c) : [];
+  const sig = hs.map((h) => h.join(':')).join('|') + t('padOk');
+  el.hidden = !on;
+  if (sig === shown) return;
+  shown = sig;
+  el.replaceChildren(
+    ...hs.map(([g, k]) => {
+      const item = document.createElement('span');
+      item.className = 'phint';
+      for (const part of GLYPH[g].split(' ')) {
+        const i = document.createElement('i');
+        i.className = `pbtn p-${g}${part.length > 1 ? ' wide' : ''}`;
+        i.textContent = part;
+        item.append(i);
+      }
+      item.append(t(k));
+      return item;
+    }),
+  );
+}
