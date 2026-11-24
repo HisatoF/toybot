@@ -122,6 +122,11 @@ function show(s: Screen): void {
   screen = s;
   $('garageScr').hidden = s !== 'garage';
   $('battleScr').hidden = s !== 'battle';
+  // 切り替えは短くふわっと出す（動きを減らす設定なら CSS 側で止める）
+  const el = $(s === 'garage' ? 'garageScr' : 'battleScr');
+  el.classList.remove('enter');
+  void el.offsetWidth;
+  el.classList.add('enter');
   labels();
   fit();
 }
@@ -144,6 +149,12 @@ function fit(): void {
   else battle.resize();
 }
 window.addEventListener('resize', fit);
+// キーボード: 試合ではスペース・矢印・Enter・Esc（battle.ts）、ガレージでは 1〜4 でタブ
+window.addEventListener('keydown', (e) => {
+  if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
+  if (screen === 'battle') battle.key(e);
+  else garage.key(e);
+});
 
 if (watching) watchMatch(true);
 else show('garage');

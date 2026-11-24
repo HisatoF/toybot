@@ -1,8 +1,8 @@
 /**
- * 立体の画面に重ねる表示: 名前と体力、時間、マシンの頭上の行動名、命中の数字、結果。
+ * 立体の画面に重ねる表示: 名前と体力、時間、マシンの頭上の行動名、命中の数字。結果は result.ts。
  * 文字は HTML で出す（くっきり読め、日英の切り替えが楽。ADR-095）。
  */
-import type { BattleEvent, Build, Winner } from '@toybot/types';
+import type { BattleEvent, Build } from '@toybot/types';
 import { readMachine } from '@toybot/record';
 import type { BattleView } from '@toybot/render';
 import { actionName, npcName, t } from './i18n';
@@ -12,12 +12,8 @@ export interface HudMatch {
   maxHp: [number, number];
   frameNames: [string, string];
   actions: Record<string, { name: string }>;
-  win: Winner;
-  ko: boolean;
-  /** A が自分のマシン（名前はそのまま出し、結果は「あなたの勝ち・負け」で出す） */
+  /** A が自分のマシン（名前はそのまま出す） */
   mine?: boolean;
-  /** 結果の下に出す一言（昇格・あと何人など） */
-  note?: string;
 }
 
 type Ev = BattleEvent & {
@@ -46,7 +42,14 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
 };
 
 export class Hud {
-  private plates: { name: HTMLElement; sub: HTMLElement; bar: HTMLElement }[] = [];
+  private plates: {
+    box: HTMLElement;
+    name: HTMLElement;
+    sub: HTMLElement;
+    bar: HTMLElement;
+    ghost: HTMLElement;
+    num: HTMLElement;
+  }[] = [];
   private timer: HTMLElement;
   private tags: HTMLElement[] = [];
   private popPool: HTMLElement[] = [];
@@ -55,14 +58,17 @@ export class Hud {
   constructor(
     private root: HTMLElement,
     private pops: HTMLElement,
-    private banner: HTMLElement,
   ) {
     for (const side of ['a', 'b']) {
       const p = el(`plate ${side}`, root);
-      const name = el('name', p),
-        sub = el('sub', p);
+      const top = el('ptop', p);
+      const name = el('name', top),
+        num = el('hpnum', top);
+      const sub = el('sub', p);
       const hp = el('hp', p);
-      this.plates.push({ name, sub, bar: el('', hp, 'i') });
+      // 減った分は少し遅れて消える（どれだけ削られたかが目で追える）
+      const ghost = el('ghost', hp, 'b');
+      this.plates.push({ box: p, name, sub, num, ghost, bar: el('', hp, 'i') });
     }
     this.timer = el('timer', root);
     this.tags = [el('tag', root), el('tag', root)];
@@ -70,8 +76,13 @@ export class Hud {
 
   load(m: HudMatch): void {
     this.m = m;
-    this.banner.hidden = true;
     this.relabel();
+  }
+
+  /** 試合前の演出の間などに、重ね表示をまとめて隠す */
+  setVisible(on: boolean): void {
+    this.root.classList.toggle('off', !on);
+    this.pops.classList.toggle('off', !on);
   }
 
   /** 言語を変えたときに名前を書き直す */
@@ -107,8 +118,16 @@ export class Hud {
       const up = at2[0].y <= at2[1].y ? 0 : 1;
       at2[up].y = Math.min(at2[up].y, at2[1 - up].y) - 28;
     }
+    const before = frames[Math.max(0, i - 14)];
+    const prev = [readMachine(before.a), readMachine(before.b)];
     snaps.forEach((s, k) => {
-      this.plates[k].bar.style.width = `${(100 * Math.max(0, s.hp)) / m.maxHp[k]}%`;
+      const pl = this.plates[k];
+      const hp = Math.max(0, s.hp),
+        ratio = hp / m.maxHp[k];
+      pl.bar.style.width = `${100 * ratio}%`;
+      pl.ghost.style.width = `${(100 * Math.max(hp, prev[k].hp)) / m.maxHp[k]}%`;
+      pl.num.textContent = String(Math.ceil(hp));
+      pl.box.classList.toggle('low', ratio > 0 && ratio < 0.3);
       const tag = this.tags[k];
       const at = at2[k];
       tag.style.left = `${at.x}px`;
@@ -119,6 +138,7 @@ export class Hud {
     });
     const sec = Math.max(0, 60 - i / 30);
     this.timer.textContent = sec.toFixed(0);
+    this.timer.classList.toggle('hurry', sec <= 10 && post === 0);
 
     // 命中の数字・読み勝ちなど（最近 36 フレーム）
     let used = 0;
@@ -159,24 +179,12 @@ export class Hud {
       p.style.fontSize = `${size}px`;
       p.style.left = `${at.x + 14}px`;
       p.style.top = `${at.y - k * 30}px`;
-      p.style.opacity = String(1 - k);
+      p.style.opacity = String(Math.min(1, (1 - k) * 1.6));
+      // ぽんと大きく出てから落ち着く
+      const sc = k < 0.1 ? 0.5 + (k / 0.1) * 0.8 : Math.max(1, 1.3 - (k - 0.1) * 2);
+      p.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(3)})`;
+      p.classList.toggle('big', size >= 20);
     }
     for (let n = used; n < this.popPool.length; n++) this.popPool[n].hidden = true;
-
-    // 結果
-    if (post > 0.4 && this.banner.hidden) {
-      const big =
-        m.win === -1
-          ? t('draw')
-          : m.mine
-            ? t(m.win === 0 ? 'youWin' : 'youLose')
-            : `${npcName(m.builds[m.win].name)}${t('win')}`;
-      this.banner.innerHTML = '';
-      el('big', this.banner).textContent = big;
-      el('small', this.banner).textContent = m.ko ? t('ko') : t('timeUp');
-      if (m.note) el('note', this.banner).textContent = m.note;
-      this.banner.hidden = false;
-    }
-    if (post === 0) this.banner.hidden = true;
   }
 }

@@ -1,16 +1,29 @@
 /**
  * 試合の画面: 試合を手元で計算して記録にし、立体で再生する。
  * 流れは本番と同じ: 入力 → エンジンで計算 → 記録 → 描画（ADR-091）。
+ *
+ * 見せ方の流れ（演出は再生の側だけで、試合の結果は変えない）:
+ * 試合前の寄り（VS） → 再生 → 決着の直前はスロー → 勝ち負けの動き → 結果カード
  */
-import type { Build, StageKey, Winner } from '@toybot/types';
+import type { BattleEvent, Build, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { ENGINE_VERSION, sim } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS } from '@toybot/render';
 import { Hud } from './hud';
-import { frameName, stageName, t } from './i18n';
+import { frameName, npcName, stageName, t } from './i18n';
+import { renderResult, type SideStats } from './result';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
+const INTRO = 2.6;
+/** 決着の直前をゆっくり見せる長さ（フレーム）と速さ */
+const SLOW_FRAMES = 36;
+const SLOW_RATE = 0.35;
+/** 決着から結果カードを出すまで（秒） */
+const RESULT_AT = 1.1;
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 export interface MatchSetup {
   a: Build;
@@ -30,14 +43,21 @@ export class BattleScreen {
   private mine = false;
   private pos = 0;
   private post = 0;
+  private intro = 0;
   private playing = true;
   private speed = 1;
+  private note: string | undefined;
+  private ko = false;
+  private stats: [SideStats, SideStats] | null = null;
+  private resultShown = false;
   private seek = $<HTMLInputElement>('seek');
   private playBtn = $<HTMLButtonElement>('playBtn');
   private speedBtn = $<HTMLButtonElement>('speedBtn');
   private nextBtn = $<HTMLButtonElement>('nextBtn');
   private clock = $('clock');
   private canvas = $<HTMLCanvasElement>('view');
+  private banner = $('banner');
+  private introEl: HTMLElement;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ） */
   constructor(
@@ -45,30 +65,68 @@ export class BattleScreen {
     private onNext: () => void,
   ) {
     this.view = new BattleView(this.canvas, { pixelRatio });
-    this.hud = new Hud($('hud'), $('pops'), $('banner'));
-    this.playBtn.onclick = () => {
-      if (this.ended) {
-        this.pos = 0;
-        this.post = 0;
-        this.playing = true;
-      } else this.playing = !this.playing;
-      this.labels();
-    };
+    this.hud = new Hud($('hud'), $('pops'));
+    this.introEl = document.createElement('div');
+    this.introEl.id = 'intro';
+    this.introEl.hidden = true;
+    $('stage').appendChild(this.introEl);
+    this.introEl.onclick = () => this.skipIntro();
+    this.playBtn.onclick = () => this.togglePlay();
     this.speedBtn.onclick = () => {
       this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1;
       this.speedBtn.textContent = `${this.speed}×`;
     };
     this.nextBtn.onclick = () => this.onNext();
-    this.seek.oninput = () => {
-      this.pos = Number(this.seek.value);
-      this.post = 0;
-      this.playing = false;
-      this.labels();
-    };
+    this.seek.oninput = () => this.jump(Number(this.seek.value));
   }
 
   private get ended(): boolean {
     return this.pos >= this.view.frameCount - 1;
+  }
+
+  private togglePlay(): void {
+    if (this.intro > 0) return this.skipIntro();
+    if (this.ended) this.replay();
+    else this.playing = !this.playing;
+    this.labels();
+  }
+
+  /** 最初から見直す（寄りは飛ばす） */
+  private replay(): void {
+    this.pos = 0;
+    this.post = 0;
+    this.playing = true;
+    this.hideResult();
+    this.labels();
+  }
+
+  /** 再生位置を動かす（止めて見る）。最後まで動かしたら決着の絵と結果を出す */
+  private jump(frame: number): void {
+    this.skipIntro();
+    this.pos = Math.max(0, Math.min(this.view.frameCount - 1, frame));
+    this.post = this.ended ? RESULT_AT + 0.5 : 0;
+    this.playing = false;
+    if (!this.ended) this.hideResult();
+    this.labels();
+  }
+
+  private skipIntro(): void {
+    if (this.introEl.hidden) return;
+    this.intro = 0;
+    this.introEl.hidden = true;
+    this.hud.setVisible(true);
+  }
+
+  /** キーボード: スペース=再生/一時停止、←→=1秒戻す/進める、Enter=次へ（結果が出ているとき） */
+  key(e: KeyboardEvent): void {
+    if (e.target instanceof HTMLInputElement && e.target.type !== 'range') return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      this.togglePlay();
+    } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      e.preventDefault();
+      this.jump(Math.floor(this.pos) + (e.code === 'ArrowLeft' ? -FPS : FPS));
+    } else if (e.code === 'Escape') this.onNext();
   }
 
   /** 試合を1つ計算して記録にし、再生の用意をする */
@@ -81,7 +139,18 @@ export class BattleScreen {
       { win: r.win, t: r.t, ko: r.ko },
       { frames: r.F, events: r.E },
     );
-    const note = m.onResult?.(r.win);
+    this.note = m.onResult?.(r.win);
+    this.ko = r.ko;
+    const reads = [0, 0];
+    for (const e of r.E as (BattleEvent & { read?: boolean })[])
+      if (e.read && (e.from === 0 || e.from === 1)) reads[e.from]++;
+    this.stats = [0, 1].map((k) => ({
+      dealt: r.M[k].dealt,
+      hits: r.M[k].hits,
+      shots: r.M[k].shots,
+      chain: r.M[k].maxChain ?? 0,
+      reads: reads[k],
+    })) as [SideStats, SideStats];
     const fr = GAME_DATA.frames;
     this.view.load({
       builds: [a, b],
@@ -97,16 +166,58 @@ export class BattleScreen {
       maxHp: [r.M[0].s.hp, r.M[1].s.hp],
       frameNames: [this.frameLabel(a), this.frameLabel(b)],
       actions: GAME_DATA.actions,
-      win: r.win,
-      ko: r.ko,
       mine: this.mine,
-      note,
     });
     this.seek.max = String(r.F.length - 1);
     this.pos = 0;
     this.post = 0;
     this.playing = true;
+    this.hideResult();
+    this.intro = reduceMotion() ? 0 : INTRO;
+    this.renderIntro();
     this.labels();
+  }
+
+  private names(): [string, string] {
+    const rec = this.rec!;
+    const nm = (k: 0 | 1) => {
+      const b = k ? rec.input.b : rec.input.a;
+      return this.mine && k === 0 ? b.name : npcName(b.name);
+    };
+    return [nm(0), nm(1)];
+  }
+
+  /** 試合前の VS の札（名前・大きさ・ステージ） */
+  private renderIntro(): void {
+    const rec = this.rec!;
+    const [na, nb] = this.names();
+    const side = (cls: string, name: string, b: Build) => {
+      const d = document.createElement('div');
+      d.className = `iside ${cls}`;
+      const n = document.createElement('b');
+      n.textContent = name;
+      const s = document.createElement('span');
+      s.textContent = frameName(b.frame, GAME_DATA.frames[b.frame].name);
+      d.append(n, s);
+      return d;
+    };
+    const vs = document.createElement('div');
+    vs.className = 'ivs';
+    vs.textContent = 'VS';
+    const st = document.createElement('div');
+    st.className = 'istage';
+    const sk = rec.input.stage;
+    st.textContent = stageName(sk, GAME_DATA.stages[sk]?.name ?? sk);
+    const go = document.createElement('div');
+    go.className = 'igo';
+    go.textContent = t('start');
+    const skip = document.createElement('div');
+    skip.className = 'iskip';
+    skip.textContent = t('skip');
+    this.introEl.replaceChildren(side('a', na, rec.input.a), vs, side('b', nb, rec.input.b), st, go, skip);
+    this.introEl.classList.remove('go');
+    this.introEl.hidden = this.intro <= 0;
+    this.hud.setVisible(this.intro <= 0);
   }
 
   private frameLabel(b: Build): string {
@@ -121,6 +232,26 @@ export class BattleScreen {
     this.nextBtn.textContent = this.mine ? t('back') : t('next');
     const rec = this.rec;
     if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
+    if (this.resultShown) this.showResult(false);
+  }
+
+  private showResult(focus = true): void {
+    const rec = this.rec;
+    if (!rec || !this.stats) return;
+    const next = renderResult(
+      this.banner,
+      { win: rec.result.win, ko: this.ko, mine: this.mine, names: this.names(), stats: this.stats, note: this.note },
+      () => this.onNext(),
+      () => this.replay(),
+    );
+    this.banner.hidden = false;
+    this.resultShown = true;
+    if (focus) next.focus({ preventScroll: true });
+  }
+
+  private hideResult(): void {
+    this.banner.hidden = true;
+    this.resultShown = false;
   }
 
   resize(): void {
@@ -132,20 +263,36 @@ export class BattleScreen {
     const rec = this.rec;
     if (!rec) return;
     const end = this.view.frameCount - 1;
+    if (this.intro > 0) {
+      this.intro = Math.max(0, this.intro - dt);
+      this.introEl.classList.toggle('go', this.intro < 0.75);
+      if (this.intro === 0) this.skipIntro();
+      this.view.draw(0, 0, Math.min(1, this.intro / (INTRO - 0.75)));
+      this.hud.update(this.view, rec.frames!, 0, 0);
+      return;
+    }
     if (this.playing) {
-      if (this.pos < end) this.pos = Math.min(end, this.pos + dt * FPS * this.speed);
-      else {
+      if (this.pos < end) {
+        // 決着の直前はゆっくり（KO のときだけ）
+        const slow = this.ko && this.pos > end - SLOW_FRAMES && !reduceMotion() ? SLOW_RATE : 1;
+        this.pos = Math.min(end, this.pos + dt * FPS * this.speed * slow);
+      } else {
         this.post += dt;
-        if (this.post > 3.5) {
+        if (this.post > RESULT_AT + 2.4) {
           this.playing = false;
           this.labels();
         }
       }
     }
     const post = this.pos >= end ? Math.max(this.post, 1e-3) : 0;
+    if (post > RESULT_AT && !this.resultShown) {
+      this.showResult();
+      this.labels();
+    }
     this.view.draw(this.pos, post);
     this.hud.update(this.view, rec.frames!, this.pos, post);
     this.seek.value = String(Math.floor(this.pos));
+    this.seek.style.setProperty('--p', `${(100 * this.pos) / Math.max(1, end)}%`);
     this.clock.textContent = (this.pos / FPS).toFixed(1);
   }
 }

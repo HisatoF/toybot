@@ -94,6 +94,14 @@ const UI = {
   remove: { ja: '外す', en: 'Remove' },
   readTag: { ja: '読む', en: 'Read' },
   ownTactics: { ja: '自分で組む', en: 'Build your own' },
+  // 試合の演出と結果カード
+  start: { ja: 'スタート！', en: 'Go!' },
+  skip: { ja: 'クリックで飛ばす', en: 'Click to skip' },
+  replay: { ja: 'もう一度見る', en: 'Watch again' },
+  resDealt: { ja: '与えたダメージ', en: 'Damage dealt' },
+  resAcc: { ja: '命中率', en: 'Accuracy' },
+  resChain: { ja: '最大連続HIT', en: 'Best combo' },
+  resReads: { ja: '読み勝ち', en: 'Reads won' },
 } as const;
 export type UiKey = keyof typeof UI;
 
