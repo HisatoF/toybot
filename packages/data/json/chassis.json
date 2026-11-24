@@ -68,5 +68,12 @@
     "legs": "treads",
     "defense": "reflector",
     "d": "重い車体に、はねかえし板。押されずに撃ち返す"
+  },
+  "teleport": {
+    "name": "テレポ装甲車",
+    "frame": "M",
+    "legs": "blink",
+    "defense": "none",
+    "d": "回避の代わりに相手の背後へ瞬間移動する。読んで跳べば背中を取れる"
   }
 }

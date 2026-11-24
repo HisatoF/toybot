@@ -32,6 +32,7 @@ export function thinkAndSteer(ctx: World): void {
       }
     }
     if (me.focusRec > 0) me.focusRec -= dt;
+    if (me.hackT) me.hackT = Math.max(0, me.hackT - dt);
     if (me.windT > 0) {
       me.windT -= dt;
       if (me.windT <= 0) {
@@ -64,6 +65,15 @@ export function thinkAndSteer(ctx: World): void {
               life: dv.dur,
               dv,
             });
+          } else if (dv.decoy) {
+            // おとり人形：相手との間、少し横に置く
+            const L = Math.min(d * 0.4, 110);
+            ctx.decoys.push({
+              x: clamp(me.x + ux * L - uy * me.dir * 40, 20, 580),
+              y: clamp(me.y + uy * L + ux * me.dir * 40, 20, 580),
+              o: i,
+              life: dv.dur,
+            });
           } else ctx.turrets.push({ x: me.x, y: me.y, o: i, life: dv.dur, cd: 0.3, dv });
           me.evAtk = ctx.t;
         }
@@ -93,6 +103,19 @@ export function thinkAndSteer(ctx: World): void {
         me.dy = ux * me.dir;
         me.evDodge = ctx.t;
         me.uses++;
+        if (me.s.p.legs.blink) {
+          // テレポ：回避の代わりに相手の背後へ瞬間移動し、一瞬だけ当たらない
+          const R = me.s.r,
+            k = en.s.r + R + 24,
+            sx = me.x,
+            sy = me.y;
+          me.x = clamp(en.x + ux * k, R, 600 - R);
+          me.y = clamp(en.y + uy * k, R, 600 - R);
+          me.dodgeT = 0.15;
+          me.dx = 0;
+          me.dy = 0;
+          if (rec) E.push({ f: ctx.fi, from: i, blink: true, sx, sy, tx: me.x, ty: me.y });
+        }
       }
       if (!me.guard && dfa !== 'dodge') {
         const [ata, atk] = pick(ctx, me, en, d, 'at');

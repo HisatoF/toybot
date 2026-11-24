@@ -305,11 +305,15 @@ export class GarageScreen {
       return [card];
     }
     const top = card.querySelector('.top')!;
-    if (st === 'locked') {
+    if (st === 'locked' || st === 'reward') {
       const lg = LEAGUES[this.shop.league(key)];
       card.classList.add('locked');
       top.insertBefore(
-        h('span', 'ptag lock', `${lg ? leagueName(lg.key, lg.name) : ''}${t('unlockAt')}`),
+        h(
+          'span',
+          st === 'reward' ? 'ptag lock reward' : 'ptag lock',
+          `${lg ? leagueName(lg.key, lg.name) : ''}${t(st === 'reward' ? 'rewardAt' : 'unlockAt')}`,
+        ),
         top.querySelector('.fit'),
       );
       card.onclick = () => (this.forSale = null);

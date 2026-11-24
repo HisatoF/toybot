@@ -1,7 +1,7 @@
 // フェーズ3：武器を撃つ
-import { hurt, spawn } from './combat';
+import { hurt, launchUp, spawn } from './combat';
 import { clamp } from './geometry';
-import { bankAim, losOK } from './queries';
+import { aimPoint, bankAim, losOK } from './queries';
 import type { World } from './world';
 
 /** 各マシンの武器（近接・射撃・副武器）を撃つ */
@@ -19,6 +19,9 @@ export function fireWeapons(ctx: World): void {
       reach = w.melee ? w.range + en.s.r : w.range,
       busy = me.guard || me.dodgeT > 0 || me.windT > 0 || me.focusRec > 0 || me.launched;
     const sb = p.sub;
+    // おとり人形があれば狙いがそちらへ向く（なければ相手そのもの）
+    const tgM = aimPoint(ctx, me, en, w.range),
+      tgS = aimPoint(ctx, me, en, sb.range || 0);
     // 近接：当たり判定はそのまま（踏み込みで届く）
     const melee = () => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
@@ -28,19 +31,7 @@ export function fireWeapons(ctx: World): void {
       } else if (r() < 0.95) {
         const dg = en.dodgeT > 0;
         hurt(ctx, me, en, w.dmg * (0.9 + r() * 0.2), 'main', w.kb);
-        if (w.launch && !dg) {
-          en.airT = w.launch;
-          en.airMax = w.launch;
-          en.launched = true;
-          en.jx = 0;
-          en.jy = 0;
-          en.jv = 0;
-          en.windT = 0;
-          en.windAct = null;
-          en.lungeT = 0;
-          en.guard = false;
-          if (rec) E.push({ f: ctx.fi, from: i, launch: true, tx: en.x, ty: en.y });
-        }
+        if (w.launch && !dg) launchUp(ctx, me, en, w.launch);
       } else if (rec) E.push({ f: ctx.fi, from: i, hit: false, kind: 'main', tx: en.x, ty: en.y });
     };
     // 溜めのある弾は、溜め始めに相手がいた場所へ撃つ（溜め中に避ければ外れる）
@@ -72,8 +63,8 @@ export function fireWeapons(ctx: World): void {
       spawn(
         ctx,
         me,
-        tele ? me.aimX : en.x,
-        tele ? me.aimY : en.y,
+        tele ? me.aimX : tgM.x,
+        tele ? me.aimY : tgM.y,
         w,
         w.dmg,
         'main',
@@ -92,8 +83,8 @@ export function fireWeapons(ctx: World): void {
       spawn(
         ctx,
         me,
-        tele ? me.aimX : en.x,
-        tele ? me.aimY : en.y,
+        tele ? me.aimX : tgS.x,
+        tele ? me.aimY : tgS.y,
         sb,
         sb.dmg,
         sb.slow ? 'net' : sb.pull ? 'wire' : 'missile',
@@ -106,7 +97,7 @@ export function fireWeapons(ctx: World): void {
     if (me.burstLeft > 0) {
       me.burstT -= dt;
       if (me.burstT <= 0 && !me.guard && me.dodgeT <= 0) {
-        spawn(ctx, me, en.x, en.y, w, w.dmg, 'main', false, me.x, me.y);
+        spawn(ctx, me, tgM.x, tgM.y, w, w.dmg, 'main', false, me.x, me.y);
         me.burstLeft--;
         me.burstT = w.sh.bgap!;
       }
@@ -129,13 +120,13 @@ export function fireWeapons(ctx: World): void {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
       spawn(ctx, me, bank[0], bank[1], w, w.dmg, 'main', false, me.x, me.y);
       if (rec) E.push({ f: ctx.fi, from: i, bank: true });
-    } else if (free && d <= reach && me.cd <= 0 && (w.melee || w.beam || losOK(ctx, me, en))) {
+    } else if (free && d <= reach && me.cd <= 0 && (w.melee || w.beam || w.curve || losOK(ctx, me, en))) {
       if (w.melee) melee();
       else if (w.aim) {
         me.windT = w.aim;
         me.windAct = 'fire';
-        me.aimX = en.x;
-        me.aimY = en.y;
+        me.aimX = tgM.x;
+        me.aimY = tgM.y;
         me.windStart = ctx.t;
       } else shoot(false);
     }
@@ -143,13 +134,13 @@ export function fireWeapons(ctx: World): void {
       if (sb.radius) {
         me.scd = sb.cd;
         me.shots++;
-        ctx.bombs.push({ x: en.x, y: en.y, o: i, t: sb.delay, sb, follow: sb.follow || 0 });
+        ctx.bombs.push({ x: tgS.x, y: tgS.y, o: i, t: sb.delay, sb, follow: sb.follow || 0 });
       } else if (losOK(ctx, me, en)) {
         if (sb.aim) {
           me.windT = sb.aim;
           me.windAct = 'missile';
-          me.aimX = en.x;
-          me.aimY = en.y;
+          me.aimX = tgS.x;
+          me.aimY = tgS.y;
           me.windStart = ctx.t;
         } else fireSub(false);
       }

@@ -67,6 +67,8 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
 export function pick(ctx: World, me: Machine, en: Machine, d: number, role: Role): [ActionKey | null, number] {
   const list = me.b.chips[role];
   for (let k = 0; k < list.length; k++) {
+    // ハッキング中は一番上のチップが止まる（癖パーツ）
+    if (k === 0 && me.hackT) continue;
     const c = list[k];
     if (ctx.acts[c.do].role === role && cond(ctx, c.if, me, en, d) && usable(ctx, me, c.do, d)) return [c.do, k];
   }

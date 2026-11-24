@@ -1,5 +1,5 @@
 import type { ActionDef, ActionKey, BattleEvent, FrameRecord, Obstacle, Role } from '@toybot/types';
-import type { Bomb, Chaff, Machine, Magnet, Mine, Shot, Turret } from './state';
+import type { Bomb, Chaff, Decoy, Machine, Magnet, Mine, Shot, Turret } from './state';
 
 /**
  * 1試合の計算中に共有する状態。sim がフレームごとに各フェーズへ渡す。
@@ -32,4 +32,5 @@ export interface World {
   extra: Shot[];
   magnets: Magnet[];
   chaffs: Chaff[];
+  decoys: Decoy[];
 }

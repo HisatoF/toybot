@@ -1,5 +1,5 @@
 // フェーズ5：ボム・地雷・タレット
-import { hurt, spawn } from './combat';
+import { hurt, launchUp, spawn } from './combat';
 import { segBlocked } from './geometry';
 import type { World } from './world';
 
@@ -47,12 +47,27 @@ export function updateDevices(ctx: World): void {
       !(tg.airT > 0) &&
       Math.hypot(tg.x - m.x, tg.y - m.y) <= tg.s.r + (M[m.o].s.p.device.trig || 14)
     ) {
-      hurt(ctx, M[m.o], tg, M[m.o].s.p.device.dmg, 'mine');
-      if (rec) E.push({ f: ctx.fi, from: m.o, hit: true, boom: true, kind: 'mine', tx: m.x, ty: m.y, rad: 30, dmg: 0 });
+      const dv = M[m.o].s.p.device;
+      hurt(ctx, M[m.o], tg, dv.dmg, 'mine');
+      // ばね床：踏んだ相手を浮かせる（癖パーツ）
+      if (dv.spring && tg.dodgeT <= 0) launchUp(ctx, M[m.o], tg, dv.spring);
+      if (rec)
+        E.push({
+          f: ctx.fi,
+          from: m.o,
+          hit: true,
+          boom: true,
+          kind: dv.spring ? 'spring' : 'mine',
+          tx: m.x,
+          ty: m.y,
+          rad: 30,
+          dmg: 0,
+        });
       return false;
     }
     return true;
   });
+  if (ctx.decoys.length) ctx.decoys = ctx.decoys.filter((dc) => (dc.life -= dt) > 0);
   ctx.turrets = ctx.turrets.filter((tu) => {
     tu.life -= dt;
     if (tu.life <= 0) return false;

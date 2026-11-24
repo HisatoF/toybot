@@ -36,6 +36,11 @@ export function bankAim(ctx: World, me: Machine, en: Machine, maxLen: number): [
   return best;
 }
 export const losOK = (ctx: World, a: Machine, b: Machine) => !segBlocked(a.x, a.y, b.x, b.y, ctx.obs);
-export const isMine = (dv: ResolvedPart) => !!dv.max && !dv.rate && !dv.magnet && !dv.chaff;
+export const isMine = (dv: ResolvedPart) => !!dv.max && !dv.rate && !dv.magnet && !dv.chaff && !dv.decoy;
 export const devList = (ctx: World, dv: ResolvedPart) =>
-  isMine(dv) ? ctx.mines : dv.magnet ? ctx.magnets : dv.chaff ? ctx.chaffs : ctx.turrets;
+  isMine(dv) ? ctx.mines : dv.magnet ? ctx.magnets : dv.chaff ? ctx.chaffs : dv.decoy ? ctx.decoys : ctx.turrets;
+/** 狙う先：相手のおとり人形が届く所にあればそちら、なければ相手（癖パーツ） */
+export function aimPoint(ctx: World, me: Machine, en: Machine, reach: number): { x: number; y: number } {
+  for (const dc of ctx.decoys) if (dc.o === en.i && Math.hypot(dc.x - me.x, dc.y - me.y) <= reach) return dc;
+  return en;
+}

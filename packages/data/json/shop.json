@@ -179,6 +179,36 @@
       "price": 600,
       "league": 3
     },
+    "device.decoy": {
+      "price": 0,
+      "league": 0,
+      "reward": 0
+    },
+    "device.spring": {
+      "price": 0,
+      "league": 1,
+      "reward": 1
+    },
+    "main.curve": {
+      "price": 0,
+      "league": 2,
+      "reward": 2
+    },
+    "sub.swap": {
+      "price": 0,
+      "league": 2,
+      "reward": 2
+    },
+    "chassis.teleport": {
+      "price": 0,
+      "league": 3,
+      "reward": 3
+    },
+    "sub.hack": {
+      "price": 0,
+      "league": 3,
+      "reward": 3
+    },
     "cond.ewind": {
       "price": 0,
       "league": 0

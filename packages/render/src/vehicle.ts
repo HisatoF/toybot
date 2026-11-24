@@ -147,6 +147,11 @@ function barrelFor(main: string, R: number): THREE.Group {
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28 * R, 0.8 * R, 6), metal);
     tip.rotation.z = -Math.PI / 2;
     add(tip, 1.2 * R);
+  } else if (main === 'curve') {
+    add(box(1.1 * R, 0.2 * R, 0.2 * R, ink), 0.75 * R);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22 * R, 0.07 * R, 4, 8), mat('#C9A8FF'));
+    ring.rotation.y = Math.PI / 2;
+    add(ring, 1.35 * R);
   } else if (main === 'bow') {
     add(box(1.3 * R, 0.12 * R, 0.12 * R, ink), 0.85 * R);
     add(box(0.14 * R, 0.14 * R, 0.9 * R, mat('#E8E4DA')), 0.95 * R);
@@ -162,6 +167,10 @@ const BACK_COLOR: Record<string, string> = {
   cluster: '#FFE08A',
   rockets: '#FF7A6B',
   sticky: '#7FE0B0',
+  swap: '#7FE0B0',
+  hack: '#9CFF6B',
+  decoy: '#F3F1EA',
+  spring: '#FFC845',
   net2: '#E8E4DA',
   lowmissile: '#FF7A6B',
   rocketpod: '#FF7A6B',

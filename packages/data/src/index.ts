@@ -124,6 +124,9 @@ export function validateData(data: GameData = GAME_DATA): string[] {
   for (const [k, it] of Object.entries(SHOP.items)) {
     if (!want.includes(k)) errs.push(`店: ${k} はない品物`);
     if (it.league < 0 || it.league >= LEAGUES.length) errs.push(`店: ${k} のリーグ ${it.league} がない`);
+    // 癖パーツ（ADR-109）: そのリーグを勝ち抜くともらえる。値段は付けない
+    if (it.reward != null && (it.reward !== it.league || it.price !== 0))
+      errs.push(`店: ${k} は勝ち抜きの報酬なので league と reward を揃え、値段は 0 にする`);
   }
   for (const w of ['league', 'free'] as const)
     if (SHOP.prize[w].length !== LEAGUES.length) errs.push(`店: 賞金 ${w} の数がリーグの数と違う`);
