@@ -17,6 +17,11 @@ export class ShowroomView {
   private spin = 0.25;
   private held = false;
   private t = 0;
+  /** 組み替えたときの「ぽん」と弾む動き（1 で始まり 0 で止まる） */
+  private pop = 0;
+  private baseScale = 1;
+  /** 前の構成の形の鍵（塗りだけの変更では大きく弾ませない） */
+  private shapeKey = '';
 
   constructor(canvas: HTMLCanvasElement, opts: { pixelRatio?: number } = {}) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -69,8 +74,13 @@ export class ShowroomView {
     this.rig.ring.visible = false;
     this.rig.root.position.y = 2;
     // 大きさの違いは残しつつ、重機が台からはみ出さず、バギーが小さすぎないように縮める
-    this.rig.root.scale.setScalar(1.6 * (17 / R) ** 0.7);
+    this.baseScale = 1.6 * (17 / R) ** 0.7;
+    this.rig.root.scale.setScalar(this.baseScale);
     this.turntable.add(this.rig.root);
+    const key = [b.frame, b.legs, b.defense, b.main, b.sub, b.device].join('|');
+    if (this.shapeKey && key !== this.shapeKey) this.pop = 1;
+    else if (this.shapeKey) this.pop = Math.max(this.pop, 0.45);
+    this.shapeKey = key;
   }
 
   /** ドラッグで回す。dx は横に動かしたピクセル */
@@ -99,6 +109,14 @@ export class ShowroomView {
     if (this.rig) {
       // 待機中の小さな揺れと砲塔の首振り（生きているおもちゃに見せる）
       this.rig.body.position.y = Math.sin(this.t * 3) * 0.4 + 0.4;
+      // 組み替えた直後: 少し縮んでから弾んで戻る（減衰するばね）
+      if (this.pop > 0) {
+        this.pop = Math.max(0, this.pop - dt * 1.6);
+        const k = 1 - this.pop;
+        const s = 1 - Math.exp(-k * 5) * Math.cos(k * 16) * 0.12 * (this.pop > 0 ? 1 : 0);
+        this.rig.root.scale.setScalar(this.baseScale * s);
+        this.rig.root.position.y = 2 + Math.max(0, Math.sin(k * Math.PI)) * 6 * this.pop;
+      }
       this.rig.turret.rotation.y = Math.sin(this.t * 0.8) * 0.5;
       for (const w of this.rig.wheels) w.rotation.y = 0;
     }
