@@ -6,8 +6,9 @@ import * as THREE from 'three';
 import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
 import { ROOM, buildArena, buildLights } from './arena';
-import { Effects, sparkColor } from './fx';
-import { GLOW, SIDE, setupRenderer, yaw } from './look';
+import { Effects } from './fx';
+import { drawEffects, type FxEvent } from './fx-director';
+import { SIDE, setupRenderer, yaw } from './look';
 import { Props } from './props';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
 
@@ -279,84 +280,38 @@ export class BattleView {
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** 手応えの演出（fx.ts）。記録と再生位置だけから描くので、巻き戻しても同じ絵になる */
+  /** 手応えの演出（fx-director.ts）。記録と再生位置だけから描くので、巻き戻しても同じ絵になる */
   private drawFx(i: number, pos: number, snaps: MachineSnapshot[], post: number): void {
     const m = this.match!;
-    const F = m.frames;
-    const X = this.fx;
-    X.begin();
-    let shake = 0;
-    const SPAN = 16;
-    this.recent(i, SPAN, (e, age) => {
-      const ago = age * SPAN + (pos - i);
-      const seed = e.f * 13.7 + (e.from ?? 0) * 101 + (e.tx ?? 0) * 0.37;
-      if (e.hit && !e.boom && e.dmg) {
-        const n = Math.min(16, 4 + Math.floor(e.dmg / 3));
-        const col = sparkColor(!!e.g, e.kind === 'reflected');
-        const tR = this.rigs[e.from === 0 ? 1 : 0]?.R ?? 17;
-        X.sparkBurst(e.tx, e.ty, tR * 1.3, e.tx - e.sx, e.ty - e.sy, ago / 11, seed, n, col);
-        if (e.dmg >= 24) X.ring(e.tx, e.ty, 26 + e.dmg * 0.7, ago / 9, '#FFFFFF');
-        shake = Math.max(shake, Math.min(1, e.dmg / 50) * Math.max(0, 1 - ago / 8) ** 2);
-      } else if (e.boom) {
-        const r = e.rad || 18;
-        X.ring(e.tx, e.ty, r * 1.4, ago / 12, GLOW);
-        X.sparkBurst(e.tx, e.ty, 6, 0, 0, ago / 13, seed, Math.min(14, 5 + r / 4), GLOW);
-        for (let k = 0; k < 3; k++) X.puff(e.tx, e.ty, 4, r * 0.35, ago / 16, seed + k * 3.3, '#EDE3CF', 14);
-        shake = Math.max(shake, Math.min(1, r / 45) * Math.max(0, 1 - ago / 9) ** 2);
-      } else if (e.read) X.ring(e.tx, e.ty, 64, ago / 14, '#9B8CFF', 2);
-      else if (e.launch) X.ring(e.tx, e.ty, 44, ago / 12, '#B8F0FF', 2);
-      else if (e.finish) X.ring(e.tx, e.ty, 90, ago / 14, GLOW, 2);
+    this.shake = drawEffects({
+      fx: this.fx,
+      frames: m.frames,
+      builds: m.builds,
+      win: m.win,
+      rigs: this.rigs,
+      head: this.head,
+      evAt: this.evAt as unknown as FxEvent[][],
+      snaps,
+      i,
+      pos,
+      post,
     });
-    // 発射の光: 砲口の先で一瞬ふくらむ
-    this.recent(i, 4, (e, age) => {
-      if (!e.fire || (e.from !== 0 && e.from !== 1)) return;
-      const rig = this.rigs[e.from];
-      rig.root.updateMatrixWorld(true);
-      const p = rig.barrel.localToWorld(this.tmp.set(rig.R * 1.55, 0, 0));
-      X.flash(p, rig.R * 0.32, (age * 4 + (pos - i)) / 4);
-    });
-    // 走った後の砂ぼこり: 3 フレームごとの位置に残す（記録から作るので状態を持たない）
-    for (let k = 0; k < 2; k++) {
-      const key = k === 0 ? 'a' : 'b';
-      const R = this.rigs[k].R;
-      for (let n = 0; n < 6; n++) {
-        const j = i - (i % 3) - 3 * n;
-        if (j < 1) break;
-        const s = readMachine(F[j][key] as unknown[]),
-          q = readMachine(F[j - 1][key] as unknown[]);
-        if (s.height > 0.01 || Math.hypot(s.x - q.x, s.y - q.y) * FPS < 70) continue;
-        const h = this.head[k][j];
-        const side = n % 2 ? 1 : -1;
-        const bx = s.x - Math.cos(h) * R * 0.9 - Math.sin(h) * R * 0.45 * side,
-          by = s.y - Math.sin(h) * R * 0.9 + Math.cos(h) * R * 0.45 * side;
-        X.puff(bx, by, 2, R * 0.26, (pos - j) / 18, j * 7.1 + k, '#EFE6D2', 10);
-      }
-    }
-    // 決着: 負けた方は KO の爆発のあと、煙をくすぶらせる
-    const loser = m.win === 0 ? 1 : m.win === 1 ? 0 : -1;
-    if (post > 0 && loser >= 0 && snaps[loser].hp <= 0) {
-      const s = snaps[loser],
-        R = this.rigs[loser].R;
-      X.sparkBurst(s.x, s.y, 12, 0, 0, post / 0.9, 977, 24, GLOW);
-      X.ring(s.x, s.y, R * 5, post / 0.8, '#FFFFFF');
-      X.ring(s.x, s.y, R * 3.4, post / 0.6, GLOW, 1.6);
-      for (let n = 0; n < 8; n++) {
-        const ph = post * 0.9 + n / 8;
-        X.puff(s.x, s.y, R * 0.8, R * 0.42, ph % 1, n + Math.floor(ph) * 17, '#4A4E5C', 46);
-      }
-      shake = Math.max(shake, Math.max(0, 1 - post / 0.7) ** 2);
-    }
-    X.end();
-    this.shake = shake;
   }
 
   private aimCamera(a: MachineSnapshot, b: MachineSnapshot, post: number, intro: number, pos: number): void {
     const sep = Math.hypot(a.x - b.x, a.y - b.y);
     // 場の全体（距離 1）から、近づいたときの寄り（0.42）まで。離れていても少し寄せて車体を大きく見せる
-    const want = Math.min(0.95, Math.max(0.42, (sep + 200) / 720)) * (post > 0 ? 0.85 : 1);
+    let want = Math.min(0.95, Math.max(0.42, (sep + 200) / 720)) * (post > 0 ? 0.85 : 1);
     const w = Math.min(1, (1 - want) * 2.4);
-    const lx = ((a.x + b.x) / 2 - 300) * w,
+    let lx = ((a.x + b.x) / 2 - 300) * w,
       lz = ((a.y + b.y) / 2 - 300) * w + 10;
+    // KO の決着: 倒れた方へぐっと寄る
+    const ko = post > 0 ? (a.hp <= 0 ? a : b.hp <= 0 ? b : null) : null;
+    if (ko) {
+      want = 0.5;
+      lx = ko.x - 300;
+      lz = ko.y - 300 + 10;
+    }
     const k = this.camSnap ? 1 : 0.06;
     this.camSnap = false;
     this.camDist += (want - this.camDist) * k;

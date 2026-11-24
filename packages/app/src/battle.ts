@@ -23,6 +23,9 @@ const SLOW_FRAMES = 36;
 const SLOW_RATE = 0.35;
 /** 決着から結果カードを出すまで（秒） */
 const RESULT_AT = 1.1;
+/** 大きな当たりで一瞬止める長さ（秒）。読み勝ち・締めは少し長め */
+const STOP_HIT = 0.07;
+const STOP_BIG = 0.13;
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 export interface MatchSetup {
@@ -58,6 +61,12 @@ export class BattleScreen {
   private canvas = $<HTMLCanvasElement>('view');
   private banner = $('banner');
   private introEl: HTMLElement;
+  /** 画面全体の光（KO の白い閃光・読み勝ちの紫のふち） */
+  private flashEl: HTMLElement;
+  private vignetteEl: HTMLElement;
+  /** 一瞬止める残り秒数と、最後に調べたフレーム */
+  private stop = 0;
+  private checked = 0;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ） */
   constructor(
@@ -71,6 +80,12 @@ export class BattleScreen {
     this.introEl.hidden = true;
     $('stage').appendChild(this.introEl);
     this.introEl.onclick = () => this.skipIntro();
+    this.flashEl = document.createElement('div');
+    this.flashEl.id = 'flash';
+    this.vignetteEl = document.createElement('div');
+    this.vignetteEl.id = 'vignette';
+    $('stage').insertBefore(this.vignetteEl, $('hud'));
+    $('stage').insertBefore(this.flashEl, $('hud'));
     this.playBtn.onclick = () => this.togglePlay();
     this.speedBtn.onclick = () => {
       this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1;
@@ -93,6 +108,7 @@ export class BattleScreen {
 
   /** 最初から見直す（寄りは飛ばす） */
   private replay(): void {
+    this.checked = 0;
     this.pos = 0;
     this.post = 0;
     this.playing = true;
@@ -104,6 +120,8 @@ export class BattleScreen {
   private jump(frame: number): void {
     this.skipIntro();
     this.pos = Math.max(0, Math.min(this.view.frameCount - 1, frame));
+    this.checked = Math.floor(this.pos);
+    this.stop = 0;
     this.post = this.ended ? RESULT_AT + 0.5 : 0;
     this.playing = false;
     if (!this.ended) this.hideResult();
@@ -169,6 +187,8 @@ export class BattleScreen {
       mine: this.mine,
     });
     this.seek.max = String(r.F.length - 1);
+    this.checked = 0;
+    this.stop = 0;
     this.pos = 0;
     this.post = 0;
     this.playing = true;
@@ -254,6 +274,30 @@ export class BattleScreen {
     this.resultShown = false;
   }
 
+  /** 新しく進んだフレームに大きな当たりがあれば、ほんの一瞬だけ止める（当たりの重さを出す） */
+  private hitStop(): void {
+    const now = Math.floor(this.pos);
+    if (now <= this.checked) return;
+    const span = now - this.checked;
+    this.checked = now;
+    if (this.speed > 1 || reduceMotion()) return;
+    for (const { e } of this.view.eventsAround(now, span)) {
+      const x = e as BattleEvent & { read?: boolean; finish?: boolean; dmg?: number; boom?: boolean };
+      if (x.read || x.finish) this.stop = Math.max(this.stop, STOP_BIG);
+      else if ((x.dmg ?? 0) >= 30) this.stop = Math.max(this.stop, STOP_HIT);
+    }
+  }
+
+  /** 画面全体の光: KO の瞬間は白く光り、読み勝ちでは紫のふちが脈打つ */
+  private screenLight(post: number): void {
+    const flash = this.ko && post > 0 && !reduceMotion() ? Math.max(0, 1 - post / 0.28) * 0.85 : 0;
+    this.flashEl.style.opacity = flash.toFixed(3);
+    let read = 0;
+    for (const { e, age } of this.view.eventsAround(Math.floor(this.pos), 14))
+      if ((e as { read?: boolean }).read) read = Math.max(read, 1 - age);
+    this.vignetteEl.style.opacity = (post > 0 ? 0 : read * 0.9).toFixed(3);
+  }
+
   resize(): void {
     const r = this.canvas.getBoundingClientRect();
     this.view.resize(Math.max(1, r.width), Math.max(1, r.height));
@@ -272,10 +316,12 @@ export class BattleScreen {
       return;
     }
     if (this.playing) {
-      if (this.pos < end) {
+      if (this.stop > 0) this.stop -= dt;
+      else if (this.pos < end) {
         // 決着の直前はゆっくり（KO のときだけ）
         const slow = this.ko && this.pos > end - SLOW_FRAMES && !reduceMotion() ? SLOW_RATE : 1;
         this.pos = Math.min(end, this.pos + dt * FPS * this.speed * slow);
+        this.hitStop();
       } else {
         this.post += dt;
         if (this.post > RESULT_AT + 2.4) {
@@ -291,6 +337,7 @@ export class BattleScreen {
     }
     this.view.draw(this.pos, post);
     this.hud.update(this.view, rec.frames!, this.pos, post);
+    this.screenLight(post);
     this.seek.value = String(Math.floor(this.pos));
     this.seek.style.setProperty('--p', `${(100 * this.pos) / Math.max(1, end)}%`);
     this.clock.textContent = (this.pos / FPS).toFixed(1);
