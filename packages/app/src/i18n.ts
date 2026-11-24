@@ -102,6 +102,12 @@ const UI = {
   resAcc: { ja: '命中率', en: 'Accuracy' },
   resChain: { ja: '最大連続HIT', en: 'Best combo' },
   resReads: { ja: '読み勝ち', en: 'Reads won' },
+  // タイトル画面
+  startGame: { ja: 'はじめる', en: 'Start' },
+  pressStart: { ja: 'Enter でもはじめられます', en: 'or press Enter' },
+  tentative: { ja: '仮タイトル', en: 'Working title' },
+  devBuild: { ja: '開発中の版', en: 'Development build' },
+  toTitle: { ja: 'タイトルへ', en: 'Title' },
 } as const;
 export type UiKey = keyof typeof UI;
 

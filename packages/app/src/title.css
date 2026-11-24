@@ -1,0 +1,147 @@
+/*
+ * タイトル画面（ADR-111）。後ろに NPC どうしの試合を流し、手前にロゴと大きなボタン1つ。
+ * 後ろの試合は少し暗くぼかして、ロゴとボタンが一番目に入るようにする。
+ */
+#titleScr {
+  position: relative;
+  overflow: hidden;
+  background: #e8dcc6;
+}
+#titleView {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: blur(2px) saturate(1.05);
+  transform: scale(1.03);
+}
+.tshade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 50% at 50% 46%, rgba(27, 31, 46, 0.25), rgba(27, 31, 46, 0.72) 100%),
+    linear-gradient(rgba(27, 31, 46, 0.15), rgba(27, 31, 46, 0.45));
+  pointer-events: none;
+}
+.tcenter {
+  position: relative;
+  z-index: 1;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px;
+}
+#tlogo {
+  width: min(920px, 86vw, 90vh);
+  filter: drop-shadow(0 14px 22px rgba(8, 12, 20, 0.45));
+  animation: logoIn 0.9s var(--ease-spring, ease-out) both;
+}
+#tlogo .logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+/* 積み木が1つずつ落ちてくる */
+#tlogo .logo > g:nth-of-type(-n + 6) {
+  animation: blockDrop 0.6s var(--ease-spring, ease-out) both;
+  transform-box: fill-box;
+}
+#tlogo .logo > g:nth-of-type(1) {
+  animation-delay: 0.05s;
+}
+#tlogo .logo > g:nth-of-type(2) {
+  animation-delay: 0.12s;
+}
+#tlogo .logo > g:nth-of-type(3) {
+  animation-delay: 0.19s;
+}
+#tlogo .logo > g:nth-of-type(4) {
+  animation-delay: 0.26s;
+}
+#tlogo .logo > g:nth-of-type(5) {
+  animation-delay: 0.33s;
+}
+#tlogo .logo > g:nth-of-type(6) {
+  animation-delay: 0.4s;
+}
+@keyframes blockDrop {
+  from {
+    opacity: 0;
+    translate: 0 -60px;
+  }
+}
+@keyframes logoIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+#startBtn {
+  min-width: 280px;
+  font-size: 24px;
+  padding: 18px 40px;
+  border-radius: 18px;
+  box-shadow:
+    0 6px 0 #b88a1c,
+    0 16px 30px rgba(8, 12, 20, 0.35);
+  animation: fadeUp 0.5s 0.55s var(--ease-out, ease-out) both;
+}
+#startBtn:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 3px 0 #b88a1c,
+    0 8px 16px rgba(8, 12, 20, 0.3);
+}
+#startBtn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: sheen 3.2s 1.4s ease-in-out infinite;
+}
+#tpress {
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0.7;
+  margin-top: -6px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  animation: fadeUp 0.5s 0.7s var(--ease-out, ease-out) both;
+}
+.tsub {
+  display: flex;
+  gap: 10px;
+  animation: fadeUp 0.5s 0.8s var(--ease-out, ease-out) both;
+}
+.tsub .ghost {
+  background: rgba(24, 28, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(4px);
+}
+.tsub .ghost:hover {
+  background: rgba(24, 28, 42, 0.85);
+}
+#tfoot {
+  position: absolute;
+  left: 18px;
+  bottom: 14px;
+  font-size: 12px;
+  opacity: 0.6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+@media (max-height: 560px) {
+  #tlogo {
+    width: min(520px, 80vw);
+  }
+  .tcenter {
+    gap: 10px;
+  }
+}
+#startBtn:focus-visible {
+  outline: 3px solid rgba(243, 241, 234, 0.75);
+  outline-offset: 5px;
+}

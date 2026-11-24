@@ -4,11 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Toybot Gambit</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/title.css" />
     <link rel="stylesheet" href="./src/style.css" />
     <link rel="stylesheet" href="./src/garage.css" />
     <link rel="stylesheet" href="./src/polish.css" />
   </head>
   <body>
+    <section id="titleScr" class="screen" hidden>
+      <canvas id="titleView"></canvas>
+      <div class="tshade"></div>
+      <div class="tcenter">
+        <div id="tlogo"></div>
+        <button id="startBtn" class="primary"></button>
+        <div id="tpress"></div>
+        <div class="tsub">
+          <button id="watchBtn" class="ghost"></button>
+          <button class="langBtn ghost"></button>
+        </div>
+      </div>
+      <div id="tfoot"></div>
+    </section>
     <section id="garageScr" class="screen">
       <div class="gview">
         <canvas id="showroom"></canvas>
@@ -43,6 +59,7 @@
         <span id="clock">0.0</span>
         <button id="speedBtn">1×</button>
         <button id="nextBtn"></button>
+        <button id="homeBtn" hidden></button>
         <button class="langBtn"></button>
       </div>
     </section>
