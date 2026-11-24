@@ -1,7 +1,6 @@
-// 場の問い合わせ：見通し・バンク撃ちの道筋・設置物の種類
+// 場の問い合わせ：見通し・バンク撃ちの道筋・おとりを含む狙う先
 import { segBlocked } from './geometry';
 import type { Machine } from './state';
-import type { ResolvedPart } from './stats';
 import type { World } from './world';
 
 // バンク撃ち：障害物で見えない相手へ、壁で1回跳ね返る道筋を探す
@@ -36,9 +35,6 @@ export function bankAim(ctx: World, me: Machine, en: Machine, maxLen: number): [
   return best;
 }
 export const losOK = (ctx: World, a: Machine, b: Machine) => !segBlocked(a.x, a.y, b.x, b.y, ctx.obs);
-export const isMine = (dv: ResolvedPart) => !!dv.max && !dv.rate && !dv.magnet && !dv.chaff && !dv.decoy;
-export const devList = (ctx: World, dv: ResolvedPart) =>
-  isMine(dv) ? ctx.mines : dv.magnet ? ctx.magnets : dv.chaff ? ctx.chaffs : dv.decoy ? ctx.decoys : ctx.turrets;
 /** 狙う先：相手のおとり人形が届く所にあればそちら、なければ相手（癖パーツ） */
 export function aimPoint(ctx: World, me: Machine, en: Machine, reach: number): { x: number; y: number } {
   for (const dc of ctx.decoys) if (dc.o === en.i && Math.hypot(dc.x - me.x, dc.y - me.y) <= reach) return dc;

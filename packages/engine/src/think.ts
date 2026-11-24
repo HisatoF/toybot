@@ -3,7 +3,7 @@ import type { Obstacle } from '@toybot/types';
 import { pick, setRule } from './chips';
 import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
-import { isMine } from './queries';
+import { placeDevice } from './devices';
 import type { World } from './world';
 
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
@@ -52,29 +52,7 @@ export function thinkAndSteer(ctx: World): void {
           me.jy = dy / L;
           me.jv = Math.min(d, J.dist) / J.air;
         } else if (me.windAct === 'place') {
-          const dv = me.s.p.device;
-          me.placeCd = dv.cd;
-          if (isMine(dv)) ctx.mines.push({ x: me.x, y: me.y, o: i, arm: 0.6 });
-          else if (dv.chaff) ctx.chaffs.push({ x: me.x, y: me.y, o: i, life: dv.dur, rad: dv.crad });
-          else if (dv.magnet) {
-            const L = Math.min(d * 0.5, 140);
-            ctx.magnets.push({
-              x: clamp(me.x + ux * L, 20, 580),
-              y: clamp(me.y + uy * L, 20, 580),
-              o: i,
-              life: dv.dur,
-              dv,
-            });
-          } else if (dv.decoy) {
-            // おとり人形：相手との間、少し横に置く
-            const L = Math.min(d * 0.4, 110);
-            ctx.decoys.push({
-              x: clamp(me.x + ux * L - uy * me.dir * 40, 20, 580),
-              y: clamp(me.y + uy * L + ux * me.dir * 40, 20, 580),
-              o: i,
-              life: dv.dur,
-            });
-          } else ctx.turrets.push({ x: me.x, y: me.y, o: i, life: dv.dur, cd: 0.3, dv });
+          placeDevice(ctx, me, ux, uy, d);
           me.evAtk = ctx.t;
         }
         me.windAct = null;

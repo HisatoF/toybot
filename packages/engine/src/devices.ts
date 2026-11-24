@@ -1,9 +1,46 @@
-// フェーズ5：ボム・地雷・タレット
+// 置く装置（地雷・ばね床・磁石・チャフ・タレット・おとり）とボムの処理をここに集める（ADR-110）。
+// 種類の判定・置く・フェーズ5で動かす、のどれもこのファイルだけで済むようにする
 import { hurt, launchUp, spawn } from './combat';
-import { segBlocked } from './geometry';
+import { clamp, segBlocked } from './geometry';
+import type { Machine } from './state';
+import type { ResolvedPart } from './stats';
 import type { World } from './world';
 
-/** ボム・地雷・タレットを進める */
+/** 足元に置いて踏ませる型（地雷・ばね床） */
+export const isMine = (dv: ResolvedPart) => !!dv.max && !dv.rate && !dv.magnet && !dv.chaff && !dv.decoy;
+/** その装置を置いた物の一覧（置ける数の判定に使う） */
+export const devList = (ctx: World, dv: ResolvedPart) =>
+  isMine(dv) ? ctx.mines : dv.magnet ? ctx.magnets : dv.chaff ? ctx.chaffs : dv.decoy ? ctx.decoys : ctx.turrets;
+
+/** 置く溜めが終わったときに装置を置く。ux・uy は相手への向き、d は相手までの距離 */
+export function placeDevice(ctx: World, me: Machine, ux: number, uy: number, d: number): void {
+  const dv = me.s.p.device,
+    i = me.i;
+  me.placeCd = dv.cd;
+  if (isMine(dv)) ctx.mines.push({ x: me.x, y: me.y, o: i, arm: 0.6 });
+  else if (dv.chaff) ctx.chaffs.push({ x: me.x, y: me.y, o: i, life: dv.dur, rad: dv.crad });
+  else if (dv.magnet) {
+    const L = Math.min(d * 0.5, 140);
+    ctx.magnets.push({
+      x: clamp(me.x + ux * L, 20, 580),
+      y: clamp(me.y + uy * L, 20, 580),
+      o: i,
+      life: dv.dur,
+      dv,
+    });
+  } else if (dv.decoy) {
+    // おとり人形：相手との間、少し横に置く
+    const L = Math.min(d * 0.4, 110);
+    ctx.decoys.push({
+      x: clamp(me.x + ux * L - uy * me.dir * 40, 20, 580),
+      y: clamp(me.y + uy * L + ux * me.dir * 40, 20, 580),
+      o: i,
+      life: dv.dur,
+    });
+  } else ctx.turrets.push({ x: me.x, y: me.y, o: i, life: dv.dur, cd: 0.3, dv });
+}
+
+/** フェーズ5：ボム・地雷・タレット・おとりを進める */
 export function updateDevices(ctx: World): void {
   const { M, dt, rec, E, obs, r } = ctx;
   ctx.bombs = ctx.bombs.filter((bo) => {

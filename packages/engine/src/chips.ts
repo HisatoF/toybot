@@ -1,6 +1,7 @@
 // AIチップの評価：行動が使えるか・条件が成り立つか・役割ごとに1枚選ぶ（ADR-045〜048）
 import type { ActionKey, ConditionKey, Role } from '@toybot/types';
-import { devList, losOK } from './queries';
+import { devList } from './devices';
+import { losOK } from './queries';
 import type { Machine } from './state';
 import type { World } from './world';
 
