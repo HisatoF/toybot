@@ -23,8 +23,8 @@ export function fireWeapons(ctx: World): void {
       busy = me.guard || me.dodgeT > 0 || me.windT > 0 || me.focusRec > 0 || me.launched;
     const sb = p.sub;
     // おとり人形があれば狙いがそちらへ向く（なければ相手そのもの）
-    const tgM = aimPoint(ctx, me, en, w.range),
-      tgS = aimPoint(ctx, me, en, sb.range || 0);
+    const tgM = aimPoint(ctx, me, en, w.range, w.sh?.spd),
+      tgS = aimPoint(ctx, me, en, sb.range || 0, sb.sh?.spd);
     // 近接：当たり判定はそのまま（踏み込みで届く）
     const melee = () => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);

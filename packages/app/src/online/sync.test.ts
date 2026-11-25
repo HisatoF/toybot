@@ -1,0 +1,104 @@
+// 手元の送り待ちと、本物のサーバーの窓口（handle）をつないで確かめる
+import { DEFAULT_BUILD, GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
+import { ENGINE_VERSION, sim } from '@toybot/engine';
+import { createRecord } from '@toybot/record';
+import { handle, MemoryStore, type ApiEnv } from '@toybot/server';
+import { describe, expect, it } from 'vitest';
+import { sync, type Api } from './client';
+import { current, pendingCoins, takeTicket, type OnlineState, type Queued, type TicketView } from './queue';
+
+function server() {
+  let n = 0;
+  const env: ApiEnv = {
+    store: new MemoryStore(),
+    now: () => 0,
+    makeToken: () => `k${++n}`,
+    rand: () => (++n * 2654435761) >>> 0,
+    dev: true,
+  };
+  const token = (handle(env, { method: 'POST', path: '/login', body: { name: 'p' } }).body as { token: string }).token;
+  let up = true;
+  const api: Api = {
+    async call(method, path, body) {
+      if (!up) throw new Error('offline');
+      // 本物と同じく JSON を通す
+      const r = handle(env, {
+        method,
+        path,
+        token,
+        body: body === undefined ? undefined : JSON.parse(JSON.stringify(body)),
+      });
+      return { status: r.status, body: JSON.parse(JSON.stringify(r.body)) };
+    },
+  };
+  return { api, env, setUp: (v: boolean) => (up = v) };
+}
+
+const opp = NPCS.find((x) => x.name === LEAGUES[0]!.npcs[0])!;
+function play(t: TicketView): Queued {
+  const input = { engineVersion: ENGINE_VERSION, a: DEFAULT_BUILD, b: opp, stage: 'open', seed: t.seed };
+  const r = sim(GAME_DATA, DEFAULT_BUILD, opp, 'open', t.seed, false);
+  return { type: 'match', ticket: t, kind: 'league', record: createRecord(input, r) };
+}
+
+describe('オンラインの送り待ち（ADR-126）', () => {
+  it('オフラインで遊んだ分は確認待ちになり、つながると確定と一致する', async () => {
+    const { api, setUp } = server();
+    let o: OnlineState = { confirmed: null, queue: [], tickets: [] };
+    o = (await sync(api, o)).state;
+    expect(o.confirmed!.wallet.money).toBe(SHOP.startMoney);
+    expect(o.tickets.length).toBeGreaterThan(0);
+
+    setUp(false);
+    // オフラインで勝つまで遊ぶ
+    for (let i = 0; i < 30; i++) {
+      const x = takeTicket(o);
+      o = { ...x.state, queue: [...x.state.queue, play(x.ticket!)] };
+      if (current(o)!.progress.beaten === 1) break;
+    }
+    expect(current(o)!.progress.beaten).toBe(1);
+    expect(pendingCoins(o)).toBeGreaterThan(0);
+    const expected = current(o)!;
+    const r0 = await sync(api, o);
+    expect(r0.online).toBe(false);
+    expect(r0.state).toEqual(o);
+
+    setUp(true);
+    const r = await sync(api, o);
+    expect(r.online).toBe(true);
+    expect(r.rejected).toBe(0);
+    expect(r.state.queue).toHaveLength(0);
+    // 手元で見せていた見込みと、サーバーの確定が一致する（ドロップも同じ）
+    expect(r.state.confirmed).toEqual(expected);
+    expect(pendingCoins(r.state)).toBe(0);
+  });
+
+  it('書き換えた記録は断られ、確定は変わらない', async () => {
+    const { api } = server();
+    let o: OnlineState = (await sync(api, { confirmed: null, queue: [], tickets: [] })).state;
+    const before = o.confirmed;
+    const x = takeTicket(o);
+    const q = play(x.ticket!) as Extract<Queued, { type: 'match' }>;
+    const lie: Queued = {
+      ...q,
+      record: { ...q.record, result: { ...q.record.result, win: q.record.result.win === 0 ? 1 : 0 } },
+    };
+    o = { ...x.state, queue: [lie] };
+    const r = await sync(api, o);
+    expect(r.rejected).toBe(1);
+    expect(r.state.queue).toHaveLength(0);
+    expect(r.state.confirmed).toEqual(before);
+  });
+
+  it('買い物も順に送られる', async () => {
+    const { api } = server();
+    let o: OnlineState = (await sync(api, { confirmed: null, queue: [], tickets: [] })).state;
+    const [key] = Object.entries(SHOP.items)
+      .filter(([, it]) => it.price > 0 && it.price <= SHOP.startMoney && it.league === 0 && it.reward == null)
+      .map(([k]) => k);
+    o = { ...o, queue: [{ type: 'buy', key: key! }] };
+    expect(pendingCoins(o)).toBeLessThan(0);
+    const r = await sync(api, o);
+    expect(r.state.confirmed!.wallet.owned).toContain(key);
+  });
+});

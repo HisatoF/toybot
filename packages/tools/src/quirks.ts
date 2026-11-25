@@ -12,7 +12,8 @@ const stages = Object.keys(GAME_DATA.stages);
 const field = NPCS.filter((n) => !n.name.endsWith('改'));
 
 /** 化ける組：持ち主の NPC、付ける枠、2つの癖 */
-const COMBOS: [string, Slot, string, string][] = [
+const ONLY = process.env.ONLY;
+const COMBOS_ALL: [string, Slot, string, string][] = [
   ['バラバラ', 'sub', 'nagamochi', 'oiuchi'],
   ['カタメ', 'defense', 'kaeshi', 'renda'],
   ['ヨミスケ', 'legs', 'mikiri', 'saki'],
@@ -38,6 +39,7 @@ function rate(me: Build): number {
 }
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const rows = ['| 持ち主 | 癖A＋癖B | なし | Aだけ | Bだけ | 両方 | 上乗せ | 出力 |', '|---|---|---:|---:|---:|---:|---:|---:|'];
+const COMBOS = COMBOS_ALL.filter(([n]) => !ONLY || ONLY.split(',').includes(n));
 for (const [name, slot, qa, qb] of COMBOS) {
   const base = field.find((n) => n.name === name)!;
   const w = (opts: string[]) => ({ ...base, opts: { [slot]: opts } }) as Build;

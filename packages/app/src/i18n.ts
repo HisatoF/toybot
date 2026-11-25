@@ -51,6 +51,11 @@ const UI = {
   rewardAt: { ja: 'を勝ち抜くともらえる', en: ': clear to get' },
   gotReward: { ja: 'もらった: ', en: 'Got: ' },
   gotLoot: { ja: '拾った: ', en: 'Found: ' },
+  noTicket: {
+    ja: '試合券がないので賞金なし（つながると補充）',
+    en: 'No match tickets: no prize (refilled when online)',
+  },
+  pending: { ja: '確認待ち', en: 'Pending' },
   lootGroup: { ja: '拾ったパーツ（癖つき）', en: 'Found parts (with quirks)' },
   comboTag: { ja: '組: ', en: 'Combo: ' },
   comboEff: { ja: '組が揃って、両方の効き目が倍', en: 'Combo complete: both effects doubled' },
@@ -362,13 +367,13 @@ export const presetText = (name: string, d: string): [string, string] =>
 
 const QUIRKS_EN: Record<string, [string, string]> = {
   gyakujo: ['Fury', 'For 2s after taking damage, charging runs twice as fast'],
-  mikiri: ['Read & Strike', 'For 1.5s after dodging, deal 1.5x damage'],
+  mikiri: ['Read & Strike', 'For 2.5s after dodging, deal 1.5x damage'],
   kaeshi: ['Counter', 'For 1.5s after guarding a hit, cooldowns run 2.5x faster'],
   renda: ['Flurry', 'While on a 3+ hit chain, cooldowns run 1.6x faster'],
   nebari: ['Last Stand', 'At 30% durability or less, deal 1.35x damage'],
   taikuu: ['Sky Hunter', 'Deal 1.4x damage to airborne foes'],
   oiuchi: ['Pursuit', 'Deal 1.4x damage to slowed foes'],
-  saki: ['Foresight', 'Deal 1.5x damage while the foe is charging'],
+  saki: ['Foresight', 'Deal 1.6x damage while the foe is charging'],
   kokoroe: ['Brace', 'For 1.5s after taking damage, take 0.7x damage'],
   kiai: ['Grit', 'At 30% durability or less, cooldowns run 1.4x faster'],
   nagamochi: ['Long Snare', 'Nets and snares last 1.6x longer'],
