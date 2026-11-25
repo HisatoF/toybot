@@ -1,7 +1,8 @@
 // 動かし方（ADR-115）：作戦の移動が向かいたい向きと、狙う速度へ脚ごとの加速の癖（legs.acc）で近づける速度の決め方。
 // 何をするかの判断は think.ts、どう動くかはここ
 import type { ActionKey, Obstacle } from '@toybot/types';
-import { clamp } from './geometry';
+import { clamp, segBlocked } from './geometry';
+import { losOK } from './queries';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -28,10 +29,21 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     mv = me.act.mv;
   let vx = 0,
     vy = 0;
+  // 見通しのない相手には、射程を保つ・回り込むは横へ回って見通しを取りに行く（障害物越しに撃てない武器だけ。ADR-128）
+  if ((mv === 'keep' || mv === 'strafe') && MO.flank && !(w.beam || w.curve || w.bounce) && !losOK(ctx, me, en)) {
+    const k = d > w.range * 0.6 ? MO.flank : 0;
+    return [-uy * me.dir + ux * k, ux * me.dir + uy * k];
+  }
   if (mv === 'approach') {
     if (d > me.s.r + en.s.r + 6) {
       vx = ux;
       vy = uy;
+      // 障害物で相手が見えないときは、真っすぐ押し付けず、障害物の縁を回って近づく（ADR-128）
+      if (MO.detour) [vx, vy] = detour(ctx, me, en, ux, uy);
+    } else if (MO.closeDrift) {
+      // くっついたら押し合って止まらず、相手の周りを横へ回る（張り付いたまま同じ踏み込みを繰り返さない。ADR-128）
+      vx = -uy * me.dir * MO.closeDrift;
+      vy = ux * me.dir * MO.closeDrift;
     }
   } else if (mv === 'retreat') {
     vx = -ux - uy * me.dir * 0.5;
@@ -74,6 +86,37 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     }
   }
   return [vx, vy];
+}
+
+/**
+ * 相手との間をふさぐ障害物のうち一番近いものの縁を、相手のいる側へ回り込む向き（長さ 1 以下）。
+ * ふさぐものがなければ (ux, uy) をそのまま返す。障害物に近いほど縁に沿う向きが強くなる
+ */
+export function detour(ctx: World, me: Machine, en: Machine, ux: number, uy: number): [number, number] {
+  let best: Obstacle | null = null,
+    bd = 1e9;
+  for (const o of ctx.obs) {
+    if (!segBlocked(me.x, me.y, en.x, en.y, [o])) continue;
+    const dd = Math.hypot(o[0] - me.x, o[1] - me.y) - o[2];
+    if (dd < bd) {
+      bd = dd;
+      best = o;
+    }
+  }
+  if (!best) return [ux, uy];
+  const ox = me.x - best[0],
+    oy = me.y - best[1],
+    ol = Math.hypot(ox, oy) || 1;
+  // 縁に沿う向きは2つ。相手のいる側（相手の向きと内積が大きい方）へ、ほぼ同じならいつもの回る向きへ
+  let side = Math.sign(-oy * ux + ox * uy) || me.dir;
+  if (Math.abs(-oy * ux + ox * uy) / ol < 0.05) side = me.dir;
+  const tx = (-oy / ol) * side,
+    ty = (ox / ol) * side,
+    w = clamp(1 - (bd - me.s.r) / 80, 0, 1),
+    vx = ux * (1 - w) + tx * w,
+    vy = uy * (1 - w) + ty * w,
+    n = Math.hypot(vx, vy) || 1;
+  return [vx / n, vy / n];
 }
 
 /** 離れる・保つで壁に追い詰められたら、壁沿いに逃げる向きに直す */

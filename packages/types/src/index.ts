@@ -320,6 +320,15 @@ export interface MotionRules {
   kbDecay: number;
   /** 「回り込む」で横へ回る速さの倍率（既定 1） */
   strafeSide?: number;
+  /** 横へ回る向きを変えるまでの秒数（dirHold + 0〜dirSpan）。長いほど行き来せず周回する（既定 1.5 と 1。ADR-128） */
+  dirHold?: number;
+  dirSpan?: number;
+  /** 見通しのない相手へ、横へ回りながら詰める割合。0 か無しなら見通しを取りに行かない（ADR-128） */
+  flank?: number;
+  /** 詰める動きで相手にくっついたとき、横へ回る速さ（移動速度に対する割合。0 か無しなら止まる。ADR-128） */
+  closeDrift?: number;
+  /** 詰める動きで、障害物にふさがれたら縁を回って近づく（ADR-128） */
+  detour?: boolean;
 }
 
 /** ゲームのデータ一式。engine はこれだけを受け取って計算する */
