@@ -95,7 +95,7 @@ export class PartPicker {
           warn: on ? null : this.warnOf(s),
         });
         const els = this.shopCard(card, `chassis.${k}`, patch);
-        (this.g.shop.state(`chassis.${k}`) === 'locked' ? later : group).push(...els);
+        (this.isLater(`chassis.${k}`) ? later : group).push(...els);
       }
       if (group.length) out.push(h('div', 'group', frameName(z, GAME_DATA.frames[z].name)), ...group);
     }
@@ -152,7 +152,7 @@ export class PartPicker {
         warn: on ? null : this.warnOf(s),
       });
       const els = this.shopCard(card, `${slot}.${k}`, patch);
-      (this.g.shop.state(`${slot}.${k}`) === 'locked' ? later : out).push(...els);
+      (this.isLater(`${slot}.${k}`) ? later : out).push(...els);
     }
     return [...out, ...this.later(later)];
   }
@@ -179,6 +179,12 @@ export class PartPicker {
   /** 付けたらどうなるか（出力オーバーは出られない、重量オーバーは遅くなる） */
   private warnOf(s: MachineStats): string | null {
     return !s.valid ? t('overOShort') : s.overW ? t('overWShort') : null;
+  }
+
+  /** 「これから並ぶ」に入れる物（まだ並ばない物と、勝ち抜くともらえる物） */
+  private isLater(key: string): boolean {
+    const st = this.g.shop.state(key);
+    return st === 'locked' || st === 'reward';
   }
 
   /** まだ並んでいない物をたたむ */
@@ -256,11 +262,16 @@ export class PartPicker {
       return [card];
     }
     const top = card.querySelector('.top')!;
-    if (st === 'locked') {
+    // まだ並んでいない物と、リーグを勝ち抜くともらえる物（ご褒美）
+    if (st === 'locked' || st === 'reward') {
       const lg = LEAGUES[shop.league(key)];
       card.classList.add('locked');
       top.insertBefore(
-        h('span', 'ptag lock', `${lg ? leagueName(lg.key, lg.name) : ''}${t('unlockAt')}`),
+        h(
+          'span',
+          st === 'reward' ? 'ptag lock reward' : 'ptag lock',
+          `${lg ? leagueName(lg.key, lg.name) : ''}${t(st === 'reward' ? 'rewardAt' : 'unlockAt')}`,
+        ),
         top.querySelector('.fit'),
       );
       card.onclick = () => (this.forSale = null);

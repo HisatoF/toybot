@@ -12,6 +12,13 @@ export type PartKind =
   | 'cannon'
   | 'beam'
   | 'melee'
+  | 'drill'
+  | 'curve'
+  | 'beacon'
+  | 'hack'
+  | 'decoy'
+  | 'spring'
+  | 'blink'
   | 'upper'
   | 'rocket'
   | 'bomb'
@@ -33,13 +40,17 @@ type P = Part & Record<string, unknown> & { sh?: { shape?: string; n?: number } 
 export function partKind(slot: string, part: Part): PartKind {
   const p = part as P;
   if (!p.w && !p.o) return 'none';
-  if (slot === 'legs') return p.noKB ? 'treads' : p.hover ? 'hover' : p.act ? 'booster' : 'wheels';
+  if (slot === 'legs') return p.noKB ? 'treads' : p.hover ? 'hover' : p.blink ? 'blink' : p.act ? 'booster' : 'wheels';
   if (slot === 'defense') return p.hp ? 'armor' : 'shield';
-  if (slot === 'device') return p.sh || p.rate ? 'turret' : p.dmg ? 'mine' : 'field';
-  if (p.melee) return p.launch ? 'upper' : 'melee';
+  if (slot === 'device')
+    return p.decoy ? 'decoy' : p.spring ? 'spring' : p.sh || p.rate ? 'turret' : p.dmg ? 'mine' : 'field';
+  if (p.melee) return p.launch ? 'upper' : p.kb ? 'melee' : 'drill';
+  if (p.swap) return 'beacon';
+  if (p.hack) return 'hack';
   if (p.beam) return 'beam';
   if (p.radius && !p.sh) return 'bomb';
   const shape = p.sh?.shape;
+  if (shape === 'curve') return 'curve';
   if (shape === 'net') return 'net';
   if (shape === 'hook') return 'hook';
   if (shape === 'rocket' || shape === 'cluster' || shape === 'shell') return 'rocket';
@@ -51,6 +62,15 @@ export function partKind(slot: string, part: Part): PartKind {
 
 const PATHS: Record<PartKind, string> = {
   none: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>',
+  drill: '<path d="M3 12h5"/><path d="M8 8v8l13-4z"/><path d="M12 9.5l1.5 4M16 10.5l1 2.5"/>',
+  curve: '<path d="M3 18c4 0 6-12 12-12"/><path d="M12 4l3 2-2 3"/><circle cx="19" cy="6" r="2"/>',
+  beacon:
+    '<path d="M12 21v-9"/><path d="M8 21h8"/><circle cx="12" cy="9" r="2"/><path d="M7.5 4.5a6.5 6.5 0 0 0 0 9M16.5 4.5a6.5 6.5 0 0 1 0 9"/>',
+  hack: '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 10l2 2-2 2M12 14h4"/><path d="M9 21h6"/>',
+  decoy: '<circle cx="12" cy="6" r="3"/><path d="M12 9v7M8 12h8M9 21l3-5 3 5"/>',
+  spring: '<path d="M4 20h16M4 4h16"/><path d="M8 20l8-2.7-8-2.6 8-2.7-8-2.6 8-2.7-8-2.7"/>',
+  blink:
+    '<circle cx="6" cy="12" r="2.5" stroke-dasharray="2 2"/><circle cx="18" cy="12" r="3"/><path d="M9 12h5M12 9.5l2.5 2.5L12 14.5"/>',
   gun: '<path d="M3 10h13l2-2h3v5h-3l-2 1H9v4H5v-4H3z"/>',
   shotgun: '<path d="M3 11h10v3H3z"/><path d="M15 12.5h2M18 9.5l3-2M18 12.5h3.5M18 15.5l3 2"/>',
   rifle: '<path d="M2 12h15l1-2h4"/><path d="M5 12v4h4l1-4"/><circle cx="13" cy="9" r="1.5"/>',
