@@ -1,14 +1,14 @@
 // フェーズ1：判断と移動の向き
-import type { Obstacle } from '@toybot/types';
 import { pick, setRule } from './chips';
 import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
 import { placeDevice } from './devices';
+import { escapeWall, moveDir, steer } from './steer';
 import type { World } from './world';
 
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
 export function thinkAndSteer(ctx: World): void {
-  const { M, dt, rec, E, obs, r, guardMax: GUARD_MAX } = ctx;
+  const { M, dt, rec, E, r, guardMax: GUARD_MAX, motion: MO } = ctx;
   for (let i = 0; i < 2; i++) {
     const me = M[i],
       en = M[1 - i],
@@ -16,14 +16,14 @@ export function thinkAndSteer(ctx: World): void {
       dy = en.y - me.y,
       d = Math.hypot(dx, dy) || 1,
       ux = dx / d,
-      uy = dy / d,
-      w = me.s.p.main;
+      uy = dy / d;
     me.dodgeCd -= dt;
     me.lungeCd -= dt;
     me.jumpCd = (me.jumpCd || 0) - dt;
     me.guardCd -= dt;
     me.placeCd -= dt;
     me.focusCd -= dt;
+    me.turnCd -= dt;
     if (me.focusT > 0) {
       me.focusT -= dt;
       if (me.focusT <= 0) {
@@ -127,6 +127,7 @@ export function thinkAndSteer(ctx: World): void {
     if (me.dirT <= 0) {
       me.dir *= -1;
       me.dirT = 1.5 + r();
+      me.turnCd = MO.turnCd;
     }
     if (me.slowT > 0) me.slowT -= dt;
     let vx = 0,
@@ -171,64 +172,15 @@ export function thinkAndSteer(ctx: World): void {
       if (me.lungeT <= 0) me.evAtk = ctx.t;
     } else {
       if (me.windT > 0) sp *= 0.25;
-      if (mv === 'approach') {
-        if (d > me.s.r + en.s.r + 6) {
-          vx = ux;
-          vy = uy;
-        }
-      } else if (mv === 'retreat') {
-        vx = -ux - uy * me.dir * 0.5;
-        vy = -uy + ux * me.dir * 0.5;
-      } else if (mv === 'strafe') {
-        const k = clamp((d - w.range * 0.8) / 100, -1, 1);
-        vx = -uy * me.dir + ux * k;
-        vy = ux * me.dir + uy * k;
-      } else if (mv === 'keep') {
-        const k = clamp((d - w.range * 0.85) / 40, -1, 1);
-        vx = ux * k;
-        vy = uy * k;
-      } else if (mv === 'hide') {
-        let best: Obstacle | null = null,
-          bd = 1e9;
-        for (const o of obs) {
-          const dd = Math.hypot(o[0] - me.x, o[1] - me.y);
-          if (dd < bd) {
-            bd = dd;
-            best = o;
-          }
-        }
-        // hide はステージに障害物があるときだけ選べる（usable）ので best は必ずある
-        best = best!;
-        const ex = best[0] - en.x,
-          ey = best[1] - en.y,
-          el = Math.hypot(ex, ey) || 1,
-          tx = best[0] + (ex / el) * (best[2] + me.s.r + 6),
-          ty = best[1] + (ey / el) * (best[2] + me.s.r + 6),
-          tl = Math.hypot(tx - me.x, ty - me.y);
-        if (tl > 6) {
-          vx = (tx - me.x) / tl;
-          vy = (ty - me.y) / tl;
-        }
-      }
+      [vx, vy] = moveDir(ctx, me, en, d, ux, uy);
     }
-    // 壁に追い詰められたら壁沿いに逃げる（速いマシンが隅で捕まらないように）
-    if (mv === 'retreat' || mv === 'keep') {
-      const W = me.s.r + 50;
-      if ((me.x < W && vx < 0) || (me.x > 600 - W && vx > 0)) {
-        vy += (vy >= 0 ? 1 : -1) * Math.abs(vx);
-        vx = 0;
-      }
-      if ((me.y < W && vy < 0) || (me.y > 600 - W && vy > 0)) {
-        vx += (vx >= 0 ? 1 : -1) * Math.abs(vy);
-        vy = 0;
-      }
-    }
+    [vx, vy] = escapeWall(me, mv, vx, vy);
     const n = Math.hypot(vx, vy);
     if (n > 1) {
       vx /= n;
       vy /= n;
     }
-    me.vx = vx * sp;
-    me.vy = vy * sp;
+    // 慣性と脚の癖：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
+    steer(ctx, me, vx * sp, vy * sp, me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0);
   }
 }

@@ -1,30 +1,34 @@
-// 本番エンジンが試作（proto/v013.html）と同じ結果を返すかを確かめる。
-// 基準は scripts/make-golden.cjs が試作の sim で作った指紋（記録のフレーム・出来事まで含む）。
+// エンジンの結果が基準から変わっていないかを確かめる（結果を変えない書き換えの見張り）。
+// 基準は npm run golden（packages/tools/src/golden.ts）が本番エンジンで作った指紋（記録のフレーム・出来事まで含む）。
+// 0.13.x までは試作 v0.13 の sim が基準だった。ADR-115（動きの土台）で結果が変わったので、0.14.0 からはエンジン自身が基準。
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, NPCS } from '@toybot/data';
-import { sim } from '../src';
-import golden from './golden-v013.json' with { type: 'json' };
+import { ENGINE_VERSION, sim } from '../src';
+import golden from './golden.json' with { type: 'json' };
 import { cases, fingerprint } from '../../../scripts/golden-lib.cjs';
 
-// 基準は試作にいた最初の NPC だけで作ってある。後から足した NPC（段階3）は基準に入らない
-const PROTO_NPCS = NPCS.slice(0, 18);
+// 基準は最初の18人だけで作ってある。後から足した NPC は基準に入らない
+const BASE_NPCS = NPCS.slice(0, 18);
 
-describe('試作 v0.13 との一致', () => {
+describe('基準との一致', () => {
+  it('基準は今のエンジンの版で作ってある（結果を変えたら版を上げて作り直す）', () => {
+    expect(golden.engine).toBe(ENGINE_VERSION);
+  });
+
   it('総当たりの組み合わせが基準と同じ', () => {
-    expect(cases(PROTO_NPCS.length).length).toBe(golden.count);
+    expect(cases(BASE_NPCS.length).length).toBe(golden.count);
   });
 
   it(`NPC 総当たり ${golden.count} 試合が記録まで一致する`, () => {
     const mismatches: string[] = [];
     for (const g of golden.rows) {
-      const x = sim(GAME_DATA, PROTO_NPCS[g.a], PROTO_NPCS[g.b], g.stage, g.seed, true);
+      const x = sim(GAME_DATA, BASE_NPCS[g.a], BASE_NPCS[g.b], g.stage, g.seed, true);
       if (x.win !== g.win || fingerprint(x) !== g.fp)
         mismatches.push(`${NPCS[g.a].name} vs ${NPCS[g.b].name} ${g.stage} seed=${g.seed}`);
     }
     expect(mismatches.slice(0, 10)).toEqual([]);
   });
 });
-
 describe('決定性', () => {
   it('同じ入力なら同じ結果、シードが違えば結果が変わりうる', () => {
     const a = NPCS[0],

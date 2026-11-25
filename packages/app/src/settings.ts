@@ -9,6 +9,8 @@ export interface Settings {
   motion: 'auto' | 'on' | 'off';
   /** 画面の揺れ（大きな当たり・爆発・KO） */
   shake: boolean;
+  /** 試合中、足元にいまの動きの向き（詰める・保つ・回り込む・離れる）を出す（ADR-115） */
+  intent: boolean;
   /** 音量（0・25・50・75・100）。全体・BGM・効果音。実際の大きさは 全体×各項目 */
   master: number;
   bgm: number;
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quality: 'high',
   motion: 'auto',
   shake: true,
+  intent: true,
   master: 100,
   bgm: 50,
   se: 75,
@@ -36,6 +39,7 @@ export function sanitizeSettings(x: unknown): Settings {
     quality: o.quality === 'low' || o.quality === 'high' ? o.quality : DEFAULT_SETTINGS.quality,
     motion: o.motion === 'on' || o.motion === 'off' || o.motion === 'auto' ? o.motion : DEFAULT_SETTINGS.motion,
     shake: typeof o.shake === 'boolean' ? o.shake : DEFAULT_SETTINGS.shake,
+    intent: typeof o.intent === 'boolean' ? o.intent : DEFAULT_SETTINGS.intent,
     master: isStep(o.master) ? o.master : DEFAULT_SETTINGS.master,
     bgm: isStep(o.bgm) ? o.bgm : DEFAULT_SETTINGS.bgm,
     se: isStep(o.se) ? o.se : DEFAULT_SETTINGS.se,
