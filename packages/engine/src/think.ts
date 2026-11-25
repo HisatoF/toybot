@@ -127,7 +127,7 @@ export function thinkAndSteer(ctx: World): void {
     me.dirT -= dt;
     if (me.dirT <= 0) {
       me.dir *= -1;
-      me.dirT = 1.5 + r();
+      me.dirT = (MO.dirHold ?? 1.5) + r() * (MO.dirSpan ?? 1);
       me.turnCd = MO.turnCd;
     }
     if (me.slowT > 0) me.slowT -= dt;
