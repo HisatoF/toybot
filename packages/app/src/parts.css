@@ -14,8 +14,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.07);
   color: var(--paper);
@@ -42,7 +42,7 @@
   padding-left: 12px;
 }
 .opt.pcard.on::before {
-  left: 46px;
+  left: 42px;
   top: 6px;
   width: 16px;
   height: 16px;
@@ -56,8 +56,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 14px;
-  font-size: 16px;
+  gap: 4px 12px;
+  font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -67,37 +67,17 @@
   gap: 4px;
   white-space: nowrap;
 }
-.pstats i,
-.pcost i {
+.pstats i {
   font-style: normal;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   opacity: 0.55;
 }
-/* 右の列: 重量と出力を縦2段 */
 .pcost {
-  flex: none;
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  min-width: 78px;
-  padding-left: 12px;
-  border-left: 1px solid var(--edge);
-  font-size: 16px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  color: rgba(243, 241, 234, 0.85);
-}
-.pcost .st {
   display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap;
-}
-.pcard.locked .pcost {
-  opacity: 0.55;
+  gap: 10px;
+  margin-left: auto;
+  color: rgba(243, 241, 234, 0.75);
 }
 .pcard.locked .pstats {
   opacity: 0.55;
@@ -217,11 +197,11 @@ details.later > .buyrow {
 }
 .pstats .st.up::after {
   content: '▲';
-  font-size: 10px;
+  font-size: 8px;
 }
 .pstats .st.down::after {
   content: '▼';
-  font-size: 10px;
+  font-size: 8px;
 }
 
 /* ---------- 作戦の選ぶボタンと選び窓（プルダウンの代わり） ---------- */
@@ -335,39 +315,4 @@ details.later > .buyrow {
   font-size: 10px;
   padding: 1px 6px;
   border-radius: 999px;
-}
-
-/* 文字を少し大きく（Deck の画面でも読めるように） */
-.pcard .top b {
-  font-size: 17px;
-}
-.pcard .pbody small {
-  font-size: 13.5px;
-}
-.slot b {
-  font-size: 14px;
-}
-.slot small {
-  font-size: 12px;
-}
-
-/* 名前の行: 名前は1行に収め、札（値段・向き）は折り返さない */
-.pcard .top {
-  min-width: 0;
-}
-.pcard .top b {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pcard .top .fit,
-.pcard .top .ptag {
-  flex: none;
-  white-space: nowrap;
-}
-/* まだ並ばない・ご褒美の札は数値の下に（左寄せ、名前より目立たせない） */
-.pcard .pbody > .ptag {
-  align-self: flex-start;
-  margin-left: 0;
 }

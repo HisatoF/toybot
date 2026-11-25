@@ -214,27 +214,27 @@ export class PartPicker {
   }): HTMLButtonElement {
     const c = h('button', 'opt pcard' + (o.on ? ' on' : '')) as HTMLButtonElement;
     const ic = h('span', 'picon');
-    ic.innerHTML = partIcon(o.icon, 24);
+    ic.innerHTML = partIcon(o.icon);
     const body = h('span', 'pbody');
     const top = h('span', 'top');
     top.append(h('b', '', o.title));
     if (o.fit) top.append(h('span', 'fit' + (o.fit.hit ? ' hit' : ''), o.fit.text));
     body.append(top);
-    if (o.nums.length) {
+    if (o.nums.length || o.cost.length) {
       const row = h('span', 'pstats');
       for (const [k, v, , better] of o.nums) {
         const s = h('span', 'st' + (better === 1 ? ' up' : better === -1 ? ' down' : ''));
         s.append(h('i', '', t(k)), v);
         row.append(s);
       }
+      const cost = h('span', 'pcost');
+      for (const [k, v] of o.cost) {
+        const s = h('span', 'st');
+        s.append(h('i', '', t(k)), v);
+        cost.append(s);
+      }
+      if (o.cost.length) row.append(cost);
       body.append(row);
-    }
-    // 重量と出力は右の列に縦2段（上限の計算に使う数字なので、性能と分けて読みやすく）
-    const cost = h('span', 'pcost');
-    for (const [k, v] of o.cost) {
-      const s = h('span', 'st');
-      s.append(h('i', '', t(k)), v);
-      cost.append(s);
     }
     if (o.warn) {
       c.classList.add('bad');
@@ -242,7 +242,6 @@ export class PartPicker {
     }
     for (const l of o.lines) if (l) body.append(h('small', '', l));
     c.append(ic, body);
-    if (o.cost.length) c.append(cost);
     return c;
   }
 
@@ -267,15 +266,14 @@ export class PartPicker {
     if (st === 'locked' || st === 'reward') {
       const lg = LEAGUES[shop.league(key)];
       card.classList.add('locked');
-      // 長い札なので名前の行には置かず、数値の下に1行で出す
-      const tag = h(
-        'span',
-        st === 'reward' ? 'ptag lock reward' : 'ptag lock',
-        `${lg ? leagueName(lg.key, lg.name) : ''}${t(st === 'reward' ? 'rewardAt' : 'unlockAt')}`,
+      top.insertBefore(
+        h(
+          'span',
+          st === 'reward' ? 'ptag lock reward' : 'ptag lock',
+          `${lg ? leagueName(lg.key, lg.name) : ''}${t(st === 'reward' ? 'rewardAt' : 'unlockAt')}`,
+        ),
+        top.querySelector('.fit'),
       );
-      const stats = card.querySelector('.pstats');
-      if (stats) stats.after(tag);
-      else top.after(tag);
       card.onclick = () => (this.forSale = null);
       return [card];
     }
