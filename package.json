@@ -24,6 +24,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "data:extract": "node scripts/extract-proto-data.cjs proto/v013.html",
+    "server": "npm run start -w @toybot/server",
     "app": "npm run dev -w @toybot/app",
     "app:build": "npm run build -w @toybot/app"
   },

@@ -14,9 +14,10 @@
 | `packages/record` | 対戦記録の形と版番号（入力＝構成・ステージ・シード・エンジンの版、結果、任意でフレーム） | types |
 | `packages/tools` | 総当たり・勝率表などの道具（Node） | types, data, engine, record |
 | `packages/render` | 対戦記録を Three.js で立体に再生（記録だけを見て描く。エンジンは知らない） | types, record, three |
-| `packages/app` | 画面（ブラウザ／Electron の殻）。試合を計算して記録にし、render で再生 | すべて |
+| `packages/app` | 画面（ブラウザ／Electron の殻）。試合を計算して記録にし、render で再生 | server 以外すべて |
+| `packages/server` | 賭け試合とゴーストのサーバー（Node）。ログイン（手元用）・記録の再計算での確かめ・予想と払い戻し。`npm run server` で手元に立つ | types, data, engine, record |
 
-ui（画面部品）・server は作るときに足す。
+ui（画面部品）は作るときに足す。server はほかのパッケージから使わず、本体とは HTTP でだけつながる。
 
 - `proto/` 試作（単一HTML）。最新は一番大きい番号のファイル。ブラウザで開けば遊べる
 - `tools/` 試作用の自動対戦スクリプト（`node tools/harness.js proto/v013.html` → `node tools/bal.js`）

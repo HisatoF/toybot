@@ -1,7 +1,7 @@
 /**
  * 依存の向きの点検（ADR-086・087）。破れたら CI が止まる。
  * 向きは技術整理文書「コンポーネントの分け方」の表に従う:
- *   types ← data ← engine ← tools、types ← record ← tools、types・record ← render ← app（app は engine・data も使う）
+ *   types ← data ← engine ← tools、types ← record ← tools、types・record ← render ← app（app は engine・data も使う）、types・data・engine・record ← server
  *   （ui・server は作ったときに足す）
  */
 const pkg = (name) => `^packages/${name}/src`;
@@ -49,6 +49,20 @@ module.exports = {
       comment: 'render は Node を知らない（ブラウザと Electron の画面で動く）',
       from: { path: pkg('render') },
       to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'server-only-core',
+      severity: 'error',
+      comment: 'server が使ってよいのは types・data・engine・record（と Node）だけ。画面や道具を知らない',
+      from: { path: pkg('server') },
+      to: { path: '^packages/(?!(types|data|engine|record|server)/)' },
+    },
+    {
+      name: 'nothing-depends-on-server',
+      severity: 'error',
+      comment: 'server はほかのパッケージから使わない（本体とは HTTP でだけつながる）',
+      from: { path: '^packages/(?!server/)' },
+      to: { path: '^packages/server/' },
     },
     {
       name: 'nothing-depends-on-app',
