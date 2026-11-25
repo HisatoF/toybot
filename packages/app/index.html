@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="./src/hud.css" />
     <link rel="stylesheet" href="./src/parts.css" />
     <link rel="stylesheet" href="./src/settings.css" />
+    <link rel="stylesheet" href="./src/predict.css" />
   </head>
   <body>
     <section id="titleScr" class="screen" hidden>
@@ -41,6 +42,7 @@
         <div class="ghead">
           <div id="gtabs" class="tabs"></div>
           <div id="gmoney"></div>
+          <button id="predictBtn" class="ghost" hidden></button>
           <button class="setBtn ghost icon" aria-label="Settings"></button>
         </div>
         <div id="glist"></div>
@@ -69,6 +71,7 @@
       </div>
     </section>
     <div id="settings" hidden></div>
+    <div id="predict" hidden></div>
     <div id="padHints" hidden></div>
     <div id="dev" hidden></div>
     <script type="module" src="./src/main.ts"></script>

@@ -3,8 +3,10 @@
  * 保存・ログイン・送信をまとめ、main.ts には「今の財布と進み」「確認待ちのコイン」「試合券」だけを見せる。
  */
 import type { MatchKind, SoloState } from '@toybot/economy';
+import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
 import { httpApi, sync, type Api } from './client';
+import type { BetResult, GhostCard, MatchView, Replay } from './predict-api';
 import {
   current,
   pendingCoins,
@@ -95,6 +97,67 @@ export class Online {
       }
     })();
     return this.busy;
+  }
+
+  /** 賭け試合の一覧（新しい順）。つながらなければ null */
+  async matches(): Promise<MatchView[] | null> {
+    await this.flush();
+    return this.get<MatchView[]>('GET', '/matches');
+  }
+  /** 予想する。コインはサーバーで引かれ、確定がそのまま返る。送り待ちを先に送ってから */
+  async bet(
+    id: string,
+    side: 0 | 1,
+    amount: number,
+  ): Promise<{ ok: true; match: MatchView } | { ok: false; error: string }> {
+    await this.flush();
+    try {
+      const r = await this.api.call('POST', `/matches/${id}/bets`, { side, amount });
+      if (r.status !== 200)
+        return { ok: false, error: (r.body as { error?: string } | null)?.error ?? String(r.status) };
+      const x = r.body as BetResult;
+      this.saved.state = { ...this.saved.state, confirmed: x.save };
+      this.save();
+      this.onChange();
+      return { ok: true, match: x.match };
+    } catch {
+      this.connected = false;
+      return { ok: false, error: 'offline' };
+    }
+  }
+  /** 自分のマシンをゴーストとして登録する（チップは見せない、ADR-049） */
+  async registerGhost(build: Build): Promise<GhostCard | null> {
+    await this.flush();
+    return this.get<GhostCard>('POST', '/ghost', { build });
+  }
+  /** 今登録しているゴースト */
+  async myGhost(): Promise<GhostCard | null> {
+    const me = await this.get<{ ghost: GhostCard | null }>('GET', '/me');
+    return me?.ghost ?? null;
+  }
+  /** 終わった試合の観戦用の記録 */
+  replay(id: string): Promise<Replay | null> {
+    return this.get<Replay>('GET', `/matches/${id}/replay`);
+  }
+  /** 配当でサーバーのコインが変わったかもしれないので、確定を取り直す（送り待ちがないときだけ） */
+  async refresh(): Promise<void> {
+    const me = await this.get<{ account: { save: SoloState } }>('GET', '/me');
+    if (me && !this.saved.state.queue.length) {
+      this.saved.state = { ...this.saved.state, confirmed: me.account.save };
+      this.save();
+      this.onChange();
+    }
+  }
+
+  private async get<T>(method: string, path: string, body?: unknown): Promise<T | null> {
+    try {
+      const r = await this.api.call(method, path, body);
+      this.connected = true;
+      return r.status === 200 ? (r.body as T) : null;
+    } catch {
+      this.connected = false;
+      return null;
+    }
   }
 
   private async login(): Promise<void> {

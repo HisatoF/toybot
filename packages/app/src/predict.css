@@ -1,0 +1,125 @@
+/* 勝敗予想の窓（ADR-100: カジノ風の演出はしない。設定の窓と同じ作り） */
+#predict {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 13, 22, 0.55);
+  backdrop-filter: blur(4px);
+}
+#predict[hidden] {
+  display: none;
+}
+.predbox {
+  width: min(720px, 100%);
+}
+.predtop {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  margin: 4px 0 10px;
+}
+.predtop b {
+  color: var(--paper);
+  font-size: var(--fs-base);
+}
+.predclock {
+  font-weight: 800;
+  color: var(--glow);
+  font-variant-numeric: tabular-nums;
+}
+.predcards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.predcard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-sunk);
+  border-top: 3px solid var(--a);
+}
+.predcard.side1 {
+  border-top-color: var(--b);
+}
+.predcard b {
+  font-size: var(--fs-lg);
+}
+.predtag {
+  margin-left: 6px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.predframe,
+.predstat {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.predparts {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+.predopt {
+  margin-left: 6px;
+  color: var(--read-ink);
+}
+.predodds {
+  margin-top: 4px;
+  font-weight: 800;
+  color: var(--glow);
+  font-variant-numeric: tabular-nums;
+}
+.predbet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.predbet .primary {
+  flex: 1;
+  min-width: 140px;
+}
+.predh {
+  margin: 18px 0 6px;
+  font-size: var(--fs-base);
+}
+.predrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--edge);
+  font-size: var(--fs-sm);
+}
+.predres {
+  flex: 1;
+  min-width: 0;
+}
+.predpay {
+  color: var(--good);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.prednote {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.prederr {
+  font-size: var(--fs-sm);
+  color: var(--worse);
+}
+@media (max-width: 560px) {
+  .predcards {
+    grid-template-columns: 1fr;
+  }
+}
