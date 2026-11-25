@@ -2,6 +2,7 @@
 import { decodeRecord, RecordFormatError, type BattleRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
 import { devLogin, ServerError } from './accounts';
+import { buyItem, issueTickets, submitSolo } from './solo';
 import { ghostCard, registerGhost } from './ghosts';
 import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
 import type { Store } from './store';
@@ -22,6 +23,8 @@ export interface ApiEnv {
   store: Store;
   now: () => number;
   makeToken: () => string;
+  /** 種を作る乱数（0 以上 2^32 未満の整数）。本番は crypto、テストは決まった列 */
+  rand: () => number;
   /** 手元用の操作（試合をすぐ組む・締め切りを進める）を許すか */
   dev: boolean;
 }
@@ -35,6 +38,8 @@ export function handle(env: ApiEnv, req: Req): Res {
     throw e;
   }
 }
+
+const readRecord = (x: unknown): BattleRecord => decodeRecord(typeof x === 'string' ? x : JSON.stringify(x));
 
 function route(env: ApiEnv, req: Req): unknown {
   const { store } = env;
@@ -54,6 +59,19 @@ function route(env: ApiEnv, req: Req): unknown {
     const g = store.ghost(a.id);
     return { account: a, ghost: g ? ghostCard(g) : null };
   }
+  if (key === 'POST /tickets')
+    return issueTickets(store, me().id, env.rand, env.makeToken).map(({ id, seed, dropSeed }) => ({
+      id,
+      seed,
+      dropSeed,
+    }));
+  if (key === 'POST /solo') {
+    const rec = readRecord(body.record);
+    const kind = body.kind === 'free' ? 'free' : 'league';
+    const x = submitSolo(store, me().id, String(body.ticket ?? ''), rec, kind);
+    return { save: x.state, coins: x.coins, drop: x.drop, rewards: x.rewards };
+  }
+  if (key === 'POST /buy') return buyItem(store, me().id, String(body.key ?? ''));
   if (key === 'POST /ghost') return ghostCard(registerGhost(store, me().id, body.build as Build));
   if (key === 'POST /records') {
     me();

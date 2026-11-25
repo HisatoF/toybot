@@ -16,7 +16,7 @@
 | `packages/tools` | 総当たり・勝率表などの道具（Node） | types, data, engine, record |
 | `packages/render` | 対戦記録を Three.js で立体に再生（記録だけを見て描く。エンジンは知らない） | types, record, three |
 | `packages/app` | 画面（ブラウザ／Electron の殻）。試合を計算して記録にし、render で再生 | server 以外すべて |
-| `packages/server` | 賭け試合とゴーストのサーバー（Node）。ログイン（手元用）・記録の再計算での確かめ・予想と払い戻し。`npm run server` で手元に立つ | types, data, engine, record, economy |
+| `packages/server` | 財布・賭け試合・ゴーストのサーバー（Node）。ログイン（手元用）・試合券（種の前渡し）・記録を計算し直して賞金とドロップを反映・買い物・予想と払い戻し（ADR-125〜127）。`npm run server` で手元に立つ | types, data, engine, record, economy |
 
 ui（画面部品）は作るときに足す。server はほかのパッケージから使わず、本体とは HTTP でだけつながる。
 

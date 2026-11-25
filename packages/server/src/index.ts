@@ -1,11 +1,21 @@
 /**
- * @toybot/server — 賭け試合とゴーストのサーバー（ADR-124: まず手元で動かす）。
- * 使ってよい先: types・data・engine・record と Node。ほかのパッケージはこれを使わない。
+ * @toybot/server — 財布と進みの確かめ・賭け試合・ゴーストのサーバー（ADR-124: まず手元で動かす。ADR-125〜127）。
+ * 使ってよい先: types・data・engine・record・economy と Node。ほかのパッケージはこれを使わない。
  */
 export { handle, type ApiEnv, type Req, type Res } from './api';
-export { devLogin, ServerError, START_COINS } from './accounts';
+export { addCoins, devLogin, ServerError, startSave } from './accounts';
+export { buyItem, issueTickets, MAX_TICKETS, submitSolo } from './solo';
 export { ghostCard, registerGhost, type GhostCard } from './ghosts';
 export { matchView, odds, placeBet, scheduleMatch, settleDue, settleMatch, MAX_BET, OWNER_REWARD } from './matches';
-export { MemoryStore, type Account, type Bet, type Ghost, type Match, type Store } from './store';
+export {
+  MemoryStore,
+  type Account,
+  type Bet,
+  type Ghost,
+  type Match,
+  type SoloState,
+  type Store,
+  type Ticket,
+} from './store';
 export { verifyRecord, type VerifyResult } from './verify';
 export { startHttp } from './http';

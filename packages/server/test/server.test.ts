@@ -1,13 +1,21 @@
-import { GAME_DATA, NPCS } from '@toybot/data';
+import { GAME_DATA, NPCS, SHOP } from '@toybot/data';
 import { ENGINE_VERSION, sim } from '@toybot/engine';
 import { createRecord, encodeRecord } from '@toybot/record';
 import { describe, expect, it } from 'vitest';
-import { handle, MemoryStore, OWNER_REWARD, settleMatch, START_COINS, type ApiEnv } from '../src/index';
+import { handle, MemoryStore, OWNER_REWARD, settleMatch, type ApiEnv } from '../src/index';
+
+const START_COINS = SHOP.startMoney;
 
 function setup() {
   let t = 1_000_000;
   let n = 0;
-  const env: ApiEnv = { store: new MemoryStore(), now: () => t, makeToken: () => `tok${++n}`, dev: true };
+  const env: ApiEnv = {
+    store: new MemoryStore(),
+    now: () => t,
+    makeToken: () => `tok${++n}`,
+    rand: () => (n * 2654435761) >>> 0,
+    dev: true,
+  };
   const call = (method: string, path: string, token?: string, body?: unknown) =>
     handle(env, { method, path, token, body });
   const login = (name: string) =>
@@ -50,18 +58,18 @@ describe('server', () => {
     call('POST', '/ghost', o2.token, { build: NPCS[1] });
     const m = call('POST', '/dev/schedule', undefined, { seed: 7, closeIn: 60_000 }).body as { id: string };
     expect(call('POST', `/matches/${m.id}/bets`, o1.token, { side: 0, amount: 10 }).status).toBe(403);
-    expect(call('POST', `/matches/${m.id}/bets`, p.token, { side: 0, amount: 100 }).status).toBe(200);
-    expect(call('POST', `/matches/${m.id}/bets`, q.token, { side: 1, amount: 300 }).status).toBe(200);
+    expect(call('POST', `/matches/${m.id}/bets`, p.token, { side: 0, amount: 50 }).status).toBe(200);
+    expect(call('POST', `/matches/${m.id}/bets`, q.token, { side: 1, amount: 150 }).status).toBe(200);
     expect(call('POST', `/matches/${m.id}/bets`, q.token, { side: 1, amount: 99999 }).status).toBe(400);
-    expect(env.store.accountById(p.account.id)!.coins).toBe(START_COINS - 100);
+    expect(env.store.accountById(p.account.id)!.save.wallet.money).toBe(START_COINS - 50);
     tick(60_000);
     expect(call('POST', `/matches/${m.id}/bets`, p.token, { side: 0, amount: 1 }).status).toBe(409);
     const done = settleMatch(env.store, m.id, env.now());
     const win = done.result!.win;
-    const pot = 400 * (1 - GAME_DATA.rules.betTake);
-    const coins = (id: string) => env.store.accountById(id)!.coins;
-    if (win === 0) expect(coins(p.account.id)).toBe(START_COINS - 100 + Math.floor(pot));
-    if (win === 1) expect(coins(q.account.id)).toBe(START_COINS - 300 + Math.floor((300 * pot) / 300));
+    const pot = 200 * (1 - GAME_DATA.rules.betTake);
+    const coins = (id: string) => env.store.accountById(id)!.save.wallet.money;
+    if (win === 0) expect(coins(p.account.id)).toBe(START_COINS - 50 + Math.floor(pot));
+    if (win === 1) expect(coins(q.account.id)).toBe(START_COINS - 150 + Math.floor(pot));
     if (win === -1) expect(coins(p.account.id)).toBe(START_COINS);
     // 持ち主は勝ち負けに関係なく報酬（ADR-008）
     expect(coins(o1.account.id)).toBe(START_COINS + OWNER_REWARD);
@@ -82,6 +90,6 @@ describe('server', () => {
     call('POST', `/matches/${m.id}/bets`, p.token, { side: 1, amount: 50 });
     tick(120_000);
     call('GET', '/matches');
-    expect(env.store.accountById(p.account.id)!.coins).toBe(START_COINS);
+    expect(env.store.accountById(p.account.id)!.save.wallet.money).toBe(START_COINS);
   });
 });

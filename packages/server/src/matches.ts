@@ -2,7 +2,7 @@
 // 払い戻しはパリミュチュエル（ADR-007）。胴元の取り分は rules.betTake。持ち主には勝ち負けに関係なく報酬（ADR-008）
 import { GAME_DATA } from '@toybot/data';
 import { ENGINE_VERSION, rngF, sim } from '@toybot/engine';
-import { ServerError } from './accounts';
+import { addCoins, ServerError } from './accounts';
 import { ghostCard, type GhostCard } from './ghosts';
 import type { Match, Store } from './store';
 
@@ -87,10 +87,8 @@ export function placeBet(store: Store, matchId: string, account: string, side: 0
   if (m.owners.includes(account)) throw new ServerError(403, '自分のマシンの試合には予想できない');
   if (side !== 0 && side !== 1) throw new ServerError(400, 'side は 0 か 1');
   if (!Number.isInteger(amount) || amount < 1 || amount > MAX_BET) throw new ServerError(400, `額は 1〜${MAX_BET}`);
-  const acc = store.accountById(account);
-  if (!acc) throw new ServerError(401, 'ログインしていない');
-  if (acc.coins < amount) throw new ServerError(409, 'コインが足りない');
-  store.setCoins(account, acc.coins - amount);
+  if (!store.accountById(account)) throw new ServerError(401, 'ログインしていない');
+  if (!addCoins(store, account, -amount)) throw new ServerError(409, 'コインが足りない');
   m.bets.push({ account, side, amount });
   store.putMatch(m);
   return matchView(store, m);
@@ -118,10 +116,7 @@ export function settleMatch(store: Store, matchId: string, now: number, take = G
     for (const b of m.bets) if (b.side === x.win) add(b.account, Math.floor((b.amount * pot) / side[x.win]!));
   }
   for (const o of m.owners) add(o, OWNER_REWARD);
-  for (const [id, n] of Object.entries(pay)) {
-    const acc = store.accountById(id);
-    if (acc) store.setCoins(id, acc.coins + n);
-  }
+  for (const [id, n] of Object.entries(pay)) addCoins(store, id, n);
   m.payouts = pay;
   store.putMatch(m);
   if (x.win !== -1) {
