@@ -13,6 +13,9 @@ import { chassisName, getLang, leagueName, lootLabel, partName, setLang, t, type
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
 import {
   buy,
+  enchant,
+  scrap,
+  locksOf,
   chassisOf as chassisOfData,
   grantRewards,
   itemState,
@@ -21,6 +24,7 @@ import {
   nextOpponent,
   prize,
   settleSolo,
+  shardsOf,
   type Outcome,
 } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
@@ -107,6 +111,28 @@ const shop: ShopAccess = {
     if (online?.ready) online.addBuy(k);
     sound.play('buy');
     return true;
+  },
+  shards: () => shardsOf(wallet),
+  locks: () => locksOf(wallet),
+  scrap: (id) => {
+    const w = scrap(wallet, SHOP, id);
+    if (!w) return false;
+    saveWallet((wallet = w));
+    if (online?.ready) online.addScrap(id);
+    return true;
+  },
+  // 抽選はオンラインならサーバーが決める（ADR-131）。サーバーがない版だけ手元で引く
+  enchant: async (id, lock) => {
+    if (online) {
+      const ench = await online.enchant(id, lock);
+      if (ench) sound.play('buy');
+      return ench;
+    }
+    const x = enchant(wallet, SHOP, GAME_DATA, id, lock, Math.random);
+    if (!x) return null;
+    saveWallet((wallet = x.wallet));
+    sound.play('buy');
+    return x.ench;
   },
 };
 function nextMatch(): NextMatch {

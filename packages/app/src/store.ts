@@ -73,7 +73,7 @@ export function loadWallet(using: string[]): Wallet {
     const raw = localStorage.getItem(WALLET);
     if (!raw) return startWallet(SHOP, using);
     const x = JSON.parse(raw);
-    const loot = sanitizeLoot(x?.loot, GAME_DATA);
+    const loot = sanitizeLoot(x?.loot, GAME_DATA, SHOP);
     return { ...sanitizeWallet(x, SHOP, using), ...(loot.length ? { loot } : {}) };
   } catch {
     return startWallet(SHOP, using);
