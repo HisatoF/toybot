@@ -17,6 +17,7 @@ import { Pad } from './pad';
 import { renderPadHints, routePad, type PadContext } from './padnav';
 import { loadSettings, pixelRatioFor, settings, type Settings } from './settings';
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
+import { sound } from './audio/player';
 
 const q = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -69,6 +70,7 @@ const shop: ShopAccess = {
     if (!w) return false;
     wallet = w;
     saveWallet(wallet);
+    sound.play('buy');
     return true;
   },
 };
@@ -168,6 +170,7 @@ function show(s: Screen): void {
   el.classList.add('enter');
   labels();
   fit();
+  if (s !== 'battle') sound.music('menu');
   if (s === 'title') title.focus();
 }
 
@@ -202,6 +205,7 @@ function applySettings(s: Settings): void {
   battle.view.shakeScale = title.view.shakeScale = s.shake ? 1 : 0;
   battle.view.showIntent = s.intent;
   title.view.showIntent = false;
+  sound.setVolumes(s);
   fit();
 }
 const panel = new SettingsPanel({
@@ -213,6 +217,10 @@ const panel = new SettingsPanel({
   changed: applySettings,
 });
 for (const b of document.querySelectorAll<HTMLButtonElement>('.setBtn')) b.onclick = () => panel.open();
+// ボタンを押したときの軽い音（どの画面のボタンでも）
+document.addEventListener('click', (e) => {
+  if ((e.target as Element | null)?.closest?.('button')) sound.play('click');
+});
 
 function fit(): void {
   if (screen === 'garage') garage.resize();
@@ -269,7 +277,10 @@ function tick(now: number): void {
   if (stats.startupMs) stats.worstFrameMs = Math.max(stats.worstFrameMs, now - last);
   last = now;
   const presses = pad.poll(dt);
-  if (presses.length) routePad(presses, padCtx);
+  if (presses.length) {
+    sound.unlock(); // パッドのボタンでも音を鳴らし始める
+    routePad(presses, padCtx);
+  }
   renderPadHints(pad.active, padCtx);
   if (screen === 'garage') garage.tick(dt);
   else if (screen === 'title') title.tick(dt);

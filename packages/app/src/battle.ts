@@ -14,6 +14,8 @@ import { Hud } from './hud';
 import { frameName, npcName, stageName, t } from './i18n';
 import { renderResult, type SideStats } from './result';
 import { motionReduced } from './settings';
+import { pickCues, type CueEvent } from './audio/cues';
+import { sound } from './audio/player';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -67,6 +69,9 @@ export class BattleScreen {
   /** 一瞬止める残り秒数と、最後に調べたフレーム */
   private stop = 0;
   private checked = 0;
+  /** 音を鳴らし終えたフレーム（飛ばして見たときは鳴らさない） */
+  private heard = 0;
+  private koHeard = false;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ） */
   constructor(
@@ -109,6 +114,8 @@ export class BattleScreen {
   /** 最初から見直す（寄りは飛ばす） */
   private replay(): void {
     this.checked = 0;
+    this.heard = 0;
+    this.koHeard = false;
     this.pos = 0;
     this.post = 0;
     this.playing = true;
@@ -121,6 +128,8 @@ export class BattleScreen {
     this.skipIntro();
     this.pos = Math.max(0, Math.min(this.view.frameCount - 1, frame));
     this.checked = Math.floor(this.pos);
+    this.heard = this.checked;
+    this.koHeard = this.ended;
     this.stop = 0;
     this.post = this.ended ? RESULT_AT + 0.5 : 0;
     this.playing = false;
@@ -130,6 +139,7 @@ export class BattleScreen {
 
   private skipIntro(): void {
     if (this.introEl.hidden) return;
+    sound.play('go');
     this.intro = 0;
     this.introEl.hidden = true;
     this.hud.setVisible(true);
@@ -188,12 +198,16 @@ export class BattleScreen {
     });
     this.seek.max = String(r.F.length - 1);
     this.checked = 0;
+    this.heard = 0;
+    this.koHeard = false;
     this.stop = 0;
     this.pos = 0;
     this.post = 0;
     this.playing = true;
     this.hideResult();
     this.intro = motionReduced() ? 0 : INTRO;
+    sound.music('battle');
+    sound.play(this.intro > 0 ? 'intro' : 'go');
     this.renderIntro();
     this.labels();
   }
@@ -266,10 +280,17 @@ export class BattleScreen {
     );
     this.banner.hidden = false;
     this.resultShown = true;
-    if (focus) next.focus({ preventScroll: true });
+    if (focus) {
+      next.focus({ preventScroll: true });
+      // 結果の短い曲: 自分の試合なら勝ち・負け、観戦や引き分けは終わりの曲。BGM は下げて聞かせる
+      const w = rec.result.win;
+      sound.duck(0.35);
+      sound.play(this.mine && w === 0 ? 'win' : this.mine && w === 1 ? 'lose' : 'end');
+    }
   }
 
   private hideResult(): void {
+    sound.duck(1);
     this.banner.hidden = true;
     this.resultShown = false;
   }
@@ -286,6 +307,17 @@ export class BattleScreen {
       if (x.read || x.finish) this.stop = Math.max(this.stop, STOP_BIG);
       else if ((x.dmg ?? 0) >= 30) this.stop = Math.max(this.stop, STOP_HIT);
     }
+  }
+
+  /** 新しく進んだフレームの出来事の音を鳴らす。早送りでは大事な音だけ */
+  private listen(): void {
+    const now = Math.floor(this.pos);
+    if (now <= this.heard) return;
+    const span = now - this.heard;
+    this.heard = now;
+    const evs: CueEvent[] = [];
+    for (const { e } of this.view.eventsAround(now, span)) evs.push(e as CueEvent);
+    for (const k of pickCues(evs, this.speed > 1 ? 2 : 4)) sound.play(k);
   }
 
   /** 画面全体の光: KO の瞬間は白く光り、読み勝ちでは紫のふちが脈打つ */
@@ -322,6 +354,7 @@ export class BattleScreen {
         const slow = this.ko && this.pos > end - SLOW_FRAMES && !motionReduced() ? SLOW_RATE : 1;
         this.pos = Math.min(end, this.pos + dt * FPS * this.speed * slow);
         this.hitStop();
+        this.listen();
       } else {
         this.post += dt;
         if (this.post > RESULT_AT + 2.4) {
@@ -331,6 +364,10 @@ export class BattleScreen {
       }
     }
     const post = this.pos >= end ? Math.max(this.post, 1e-3) : 0;
+    if (post > 0 && this.playing && !this.koHeard) {
+      this.koHeard = true;
+      if (this.ko) sound.play('ko');
+    }
     if (post > RESULT_AT && !this.resultShown) {
       this.showResult();
       this.labels();

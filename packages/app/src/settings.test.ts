@@ -7,12 +7,19 @@ describe('設定の読み込み', () => {
     expect(sanitizeSettings('x')).toEqual(DEFAULT_SETTINGS);
   });
   it('正しい値は残し、知らない値は既定に戻す', () => {
-    expect(sanitizeSettings({ quality: 'low', motion: 'on', shake: false, intent: false })).toEqual({
+    expect(
+      sanitizeSettings({ quality: 'low', motion: 'on', shake: false, intent: false, master: 25, bgm: 0, se: 100 }),
+    ).toEqual({
       quality: 'low',
       motion: 'on',
       shake: false,
       intent: false,
+      master: 25,
+      bgm: 0,
+      se: 100,
     });
-    expect(sanitizeSettings({ quality: 'ultra', motion: 1, shake: 'no', extra: true })).toEqual(DEFAULT_SETTINGS);
+    expect(
+      sanitizeSettings({ quality: 'ultra', motion: 1, shake: 'no', master: 33, bgm: -1, se: '75', extra: true }),
+    ).toEqual(DEFAULT_SETTINGS);
   });
 });

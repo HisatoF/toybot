@@ -4,7 +4,8 @@
  */
 import { getLang, t, type Lang, type UiKey } from './i18n';
 import { focusEl } from './pad';
-import { saveSettings, settings, type Settings } from './settings';
+import { saveSettings, settings, VOLUME_STEPS, type Settings } from './settings';
+import { SOUND_CREDITS } from './audio/credits';
 
 interface Row<V> {
   label: UiKey;
@@ -132,6 +133,12 @@ export class SettingsPanel {
         get: () => s.intent,
         set: (v) => put({ intent: v as boolean }),
       },
+      ...(['master', 'bgm', 'se'] as const).map((k): Row<string | boolean> => ({
+        label: k === 'master' ? 'setMaster' : k === 'bgm' ? 'setBgm' : 'setSe',
+        options: VOLUME_STEPS.map((v) => [String(v), v === 0 ? t('optOff') : String(v)]),
+        get: () => String(s[k]),
+        set: (v) => put({ [k]: Number(v) }),
+      })),
     ];
     // 全画面: 使える環境だけ（Electron 版では窓の設定に置き換える）
     if (document.fullscreenEnabled)
@@ -199,6 +206,23 @@ export class SettingsPanel {
       row.append(lab, seg);
       list.append(row);
     }
-    this.box.replaceChildren(head, list);
+    this.box.replaceChildren(head, list, ...this.credits());
+  }
+
+  /** 素材のクレジット（ADR-116）。表記が必要な素材は必ずここに出る */
+  private credits(): HTMLElement[] {
+    if (!SOUND_CREDITS.length) return [];
+    const box = document.createElement('div');
+    box.className = 'setcredits';
+    const h = document.createElement('h3');
+    h.textContent = `${t('credits')} · ${t('creditsSound')}`;
+    const ul = document.createElement('ul');
+    for (const c of SOUND_CREDITS) {
+      const li = document.createElement('li');
+      li.textContent = `${c.title} — ${c.author} (${c.license})`;
+      ul.append(li);
+    }
+    box.append(h, ul);
+    return [box];
   }
 }
