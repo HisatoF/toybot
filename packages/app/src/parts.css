@@ -16,8 +16,8 @@
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
+  border-radius: var(--r-md);
+  background: var(--fill-2);
   color: var(--paper);
   transition:
     background 0.15s,
@@ -47,7 +47,7 @@
   width: 16px;
   height: 16px;
   background-size: 10px;
-  box-shadow: 0 0 0 2px #1d2333;
+  box-shadow: 0 0 0 2px var(--surface);
   z-index: 1;
 }
 
@@ -57,7 +57,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -69,7 +69,7 @@
 }
 .pstats i {
   font-style: normal;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 800;
   opacity: 0.55;
 }
@@ -77,7 +77,7 @@
   display: inline-flex;
   gap: 10px;
   margin-left: auto;
-  color: rgba(243, 241, 234, 0.75);
+  color: var(--muted);
 }
 .pcard.locked .pstats {
   opacity: 0.55;
@@ -102,7 +102,7 @@
   top: 0;
   z-index: 2;
   padding: 4px 0 8px;
-  background: linear-gradient(#1d2333 80%, rgba(29, 35, 51, 0));
+  background: linear-gradient(var(--surface) 80%, rgba(29, 35, 51, 0));
 }
 .slot {
   font: inherit;
@@ -112,9 +112,9 @@
   min-width: 0;
   text-align: left;
   color: var(--paper);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-1);
   border: 1px solid var(--edge);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   padding: 8px 10px;
   cursor: pointer;
   transition:
@@ -122,7 +122,7 @@
     border-color 0.15s;
 }
 .slot:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--edge);
 }
 .slot.on {
   background: var(--paper);
@@ -140,12 +140,12 @@
   min-width: 0;
 }
 .slot small {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 800;
   opacity: 0.6;
 }
 .slot b {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -162,7 +162,7 @@ details.later > summary {
   gap: 8px;
   cursor: pointer;
   padding: 8px 4px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   opacity: 0.7;
 }
 details.later > summary::-webkit-details-marker {
@@ -176,11 +176,11 @@ details.later[open] > summary::before {
   transform: rotate(90deg);
 }
 details.later > summary .count {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 800;
   padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
 }
 details.later > .opt,
 details.later > .buyrow {
@@ -193,15 +193,15 @@ details.later > .buyrow {
   color: var(--good);
 }
 .pstats .st.down {
-  color: #ff8a7a;
+  color: var(--worse);
 }
 .pstats .st.up::after {
   content: '▲';
-  font-size: 8px;
+  font-size: var(--fs-glyph);
 }
 .pstats .st.down::after {
   content: '▼';
-  font-size: 8px;
+  font-size: var(--fs-glyph);
 }
 
 /* ---------- 作戦の選ぶボタンと選び窓（プルダウンの代わり） ---------- */
@@ -212,18 +212,18 @@ details.later > .buyrow {
   gap: 6px;
   min-width: 0;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 800;
   color: var(--paper);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--fill-2);
   border: 1px solid var(--edge);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   padding: 6px 9px;
   cursor: pointer;
   transition: background 0.15s;
 }
 .chiprow2 .choose:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill-3);
 }
 .chiprow2 .choose.if {
   flex: 1.3;
@@ -248,7 +248,7 @@ details.later > .buyrow {
 }
 .choose .caret {
   flex: none;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   opacity: 0.6;
   transition: transform 0.15s;
 }
@@ -258,8 +258,8 @@ details.later > .buyrow {
 .pickpop {
   margin: 2px 0 6px 28px;
   padding: 8px;
-  border-radius: 12px;
-  background: #151b27;
+  border-radius: var(--r-md);
+  background: var(--surface-sunk);
   border: 1px solid var(--edge);
   box-shadow: var(--shadow);
   animation: popIn 0.18s var(--ease-out);
@@ -271,7 +271,7 @@ details.later > .buyrow {
   }
 }
 .pickpop .pgroup {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 800;
   opacity: 0.55;
   margin: 6px 4px 4px;
@@ -290,17 +290,17 @@ details.later > .buyrow {
   align-items: center;
   gap: 6px;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--paper);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-1);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   padding: 7px 9px;
   cursor: pointer;
 }
 .popt:hover {
-  background: rgba(255, 255, 255, 0.11);
+  background: var(--fill-3);
 }
 .popt.on {
   background: var(--a);
@@ -312,7 +312,7 @@ details.later > .buyrow {
 }
 .popt .ptag {
   margin-left: auto;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
 }
