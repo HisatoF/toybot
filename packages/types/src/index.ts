@@ -329,6 +329,21 @@ export interface MotionRules {
   closeDrift?: number;
   /** 詰める動きで、障害物にふさがれたら縁を回って近づく（ADR-128） */
   detour?: boolean;
+  /** 被弾の押し：押す距離(px) = kind[種類] × perDmg × 傷 × clamp(refWeight ÷ 重さ, minMul, maxMul)。詰めている間は × charge（ADR-129） */
+  knock?: {
+    perDmg: number;
+    refWeight: number;
+    minMul: number;
+    maxMul: number;
+    kind: Record<string, number>;
+    charge?: number;
+  };
+  /** 積んだ重さによる加速の倍率：重さ 0 で light、上限で heavy（ADR-129） */
+  loadAcc?: { light: number; heavy: number };
+  /** 隠れるで、障害物の縁に沿って陰を移るときの速さの割合（無しなら 1。ADR-129） */
+  hideCreep?: number;
+  /** 押されて壁に当たったとき、押しの勢いを壁沿い（中央へ向く側）に逃がす割合（無しなら止まる。ADR-129） */
+  kbSlide?: number;
 }
 
 /** ゲームのデータ一式。engine はこれだけを受け取って計算する */

@@ -58,8 +58,26 @@ export function moveMachines(ctx: World): void {
       me.turnCd = ctx.motion.turnCd;
     }
     // 壁・障害物に当たったら、そちらへ向かう速さを消す（慣性で押し付け続けず、壁沿いに滑る）
-    if ((nx < R && me.vx < 0) || (nx > 600 - R && me.vx > 0)) me.vx = me.kbx = 0;
-    if ((ny < R && me.vy < 0) || (ny > 600 - R && me.vy > 0)) me.vy = me.kby = 0;
+    // 押されて壁に当たったら、押しの勢いは壁沿いに逃がす（隅に押し込まれて固まらないよう、中央へ向く側へ。ADR-129）
+    const slide = ctx.motion.kbSlide;
+    if (
+      (nx < R && me.vx < 0) ||
+      (nx > 600 - R && me.vx > 0) ||
+      (nx < R && me.kbx < 0) ||
+      (nx > 600 - R && me.kbx > 0)
+    ) {
+      if (slide) me.kby += Math.abs(me.kbx) * slide * (me.y < 300 ? 1 : -1);
+      me.vx = me.kbx = 0;
+    }
+    if (
+      (ny < R && me.vy < 0) ||
+      (ny > 600 - R && me.vy > 0) ||
+      (ny < R && me.kby < 0) ||
+      (ny > 600 - R && me.kby > 0)
+    ) {
+      if (slide) me.kbx += Math.abs(me.kby) * slide * (me.x < 300 ? 1 : -1);
+      me.vy = me.kby = 0;
+    }
     nx = clamp(nx, R, 600 - R);
     ny = clamp(ny, R, 600 - R);
     for (const [cx, cy, cr] of obs) {

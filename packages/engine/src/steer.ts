@@ -17,7 +17,10 @@ export function steer(ctx: World, me: Machine, tx: number, ty: number, burst: bo
     me.vy = ty;
     return;
   }
-  const k = 1 - Math.exp(-ctx.motion.accel * (me.s.p.legs.acc ?? 1) * ctx.dt);
+  // 積んだ重さで加速が変わる（ADR-129）：軽く積むほどきびきび、上限近くまで積むほど重く滑る
+  const LA = ctx.motion.loadAcc,
+    load = LA ? LA.light - (LA.light - LA.heavy) * Math.min(1, me.s.weight / me.s.wcap) : 1;
+  const k = 1 - Math.exp(-ctx.motion.accel * (me.s.p.legs.acc ?? 1) * load * ctx.dt);
   me.vx += (tx - me.vx) * k;
   me.vy += (ty - me.vy) * k;
 }
@@ -81,8 +84,11 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
       ty = best[1] + (ey / el) * (best[2] + me.s.r + 6),
       tl = Math.hypot(tx - me.x, ty - me.y);
     if (tl > 6) {
-      vx = (tx - me.x) / tl;
-      vy = (ty - me.y) / tl;
+      // 障害物の縁に沿って陰を移る間は、周りを見ながらゆっくり動く（柱を挟んで追う側と同じ速さで回り続けないように。ADR-129）
+      const slow =
+        MO.hideCreep && Math.hypot(best[0] - me.x, best[1] - me.y) < best[2] + me.s.r + 24 ? MO.hideCreep : 1;
+      vx = ((tx - me.x) / tl) * slow;
+      vy = ((ty - me.y) / tl) * slow;
     }
   }
   return [vx, vy];
