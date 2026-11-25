@@ -8,10 +8,22 @@
  */
 import type { Build, Slot } from '@toybot/types';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
-import { stats, type MachineStats } from '@toybot/engine';
+import { comboOf, stats, type MachineStats } from '@toybot/engine';
+import { equipLoot, equipPlain, wearing } from './loot';
 import type { ShopAccess } from './wallet';
 import { partIcon, partKind } from './part-icons';
-import { actionName, chassisName, descText, frameName, leagueName, partName, t, type UiKey } from './i18n';
+import {
+  actionName,
+  chassisName,
+  comboName,
+  descText,
+  frameName,
+  leagueName,
+  partName,
+  quirkText,
+  t,
+  type UiKey,
+} from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -128,9 +140,10 @@ export class PartPicker {
     const later: HTMLElement[] = [];
     const slot = this.slot;
     const curNums = b[slot] === 'none' ? [] : this.armNums(slot, cur.p[slot]);
+    const plain = !b.opts?.[slot]?.length;
     for (const [k, part] of Object.entries(GAME_DATA.parts[slot])) {
-      const on = b[slot] === k;
-      const patch = { [slot]: k } as Partial<Build>;
+      const on = plain && b[slot] === k;
+      const patch = equipPlain(b, slot, k);
       const s = on ? cur : stats(GAME_DATA, { ...b, ...patch });
       const p = s.p[slot];
       const lines = [on ? descText(part.d) : ''];
@@ -154,7 +167,46 @@ export class PartPicker {
       const els = this.shopCard(card, `${slot}.${k}`, patch);
       (this.isLater(`${slot}.${k}`) ? later : out).push(...els);
     }
-    return [...out, ...this.later(later)];
+    return [...out, ...this.lootCards(slot, curNums), ...this.later(later)];
+  }
+
+  /** 拾った癖付きのパーツ（ADR-119・120）。癖の説明と、化ける組が揃っていれば組の名前を出す */
+  private lootCards(slot: ArmSlot, curNums: Stat[]): HTMLElement[] {
+    const b = this.g.build;
+    const mine = this.g.shop.loot().filter((l) => l.slot === slot);
+    if (!mine.length) return [];
+    const out: HTMLElement[] = [h('div', 'group', t('lootGroup'))];
+    for (const l of [...mine].reverse()) {
+      const part = GAME_DATA.parts[slot][l.part];
+      const on = wearing(b, l);
+      const patch = equipLoot(b, l);
+      const s = stats(GAME_DATA, { ...b, ...patch });
+      const combo = comboOf(GAME_DATA, l.opts);
+      const card = this.card({
+        on,
+        icon: partKind(slot, part),
+        title: partName(l.part, part.name),
+        nums: this.compare(this.armNums(slot, s.p[slot]), curNums),
+        cost: [
+          ['weight', String(part.w)],
+          ['output', String(part.o + l.opts.reduce((n, q) => n + (GAME_DATA.quirks?.[q]?.o ?? 0), 0))],
+        ],
+        lines: [...l.opts.map((q) => quirkText(q).join(': ')), combo ? t('comboEff') : ''],
+        warn: on ? null : this.warnOf(s),
+      });
+      card.classList.add('loot');
+      const top = card.querySelector('.top')!;
+      for (const q of l.opts) top.append(h('span', 'ptag quirk', quirkText(q)[0]));
+      if (combo) top.append(h('span', 'ptag combo', `${t('comboTag')}${comboName(combo.name)}`));
+      card.onmouseenter = card.onfocus = () => this.g.preview(patch);
+      card.onmouseleave = card.onblur = () => this.g.preview(null);
+      card.onclick = () => {
+        this.forSale = null;
+        this.g.set(patch);
+      };
+      out.push(card);
+    }
+    return out;
   }
 
   /** 武装の数値: 威力（1回の当たり×発数）・射程・間隔。このマシンの大きさに合わせた値 */

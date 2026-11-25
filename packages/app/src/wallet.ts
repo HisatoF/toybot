@@ -3,11 +3,14 @@
  * 画面に依存しない純粋な計算だけを置く（サーバーで同じ判定が要る段階4で別パッケージへ移す）。
  */
 import type { Build, Shop, Winner } from '@toybot/types';
+import type { Loot } from './loot';
 
 export interface Wallet {
   money: number;
   /** 持っている品物（「main.blaster」の形） */
   owned: string[];
+  /** 拾った癖付きのパーツ（ADR-119・120）。古い保存にはない */
+  loot?: Loot[];
 }
 
 /** 構成が使っている店の品物（車体は車体の名前で数える。チップの条件も含む。店にない物は使う側で無視する） */
@@ -42,6 +45,8 @@ export interface ShopAccess {
   buy(key: string): boolean;
   /** 今のリーグでフリー対戦に勝ったときの賞金 */
   freePrize(): number;
+  /** 拾った癖付きのパーツ */
+  loot(): readonly Loot[];
 }
 
 /** 品物の状態。league は今いるリーグ（制覇後はリーグの数） */
@@ -67,7 +72,7 @@ export function grantRewards(w: Wallet, shop: Shop, cleared: number[]): { wallet
 export function buy(w: Wallet, shop: Shop, key: string, league: number): Wallet | null {
   const it = shop.items[key];
   if (!it || itemState(w, shop, key, league) !== 'buy' || w.money < it.price) return null;
-  return { money: w.money - it.price, owned: [...w.owned, key] };
+  return { ...w, money: w.money - it.price, owned: [...w.owned, key] };
 }
 
 /**
