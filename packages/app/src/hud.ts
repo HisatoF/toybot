@@ -1,5 +1,5 @@
 /**
- * 立体の画面に重ねる表示: 名前と体力、時間、マシンの頭上の行動名、命中の数字。結果は result.ts。
+ * 立体の画面に重ねる表示: 上の名札と時間、マシンの頭上の行動名と耐久のゲージ、命中の数字。結果は result.ts。
  * 文字は HTML で出す（くっきり読め、日英の切り替えが楽。ADR-095）。
  */
 import type { BattleEvent, Build } from '@toybot/types';
@@ -41,19 +41,36 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
   return e;
 };
 
+/** 頭上の札1台分: 行動名と耐久のゲージ（ADR-113: どのモードでも全員分を頭上に出す） */
+interface Over {
+  box: HTMLElement;
+  tag: HTMLElement;
+  bar: HTMLElement;
+  ghost: HTMLElement;
+  num: HTMLElement;
+}
+
+/** 頭上の札が重ならないように、近い札を上へずらす（画面の上にある順に見る） */
+export function unstack(at: { x: number; y: number }[], w = 140, h = 44): void {
+  const order = at.map((_, k) => k).sort((p, q) => at[q].y - at[p].y);
+  for (let n = 1; n < order.length; n++) {
+    const me = at[order[n]];
+    for (let j = 0; j < n; j++) {
+      const o = at[order[j]];
+      if (Math.abs(me.x - o.x) < w && Math.abs(me.y - o.y) < h) me.y = o.y - h;
+    }
+  }
+}
+
 export class Hud {
-  private plates: {
-    box: HTMLElement;
-    name: HTMLElement;
-    sub: HTMLElement;
-    bar: HTMLElement;
-    ghost: HTMLElement;
-    num: HTMLElement;
-  }[] = [];
+  /** 上の端の名札（誰がどちらかだけ。耐久は頭上で見る） */
+  private plates: { box: HTMLElement; name: HTMLElement; sub: HTMLElement }[] = [];
+  private overs: Over[] = [];
   private timer: HTMLElement;
-  private tags: HTMLElement[] = [];
   private popPool: HTMLElement[] = [];
   private m: HudMatch | null = null;
+  /** 大きく見せる1台（自分のマシンなど）。無ければ全員同じ大きさ */
+  private focus = -1;
 
   constructor(
     private root: HTMLElement,
@@ -61,22 +78,28 @@ export class Hud {
   ) {
     for (const side of ['a', 'b']) {
       const p = el(`plate ${side}`, root);
-      const top = el('ptop', p);
-      const name = el('name', top),
-        num = el('hpnum', top);
-      const sub = el('sub', p);
-      const hp = el('hp', p);
+      this.plates.push({ box: p, name: el('name', p), sub: el('sub', p) });
+      const box = el(`over ${side}`, root);
+      const tag = el('tag', box);
+      const g = el('ohp', box);
+      const track = el('track', g);
       // 減った分は少し遅れて消える（どれだけ削られたかが目で追える）
-      const ghost = el('ghost', hp, 'b');
-      this.plates.push({ box: p, name, sub, num, ghost, bar: el('', hp, 'i') });
+      const ghost = el('ghost', track, 'b');
+      this.overs.push({ box, tag, ghost, bar: el('', track, 'i'), num: el('onum', g) });
     }
     this.timer = el('timer', root);
-    this.tags = [el('tag', root), el('tag', root)];
   }
 
   load(m: HudMatch): void {
     this.m = m;
+    this.setFocus(m.mine ? 0 : -1);
     this.relabel();
+  }
+
+  /** 注目の1台を大きく見せる（-1 で無し）。全員分の頭上ゲージはそのまま出す */
+  setFocus(k: number): void {
+    this.focus = k;
+    this.overs.forEach((o, n) => o.box.classList.toggle('focus', n === k));
   }
 
   /** 試合前の演出の間などに、重ね表示をまとめて隠す */
@@ -112,29 +135,26 @@ export class Hud {
     const i = Math.max(0, Math.min(frames.length - 1, Math.floor(pos)));
     const f = frames[i];
     const snaps = [readMachine(f.a), readMachine(f.b)];
-    const at2 = snaps.map((s) => view.project(s.x, s.y, 70 + s.height * 60));
-    // 2台が近いときは頭上の札が重ならないように、上にある方をさらに上げる
-    if (Math.abs(at2[0].x - at2[1].x) < 140 && Math.abs(at2[0].y - at2[1].y) < 26) {
-      const up = at2[0].y <= at2[1].y ? 0 : 1;
-      at2[up].y = Math.min(at2[up].y, at2[1 - up].y) - 28;
-    }
+    const at = snaps.map((s) => view.project(s.x, s.y, 70 + s.height * 60));
+    unstack(at);
     const before = frames[Math.max(0, i - 14)];
     const prev = [readMachine(before.a), readMachine(before.b)];
     snaps.forEach((s, k) => {
-      const pl = this.plates[k];
+      const o = this.overs[k];
       const hp = Math.max(0, s.hp),
         ratio = hp / m.maxHp[k];
-      pl.bar.style.width = `${100 * ratio}%`;
-      pl.ghost.style.width = `${(100 * Math.max(hp, prev[k].hp)) / m.maxHp[k]}%`;
-      pl.num.textContent = String(Math.ceil(hp));
-      pl.box.classList.toggle('low', ratio > 0 && ratio < 0.3);
-      const tag = this.tags[k];
-      const at = at2[k];
-      tag.style.left = `${at.x}px`;
-      tag.style.top = `${at.y}px`;
-      tag.textContent = this.label(s) + (s.chain >= 2 ? `  ${s.chain} ${t('hits')}` : '');
-      tag.classList.toggle('wind', s.windingUp);
-      tag.hidden = post > 0;
+      o.bar.style.width = `${100 * ratio}%`;
+      o.ghost.style.width = `${(100 * Math.max(hp, prev[k].hp)) / m.maxHp[k]}%`;
+      o.num.textContent = String(Math.ceil(hp));
+      o.box.classList.toggle('low', ratio > 0 && ratio < 0.3);
+      o.box.classList.toggle('down', hp <= 0);
+      o.box.style.left = `${at[k].x}px`;
+      o.box.style.top = `${at[k].y}px`;
+      // 注目の1台は手前に重ねる
+      o.box.style.zIndex = k === this.focus ? '2' : '1';
+      o.tag.textContent = this.label(s) + (s.chain >= 2 ? `  ${s.chain} ${t('hits')}` : '');
+      o.tag.classList.toggle('wind', s.windingUp);
+      o.tag.hidden = post > 0;
     });
     const sec = Math.max(0, 60 - i / 30);
     this.timer.textContent = sec.toFixed(0);
