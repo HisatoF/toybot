@@ -1,4 +1,4 @@
-import type { ActionDef, ActionKey, BattleEvent, FrameRecord, Obstacle, Role } from '@toybot/types';
+import type { ActionDef, ActionKey, BattleEvent, Belt, FrameRecord, Obstacle, Role } from '@toybot/types';
 import type { Bomb, Chaff, Decoy, Machine, Magnet, Mine, Shot, Turret } from './state';
 
 /**
@@ -11,6 +11,8 @@ export interface World {
   /** シード付き乱数。対戦計算で使ってよい乱数はこれだけ */
   r: () => number;
   obs: Obstacle[];
+  /** ベルトコンベア（ないステージは空） */
+  belts: Belt[];
   /** 1フレームの秒数 */
   dt: number;
   /** 経過秒数とフレーム番号 */

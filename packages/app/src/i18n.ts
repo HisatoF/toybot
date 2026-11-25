@@ -164,7 +164,12 @@ const ACTIONS_EN: Record<string, string> = {
   guard: 'Guard',
   dodge: 'Dodge',
 };
-const STAGES_EN: Record<string, string> = { open: 'Open Plaza', blocks: 'Cluttered Garden' };
+const STAGES_EN: Record<string, string> = {
+  open: 'Open Plaza',
+  blocks: 'Cluttered Garden',
+  corridor: 'Block Corridor',
+  factory: 'Toy Factory Belts',
+};
 const NPCS_EN: Record<string, string> = {
   ドスコイ: 'Dosukoi',
   ピョンタ: 'Pyonta',
@@ -184,6 +189,12 @@ const NPCS_EN: Record<string, string> = {
   ネライ: 'Sniper',
   モクモク: 'Smokey',
   バラバラ: 'Scatterbug',
+  オトリン: 'Decoyer',
+  バネバネ: 'Boing-Boing',
+  マガリ: 'Curvy',
+  イレカエ: 'Switcheroo',
+  テレポン: 'Teleporty',
+  ハッカー: 'Hacker',
 };
 
 const CHASSIS_EN: Record<string, string> = {

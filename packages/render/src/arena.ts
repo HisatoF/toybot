@@ -3,7 +3,7 @@
  * 場の外の机・柵は動かないので、同じ形はまとめて1回で描く（描画回数を抑える、ADR-095）。
  */
 import * as THREE from 'three';
-import type { Stage } from '@toybot/types';
+import type { Belt, Stage } from '@toybot/types';
 import { ARENA, cyl, mat, mergeStatic, rbox } from './look';
 
 /** 部屋の空気の色（背景と霧）。机の端は霧に溶かして見せない */
@@ -11,7 +11,7 @@ export const ROOM = '#E8DCC6';
 /** 柵の積み木の色（陣営の青緑・赤橙と、溜めの黄は避ける） */
 const BLOCKS = ['#E05A4F', '#3C7BD9', '#F1EDE2', '#7A5CC9', '#3BA55C'];
 
-/** ステージごとの見た目。広場=プレイマットと積み木、庭=芝のマットと植え込み・白い柵 */
+/** ステージごとの見た目。広場=プレイマットと積み木、庭=芝のマットと植え込み・白い柵、通路=青いマットと積み木の列 */
 interface Theme {
   mat: string;
   print: string;
@@ -20,6 +20,8 @@ interface Theme {
 const THEMES: Record<string, Theme> = {
   open: { mat: '#4E9E7E', print: '#F4EEDC', garden: false },
   blocks: { mat: '#6FAE5C', print: '#E9F2D8', garden: true },
+  corridor: { mat: '#4F7FB8', print: '#EEF2FA', garden: false },
+  factory: { mat: '#8C939E', print: '#F4EEDC', garden: false },
 };
 
 export function buildArena(stage: Stage, key = 'open'): THREE.Group {
@@ -71,6 +73,7 @@ export function buildArena(stage: Stage, key = 'open'): THREE.Group {
     g.add(circle);
   }
 
+  for (const b of stage.belts ?? []) g.add(belt(b));
   g.add(th.garden ? picketFence() : blockFence());
   if (th.garden) g.add(flowers(stage));
   for (const [x, y, r] of stage.obs) g.add(th.garden ? bush(x - half, y - half, r) : woodBlock(x - half, y - half, r));
@@ -231,5 +234,40 @@ export function buildLights(): THREE.Group {
   sun.shadow.bias = -0.002;
   sun.shadow.normalBias = 0.6;
   g.add(sun);
+  return g;
+}
+
+/** ベルトコンベア（ADR-112）: 黒いゴムの帯と、運ぶ向きの黄色い矢印。両端にローラー */
+function belt([x, y, w, h, vx, vy]: Belt): THREE.Group {
+  const half = ARENA / 2;
+  const g = new THREE.Group();
+  g.position.set(x + w / 2 - half, 0, y + h / 2 - half);
+  const band = rbox(w, 2, h, mat('#2E323C', { rough: 0.85 }), 0.8);
+  band.position.y = 0.6;
+  band.receiveShadow = true;
+  g.add(band);
+  const along = Math.abs(vx) >= Math.abs(vy);
+  const len = along ? w : h,
+    span = along ? h : w;
+  const ang = Math.atan2(vy, vx);
+  const arrow = mat('#FFC845', { rough: 0.5 });
+  for (let t = -len / 2 + 30; t <= len / 2 - 30; t += 48) {
+    const c = new THREE.Group();
+    c.position.set(along ? t : 0, 1.9, along ? 0 : t);
+    c.rotation.y = -ang;
+    for (const s of [-1, 1]) {
+      const bar = rbox(span * 0.32, 0.6, 5, arrow, 0.2);
+      bar.position.set(-span * 0.08, 0, s * span * 0.12);
+      bar.rotation.y = s * 0.6;
+      c.add(bar);
+    }
+    g.add(c);
+  }
+  for (const s of [-1, 1]) {
+    const r = cyl(4, 4, span, 10, mat('#C9CDD9', { rough: 0.4 }));
+    r.rotation[along ? 'x' : 'z'] = Math.PI / 2;
+    r.position.set(along ? (s * len) / 2 : 0, 2, along ? 0 : (s * len) / 2);
+    g.add(r);
+  }
   return g;
 }

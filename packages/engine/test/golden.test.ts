@@ -6,15 +6,18 @@ import { sim } from '../src';
 import golden from './golden-v013.json' with { type: 'json' };
 import { cases, fingerprint } from '../../../scripts/golden-lib.cjs';
 
+// 基準は試作にいた最初の NPC だけで作ってある。後から足した NPC（段階3）は基準に入らない
+const PROTO_NPCS = NPCS.slice(0, 18);
+
 describe('試作 v0.13 との一致', () => {
   it('総当たりの組み合わせが基準と同じ', () => {
-    expect(cases(NPCS.length).length).toBe(golden.count);
+    expect(cases(PROTO_NPCS.length).length).toBe(golden.count);
   });
 
   it(`NPC 総当たり ${golden.count} 試合が記録まで一致する`, () => {
     const mismatches: string[] = [];
     for (const g of golden.rows) {
-      const x = sim(GAME_DATA, NPCS[g.a], NPCS[g.b], g.stage, g.seed, true);
+      const x = sim(GAME_DATA, PROTO_NPCS[g.a], PROTO_NPCS[g.b], g.stage, g.seed, true);
       if (x.win !== g.win || fingerprint(x) !== g.fp)
         mismatches.push(`${NPCS[g.a].name} vs ${NPCS[g.b].name} ${g.stage} seed=${g.seed}`);
     }

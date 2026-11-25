@@ -183,9 +183,14 @@ export interface ActionDef {
 /** 障害物 [x, y, 半径] */
 export type Obstacle = [number, number, number];
 
+/** ベルトコンベア [左上x, 左上y, 幅, 高さ, 運ぶ速さx, 運ぶ速さy]（ADR-112） */
+export type Belt = [number, number, number, number, number, number];
+
 export interface Stage {
   name: string;
   obs: Obstacle[];
+  /** 床の仕掛け: 乗っている間、浮いていないマシンを運ぶ */
+  belts?: Belt[];
 }
 
 /** AIチップ1枚 = 条件×行動（ADR-016、ADR-045〜047） */
