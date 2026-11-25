@@ -30,6 +30,7 @@ import { loadSettings, pixelRatioFor, settings, type Settings } from './settings
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { sound } from './audio/player';
 import { Online } from './online/online';
+import { PredictPanel } from './predict';
 import { rngF } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 
@@ -219,6 +220,7 @@ function labels(): void {
     b.title = t('settings');
     b.setAttribute('aria-label', t('settings'));
   }
+  $('predictBtn').textContent = t('predictBtn');
   $('homeBtn').textContent = t('toTitle');
   $('homeBtn').onclick = () => show('title');
   for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn')) b.textContent = t('lang');
@@ -254,6 +256,21 @@ const panel = new SettingsPanel({
   changed: applySettings,
 });
 for (const b of document.querySelectorAll<HTMLButtonElement>('.setBtn')) b.onclick = () => panel.open();
+
+// 勝敗予想の窓（オンラインのときだけ、ADR-123）。終わった試合はここから観戦する
+const predict = online
+  ? new PredictPanel(online, {
+      build: loadBuild,
+      watch: (r, note) => {
+        battle.startReplay(r, note);
+        show('battle');
+      },
+    })
+  : null;
+$('predictBtn').hidden = !predict;
+$('predictBtn').onclick = () => void predict?.open();
+/** 開いている窓（予想が上） */
+const modal = () => (predict?.isOpen ? predict : panel);
 // ボタンを押したときの軽い音（どの画面のボタンでも）
 document.addEventListener('click', (e) => {
   if ((e.target as Element | null)?.closest?.('button')) sound.play('click');
@@ -267,7 +284,7 @@ function fit(): void {
 window.addEventListener('resize', fit);
 // キーボード: 試合ではスペース・矢印・Enter・Esc（battle.ts）、ガレージでは 1〜4 でタブ
 window.addEventListener('keydown', (e) => {
-  if (panel.isOpen) return panel.key(e);
+  if (modal().isOpen) return modal().key(e);
   if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
   if (screen === 'battle') {
     // タイトルの観戦は Esc でタイトルへ戻る
@@ -282,10 +299,10 @@ window.addEventListener('keydown', (e) => {
 // ゲームパッド: 毎フレーム読んで画面ごとの操作に振り分ける（padnav.ts）
 const padCtx: PadContext = {
   screen: () => screen,
-  settingsOpen: () => panel.isOpen,
-  settingsEl: () => panel.el,
+  settingsOpen: () => modal().isOpen,
+  settingsEl: () => modal().el,
   openSettings: () => panel.open(),
-  closeSettings: () => panel.close(),
+  closeSettings: () => modal().close(),
   start: () => show('garage'),
   back: () => {
     if (!garage.closePopup()) show('title');

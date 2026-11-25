@@ -21,6 +21,8 @@ export interface GhostCard {
   frame: Build['frame'];
   parts: Pick<Build, 'main' | 'sub' | 'device' | 'legs' | 'defense'>;
   opts: NonNullable<Build['opts']>;
+  /** 塗り（札にマシンの姿を描くため、ADR-128） */
+  paint?: Build['paint'];
   wins: number;
   losses: number;
   chips: Record<Role, number>;
@@ -35,6 +37,7 @@ export function ghostCard(g: Ghost): GhostCard {
     frame: b.frame,
     parts: { main: b.main, sub: b.sub, device: b.device, legs: b.legs, defense: b.defense },
     opts: b.opts ?? {},
+    ...(b.paint ? { paint: b.paint } : {}),
     wins: g.wins,
     losses: g.losses,
     chips,

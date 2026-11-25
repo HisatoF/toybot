@@ -1,11 +1,13 @@
 // 賭け試合（ADR-017）: 組み合わせ・予想の受付・締め切り後の計算と払い戻し
 // 払い戻しはパリミュチュエル（ADR-007）。胴元の取り分は rules.betTake。持ち主には勝ち負けに関係なく報酬（ADR-008）
-import { GAME_DATA } from '@toybot/data';
+import { GAME_DATA, NPCS } from '@toybot/data';
 import { ENGINE_VERSION, rngF, sim } from '@toybot/engine';
 import { addCoins, ServerError } from './accounts';
 import { ghostCard, type GhostCard } from './ghosts';
 import type { Match, Store } from './store';
 
+/** NPC のゴーストの持ち主の頭につける印 */
+export const NPC_OWNER = 'npc:';
 /** 持ち主への報酬（仮の値） */
 export const OWNER_REWARD = 50;
 /** 1回の予想の上限 */
@@ -14,7 +16,10 @@ export const MAX_BET = 500;
 /** 登録済みのゴーストから2台を選んで試合を組む。seed で組み合わせとステージが決まる */
 export function scheduleMatch(store: Store, id: string, seed: number, closesAt: number): Match {
   const pool = store.ghosts().filter((g) => g.engineVersion === ENGINE_VERSION);
-  if (pool.length < 2) throw new ServerError(409, 'ゴーストが2台そろっていない');
+  // 遊ぶ人のゴーストが2台そろうまでは、NPC を相手に入れて試合を組む（持ち主なし、報酬は出ない）
+  if (pool.length < 2)
+    for (const b of NPCS)
+      pool.push({ owner: `${NPC_OWNER}${b.name}`, build: b, wins: 0, losses: 0, engineVersion: ENGINE_VERSION });
   const r = rngF(seed);
   const i = Math.floor(r() * pool.length);
   let j = Math.floor(r() * (pool.length - 1));
@@ -52,9 +57,11 @@ export interface MatchView {
   pools: [number, number];
   odds: [number | null, number | null];
   result?: Match['result'];
+  /** 見ている人の予想と、配られた額（ログインしているときだけ） */
+  mine?: { bets: { side: 0 | 1; amount: number }[]; payout: number };
 }
 
-export function matchView(store: Store, m: Match): MatchView {
+export function matchView(store: Store, m: Match, me?: string): MatchView {
   const pools: [number, number] = [0, 0];
   for (const b of m.bets) pools[b.side] += b.amount;
   const card = (k: 0 | 1) => {
@@ -77,6 +84,10 @@ export function matchView(store: Store, m: Match): MatchView {
     odds: odds(m),
   };
   if (m.result) v.result = m.result;
+  if (me) {
+    const bets = m.bets.filter((b) => b.account === me).map(({ side, amount }) => ({ side, amount }));
+    v.mine = { bets, payout: m.payouts?.[me] ?? 0 };
+  }
   return v;
 }
 
@@ -91,7 +102,7 @@ export function placeBet(store: Store, matchId: string, account: string, side: 0
   if (!addCoins(store, account, -amount)) throw new ServerError(409, 'コインが足りない');
   m.bets.push({ account, side, amount });
   store.putMatch(m);
-  return matchView(store, m);
+  return matchView(store, m, account);
 }
 
 /** 締め切り後に試合を計算し、当てた人に配る。引き分けや片側にしか予想がないときは全額返す */
