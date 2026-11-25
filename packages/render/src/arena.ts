@@ -11,7 +11,7 @@ export const ROOM = '#E8DCC6';
 /** 柵の積み木の色（陣営の青緑・赤橙と、溜めの黄は避ける） */
 const BLOCKS = ['#E05A4F', '#3C7BD9', '#F1EDE2', '#7A5CC9', '#3BA55C'];
 
-/** ステージごとの見た目。広場=プレイマットと積み木、庭=芝のマットと植え込み・白い柵 */
+/** ステージごとの見た目。広場=プレイマットと積み木、庭=芝のマットと植え込み・白い柵、通路=青いマットと積み木の列 */
 interface Theme {
   mat: string;
   print: string;
@@ -20,6 +20,7 @@ interface Theme {
 const THEMES: Record<string, Theme> = {
   open: { mat: '#4E9E7E', print: '#F4EEDC', garden: false },
   blocks: { mat: '#6FAE5C', print: '#E9F2D8', garden: true },
+  corridor: { mat: '#4F7FB8', print: '#EEF2FA', garden: false },
 };
 
 export function buildArena(stage: Stage, key = 'open'): THREE.Group {
