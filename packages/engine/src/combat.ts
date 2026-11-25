@@ -139,6 +139,14 @@ export function hurt(ctx: World, src: Machine, tgt: Machine, dmg: number, kind: 
     if (dmg > 0) tgt.evHurt = ctx.t;
     if (blk > 0) tgt.evGuarded = ctx.t;
   }
+  // 被弾の押し（ADR-129）：武器の種類ごとの押す力 × 傷の大きさ ÷ マシンの重さ。明示の kb（ハンマー・着地）も重さで割る
+  const KN = ctx.motion.knock;
+  if (KN && dmg > 0) {
+    const wk = clamp(KN.refWeight / Math.max(1, tgt.s.weight), KN.minMul, KN.maxMul);
+    kb = kb ? kb * wk : (KN.kind[kind] ?? 0) * KN.perDmg * dmg * wk;
+    // 詰めている・踏み込んでいる最中は前へ踏ん張るので押されにくい
+    if (KN.charge != null && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
+  }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
   tgt.hp -= dmg;
   src.dealt += dmg;
