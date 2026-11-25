@@ -1,5 +1,5 @@
 /**
- * 立体の画面に重ねる表示: 上の名札と時間、マシンの頭上の行動名と耐久のゲージ、命中の数字。結果は result.ts。
+ * 立体の画面に重ねる表示: 上の名札と時間、マシンの頭上の耐久のゲージと、切り替わったときだけの行動名、命中の数字。結果は result.ts。
  * 文字は HTML で出す（くっきり読め、日英の切り替えが楽。ADR-095）。
  */
 import type { BattleEvent, Build } from '@toybot/types';
@@ -40,6 +40,10 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
   parent.appendChild(e);
   return e;
 };
+
+/** 行動名を出す長さ（試合の 30 フレーム = 1 秒）と、終わりに薄れていく長さ */
+const TAG_FRAMES = 18;
+const TAG_FADE = 5;
 
 /** 頭上の札1台分: 行動名と耐久のゲージ（ADR-113: どのモードでも全員分を頭上に出す） */
 interface Over {
@@ -129,6 +133,15 @@ export class Hud {
     return parts.join(' + ') || t('hold');
   }
 
+  /** 今の行動名になってから何フレームたったか（TAG_FRAMES まで見る。試合の最初は切り替わりと見なさない） */
+  private sinceChange(frames: readonly { a: unknown[]; b: unknown[] }[], i: number, k: number, label: string): number {
+    for (let n = 1; n <= TAG_FRAMES && i - n >= 0; n++) {
+      const f = frames[i - n];
+      if (this.label(readMachine(k ? f.b : f.a)) !== label) return n - 1;
+    }
+    return TAG_FRAMES;
+  }
+
   update(view: BattleView, frames: readonly { a: unknown[]; b: unknown[] }[], pos: number, post: number): void {
     const m = this.m;
     if (!m) return;
@@ -152,9 +165,16 @@ export class Hud {
       o.box.style.top = `${at[k].y}px`;
       // 注目の1台は手前に重ねる
       o.box.style.zIndex = k === this.focus ? '2' : '1';
-      o.tag.textContent = this.label(s) + (s.chain >= 2 ? `  ${s.chain} ${t('hits')}` : '');
-      o.tag.classList.toggle('wind', s.windingUp);
-      o.tag.hidden = post > 0;
+      // 行動名は作戦が切り替わったときだけ短く出す（hisato: 0.6秒くらい）
+      const label = this.label(s);
+      const age = this.sinceChange(frames, i, k, label);
+      const show = post === 0 && age < TAG_FRAMES;
+      o.tag.hidden = !show;
+      if (show) {
+        o.tag.textContent = label;
+        o.tag.classList.toggle('wind', s.windingUp);
+        o.tag.style.opacity = String(Math.min(1, (TAG_FRAMES - age) / TAG_FADE));
+      }
     });
     const sec = Math.max(0, 60 - i / 30);
     this.timer.textContent = sec.toFixed(0);
