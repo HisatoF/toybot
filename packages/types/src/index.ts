@@ -134,6 +134,8 @@ export interface Part {
   noKB?: boolean;
   hover?: boolean;
   dodgeCd?: number;
+  /** 足回り: 加速・減速の速さの倍率（小さいほど重く滑る、大きいほどきびきび。ADR-115） */
+  acc?: number;
   // defense
   guard?: number;
   gcd?: number;

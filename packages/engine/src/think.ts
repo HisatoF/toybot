@@ -4,6 +4,7 @@ import { pick, setRule } from './chips';
 import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
 import { placeDevice } from './devices';
+import { steer } from './steer';
 import type { World } from './world';
 
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
@@ -234,10 +235,7 @@ export function thinkAndSteer(ctx: World): void {
       vx /= n;
       vy /= n;
     }
-    // 慣性：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
-    const burst = me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0,
-      a = burst ? 1 : 1 - Math.exp(-MO.accel * dt);
-    me.vx += (vx * sp - me.vx) * a;
-    me.vy += (vy * sp - me.vy) * a;
+    // 慣性と脚の癖：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
+    steer(ctx, me, vx * sp, vy * sp, me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0);
   }
 }

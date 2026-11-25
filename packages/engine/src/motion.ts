@@ -57,6 +57,9 @@ export function moveMachines(ctx: World): void {
       me.dir *= -1;
       me.turnCd = ctx.motion.turnCd;
     }
+    // 壁・障害物に当たったら、そちらへ向かう速さを消す（慣性で押し付け続けず、壁沿いに滑る）
+    if ((nx < R && me.vx < 0) || (nx > 600 - R && me.vx > 0)) me.vx = me.kbx = 0;
+    if ((ny < R && me.vy < 0) || (ny > 600 - R && me.vy > 0)) me.vy = me.kby = 0;
     nx = clamp(nx, R, 600 - R);
     ny = clamp(ny, R, 600 - R);
     for (const [cx, cy, cr] of obs) {
@@ -64,8 +67,15 @@ export function moveMachines(ctx: World): void {
         oy = ny - cy,
         od = Math.hypot(ox, oy) || 1;
       if (od < cr + R) {
-        nx = cx + (ox / od) * (cr + R);
-        ny = cy + (oy / od) * (cr + R);
+        const ux = ox / od,
+          uy = oy / od,
+          into = me.vx * ux + me.vy * uy;
+        if (into < 0) {
+          me.vx -= into * ux;
+          me.vy -= into * uy;
+        }
+        nx = cx + ux * (cr + R);
+        ny = cy + uy * (cr + R);
         if (me.act.mv === 'strafe' && me.turnCd <= 0) me.dirT = Math.min(me.dirT, 0.1);
       }
     }
