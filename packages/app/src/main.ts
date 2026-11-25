@@ -10,7 +10,7 @@ import { BattleScreen } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
 import { chassisName, getLang, leagueName, lootLabel, partName, setLang, t, type Lang } from './i18n';
-import { afterMatch, nextOpponent } from './league';
+import { afterMatch, nextOpponent } from '@toybot/economy';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
 import { buy, grantRewards, itemState, itemsOf, prize } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';

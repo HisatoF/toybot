@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { League } from '@toybot/types';
-import { START, afterMatch, nextOpponent, sanitize } from './league';
+import { START, afterMatch, nextOpponent, sanitizeProgress } from './league';
 
 const L: League[] = [
   { key: 'a', name: 'A', npcs: ['x', 'y'] },
@@ -26,8 +26,8 @@ describe('リーグの勝ち抜き', () => {
     }
   });
   it('壊れた保存は最初から', () => {
-    expect(sanitize(null, L)).toEqual(START);
-    expect(sanitize({ league: 0, beaten: 5 }, L)).toEqual(START);
-    expect(sanitize({ league: 1, beaten: 0, lostTo: 'z' }, L)).toEqual({ league: 1, beaten: 0, lostTo: 'z' });
+    expect(sanitizeProgress(null, L)).toEqual(START);
+    expect(sanitizeProgress({ league: 0, beaten: 5 }, L)).toEqual(START);
+    expect(sanitizeProgress({ league: 1, beaten: 0, lostTo: 'z' }, L)).toEqual({ league: 1, beaten: 0, lostTo: 'z' });
   });
 });

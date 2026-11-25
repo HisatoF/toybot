@@ -12,7 +12,7 @@
 | `packages/data` | 車体・パーツ・チップ・NPC の JSON と検証 | types |
 | `packages/engine` | 対戦計算。画面も Node も知らず、同じ入力なら同じ結果 | types, data |
 | `packages/record` | 対戦記録の形と版番号（入力＝構成・ステージ・シード・エンジンの版、結果、任意でフレーム） | types |
-| `packages/economy` | お金・店・拾うパーツの計算。本体とサーバーで同じものを使う（ADR-127）。乱数は引数で受け取る | types, data |
+| `packages/economy` | お金・店・拾うパーツ・リーグの進みの計算。本体とサーバーで同じものを使う（ADR-127）。乱数は引数で受け取る | types, data |
 | `packages/tools` | 総当たり・勝率表などの道具（Node） | types, data, engine, record |
 | `packages/render` | 対戦記録を Three.js で立体に再生（記録だけを見て描く。エンジンは知らない） | types, record, three |
 | `packages/app` | 画面（ブラウザ／Electron の殻）。試合を計算して記録にし、render で再生 | server 以外すべて |
