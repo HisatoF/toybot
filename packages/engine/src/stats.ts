@@ -75,6 +75,8 @@ export function stats(data: GameData, b: Build): MachineStats {
     if (e.mul) mul *= e.mul;
     if (e.noKB) noKB = true;
   }
+  // 追加オプションの癖も出力を使う（ADR-119）
+  for (const list of Object.values(b.opts ?? {})) for (const k of list ?? []) output += data.quirks?.[k]?.o ?? 0;
   const over = weight > f.wcap ? f.wcap / weight : 1;
   const acts = SLOTS.map((s) => p[s].act).filter((a): a is ActionKey => Boolean(a));
   if (f.jump) acts.push('jump');

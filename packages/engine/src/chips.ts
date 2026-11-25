@@ -2,6 +2,7 @@
 import type { ActionKey, ConditionKey, Role } from '@toybot/types';
 import { devList } from './devices';
 import { losOK } from './queries';
+import { qadd } from './quirks';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -15,7 +16,7 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
     const dv = p.device;
     if (!dv.act) return false;
     const n = devList(ctx, dv).filter((o) => o.o === me.i).length;
-    return me.placeCd <= 0 && n < dv.max;
+    return me.placeCd <= 0 && n < dv.max + qadd(me, 'place');
   }
   if (act === 'hide') return ctx.obs.length > 0;
   if (act === 'finish') return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && losOK(ctx, me, ctx.M[1 - me.i]);

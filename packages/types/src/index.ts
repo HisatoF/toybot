@@ -222,6 +222,34 @@ export interface Build {
   chips: ChipSet;
   tip?: string;
   paint?: Paint;
+  /** パーツに付いた追加オプション（癖）。枠ごとに最大2つ（ADR-119・120）。ないときは今までと同じ結果 */
+  opts?: Partial<Record<Slot, QuirkKey[]>>;
+}
+
+export type QuirkKey = string;
+/** 癖が効くきっかけ（ADR-120）。always は常に、ほかは直後の秒数 dur の間や、その状態の間だけ効く */
+export type QuirkWhen = 'always' | 'hurt' | 'dodge' | 'guarded' | 'chain' | 'low' | 'eair' | 'eslow' | 'ewind';
+/**
+ * 癖の効き目。dmg = 与える傷の倍率、armor = 受ける傷の倍率、cd = 再使用待ちの減る速さ、
+ * wind = 溜めの進む速さ、slow = 足止めを長くする倍率、place = 置ける数を足す
+ */
+export type QuirkEff = 'dmg' | 'armor' | 'cd' | 'wind' | 'slow' | 'place';
+export interface QuirkCombo {
+  a: QuirkKey;
+  b: QuirkKey;
+  name: string;
+  d: string;
+}
+export interface Quirk {
+  name: string;
+  when: QuirkWhen;
+  /** 出来事の直後に効く秒数（hurt・dodge・guarded で使う） */
+  dur?: number;
+  eff: QuirkEff;
+  v: number;
+  /** 使う出力 */
+  o: number;
+  d: string;
 }
 
 /** 作戦の見本（ADR-052） */
@@ -239,6 +267,8 @@ export interface League {
   key: string;
   name: string;
   npcs: string[];
+  /** 2 なら制覇後の2周目（同じ相手の強化版「改」、ADR-118） */
+  lap?: number;
 }
 
 /** 店の品物1つ（ADR-097）。league のリーグに上がると店に並ぶ。値段 0 は最初から持っている */
@@ -298,6 +328,10 @@ export interface GameData {
   actions: Record<ActionKey, ActionDef>;
   stages: Record<StageKey, Stage>;
   rules: Rules;
+  /** 追加オプションの癖（ADR-120） */
+  quirks?: Record<QuirkKey, Quirk>;
+  /** 化ける組：同じパーツに a と b が揃うと、両方の効き目が倍になる（ADR-120） */
+  quirkCombos?: QuirkCombo[];
 }
 
 /** 勝者。0 = 先手（A）、1 = 後手（B）、-1 = 引き分け */

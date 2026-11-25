@@ -2,6 +2,9 @@
  * 画面の文言（日本語・英語、ADR-095）。文言は必ずこの表を通す。
  * データの名前（NPC・行動・ステージ）の英語もここに置く。データ側に言語の項目を持たせるかは段階3で決める。
  */
+import { GAME_DATA } from '@toybot/data';
+import { comboOf } from '@toybot/engine';
+
 export type Lang = 'ja' | 'en';
 
 const UI = {
@@ -47,6 +50,10 @@ const UI = {
   unlockAt: { ja: 'で並ぶ', en: ' unlocks' },
   rewardAt: { ja: 'を勝ち抜くともらえる', en: ': clear to get' },
   gotReward: { ja: 'もらった: ', en: 'Got: ' },
+  gotLoot: { ja: '拾った: ', en: 'Found: ' },
+  lootGroup: { ja: '拾ったパーツ（癖つき）', en: 'Found parts (with quirks)' },
+  comboTag: { ja: '組: ', en: 'Combo: ' },
+  comboEff: { ja: '組が揃って、両方の効き目が倍', en: 'Combo complete: both effects doubled' },
   buyEquip: { ja: 'で買って付ける', en: ': buy & equip' },
   short: { ja: 'コインが足りません。あと ', en: 'Not enough coins. Need ' },
   winGet: { ja: '勝てば +', en: 'Win +' },
@@ -59,6 +66,10 @@ const UI = {
   allClear: { ja: '全リーグ制覇！', en: 'All leagues cleared!' },
   promoted: { ja: 'へ昇格！', en: ': promoted!' },
   champion: { ja: '全リーグ制覇！ おめでとう', en: 'All leagues cleared! Congratulations' },
+  lap2: {
+    ja: '全リーグ制覇！ 強くなった相手が待つ2周目へ: ',
+    en: 'All leagues cleared! Round two, with stronger rivals: ',
+  },
   toPromote: { ja: '昇格まであと', en: 'Wins to promotion: ' },
   people: { ja: '人', en: '' },
   tryAgain: { ja: '組み直してもう一度挑もう', en: 'Rebuild and try again' },
@@ -317,7 +328,13 @@ export const setLang = (l: Lang): void => {
 export const t = (k: UiKey): string => UI[k][lang];
 export const actionName = (key: string, ja: string): string => (lang === 'en' ? (ACTIONS_EN[key] ?? key) : ja);
 export const stageName = (key: string, ja: string): string => (lang === 'en' ? (STAGES_EN[key] ?? key) : ja);
-export const npcName = (ja: string): string => (lang === 'en' ? (NPCS_EN[ja] ?? ja) : ja);
+/** 強化版（名前の末尾が「改」）は英語で Mk-II を付ける（ADR-118） */
+export const npcName = (ja: string): string => {
+  if (lang !== 'en') return ja;
+  const kai = ja.endsWith('改'),
+    base = kai ? ja.slice(0, -1) : ja;
+  return (NPCS_EN[base] ?? base) + (kai ? ' Mk-II' : '');
+};
 export const chassisName = (key: string, ja: string): string => (lang === 'en' ? (CHASSIS_EN[key] ?? key) : ja);
 export const partName = (key: string, ja: string): string => (lang === 'en' ? (PARTS_EN[key] ?? key) : ja);
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
@@ -330,10 +347,53 @@ const LEAGUES_EN: Record<string, string> = {
   rc: 'R/C League',
   champ: 'Champion League',
 };
-export const leagueName = (key: string, ja: string): string => (lang === 'en' ? (LEAGUES_EN[key] ?? key) : ja);
+/** 2周目のリーグ（キーの末尾が 2）は英語で II を付ける */
+export const leagueName = (key: string, ja: string): string => {
+  if (lang !== 'en') return ja;
+  const base = key.endsWith('2') ? key.slice(0, -1) : key;
+  return (LEAGUES_EN[base] ?? base) + (base !== key ? ' II' : '');
+};
 const FRAMES_EN: Record<string, string> = { S: 'S Buggy', M: 'M Armored car', L: 'L Heavy machine' };
 /** 大きさの名前（データの frames[大きさ].name） */
 export const frameName = (key: string, ja: string): string => (lang === 'en' ? (FRAMES_EN[key] ?? key) : ja);
 export const condName = (key: string, ja: string): string => (lang === 'en' ? (CONDS_EN[key] ?? key) : ja);
 export const presetText = (name: string, d: string): [string, string] =>
   lang === 'en' ? (PRESETS_EN[name] ?? [name, '']) : [name, d];
+
+const QUIRKS_EN: Record<string, [string, string]> = {
+  gyakujo: ['Fury', 'For 2s after taking damage, charging runs twice as fast'],
+  mikiri: ['Read & Strike', 'For 1.5s after dodging, deal 1.5x damage'],
+  kaeshi: ['Counter', 'For 1.5s after guarding a hit, cooldowns run 2.5x faster'],
+  renda: ['Flurry', 'While on a 3+ hit chain, cooldowns run 1.6x faster'],
+  nebari: ['Last Stand', 'At 30% durability or less, deal 1.35x damage'],
+  taikuu: ['Sky Hunter', 'Deal 1.4x damage to airborne foes'],
+  oiuchi: ['Pursuit', 'Deal 1.4x damage to slowed foes'],
+  saki: ['Foresight', 'Deal 1.5x damage while the foe is charging'],
+  kokoroe: ['Brace', 'For 1.5s after taking damage, take 0.7x damage'],
+  kiai: ['Grit', 'At 30% durability or less, cooldowns run 1.4x faster'],
+  nagamochi: ['Long Snare', 'Nets and snares last 1.6x longer'],
+  okijouzu: ['Extra Deploy', 'Deploy one more device'],
+};
+const COMBOS_EN: Record<string, string> = {
+  狩人: 'Hunter',
+  返し打ち: 'Riposte',
+  読み切り: 'Mind Reader',
+  火事場: 'Clutch',
+  空中コンボ: 'Air Combo',
+  我慢: 'Endure',
+};
+/** 癖の名前と説明（ADR-120） */
+export const quirkText = (key: string): [string, string] => {
+  const q = GAME_DATA.quirks?.[key];
+  if (lang === 'en') return QUIRKS_EN[key] ?? [key, ''];
+  return [q?.name ?? key, q?.d ?? ''];
+};
+/** 化ける組の名前 */
+export const comboName = (ja: string): string => (lang === 'en' ? (COMBOS_EN[ja] ?? ja) : ja);
+/** 拾い物の表示名「ガトリング［逆上・連打］」 */
+export const lootLabel = (l: { slot: 'main' | 'sub' | 'device'; part: string; opts: string[] }): string => {
+  const p = GAME_DATA.parts[l.slot][l.part];
+  const combo = comboOf(GAME_DATA, l.opts);
+  const name = `${partName(l.part, p?.name ?? l.part)}［${l.opts.map((q) => quirkText(q)[0]).join('・')}］`;
+  return combo ? `${name} ${t('comboTag')}${comboName(combo.name)}` : name;
+};

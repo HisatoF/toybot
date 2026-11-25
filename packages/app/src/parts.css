@@ -316,3 +316,19 @@ details.later > .buyrow {
   padding: 1px 6px;
   border-radius: var(--r-pill);
 }
+
+/* 拾った癖付きのパーツ（ADR-119・120） */
+.opt .ptag.quirk {
+  margin-left: 0;
+  background: rgba(127, 224, 176, 0.14);
+  color: var(--good);
+}
+.opt .ptag.combo {
+  margin-left: 0;
+  background: rgba(255, 200, 69, 0.16);
+  color: var(--glow);
+}
+.opt.loot .top {
+  flex-wrap: wrap;
+  gap: 4px;
+}

@@ -9,10 +9,11 @@ import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import { BattleScreen } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
-import { chassisName, getLang, leagueName, partName, setLang, t, type Lang } from './i18n';
+import { chassisName, getLang, leagueName, lootLabel, partName, setLang, t, type Lang } from './i18n';
 import { afterMatch, nextOpponent } from './league';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
 import { buy, grantRewards, itemState, itemsOf, prize, type ShopAccess } from './wallet';
+import { keepOwnedOpts, LOOT_MAX, rollDrop } from './loot';
 import { Pad } from './pad';
 import { renderPadHints, routePad, type PadContext } from './padnav';
 import { loadSettings, pixelRatioFor, settings, type Settings } from './settings';
@@ -45,8 +46,10 @@ const chassisOf = (b: Build) =>
   Object.entries(GAME_DATA.chassis).find(
     ([, c]) => c.frame === b.frame && c.legs === b.legs && c.defense === b.defense,
   )?.[0];
-const firstBuild = loadBuild();
-let wallet = loadWallet(itemsOf(firstBuild, chassisOf(firstBuild)));
+const saved = loadBuild();
+let wallet = loadWallet(itemsOf(saved, chassisOf(saved)));
+// 拾い物の癖は、持っている物と合うときだけ付けたままにする（ADR-119）
+const firstBuild = keepOwnedOpts(saved, wallet.loot ?? []);
 // 勝ち抜き済みのリーグの癖パーツ（前の版から続けている人の分）
 {
   const g = grantRewards(wallet, SHOP, [...Array(progress.league).keys()]);
@@ -65,6 +68,7 @@ const shop: ShopAccess = {
   price: (k) => SHOP.items[k]?.price ?? 0,
   league: (k) => SHOP.items[k]?.league ?? 0,
   freePrize: () => prize(SHOP, progress.league, 0, 'free'),
+  loot: () => wallet.loot ?? [],
   buy: (k) => {
     const w = buy(wallet, SHOP, k, progress.league);
     if (!w) return false;
@@ -87,8 +91,18 @@ function onResult(win: Winner, kind: Kind): string | undefined {
   wallet = { ...wallet, money: wallet.money + coins };
   saveWallet(wallet);
   const got = coins > 0 ? `+${coins} ${t('coins')}` : undefined;
+  const drop = win === 0 ? dropLoot(kind) : undefined;
   const note = kind === 'league' ? leagueNote(win) : undefined;
-  return [got, note].filter(Boolean).join(' · ') || undefined;
+  return [got, drop, note].filter(Boolean).join(' · ') || undefined;
+}
+/** 勝つとときどき癖付きのパーツが落ちる（ADR-119・120）。落ちたら一言を返す */
+function dropLoot(kind: Kind): string | undefined {
+  const list = wallet.loot ?? [];
+  const id = list.reduce((m, l) => Math.max(m, l.id), 0) + 1;
+  const l = rollDrop(GAME_DATA, SHOP, progress.league, kind, Math.random, id);
+  if (!l) return undefined;
+  saveWallet((wallet = { ...wallet, loot: [...list, l].slice(-LOOT_MAX) }));
+  return t('gotLoot') + lootLabel(l);
 }
 /** フリー対戦の相手: 今のリーグの誰か（制覇後は全員から） */
 function freeOpponent(): Build {
@@ -107,7 +121,9 @@ function leagueNote(win: Winner): string | undefined {
     if (g.got.length) saveWallet((wallet = g.wallet));
     const gift = g.got.length ? ` · ${t('gotReward')}${g.got.map(itemName).join('・')}` : '';
     if (o.champion) return t('champion') + gift;
-    return leagueName(o.promotedTo!.key, o.promotedTo!.name) + t('promoted') + gift;
+    // 1周目を抜けたら2周目（改）の始まりとして知らせる（ADR-118）
+    const lap2 = o.promotedTo!.lap === 2 && LEAGUES[cleared].lap !== 2 ? t('lap2') : '';
+    return lap2 + leagueName(o.promotedTo!.key, o.promotedTo!.name) + t('promoted') + gift;
   }
   const lg = LEAGUES[progress.league];
   if (!lg) return undefined;

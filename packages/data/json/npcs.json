@@ -896,5 +896,1049 @@
       "pat": "dots",
       "em": "ring"
     }
+  },
+  {
+    "name": "ドスコイ改",
+    "frame": "L",
+    "main": "hammer",
+    "sub": "bomb",
+    "device": "spring",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "eair",
+          "do": "lunge"
+        },
+        {
+          "if": "ejustdodge",
+          "do": "jump"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        },
+        {
+          "if": "always",
+          "do": "lunge"
+        }
+      ],
+      "df": []
+    },
+    "tip": "浮かせて殴る張り付き型",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#F08A3C",
+      "pat": "stripe",
+      "em": "initial"
+    }
+  },
+  {
+    "name": "ピョンタ改",
+    "frame": "S",
+    "main": "blaster",
+    "sub": "missile",
+    "device": "decoy",
+    "legs": "booster",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "ewind",
+          "do": "jump"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        },
+        {
+          "if": "ejustatk",
+          "do": "dodge"
+        }
+      ]
+    },
+    "tip": "おとりを置いて逃げ回る",
+    "paint": {
+      "c1": "#F1EDE2",
+      "c2": "#F2A7C3",
+      "pat": "dots",
+      "em": "heart"
+    }
+  },
+  {
+    "name": "カタメ改",
+    "frame": "M",
+    "main": "rifle",
+    "sub": "bomb",
+    "device": "bigmine",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ejustatk",
+          "do": "focus"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        },
+        {
+          "if": "eguard",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "大きな地雷で待ち伏せ、隙を撃つ",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#3BA55C",
+      "pat": "check",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "ガジェットくん改",
+    "frame": "M",
+    "main": "blaster",
+    "sub": "missile",
+    "device": "decoy",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "hp30",
+          "do": "retreat"
+        },
+        {
+          "if": "ehp50",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ehp50",
+          "do": "focus"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ejustatk",
+          "do": "guard"
+        }
+      ]
+    },
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#8FD3E8",
+      "pat": "none",
+      "em": "bolt"
+    },
+    "tip": "おとりを置いて弱った相手を詰める"
+  },
+  {
+    "name": "モチモチ号改",
+    "frame": "S",
+    "main": "rifle",
+    "sub": "sticky",
+    "device": "mine",
+    "legs": "booster",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "emelee",
+          "do": "place"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        },
+        {
+          "if": "ejustdodge",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        }
+      ]
+    },
+    "tip": "地雷とねばねばで逃げる",
+    "paint": {
+      "c1": "#D9473B",
+      "c2": "#F1EDE2",
+      "pat": "dots",
+      "em": "star"
+    }
+  },
+  {
+    "name": "ゴロンゴ改",
+    "frame": "L",
+    "main": "gatling",
+    "sub": "rockets",
+    "device": "turret",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "nolos",
+          "do": "strafe"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "jump"
+        },
+        {
+          "if": "always",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "paint": {
+      "c1": "#F1EDE2",
+      "c2": "#7A5536",
+      "pat": "stripe",
+      "em": "ring"
+    },
+    "tip": "砲台と連射で陣取る"
+  },
+  {
+    "name": "カクレンボ改",
+    "frame": "M",
+    "main": "blaster",
+    "sub": "cluster",
+    "device": "decoy",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "emelee",
+          "do": "retreat"
+        },
+        {
+          "if": "hp50",
+          "do": "hide"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ejustguard",
+          "do": "jump"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "paint": {
+      "c1": "#B45CD6",
+      "c2": "#3A3F55",
+      "pat": "flame",
+      "em": "initial"
+    },
+    "tip": "おとりを置いて隠れる"
+  },
+  {
+    "name": "ヨミスケ改",
+    "frame": "M",
+    "main": "blaster",
+    "sub": "missile",
+    "device": "none",
+    "legs": "booster",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "ejustatk",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ejustdodge",
+          "do": "focus"
+        },
+        {
+          "if": "ejustguard",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        },
+        {
+          "if": "near",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "構えが切れた隙も読む",
+    "paint": {
+      "c1": "#F1EDE2",
+      "c2": "#B45CD6",
+      "pat": "flame",
+      "em": "bolt"
+    }
+  },
+  {
+    "name": "ドッカン改",
+    "frame": "L",
+    "main": "cannon",
+    "sub": "lowmissile",
+    "device": "decoy",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "hp30",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "おとりの陰から大砲",
+    "paint": {
+      "c1": "#F1EDE2",
+      "c2": "#D9473B",
+      "pat": "stripe",
+      "em": "star"
+    }
+  },
+  {
+    "name": "ハネカエシ改",
+    "frame": "S",
+    "main": "blaster",
+    "sub": "net2",
+    "device": "none",
+    "legs": "dash",
+    "defense": "reflector",
+    "chips": {
+      "mv": [
+        {
+          "if": "eslow",
+          "do": "approach"
+        },
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "eslow",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        },
+        {
+          "if": "ejustatk",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "2連の網で止めて撃ち返す",
+    "paint": {
+      "c1": "#F1EDE2",
+      "c2": "#8FD3E8",
+      "pat": "check",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "ツリアゲ改",
+    "frame": "L",
+    "main": "hammer",
+    "sub": "wire",
+    "device": "mine",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "epulled",
+          "do": "lunge"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        },
+        {
+          "if": "near",
+          "do": "lunge"
+        }
+      ],
+      "df": []
+    },
+    "tip": "地雷の上へ引き寄せて殴る",
+    "paint": {
+      "c1": "#F1EDE2",
+      "c2": "#3BA55C",
+      "pat": "stripe",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "カベウチ改",
+    "frame": "M",
+    "main": "bounce",
+    "sub": "missile",
+    "device": "decoy",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "hp50",
+          "do": "hide"
+        },
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        },
+        {
+          "if": "ejustatk",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "おとりで寄せて壁から当てる",
+    "paint": {
+      "c1": "#3C7BD9",
+      "c2": "#F1EDE2",
+      "pat": "check",
+      "em": "bolt"
+    }
+  },
+  {
+    "name": "ジシャクヤ改",
+    "frame": "M",
+    "main": "scatter",
+    "sub": "sticky",
+    "device": "magnet",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "place"
+        },
+        {
+          "if": "ejustguard",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "磁石とねばねばで逃がさない",
+    "paint": {
+      "c1": "#8FD3E8",
+      "c2": "#D9473B",
+      "pat": "none",
+      "em": "heart"
+    }
+  },
+  {
+    "name": "ウチアゲ改",
+    "frame": "M",
+    "main": "upper",
+    "sub": "aa",
+    "device": "none",
+    "legs": "dash",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [],
+      "df": []
+    },
+    "tip": "装甲で受けながら浮かせる",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#F2A7C3",
+      "pat": "stripe",
+      "em": "star"
+    }
+  },
+  {
+    "name": "シメクク改",
+    "frame": "M",
+    "main": "blaster",
+    "sub": "shime",
+    "device": "decoy",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "chain5",
+          "do": "finish"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        },
+        {
+          "if": "ejustatk",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "おとりの陰で繋いで締める",
+    "paint": {
+      "c1": "#F08A3C",
+      "c2": "#3A3F55",
+      "pat": "check",
+      "em": "initial"
+    }
+  },
+  {
+    "name": "ネライ改",
+    "frame": "L",
+    "main": "laser",
+    "sub": "sky",
+    "device": "mine",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "tip": "地雷で寄せつけず遠くから",
+    "paint": {
+      "c1": "#8FD3E8",
+      "c2": "#7A5536",
+      "pat": "none",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "モクモク改",
+    "frame": "M",
+    "main": "hammer",
+    "sub": "sky",
+    "device": "chaff",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        },
+        {
+          "if": "ejustdodge",
+          "do": "lunge"
+        },
+        {
+          "if": "always",
+          "do": "lunge"
+        }
+      ],
+      "df": [
+        {
+          "if": "ejustatk",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "チャフに紛れ、避けた隙に殴る",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#F1EDE2",
+      "pat": "dots",
+      "em": "heart"
+    }
+  },
+  {
+    "name": "バラバラ改",
+    "frame": "S",
+    "main": "scatter",
+    "sub": "net2",
+    "device": "bigmine",
+    "legs": "dash",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "eslow",
+          "do": "approach"
+        },
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "eslow",
+          "do": "focus"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "tip": "網と地雷で止めて散弾",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#F08A3C",
+      "pat": "dots",
+      "em": "bolt"
+    }
+  },
+  {
+    "name": "オトリン改",
+    "frame": "S",
+    "main": "blaster",
+    "sub": "net2",
+    "device": "decoy",
+    "legs": "hover",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        },
+        {
+          "if": "ewind",
+          "do": "place"
+        },
+        {
+          "if": "ejustatk",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        }
+      ]
+    },
+    "tip": "おとりの陰から隙を撃つ",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#FFC845",
+      "pat": "dots",
+      "em": "heart"
+    }
+  },
+  {
+    "name": "バネバネ改",
+    "frame": "M",
+    "main": "drill",
+    "sub": "aa",
+    "device": "spring",
+    "legs": "dash",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "tip": "装甲で受けながら床で浮かせる",
+    "paint": {
+      "c1": "#F1EDE2",
+      "c2": "#7FE0B0",
+      "pat": "stripe",
+      "em": "star"
+    }
+  },
+  {
+    "name": "マガリ改",
+    "frame": "M",
+    "main": "curve",
+    "sub": "lowmissile",
+    "device": "decoy",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "hp50",
+          "do": "hide"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        },
+        {
+          "if": "ejustatk",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "おとりと曲がる弾で隠れ撃ち",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#C9A8FF",
+      "pat": "flame",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "イレカエ改",
+    "frame": "S",
+    "main": "scatter",
+    "sub": "swap",
+    "device": "bigmine",
+    "legs": "dash",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "place"
+        },
+        {
+          "if": "ejustdodge",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        }
+      ]
+    },
+    "tip": "地雷の上へ入れ替える",
+    "paint": {
+      "c1": "#FFC845",
+      "c2": "#3BA55C",
+      "pat": "check",
+      "em": "star"
+    }
+  },
+  {
+    "name": "テレポン改",
+    "frame": "M",
+    "main": "drill",
+    "sub": "sticky",
+    "device": "none",
+    "legs": "blink",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "ejustdodge",
+          "do": "focus"
+        },
+        {
+          "if": "ejustguard",
+          "do": "focus"
+        },
+        {
+          "if": "ejustatk",
+          "do": "lunge"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        }
+      ]
+    },
+    "tip": "隙を読んで背後から",
+    "paint": {
+      "c1": "#7FE0B0",
+      "c2": "#3A3F55",
+      "pat": "stripe",
+      "em": "heart"
+    }
+  },
+  {
+    "name": "ハッカー改",
+    "frame": "M",
+    "main": "gatling",
+    "sub": "hack",
+    "device": "none",
+    "legs": "booster",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ejustdodge",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        },
+        {
+          "if": "ejustatk",
+          "do": "guard"
+        },
+        {
+          "if": "near",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "作戦を止めて隙を撃つ",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#9CFF6B",
+      "pat": "dots",
+      "em": "ring"
+    }
   }
 ]

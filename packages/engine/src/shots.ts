@@ -1,6 +1,7 @@
 // フェーズ4：弾の移動と当たり
 import { blast, hurt, readOut } from './combat';
 import { clamp } from './geometry';
+import { qmul } from './quirks';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -167,7 +168,7 @@ export function updateShots(ctx: World): void {
             0,
             p.tele,
           );
-          if (p.kind === 'net') tg.slowT = p.slow;
+          if (p.kind === 'net') tg.slowT = p.slow * (M[p.o].q ? qmul(ctx, M[p.o], 'slow') : 1);
           if (p.swap) swapPlaces(ctx, M[p.o], tg);
           if (p.hack) {
             tg.hackT = p.hack;

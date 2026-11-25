@@ -1,5 +1,6 @@
 // 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
 import { clamp } from './geometry';
+import { qmul } from './quirks';
 import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -131,6 +132,12 @@ export function hurt(ctx: World, src: Machine, tgt: Machine, dmg: number, kind: 
       q.vy = Math.sin(a) * 700;
     }
     dmg -= blk;
+  }
+  // 癖：与える傷・受ける傷の倍率と、「受けた直後」の時刻（ADR-120）
+  if (src.q || tgt.q) dmg *= qmul(ctx, src, 'dmg') * qmul(ctx, tgt, 'armor');
+  if (tgt.q) {
+    if (dmg > 0) tgt.evHurt = ctx.t;
+    if (blk > 0) tgt.evGuarded = ctx.t;
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
   tgt.hp -= dmg;

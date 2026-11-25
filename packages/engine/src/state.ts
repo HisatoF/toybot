@@ -1,5 +1,5 @@
 import type { ActionKey, BattleEvent, Build, FrameRecord, Role, StageKey, Winner } from '@toybot/types';
-import type { ClusterSpec } from '@toybot/types';
+import type { ClusterSpec, Quirk } from '@toybot/types';
 import type { MachineStats, ResolvedPart } from './stats';
 
 /**
@@ -87,6 +87,10 @@ export interface Machine {
   burstLeft: number;
   /** ハッキングで一番上のチップが止まっている残り秒数（癖パーツ） */
   hackT?: number;
+  /** 追加オプションの癖と、その「直後」条件の時刻（癖がないときは未定義、ADR-120） */
+  q?: Quirk[];
+  evHurt?: number;
+  evGuarded?: number;
   /** 試作の sim が参照しているが、どこでも設定されない（常に未定義） */
   dead?: boolean;
 }

@@ -2,6 +2,7 @@
 import { hurt, launchUp, spawn } from './combat';
 import { clamp } from './geometry';
 import { aimPoint, bankAim, losOK } from './queries';
+import { qmul } from './quirks';
 import type { World } from './world';
 
 /** 各マシンの武器（近接・射撃・副武器）を撃つ */
@@ -13,8 +14,10 @@ export function fireWeapons(ctx: World): void {
       p = me.s.p,
       d = Math.hypot(en.x - me.x, en.y - me.y);
     if (me.hp <= 0) continue;
-    me.cd -= dt;
-    me.scd -= dt;
+    // 癖：再使用待ちの減る速さ（ADR-120、癖がなければ 1 倍）
+    const cdk = me.q ? qmul(ctx, me, 'cd') : 1;
+    me.cd -= dt * cdk;
+    me.scd -= dt * cdk;
     const w = p.main,
       reach = w.melee ? w.range + en.s.r : w.range,
       busy = me.guard || me.dodgeT > 0 || me.windT > 0 || me.focusRec > 0 || me.launched;

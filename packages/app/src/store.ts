@@ -3,7 +3,8 @@
  * サーバーへの保存は段階4（ADR-092・093）。
  */
 import type { Build } from '@toybot/types';
-import { DEFAULT_BUILD, LEAGUES, SHOP, validateBuild } from '@toybot/data';
+import { DEFAULT_BUILD, GAME_DATA, LEAGUES, SHOP, validateBuild } from '@toybot/data';
+import { sanitizeLoot } from './loot';
 import { sanitize, START, type Progress } from './league';
 import { sanitizeWallet, startWallet, type Wallet } from './wallet';
 
@@ -70,7 +71,10 @@ const WALLET = 'toybot.wallet.v1';
 export function loadWallet(using: string[]): Wallet {
   try {
     const raw = localStorage.getItem(WALLET);
-    return raw ? sanitizeWallet(JSON.parse(raw), SHOP, using) : startWallet(SHOP, using);
+    if (!raw) return startWallet(SHOP, using);
+    const x = JSON.parse(raw);
+    const loot = sanitizeLoot(x?.loot, GAME_DATA);
+    return { ...sanitizeWallet(x, SHOP, using), ...(loot.length ? { loot } : {}) };
   } catch {
     return startWallet(SHOP, using);
   }
