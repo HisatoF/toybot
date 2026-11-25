@@ -39,6 +39,6 @@ describe('拾うパーツ（ADR-119・120）', () => {
       { id: 3, slot: 'sub', part: 'net', opts: ['nope'] },
       { id: 4, slot: 'sub', part: 'net', opts: ['renda', 'kiai', 'nebari'] },
     ];
-    expect(sanitizeLoot(raw, GAME_DATA).map((l) => l.id)).toEqual([1]);
+    expect(sanitizeLoot(raw, GAME_DATA, SHOP).map((l) => l.id)).toEqual([1]);
   });
 });

@@ -2,7 +2,16 @@
 // 種（シードとドロップの種）はサーバーが試合券として前もって渡し、渡した順に使わせるので、
 // 手元で種を選び直したり、良い券だけを選んだりしても得をしない
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
-import { buy, missingItem, nextOpponent, settleSolo, type MatchKind, type SoloResult } from '@toybot/economy';
+import {
+  buy,
+  enchant,
+  missingItem,
+  scrap,
+  nextOpponent,
+  settleSolo,
+  type MatchKind,
+  type SoloResult,
+} from '@toybot/economy';
 import { rngF } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
@@ -96,4 +105,29 @@ export function buyItem(store: Store, account: string, key: string): SoloState {
   const save = { ...acc.save, wallet: w };
   store.setSave(account, save);
   return save;
+}
+
+/** 拾い物を分解してかけらにする（ADR-131）。手元と同じ計算 */
+export function scrapLoot(store: Store, account: string, lootId: number): SoloState {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const w = scrap(acc.save.wallet, SHOP, lootId);
+  if (!w) throw new ServerError(409, '分解できない（拾い物がない）');
+  const save = { ...acc.save, wallet: w };
+  store.setSave(account, save);
+  return save;
+}
+
+/**
+ * エンチャント（ADR-131）。抽選はサーバーが決める（手元で引き直せないように）。
+ * 払えるかは確定の財布で見る（確認待ちのコインでは払えない、ADR-126）。rand は 0 以上 2^32 未満の整数を返す
+ */
+export function enchantLoot(store: Store, account: string, lootId: number, lock: number[], rand: () => number) {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const x = enchant(acc.save.wallet, SHOP, GAME_DATA, lootId, lock, rngF(rand() >>> 0));
+  if (!x) throw new ServerError(409, 'エンチャントできない（拾い物がない・コインかかけら・固定の印が足りない）');
+  const save = { ...acc.save, wallet: x.wallet };
+  store.setSave(account, save);
+  return { save, ench: x.ench };
 }

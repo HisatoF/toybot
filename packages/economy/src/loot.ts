@@ -3,7 +3,8 @@
  * 癖は1つのパーツに最大2つ。癖どうしや作戦チップと噛み合うと一気に強くなる。
  * 画面に依存しない純粋な計算だけを置く（乱数は引数で受け取る）。
  */
-import type { Build, GameData, Shop, Slot } from '@toybot/types';
+import type { Build, Ench, GameData, Shop, Slot } from '@toybot/types';
+import { rollSlots, sameEnch, sanitizeEnch } from './ench';
 
 export type LootSlot = 'main' | 'sub' | 'device';
 export const LOOT_SLOTS: readonly LootSlot[] = ['main', 'sub', 'device'];
@@ -14,6 +15,10 @@ export interface Loot {
   slot: LootSlot;
   part: string;
   opts: string[];
+  /** エンチャントの枠の数（ADR-131。古い拾い物にはなく、2 として扱う） */
+  slots?: number;
+  /** エンチャントの中身（枠の順）。まだかけていなければない */
+  ench?: Ench[];
 }
 
 /** 落ちる確率（勝ったときだけ）。フリー対戦は少なめ */
@@ -50,40 +55,57 @@ export function rollDrop(
     const rest = quirks.filter((q) => q !== opts[0]);
     if (rest.length) opts.push(pickOf(rest, r));
   }
-  return { id, slot, part, opts };
+  // 枠の数は最後に引く（それまでの引き方は前の版と同じ）
+  return { id, slot, part, opts, slots: rollSlots(shop, r) };
 }
 
-/** 拾ったパーツを付けるときの構成の差分（その枠の癖を入れ替える） */
+/** 拾ったパーツを付けるときの構成の差分（その枠の癖とエンチャントを入れ替える） */
 export function equipLoot(b: Build, l: Loot): Partial<Build> {
-  return { [l.slot]: l.part, opts: { ...(b.opts ?? {}), [l.slot]: [...l.opts] } } as Partial<Build>;
+  const ench = { ...(b.ench ?? {}) };
+  if (l.ench?.length) ench[l.slot] = [...l.ench];
+  else delete ench[l.slot];
+  return { [l.slot]: l.part, opts: { ...(b.opts ?? {}), [l.slot]: [...l.opts] }, ench } as Partial<Build>;
 }
 
-/** 普通のパーツを付けるときの差分（その枠の癖を外す） */
+/** 普通のパーツを付けるときの差分（その枠の癖とエンチャントを外す） */
 export function equipPlain(b: Build, slot: Slot, part: string): Partial<Build> {
   const opts = { ...(b.opts ?? {}) };
+  const ench = { ...(b.ench ?? {}) };
   delete opts[slot];
-  return { [slot]: part, opts } as Partial<Build>;
+  delete ench[slot];
+  return { [slot]: part, opts, ench } as Partial<Build>;
 }
 
 /** 今の構成がその拾い物を付けているか */
 export function wearing(b: Build, l: Loot): boolean {
   const o = b.opts?.[l.slot] ?? [];
-  return b[l.slot] === l.part && o.length === l.opts.length && o.every((q, i) => q === l.opts[i]);
+  return (
+    b[l.slot] === l.part &&
+    o.length === l.opts.length &&
+    o.every((q, i) => q === l.opts[i]) &&
+    sameEnch(b.ench?.[l.slot], l.ench)
+  );
 }
 
-/** 構成の癖が、持っている拾い物と合っているか（合わない枠の癖は外す。保存の読み込み・不正対策） */
+/** 構成の癖とエンチャントが、持っている拾い物と合っているか（合わない枠は外す。保存の読み込み・不正対策） */
 export function keepOwnedOpts(b: Build, loot: readonly Loot[]): Build {
-  if (!b.opts) return b;
+  if (!b.opts && !b.ench) return b;
   const opts: Build['opts'] = {};
+  const ench: Build['ench'] = {};
   for (const s of LOOT_SLOTS) {
-    const o = b.opts[s];
-    if (o?.length && loot.some((l) => wearing({ ...b, opts: { [s]: o } }, l) && l.slot === s)) opts[s] = o;
+    const o = b.opts?.[s];
+    if (!o?.length) continue;
+    const e = b.ench?.[s];
+    const one = { ...b, opts: { [s]: o }, ench: e?.length ? { [s]: e } : {} };
+    if (!loot.some((l) => l.slot === s && wearing(one, l))) continue;
+    opts[s] = o;
+    if (e?.length) ench[s] = e;
   }
-  return { ...b, opts };
+  return { ...b, opts, ench };
 }
 
-/** 保存から読んだ拾い物の一覧を確かめる（知らないパーツ・癖は捨てる） */
-export function sanitizeLoot(x: unknown, data: GameData): Loot[] {
+/** 保存から読んだ拾い物の一覧を確かめる（知らないパーツ・癖は捨てる。おかしいエンチャントは外す） */
+export function sanitizeLoot(x: unknown, data: GameData, shop: Shop): Loot[] {
   if (!Array.isArray(x)) return [];
   return x
     .filter(
@@ -97,5 +119,11 @@ export function sanitizeLoot(x: unknown, data: GameData): Loot[] {
         l.opts.length <= 2 &&
         l.opts.every((q: unknown) => typeof q === 'string' && !!data.quirks?.[q]),
     )
+    .map((l) => {
+      const { ench: raw, slots: n, ...rest } = l;
+      const slots = n === 3 ? 3 : 2;
+      const ench = sanitizeEnch(raw, data, shop, { ...rest, slots });
+      return { ...rest, slots, ...(ench.length ? { ench } : {}) };
+    })
     .slice(-LOOT_MAX);
 }
