@@ -1,6 +1,6 @@
 /**
  * お金と持ち物（ADR-097）。パーツは稼いだコインで店で買い、店の品ぞろえはリーグの昇格で増える。
- * 画面に依存しない純粋な計算だけを置く（サーバーで同じ判定が要る段階4で別パッケージへ移す）。
+ * 画面に依存しない純粋な計算だけを置く。本体とサーバーで同じものを使う（ADR-127）。
  */
 import type { Build, Shop, Winner } from '@toybot/types';
 import type { Loot } from './loot';
@@ -33,21 +33,6 @@ export function startWallet(shop: Shop, using: string[]): Wallet {
 
 /** reward = 勝ち抜きでもらえる癖パーツで、まだ持っていない（店には並ばない、ADR-109） */
 export type ItemState = 'owned' | 'buy' | 'locked' | 'reward';
-
-/** 店とお金への窓口（main.ts が持つ財布を読む・買う） */
-export interface ShopAccess {
-  money(): number;
-  state(key: string): ItemState;
-  price(key: string): number;
-  /** その品物が店に並ぶリーグ */
-  league(key: string): number;
-  /** 買えたら true */
-  buy(key: string): boolean;
-  /** 今のリーグでフリー対戦に勝ったときの賞金 */
-  freePrize(): number;
-  /** 拾った癖付きのパーツ */
-  loot(): readonly Loot[];
-}
 
 /** 品物の状態。league は今いるリーグ（制覇後はリーグの数） */
 export function itemState(w: Wallet, shop: Shop, key: string, league: number): ItemState {

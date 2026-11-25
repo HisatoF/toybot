@@ -5,7 +5,7 @@
  */
 import type { Build, League } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
-import type { ShopAccess } from './wallet';
+import type { ShopAccess } from './shop-access';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
 import { closeChipPicker, renderChips } from './chips';

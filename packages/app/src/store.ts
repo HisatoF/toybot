@@ -4,9 +4,9 @@
  */
 import type { Build } from '@toybot/types';
 import { DEFAULT_BUILD, GAME_DATA, LEAGUES, SHOP, validateBuild } from '@toybot/data';
-import { sanitizeLoot } from './loot';
+import { sanitizeLoot } from '@toybot/economy';
 import { sanitize, START, type Progress } from './league';
-import { sanitizeWallet, startWallet, type Wallet } from './wallet';
+import { sanitizeWallet, startWallet, type Wallet } from '@toybot/economy';
 
 const KEY = 'toybot.build.v1';
 

@@ -1,7 +1,7 @@
 /**
  * 依存の向きの点検（ADR-086・087）。破れたら CI が止まる。
  * 向きは技術整理文書「コンポーネントの分け方」の表に従う:
- *   types ← data ← engine ← tools、types ← record ← tools、types・record ← render ← app（app は engine・data も使う）、types・data・engine・record ← server
+ *   types ← data ← engine ← tools、types ← record ← tools、types・record ← render ← app（app は engine・data も使う）、types・data ← economy ← app・server、types・data・engine・record ← server
  *   （ui・server は作ったときに足す）
  */
 const pkg = (name) => `^packages/${name}/src`;
@@ -37,6 +37,13 @@ module.exports = {
       to: { path: '^packages/(?!(types|record)/)' },
     },
     {
+      name: 'economy-only-types-data',
+      severity: 'error',
+      comment: 'economy が使ってよいのは types と data だけ（本体とサーバーで同じお金の計算を使う、ADR-127）',
+      from: { path: pkg('economy') },
+      to: { path: '^packages/(?!(types|data|economy)/)' },
+    },
+    {
       name: 'render-only-types-record',
       severity: 'error',
       comment: 'render が使ってよいのは types と record（と three）だけ。記録だけを見て描き、エンジンを知らない',
@@ -53,9 +60,9 @@ module.exports = {
     {
       name: 'server-only-core',
       severity: 'error',
-      comment: 'server が使ってよいのは types・data・engine・record（と Node）だけ。画面や道具を知らない',
+      comment: 'server が使ってよいのは types・data・engine・record・economy（と Node）だけ。画面や道具を知らない',
       from: { path: pkg('server') },
-      to: { path: '^packages/(?!(types|data|engine|record|server)/)' },
+      to: { path: '^packages/(?!(types|data|engine|record|economy|server)/)' },
     },
     {
       name: 'nothing-depends-on-server',
@@ -74,15 +81,16 @@ module.exports = {
     {
       name: 'pure-packages-no-node',
       severity: 'error',
-      comment: 'types・data・engine・record は Node を知らない（ブラウザ・Electron・サーバーで同じものを使うため）',
-      from: { path: '^packages/(types|data|engine|record)/src' },
+      comment:
+        'types・data・engine・record・economy は Node を知らない（ブラウザ・Electron・サーバーで同じものを使うため）',
+      from: { path: '^packages/(types|data|engine|record|economy)/src' },
       to: { dependencyTypes: ['core'] },
     },
     {
       name: 'pure-packages-no-npm',
       severity: 'error',
-      comment: 'types・data・engine・record は外部ライブラリに頼らない（決定性と移植性のため）',
-      from: { path: '^packages/(types|data|engine|record)/src' },
+      comment: 'types・data・engine・record・economy は外部ライブラリに頼らない（決定性と移植性のため）',
+      from: { path: '^packages/(types|data|engine|record|economy)/src' },
       to: {
         dependencyTypes: ['npm', 'npm-dev', 'npm-optional', 'npm-peer', 'npm-no-pkg', 'npm-unknown'],
         pathNot: '^packages/',

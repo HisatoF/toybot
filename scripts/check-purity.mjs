@@ -3,7 +3,13 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ROOTS = ['packages/types/src', 'packages/data/src', 'packages/engine/src', 'packages/record/src'];
+const ROOTS = [
+  'packages/types/src',
+  'packages/data/src',
+  'packages/engine/src',
+  'packages/record/src',
+  'packages/economy/src',
+];
 const BANNED = [
   [/\bMath\.random\b/, 'Math.random（シード付きの rngF を使う）'],
   [/\bDate\b/, 'Date（時刻で結果が変わる）'],
