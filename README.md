@@ -32,6 +32,8 @@ npm run check      # 型・整形・依存の向き・純粋さ・肥大化・�
 npm test           # 本番エンジンが試作 v0.13 と同じ結果か（NPC総当たり1,224試合を記録まで照合）
 npm run bal -- 20  # 総当たり勝率表
 npm run app        # 画面をブラウザで（http://localhost:5173/?dev=1 で fps と起動時間を表示）
+npm run server     # 財布と予想のサーバーを手元に立てる（http://localhost:8787、保存はメモリ）
+VITE_SERVER_URL=http://localhost:8787 npm run app  # サーバーにつないで遊ぶ（コインはサーバーが確定、つながらない間は「確認待ち」）
 npm run electron -w @toybot/app  # Electron の殻で起動
 ```
 

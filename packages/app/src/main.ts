@@ -29,6 +29,9 @@ import { renderPadHints, routePad, type PadContext } from './padnav';
 import { loadSettings, pixelRatioFor, settings, type Settings } from './settings';
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { sound } from './audio/player';
+import { Online } from './online/online';
+import { rngF } from '@toybot/engine';
+import type { BattleRecord } from '@toybot/record';
 
 const q = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -56,6 +59,24 @@ const chassisOf = (b: Build) => chassisOfData(GAME_DATA, b);
 const saved = loadBuild();
 let wallet = loadWallet(itemsOf(saved, chassisOf(saved)));
 // 拾い物の癖は、持っている物と合うときだけ付けたままにする（ADR-119）
+// オンライン（ADR-125・126）: サーバーの URL があるときだけ。財布と進みの正はサーバー、手元は確定＋確認待ち
+const SERVER = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_SERVER_URL;
+const online = SERVER ? new Online(SERVER, () => fromOnline(true)) : null;
+/** オンラインの今の財布と進みを手元に写す */
+function fromOnline(redraw: boolean): void {
+  const now = online?.now();
+  if (!now) return;
+  wallet = now.wallet;
+  progress = now.progress;
+  saveWallet(wallet);
+  saveProgress(progress);
+  // 呼ばれるのは起動後の送信や買い物の後だけ（garage はもうある）
+  if (redraw) {
+    garage.render();
+    if (screen === 'garage') garage.setNext(nextMatch());
+  }
+}
+fromOnline(false);
 const firstBuild = keepOwnedOpts(saved, wallet.loot ?? []);
 // 勝ち抜き済みのリーグの癖パーツ（前の版から続けている人の分）
 {
@@ -76,11 +97,13 @@ const shop: ShopAccess = {
   league: (k) => SHOP.items[k]?.league ?? 0,
   freePrize: () => prize(SHOP, progress.league, 0, 'free'),
   loot: () => wallet.loot ?? [],
+  pending: () => online?.pending() ?? 0,
   buy: (k) => {
     const w = buy(wallet, SHOP, k, progress.league);
     if (!w) return false;
     wallet = w;
     saveWallet(wallet);
+    if (online?.ready) online.addBuy(k);
     sound.play('buy');
     return true;
   },
@@ -92,10 +115,15 @@ function nextMatch(): NextMatch {
   return { opp, league, beaten: progress.beaten, retry: !!name && progress.lostTo === name };
 }
 type Kind = 'league' | 'free';
+type Ticket = NonNullable<ReturnType<Online['take']>>;
 /** 勝敗で賞金・ドロップ・進みを更新し、結果の下に出す一言を返す。計算は economy の settleSolo（サーバーと同じ、ADR-127） */
-function onResult(win: Winner, kind: Kind): string | undefined {
+function onResult(win: Winner, kind: Kind, ticket: Ticket | null, rec: BattleRecord): string | undefined {
+  // オンラインでは試合券がないと賞金なし（つながると補充される）
+  if (online?.ready && !ticket) return t('noTicket');
   const before = progress;
-  const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, Math.random);
+  const rand = ticket ? rngF(ticket.dropSeed) : Math.random;
+  const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, rand);
+  if (online && ticket) online.addMatch(ticket, kind, rec);
   saveWallet((wallet = x.state.wallet));
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
   const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
@@ -130,13 +158,14 @@ const battle = new BattleScreen(pixelRatio, () => {
 const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, (me, kind) => {
   // 制覇後は大きいボタンもフリー対戦
   const k: Kind = kind === 'free' || nextOpponent(progress, LEAGUES) === null ? 'free' : 'league';
+  const ticket = online?.ready ? online.take() : null;
   battle.start({
     a: me,
     b: k === 'league' ? nextMatch().opp : freeOpponent(),
     stage: randomStage(),
-    seed: randomSeed(),
+    seed: ticket?.seed ?? randomSeed(),
     mine: true,
-    onResult: (win) => onResult(win, k),
+    onResult: (win, rec) => onResult(win, k, ticket, rec),
   });
   show('battle');
 });
@@ -309,3 +338,5 @@ function tick(now: number): void {
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+// つながれば送り待ちを送り、試合券を補う（つながらなくても遊べる）
+void online?.flush();
