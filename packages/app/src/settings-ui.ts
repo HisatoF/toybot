@@ -122,6 +122,16 @@ export class SettingsPanel {
         get: () => s.shake,
         set: (v) => put({ shake: v as boolean }),
       },
+      {
+        label: 'setIntent',
+        note: 'setIntentNote',
+        options: [
+          [true, t('optOn')],
+          [false, t('optOff')],
+        ],
+        get: () => s.intent,
+        set: (v) => put({ intent: v as boolean }),
+      },
     ];
     // 全画面: 使える環境だけ（Electron 版では窓の設定に置き換える）
     if (document.fullscreenEnabled)

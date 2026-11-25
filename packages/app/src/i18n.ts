@@ -128,6 +128,11 @@ const UI = {
   setMotion: { ja: '動きを減らす', en: 'Reduce motion' },
   setMotionNote: { ja: 'スロー・止め・光る演出を控える', en: 'Tones down slow-mo, hit-stop and flashes' },
   setShake: { ja: '画面の揺れ', en: 'Screen shake' },
+  setIntent: { ja: '動きの向きの矢印', en: 'Movement arrows' },
+  setIntentNote: {
+    ja: '足元に、詰める・保つ・回り込む・離れるを出す',
+    en: 'Shows approach, hold, circle or back off under each machine',
+  },
   optHigh: { ja: 'きれい', en: 'Sharp' },
   optLow: { ja: '軽め', en: 'Light' },
   optAuto: { ja: '端末に合わせる', en: 'System' },
