@@ -1,4 +1,4 @@
-import type { ActionDef, ActionKey, BattleEvent, Belt, FrameRecord, Obstacle, Role } from '@toybot/types';
+import type { ActionDef, ActionKey, BattleEvent, Belt, FrameRecord, MotionRules, Obstacle, Role } from '@toybot/types';
 import type { Bomb, Chaff, Decoy, Machine, Magnet, Mine, Shot, Turret } from './state';
 
 /**
@@ -25,6 +25,8 @@ export interface World {
   acts: Record<ActionKey, ActionDef>;
   justWindow: number;
   guardMax: number;
+  /** 動き方の数値（慣性・遊び幅・切り返し・ノックバックの滑り） */
+  motion: MotionRules;
   defaultAction: Record<Role, ActionKey | null>;
   mines: Mine[];
   turrets: Turret[];

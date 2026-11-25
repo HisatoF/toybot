@@ -200,6 +200,8 @@ function applySettings(s: Settings): void {
   garage.view.renderer.setPixelRatio(pr);
   title.view.renderer.setPixelRatio(Math.min(pr, 1));
   battle.view.shakeScale = title.view.shakeScale = s.shake ? 1 : 0;
+  battle.view.showIntent = s.intent;
+  title.view.showIntent = false;
   fit();
 }
 const panel = new SettingsPanel({
