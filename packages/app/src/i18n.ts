@@ -59,6 +59,10 @@ const UI = {
   allClear: { ja: '全リーグ制覇！', en: 'All leagues cleared!' },
   promoted: { ja: 'へ昇格！', en: ': promoted!' },
   champion: { ja: '全リーグ制覇！ おめでとう', en: 'All leagues cleared! Congratulations' },
+  lap2: {
+    ja: '全リーグ制覇！ 強くなった相手が待つ2周目へ: ',
+    en: 'All leagues cleared! Round two, with stronger rivals: ',
+  },
   toPromote: { ja: '昇格まであと', en: 'Wins to promotion: ' },
   people: { ja: '人', en: '' },
   tryAgain: { ja: '組み直してもう一度挑もう', en: 'Rebuild and try again' },
@@ -307,7 +311,13 @@ export const setLang = (l: Lang): void => {
 export const t = (k: UiKey): string => UI[k][lang];
 export const actionName = (key: string, ja: string): string => (lang === 'en' ? (ACTIONS_EN[key] ?? key) : ja);
 export const stageName = (key: string, ja: string): string => (lang === 'en' ? (STAGES_EN[key] ?? key) : ja);
-export const npcName = (ja: string): string => (lang === 'en' ? (NPCS_EN[ja] ?? ja) : ja);
+/** 強化版（名前の末尾が「改」）は英語で Mk-II を付ける（ADR-118） */
+export const npcName = (ja: string): string => {
+  if (lang !== 'en') return ja;
+  const kai = ja.endsWith('改'),
+    base = kai ? ja.slice(0, -1) : ja;
+  return (NPCS_EN[base] ?? base) + (kai ? ' Mk-II' : '');
+};
 export const chassisName = (key: string, ja: string): string => (lang === 'en' ? (CHASSIS_EN[key] ?? key) : ja);
 export const partName = (key: string, ja: string): string => (lang === 'en' ? (PARTS_EN[key] ?? key) : ja);
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
@@ -320,7 +330,12 @@ const LEAGUES_EN: Record<string, string> = {
   rc: 'R/C League',
   champ: 'Champion League',
 };
-export const leagueName = (key: string, ja: string): string => (lang === 'en' ? (LEAGUES_EN[key] ?? key) : ja);
+/** 2周目のリーグ（キーの末尾が 2）は英語で II を付ける */
+export const leagueName = (key: string, ja: string): string => {
+  if (lang !== 'en') return ja;
+  const base = key.endsWith('2') ? key.slice(0, -1) : key;
+  return (LEAGUES_EN[base] ?? base) + (base !== key ? ' II' : '');
+};
 const FRAMES_EN: Record<string, string> = { S: 'S Buggy', M: 'M Armored car', L: 'L Heavy machine' };
 /** 大きさの名前（データの frames[大きさ].name） */
 export const frameName = (key: string, ja: string): string => (lang === 'en' ? (FRAMES_EN[key] ?? key) : ja);

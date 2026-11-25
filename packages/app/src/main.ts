@@ -105,7 +105,9 @@ function leagueNote(win: Winner): string | undefined {
     if (g.got.length) saveWallet((wallet = g.wallet));
     const gift = g.got.length ? ` · ${t('gotReward')}${g.got.map(itemName).join('・')}` : '';
     if (o.champion) return t('champion') + gift;
-    return leagueName(o.promotedTo!.key, o.promotedTo!.name) + t('promoted') + gift;
+    // 1周目を抜けたら2周目（改）の始まりとして知らせる（ADR-118）
+    const lap2 = o.promotedTo!.lap === 2 && LEAGUES[cleared].lap !== 2 ? t('lap2') : '';
+    return lap2 + leagueName(o.promotedTo!.key, o.promotedTo!.name) + t('promoted') + gift;
   }
   const lg = LEAGUES[progress.league];
   if (!lg) return undefined;

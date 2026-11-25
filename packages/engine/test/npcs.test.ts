@@ -1,6 +1,6 @@
 // NPC の構成が出られる形か（重量・出力の上限内か）を確かめる。NPC を足したときの書き間違いを止める
 import { describe, expect, it } from 'vitest';
-import { GAME_DATA, NPCS } from '@toybot/data';
+import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { stats } from '../src';
 
 describe('NPC の構成', () => {
@@ -10,5 +10,15 @@ describe('NPC の構成', () => {
       .filter((n) => !stats(GAME_DATA, n).valid)
       .map((n) => n.name);
     expect(bad).toEqual([]);
+  });
+});
+
+describe('2周目のリーグ（ADR-118）', () => {
+  it('2周目のリーグは1周目と同じ並びの強化版「改」で、全員が NPC にいる', () => {
+    const first = LEAGUES.filter((l) => !l.lap);
+    const second = LEAGUES.filter((l) => l.lap === 2);
+    expect(second.map((l) => l.npcs)).toEqual(first.map((l) => l.npcs.map((n) => n + '改')));
+    const names = new Set(NPCS.map((n) => n.name));
+    expect(second.flatMap((l) => l.npcs).filter((n) => !names.has(n))).toEqual([]);
   });
 });

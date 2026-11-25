@@ -237,6 +237,8 @@ export interface League {
   key: string;
   name: string;
   npcs: string[];
+  /** 2 なら制覇後の2周目（同じ相手の強化版「改」、ADR-118） */
+  lap?: number;
 }
 
 /** 店の品物1つ（ADR-097）。league のリーグに上がると店に並ぶ。値段 0 は最初から持っている */
