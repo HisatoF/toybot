@@ -3,6 +3,7 @@ import { decodeRecord, RecordFormatError, type BattleRecord } from '@toybot/reco
 import type { Build } from '@toybot/types';
 import { devLogin, ServerError } from './accounts';
 import { buyItem, issueTickets, submitSolo } from './solo';
+import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
 import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
 import type { Store } from './store';
@@ -50,6 +51,7 @@ const readRecord = (x: unknown): BattleRecord => decodeRecord(typeof x === 'stri
 function route(env: ApiEnv, req: Req): unknown {
   const { store } = env;
   const body = (req.body ?? {}) as Record<string, unknown>;
+  const viewer = () => (req.token ? store.accountByToken(req.token)?.id : undefined);
   const me = () => {
     const a = req.token ? store.accountByToken(req.token) : undefined;
     if (!a) throw new ServerError(401, 'ログインしていない');
@@ -91,13 +93,17 @@ function route(env: ApiEnv, req: Req): unknown {
       .matches()
       .sort((a, b) => b.closesAt - a.closesAt)
       .slice(0, 20)
-      .map((m) => matchView(store, m));
+      .map((m) => matchView(store, m, viewer()));
   }
   const bet = /^POST \/matches\/([\w-]+)\/bets$/.exec(key);
   if (bet) {
     const side = body.side === 1 ? 1 : body.side === 0 ? 0 : -1;
-    return placeBet(store, bet[1]!, me().id, side as 0 | 1, Number(body.amount), env.now());
+    const id = me().id;
+    const match = placeBet(store, bet[1]!, id, side as 0 | 1, Number(body.amount), env.now());
+    return { match, save: store.accountById(id)!.save };
   }
+  const rp = /^GET \/matches\/([\w-]+)\/replay$/.exec(key);
+  if (rp) return replayOf(store, rp[1]!);
   if (env.dev && key === 'POST /dev/schedule') {
     const now = env.now();
     const id = `m${now.toString(36)}${store.matches().length}`;

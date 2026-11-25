@@ -6,7 +6,17 @@ export { handle, type ApiEnv, type Req, type Res } from './api';
 export { addCoins, devLogin, ServerError, startSave } from './accounts';
 export { buyItem, issueTickets, MAX_TICKETS, submitSolo } from './solo';
 export { ghostCard, registerGhost, type GhostCard } from './ghosts';
-export { matchView, odds, placeBet, scheduleMatch, settleDue, settleMatch, MAX_BET, OWNER_REWARD } from './matches';
+export {
+  matchView,
+  odds,
+  placeBet,
+  scheduleMatch,
+  settleDue,
+  settleMatch,
+  MAX_BET,
+  NPC_OWNER,
+  OWNER_REWARD,
+} from './matches';
 export {
   MemoryStore,
   type Account,
@@ -18,3 +28,4 @@ export {
   type Ticket,
 } from './store';
 export { verifyRecord, type VerifyResult } from './verify';
+export { replayOf, type Replay } from './replay';

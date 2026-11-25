@@ -92,4 +92,24 @@ describe('server', () => {
     call('GET', '/matches');
     expect(env.store.accountById(p.account.id)!.save.wallet.money).toBe(START_COINS);
   });
+
+  it('ゴーストがそろう前は NPC で試合を組み、終わったら観戦の記録をチップ抜きで渡す', () => {
+    const { call, login, tick } = setup();
+    const p = login('予想');
+    const m = call('POST', '/dev/schedule', undefined, { seed: 3 }).body as { id: string; cards: { owner: string }[] };
+    expect(m.cards.every((c) => c.owner.startsWith('npc:'))).toBe(true);
+    expect(call('GET', `/matches/${m.id}/replay`).status).toBe(409);
+    const r = call('POST', `/matches/${m.id}/bets`, p.token, { side: 0, amount: 20 });
+    expect((r.body as { save: { wallet: { money: number } } }).save.wallet.money).toBe(START_COINS - 20);
+    tick(120_000);
+    const list = call('GET', '/matches', p.token).body as { id: string; mine: { bets: unknown[]; payout: number } }[];
+    const mine = list.find((x) => x.id === m.id)!.mine;
+    expect(mine.bets).toHaveLength(1);
+    const rp = call('GET', `/matches/${m.id}/replay`).body as {
+      builds: { chips: Record<string, unknown[]> }[];
+      frames: unknown[];
+    };
+    expect(rp.frames.length).toBeGreaterThan(10);
+    expect(rp.builds.every((b) => Object.values(b.chips).every((c) => c.length === 0))).toBe(true);
+  });
 });
