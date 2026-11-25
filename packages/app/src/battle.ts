@@ -38,7 +38,7 @@ export interface MatchSetup {
   /** 自分のマシンが A のとき true（結果を「あなたの勝ち」で出す） */
   mine?: boolean;
   /** 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す */
-  onResult?: (win: Winner) => string | undefined;
+  onResult?: (win: Winner, rec: BattleRecord) => string | undefined;
 }
 
 export class BattleScreen {
@@ -167,7 +167,7 @@ export class BattleScreen {
       { win: r.win, t: r.t, ko: r.ko },
       { frames: r.F, events: r.E },
     );
-    this.note = m.onResult?.(r.win);
+    this.note = m.onResult?.(r.win, this.rec);
     this.ko = r.ko;
     const reads = [0, 0];
     for (const e of r.E as (BattleEvent & { read?: boolean })[])

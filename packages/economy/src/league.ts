@@ -1,7 +1,7 @@
 /**
  * 一人遊びのリーグの進み（ADR-096）。勝ち抜き: リーグの相手に並び順に挑み、全員に勝つと次のリーグへ。
  * 負けたら同じ相手に再挑戦する（組み直して挑む流れがビルド探索の核、ADR-073）。
- * 画面に依存しない純粋な計算だけを置く。サーバーで同じ判定が要るとき（段階4）に別パッケージへ移す。
+ * 画面に依存しない純粋な計算だけを置く。本体とサーバーで同じものを使う（ADR-127）。
  */
 import type { League, Winner } from '@toybot/types';
 
@@ -44,7 +44,7 @@ export function afterMatch(p: Progress, leagues: readonly League[], win: Winner)
 }
 
 /** 保存から読んだ値を確かめる（データが変わって範囲外なら最初から） */
-export function sanitize(x: unknown, leagues: readonly League[]): Progress {
+export function sanitizeProgress(x: unknown, leagues: readonly League[]): Progress {
   const p = x as Partial<Progress> | null;
   if (!p || typeof p.league !== 'number' || typeof p.beaten !== 'number') return START;
   if (p.league >= leagues.length) return { league: leagues.length, beaten: 0, lostTo: null };

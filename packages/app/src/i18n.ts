@@ -51,6 +51,11 @@ const UI = {
   rewardAt: { ja: 'を勝ち抜くともらえる', en: ': clear to get' },
   gotReward: { ja: 'もらった: ', en: 'Got: ' },
   gotLoot: { ja: '拾った: ', en: 'Found: ' },
+  noTicket: {
+    ja: '試合券がないので賞金なし（つながると補充）',
+    en: 'No match tickets: no prize (refilled when online)',
+  },
+  pending: { ja: '確認待ち', en: 'Pending' },
   lootGroup: { ja: '拾ったパーツ（癖つき）', en: 'Found parts (with quirks)' },
   comboTag: { ja: '組: ', en: 'Combo: ' },
   comboEff: { ja: '組が揃って、両方の効き目が倍', en: 'Combo complete: both effects doubled' },

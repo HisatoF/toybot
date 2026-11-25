@@ -5,7 +5,7 @@
  */
 import type { Build, League } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
-import type { ShopAccess } from './wallet';
+import type { ShopAccess } from './shop-access';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
 import { closeChipPicker, renderChips } from './chips';
@@ -244,6 +244,12 @@ export class GarageScreen {
     const coin = h('i', 'coin');
     this.moneyEl.replaceChildren(coin, h('span', '', `${m}`), h('small', '', t('coins')));
     this.moneyEl.title = `${m} ${t('coins')}`;
+    // オンラインで、まだサーバーが確かめていない分（ADR-126）
+    const p = this.shop.pending();
+    if (p) {
+      this.moneyEl.append(h('span', 'pending', `${t('pending')} ${p > 0 ? '+' : ''}${p}`));
+      this.moneyEl.title += ` (${t('pending')} ${p})`;
+    }
     if (prev !== null && prev !== m) {
       const d = h('em', m > prev ? 'gain' : 'spend', `${m > prev ? '+' : ''}${m - prev}`);
       this.moneyEl.append(d);

@@ -6,6 +6,7 @@
     "packages/data/src",
     "packages/engine/src",
     "packages/record/src",
+    "packages/economy/src",
     "packages/tools/src",
     "packages/server/src",
     "packages/*/test",
