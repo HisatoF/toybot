@@ -104,6 +104,7 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     extra: [],
     magnets: [],
     chaffs: [],
+    decoys: [],
   };
   // 1フレームごとに、判断 → 移動 → 武器 → 弾 → 設置物 → 記録 の順に進める
   while (ctx.t < maxT) {

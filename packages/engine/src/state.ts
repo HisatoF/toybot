@@ -80,6 +80,8 @@ export interface Machine {
   pendingShot: string | null;
   burstT: number;
   burstLeft: number;
+  /** ハッキングで一番上のチップが止まっている残り秒数（癖パーツ） */
+  hackT?: number;
   /** 試作の sim が参照しているが、どこでも設定されない（常に未定義） */
   dead?: boolean;
 }
@@ -114,6 +116,9 @@ export interface Shot extends Placed {
   aa?: boolean;
   readMiss?: boolean;
   cluster?: ClusterSpec | null;
+  /** 癖パーツ：当たると位置の入れ替え／チップを止める秒数 */
+  swap?: boolean;
+  hack?: number;
   /** クラスターが割れる距離 */
   split?: number;
 }
@@ -131,6 +136,11 @@ export interface Chaff extends Placed {
 export interface Magnet extends Placed {
   life: number;
   dv: ResolvedPart;
+}
+
+/** おとり人形：置いている間、相手の狙いがこちらへ向く */
+export interface Decoy extends Placed {
+  life: number;
 }
 
 export interface Turret extends Placed {

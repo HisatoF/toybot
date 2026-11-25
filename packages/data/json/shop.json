@@ -63,6 +63,14 @@
       "price": 200,
       "league": 0
     },
+    "main.drill": {
+      "price": 200,
+      "league": 0
+    },
+    "sub.net2": {
+      "price": 150,
+      "league": 0
+    },
     "chassis.jump": {
       "price": 300,
       "league": 1
@@ -88,6 +96,18 @@
       "league": 1
     },
     "device.chaff": {
+      "price": 300,
+      "league": 1
+    },
+    "main.gatling": {
+      "price": 300,
+      "league": 1
+    },
+    "sub.sticky": {
+      "price": 300,
+      "league": 1
+    },
+    "chassis.hoverbuggy": {
       "price": 300,
       "league": 1
     },
@@ -119,6 +139,18 @@
       "price": 500,
       "league": 2
     },
+    "main.bow": {
+      "price": 450,
+      "league": 2
+    },
+    "sub.lowmissile": {
+      "price": 400,
+      "league": 2
+    },
+    "device.bigmine": {
+      "price": 450,
+      "league": 2
+    },
     "chassis.shovel": {
       "price": 600,
       "league": 3
@@ -138,6 +170,44 @@
     "device.magnet": {
       "price": 600,
       "league": 3
+    },
+    "chassis.spikedozer": {
+      "price": 600,
+      "league": 3
+    },
+    "device.rocketpod": {
+      "price": 600,
+      "league": 3
+    },
+    "device.decoy": {
+      "price": 0,
+      "league": 0,
+      "reward": 0
+    },
+    "device.spring": {
+      "price": 0,
+      "league": 1,
+      "reward": 1
+    },
+    "main.curve": {
+      "price": 0,
+      "league": 2,
+      "reward": 2
+    },
+    "sub.swap": {
+      "price": 0,
+      "league": 2,
+      "reward": 2
+    },
+    "chassis.teleport": {
+      "price": 0,
+      "league": 3,
+      "reward": 3
+    },
+    "sub.hack": {
+      "price": 0,
+      "league": 3,
+      "reward": 3
     },
     "cond.ewind": {
       "price": 0,

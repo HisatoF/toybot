@@ -133,6 +133,28 @@ function barrelFor(main: string, R: number): THREE.Group {
   } else if (main === 'hammer') {
     add(box(1.1 * R, 0.18 * R, 0.18 * R, ink), 0.65 * R);
     add(box(0.42 * R, 0.5 * R, 0.84 * R, metal), 1.26 * R);
+  } else if (main === 'gatling') {
+    for (const z of [-0.14, 0.14]) {
+      const c = cyl(0.1 * R, 0.1 * R, 1.15 * R, 6, ink);
+      c.rotation.z = Math.PI / 2;
+      add(c, 0.78 * R, 0, z * R);
+    }
+    const m = cyl(0.3 * R, 0.3 * R, 0.24 * R, 8, metal);
+    m.rotation.z = Math.PI / 2;
+    add(m, 0.35 * R);
+  } else if (main === 'drill') {
+    add(box(0.7 * R, 0.2 * R, 0.2 * R, ink), 0.5 * R);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28 * R, 0.8 * R, 6), metal);
+    tip.rotation.z = -Math.PI / 2;
+    add(tip, 1.2 * R);
+  } else if (main === 'curve') {
+    add(box(1.1 * R, 0.2 * R, 0.2 * R, ink), 0.75 * R);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22 * R, 0.07 * R, 4, 8), mat('#C9A8FF'));
+    ring.rotation.y = Math.PI / 2;
+    add(ring, 1.35 * R);
+  } else if (main === 'bow') {
+    add(box(1.3 * R, 0.12 * R, 0.12 * R, ink), 0.85 * R);
+    add(box(0.14 * R, 0.14 * R, 0.9 * R, mat('#E8E4DA')), 0.95 * R);
   } else {
     add(box(1.0 * R, 0.18 * R, 0.18 * R, ink), 0.7 * R);
   }
@@ -144,6 +166,15 @@ const BACK_COLOR: Record<string, string> = {
   bomb: METAL,
   cluster: '#FFE08A',
   rockets: '#FF7A6B',
+  sticky: '#7FE0B0',
+  swap: '#7FE0B0',
+  hack: '#9CFF6B',
+  decoy: '#F3F1EA',
+  spring: '#FFC845',
+  net2: '#E8E4DA',
+  lowmissile: '#FF7A6B',
+  rocketpod: '#FF7A6B',
+  bigmine: METAL,
   net: '#E8E4DA',
   missile: '#FF7A6B',
   wire: '#F3F1EA',

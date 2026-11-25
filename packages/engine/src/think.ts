@@ -3,7 +3,7 @@ import type { Obstacle } from '@toybot/types';
 import { pick, setRule } from './chips';
 import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
-import { isMine } from './queries';
+import { placeDevice } from './devices';
 import type { World } from './world';
 
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
@@ -32,6 +32,7 @@ export function thinkAndSteer(ctx: World): void {
       }
     }
     if (me.focusRec > 0) me.focusRec -= dt;
+    if (me.hackT) me.hackT = Math.max(0, me.hackT - dt);
     if (me.windT > 0) {
       me.windT -= dt;
       if (me.windT <= 0) {
@@ -51,20 +52,7 @@ export function thinkAndSteer(ctx: World): void {
           me.jy = dy / L;
           me.jv = Math.min(d, J.dist) / J.air;
         } else if (me.windAct === 'place') {
-          const dv = me.s.p.device;
-          me.placeCd = dv.cd;
-          if (isMine(dv)) ctx.mines.push({ x: me.x, y: me.y, o: i, arm: 0.6 });
-          else if (dv.chaff) ctx.chaffs.push({ x: me.x, y: me.y, o: i, life: dv.dur, rad: dv.crad });
-          else if (dv.magnet) {
-            const L = Math.min(d * 0.5, 140);
-            ctx.magnets.push({
-              x: clamp(me.x + ux * L, 20, 580),
-              y: clamp(me.y + uy * L, 20, 580),
-              o: i,
-              life: dv.dur,
-              dv,
-            });
-          } else ctx.turrets.push({ x: me.x, y: me.y, o: i, life: dv.dur, cd: 0.3, dv });
+          placeDevice(ctx, me, ux, uy, d);
           me.evAtk = ctx.t;
         }
         me.windAct = null;
@@ -93,6 +81,19 @@ export function thinkAndSteer(ctx: World): void {
         me.dy = ux * me.dir;
         me.evDodge = ctx.t;
         me.uses++;
+        if (me.s.p.legs.blink) {
+          // テレポ：回避の代わりに相手の背後へ瞬間移動し、一瞬だけ当たらない
+          const R = me.s.r,
+            k = en.s.r + R + 24,
+            sx = me.x,
+            sy = me.y;
+          me.x = clamp(en.x + ux * k, R, 600 - R);
+          me.y = clamp(en.y + uy * k, R, 600 - R);
+          me.dodgeT = 0.15;
+          me.dx = 0;
+          me.dy = 0;
+          if (rec) E.push({ f: ctx.fi, from: i, blink: true, sx, sy, tx: me.x, ty: me.y });
+        }
       }
       if (!me.guard && dfa !== 'dodge') {
         const [ata, atk] = pick(ctx, me, en, d, 'at');

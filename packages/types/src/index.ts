@@ -139,6 +139,19 @@ export interface Part {
   gcd?: number;
   reflect?: number;
   hp?: number;
+  // 癖パーツの仕組み（ADR-108）
+  /** 主武器: 撃ち出す向きのずらし（ラジアン）。見えない相手にも曲げて撃てる */
+  curve?: number;
+  /** 副武器: 当たると自分と相手の位置を入れ替える */
+  swap?: boolean;
+  /** 副武器: 当たると相手の各役割の一番上のチップを止める秒数 */
+  hack?: number;
+  /** 装置: おとり人形（置いている間、相手の狙いがそちらへ向く） */
+  decoy?: boolean;
+  /** 装置: ばね床（踏んだ相手を浮かせる秒数） */
+  spring?: number;
+  /** 足回り: 回避の代わりに相手の背後へ瞬間移動する */
+  blink?: boolean;
 }
 
 export type PartTable = Record<Slot, Record<PartKey, Part>>;
@@ -225,6 +238,8 @@ export interface League {
 export interface ShopItem {
   price: number;
   league: number;
+  /** 癖パーツ（ADR-109）: このリーグを勝ち抜くともらえる。店には並ばない */
+  reward?: number;
 }
 
 /**
@@ -278,6 +293,8 @@ export interface FrameRecord {
   cf: unknown[];
   pr: unknown[];
   mg: unknown[];
+  /** おとり人形 [x, y, 持ち主, 残り秒数]。置いたときだけ入る */
+  dc?: unknown[];
 }
 
 /** 対戦中の出来事（命中・読み勝ち・発射など） */

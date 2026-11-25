@@ -59,6 +59,10 @@ const SHOT_MAKERS: Record<string, () => THREE.Mesh> = {
     return m;
   },
   reflect: () => new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mat('#8FD3E8', { emissive: '#2A6A80' })),
+  // 癖パーツ（ADR-108）
+  curve: () => new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.3, 4, 8), mat('#C9A8FF', { emissive: '#4A2A80' })),
+  beacon: () => new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mat('#7FE0B0', { emissive: '#1F6A48' })),
+  hack: () => box(1.6, 1.6, 1.6, mat('#9CFF6B', { emissive: '#2F6A10' })),
 };
 
 /** 1フレームの記録の小物の配列（エンジンの FrameRecord の m・tu・bo・cf・pr・mg） */
@@ -76,6 +80,7 @@ export class Props {
   private booms: Pool;
   private beams: Pool;
   private lines: Pool;
+  private decoys: Pool;
 
   constructor() {
     const g = this.group;
@@ -128,6 +133,18 @@ export class Props {
     this.booms = new Pool(g, () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade(GLOW, 0.8)));
     this.beams = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FFE0E0', 0.9)));
     this.lines = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FF5A5A', 0.7)));
+    // おとり人形：持ち主の色の小さな人形
+    this.decoys = new Pool(g, () => {
+      const o = new THREE.Group();
+      const body = box(10, 14, 10, sideMats[0]);
+      body.position.y = 7;
+      body.name = 'body';
+      o.add(body);
+      const head = new THREE.Mesh(new THREE.IcosahedronGeometry(5, 0), mat('#F3F1EA'));
+      head.position.y = 18;
+      o.add(head);
+      return o;
+    });
   }
 
   private shotPool(shape: string): Pool {
@@ -152,6 +169,7 @@ export class Props {
       this.booms,
       this.beams,
       this.lines,
+      this.decoys,
     ])
       p.begin();
   }
@@ -167,6 +185,7 @@ export class Props {
       this.booms,
       this.beams,
       this.lines,
+      this.decoys,
     ])
       p.end();
   }
@@ -230,6 +249,13 @@ export class Props {
     const m = ring.material as THREE.MeshBasicMaterial;
     m.color.set(SIDE[o as number]);
     m.opacity = 0.5 * (1 - ph) + 0.15;
+  }
+  /** おとり人形 [x, y, 陣営, 残り秒数]。消える前は点滅する */
+  decoy([x, y, o, life]: Tuple, f: number): void {
+    const g = this.decoys.take() as THREE.Group;
+    g.position.set((x as number) - 300, 0, (y as number) - 300);
+    g.visible = (life as number) > 0.6 || f % 6 < 3;
+    (g.getObjectByName('body') as THREE.Mesh).material = sideMats[o as number];
   }
   boom(x: number, y: number, rad: number, age: number): void {
     const b = this.booms.take() as THREE.Mesh;

@@ -9,10 +9,10 @@ import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import { BattleScreen } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
-import { getLang, leagueName, setLang, t, type Lang } from './i18n';
+import { chassisName, getLang, leagueName, partName, setLang, t, type Lang } from './i18n';
 import { afterMatch, nextOpponent } from './league';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
-import { buy, itemState, itemsOf, prize, type ShopAccess } from './wallet';
+import { buy, grantRewards, itemState, itemsOf, prize, type ShopAccess } from './wallet';
 import { Pad } from './pad';
 import { renderPadHints, routePad, type PadContext } from './padnav';
 import { loadSettings, pixelRatioFor, settings, type Settings } from './settings';
@@ -46,6 +46,18 @@ const chassisOf = (b: Build) =>
   )?.[0];
 const firstBuild = loadBuild();
 let wallet = loadWallet(itemsOf(firstBuild, chassisOf(firstBuild)));
+// 勝ち抜き済みのリーグの癖パーツ（前の版から続けている人の分）
+{
+  const g = grantRewards(wallet, SHOP, [...Array(progress.league).keys()]);
+  if (g.got.length) saveWallet((wallet = g.wallet));
+}
+/** 品物の表示名（chassis.<車体> / main.<主武器> など） */
+function itemName(key: string): string {
+  const [slot, k] = key.split('.');
+  if (slot === 'chassis') return chassisName(k, GAME_DATA.chassis[k]?.name ?? k);
+  const p = GAME_DATA.parts[slot as 'main' | 'sub' | 'device']?.[k];
+  return partName(k, p?.name ?? k);
+}
 const shop: ShopAccess = {
   money: () => wallet.money,
   state: (k) => itemState(wallet, SHOP, k, progress.league),
@@ -83,11 +95,18 @@ function freeOpponent(): Build {
 }
 function leagueNote(win: Winner): string | undefined {
   if (nextOpponent(progress, LEAGUES) === null) return undefined;
+  const cleared = progress.league;
   const o = afterMatch(progress, LEAGUES, win);
   progress = o.progress;
   saveProgress(progress);
-  if (o.champion) return t('champion');
-  if (o.promotedTo) return leagueName(o.promotedTo.key, o.promotedTo.name) + t('promoted');
+  if (o.champion || o.promotedTo) {
+    // 勝ち抜いたリーグの癖パーツをもらう（ADR-109）
+    const g = grantRewards(wallet, SHOP, [cleared]);
+    if (g.got.length) saveWallet((wallet = g.wallet));
+    const gift = g.got.length ? ` · ${t('gotReward')}${g.got.map(itemName).join('・')}` : '';
+    if (o.champion) return t('champion') + gift;
+    return leagueName(o.promotedTo!.key, o.promotedTo!.name) + t('promoted') + gift;
+  }
   const lg = LEAGUES[progress.league];
   if (!lg) return undefined;
   if (win !== 0) return t('tryAgain');
