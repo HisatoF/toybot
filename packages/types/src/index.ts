@@ -360,3 +360,52 @@ export interface BattleEvent {
   from: number;
   [k: string]: unknown;
 }
+
+// ── パーツの見立て（マスクデータ、ADR-121）。ゲーム画面には出さず、バランス分析と自動対戦の調整にだけ使う ──
+
+/**
+ * 相手や場面の物差し。見立ての得意・苦手と、自動対戦の根拠の集計に同じ名前を使う。
+ * 相手: frame.S/M/L（大きさ）、melee/ranged（主武器が近接か射撃か）、guard（盾か板を構える）、
+ * armor（厚手アーマー）、evasive（回避ダッシュかテレポ）、hover、treads、device（装置を置く）。
+ * 場面: stage.<ステージのキー>。
+ */
+export type MatchTag = string;
+
+/** パーツ1つの見立て。人が書く（仕組みから読み取った強み・弱み） */
+export interface PartProfile {
+  /** 役どころ（1行） */
+  role: string;
+  /** 強み。仕組み（どの数値・どの処理）と、何に対して効くかを書く */
+  strengths: string[];
+  /** 弱み。同じく仕組みと、何に対して崩れるか */
+  weaknesses: string[];
+  /** 得意と見立てた相手・場面 */
+  goodVs: MatchTag[];
+  /** 苦手と見立てた相手・場面 */
+  badVs: MatchTag[];
+  /** 活きる組み合わせ（"main.hammer" のようなパーツ、"chip.eair" のような条件、"quirk.renda" のような癖） */
+  synergy: string[];
+  /** 使いこなすのに要る作戦チップ（"chip.<行動>"）。ないと仕組みが動かない */
+  needs?: string[];
+  /** 調整するときに触る数値の項目（parts.json の項目名） */
+  knobs: string[];
+}
+
+/** 自動対戦で測った根拠（道具が書き出す。手で直さない） */
+export interface PartEvidence {
+  /** 標準の構成のうちその枠だけ差し替えたときの勝率（引き分けは 0.5） */
+  win: number;
+  /** 同じ大きさの標準の構成との勝率の差 */
+  lift: number;
+  /** 1試合あたりの与ダメ・被ダメ */
+  dealt: number;
+  taken: number;
+  /** 命中 / 発射（撃たない部品は null） */
+  hitRate: number | null;
+  /** 倒して勝った割合 */
+  koWin: number;
+  /** 標準の構成に入っているパーツ。伸びと得意苦手は、同じ枠のほかのパーツの平均の裏返し */
+  host?: boolean;
+  /** 相手・場面ごとの伸び（その物差しでの差 − 全体の差。正なら得意） */
+  byTag: Record<MatchTag, number>;
+}

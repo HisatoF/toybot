@@ -75,6 +75,13 @@ module.exports = {
       },
     },
     {
+      name: 'mask-data-only-tools',
+      severity: 'error',
+      comment: 'パーツの見立て（マスクデータ、ADR-121）は分析用。画面に出さないので、使ってよいのは tools だけ',
+      from: { path: '^packages/(?!(tools|data)/)' },
+      to: { path: '^packages/data/(src/analysis|json/analysis/)' },
+    },
+    {
       name: 'no-unresolvable',
       severity: 'error',
       comment: '解決できない import',
