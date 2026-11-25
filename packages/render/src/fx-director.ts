@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import type { Build, FrameRecord } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
 import { Effects, hash01, sparkColor } from './fx';
+import { quirkFx } from './fx-quirks';
+import type { FxEvent } from './fx-event';
 import { GLOW, SIDE } from './look';
 import type { VehicleRig } from './vehicle';
 
@@ -18,28 +20,7 @@ import type { VehicleRig } from './vehicle';
 const FPS = 30;
 const READ = '#9B8CFF';
 
-/** 演出が読む出来事の項目 */
-export type FxEvent = {
-  f: number;
-  from?: number;
-  fire?: boolean;
-  hit?: boolean;
-  beam?: boolean;
-  boom?: boolean;
-  read?: boolean;
-  launch?: boolean;
-  finish?: boolean;
-  dmg?: number;
-  g?: boolean;
-  kind?: string;
-  sx: number;
-  sy: number;
-  ex: number;
-  ey: number;
-  tx: number;
-  ty: number;
-  rad: number;
-};
+export type { FxEvent } from './fx-event';
 
 /** 演出に渡すもの（view.ts が持っている再生の状態） */
 export interface FxScene {
@@ -78,6 +59,7 @@ export function drawEffects(S: FxScene): number {
   recent(S, 16, (e, ago) => {
     const seed = e.f * 13.7 + (e.from ?? 0) * 101 + (e.tx ?? 0) * 0.37;
     const tgt = e.from === 0 ? 1 : 0;
+    if (quirkFx(X, e, ago, seed, bump)) return;
     if (e.hit && !e.boom && e.dmg) {
       const R = S.rigs[tgt]?.R ?? 17,
         h = R * 1.3;
@@ -144,7 +126,7 @@ export function drawEffects(S: FxScene): number {
 
   // ---- 爆発の焦げ跡（3 秒ほど床に残る）
   recent(S, 90, (e, ago) => {
-    if (e.boom && (e.rad || 0) >= 12 && e.kind !== 'chaff' && e.kind !== 'absorb')
+    if (e.boom && (e.rad || 0) >= 12 && e.kind !== 'chaff' && e.kind !== 'absorb' && e.kind !== 'spring')
       X.scorchMark(e.tx, e.ty, (e.rad || 18) * 0.5, ago / 90, e.f * 3.1 + e.tx);
   });
 
