@@ -11,7 +11,7 @@ import { ENGINE_VERSION, sim } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS } from '@toybot/render';
 import { Hud } from './hud';
-import { frameName, npcName, stageName, t } from './i18n';
+import { frameName, getLang, npcName, stageName, t, type Lang } from './i18n';
 import { renderResult, type SideStats } from './result';
 import { motionReduced } from './settings';
 import { pickCues, type CueEvent } from './audio/cues';
@@ -21,8 +21,11 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 /** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
 const INTRO = 2.6;
-/** 決着の直前をゆっくり見せる長さ（フレーム）と速さ */
-const SLOW_FRAMES = 36;
+/**
+ * 決着の直前をゆっくり見せる長さ（フレーム）と速さ。
+ * 36（決着の1.2秒前から）では入りが早いと hisato。18（0.6秒前から）にして、とどめの瞬間に寄せる
+ */
+const SLOW_FRAMES = 18;
 const SLOW_RATE = 0.35;
 /** 決着から結果カードを出すまで（秒） */
 const RESULT_AT = 1.1;
@@ -55,6 +58,8 @@ export class BattleScreen {
   private ko = false;
   private stats: [SideStats, SideStats] | null = null;
   private resultShown = false;
+  /** 結果カードを書いたときの言語。違うときだけ書き直す（同じ言語で書き直すと出る動きがもう一度走る） */
+  private resultLang: Lang | undefined;
   private seek = $<HTMLInputElement>('seek');
   private playBtn = $<HTMLButtonElement>('playBtn');
   private speedBtn = $<HTMLButtonElement>('speedBtn');
@@ -266,7 +271,7 @@ export class BattleScreen {
     this.nextBtn.textContent = this.mine ? t('back') : t('next');
     const rec = this.rec;
     if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
-    if (this.resultShown) this.showResult(false);
+    if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
   }
 
   private showResult(focus = true): void {
@@ -280,6 +285,7 @@ export class BattleScreen {
     );
     this.banner.hidden = false;
     this.resultShown = true;
+    this.resultLang = getLang();
     if (focus) {
       next.focus({ preventScroll: true });
       // 結果の短い曲: 自分の試合なら勝ち・負け、観戦や引き分けは終わりの曲。BGM は下げて聞かせる
