@@ -7,5 +7,12 @@
     "at": null,
     "df": null
   },
-  "betTake": 0.1
+  "betTake": 0.1,
+  "motion": {
+    "accel": 6,
+    "keepBand": 25,
+    "keepDrift": 0.35,
+    "turnCd": 0.6,
+    "kbDecay": 12
+  }
 }

@@ -9,6 +9,8 @@ import { ROOM, buildArena, buildLights } from './arena';
 import { Effects } from './fx';
 import { drawEffects, type FxEvent } from './fx-director';
 import { SIDE, setupRenderer, yaw } from './look';
+import { IntentMark } from './intent';
+import { poses, type Pose } from './pose';
 import { Props } from './props';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
 
@@ -105,6 +107,10 @@ export class BattleView {
   private shake = 0;
   /** 揺れの強さの倍率（設定で 0 にすると揺れない） */
   shakeScale = 1;
+  /** 足元に動きの向きの印を出すか（設定） */
+  showIntent = true;
+  private pose: Pose[][] = [];
+  private marks: IntentMark[] = [];
   private rigs: VehicleRig[] = [];
   private match: Match | null = null;
   private head: number[][] = [];
@@ -149,6 +155,13 @@ export class BattleView {
     const toB = Math.atan2(b0[1] - a0[1], b0[0] - a0[0]);
     this.head = [headings(F, 'a', toB), headings(F, 'b', toB + Math.PI)];
     this.roll = [rolls(F, 'a'), rolls(F, 'b')];
+    const evs = match.events as Ev[];
+    this.pose = [poses(F, 'a', this.head[0], evs, 0), poses(F, 'b', this.head[1], evs, 1)];
+    this.marks = this.rigs.map((rig, k) => {
+      const mk = new IntentMark(SIDE[k]);
+      rig.root.add(mk.group);
+      return mk;
+    });
     this.camSnap = true;
     this.evAt = F.map(() => []);
     for (const e of match.events as Ev[]) if (e.f >= 0 && e.f < F.length) this.evAt[e.f].push(e);
@@ -219,12 +232,20 @@ export class BattleView {
         head += Math.min(1, post / 1.2) * Math.PI * 2;
         bounce += Math.abs(Math.sin(post * 6)) * R * 0.5;
       }
-      rig.body.position.y = hgt * R * 3 + bounce;
-      rig.body.rotation.set(lost ? Math.min(0.35, post * 0.4) : 0, yaw(head), 0);
-      // 突進は前に傾け、回避は横に傾ける
-      if (s.lunging) rig.body.rotation.z = -0.18;
+      // 姿勢（pose.ts）: 走り出しののけぞり・止まる前のめり・曲がりの傾き・溜めのしゃがみ・被弾ののけぞり
+      const p0 = this.pose[k][i],
+        p1 = this.pose[k][j];
+      const pitch = p0.pitch + (p1.pitch - p0.pitch) * u,
+        lean = p0.roll + (p1.roll - p0.roll) * u,
+        sq = post > 0 ? 0 : p0.squat + (p1.squat - p0.squat) * u;
+      rig.body.position.y = hgt * R * 3 + bounce - Math.max(0, sq) * R * 0.22;
+      rig.body.scale.set(1 + 0.07 * sq, 1 - 0.16 * sq, 1 + 0.07 * sq);
+      // 向き → 前後の傾き（z）→ 左右の傾き（x）の順に、車体から見た軸で回す
+      rig.body.rotation.order = 'YZX';
+      rig.body.rotation.set(lost ? Math.min(0.35, post * 0.4) : lean, yaw(head), pitch);
+      // 突進は前に傾け、回避は横に揺らす
+      if (s.lunging) rig.body.rotation.z = pitch - 0.18;
       else if (s.dodging) rig.body.rotation.x = 0.3 * Math.sin(t * 20);
-      else rig.body.rotation.z = 0;
       const rollV = this.roll[k][i] + (this.roll[k][j] - this.roll[k][i]) * u;
       for (const w of rig.wheels) w.rotation.y = -rollV / (R * 0.3);
       // 砲塔は相手を向く（照準レーザー中は狙い先）
@@ -239,6 +260,18 @@ export class BattleView {
         if (e.hit && e.from === 1 - k) flash = Math.max(flash, 1 - age);
       });
       rig.barrel.position.x = -recoil * R * 0.3;
+      rig.body.rotation.z += recoil * 0.05;
+      // 足元の動きの向き（作戦の移動）。大きな動きの最中と試合後は出さない
+      const busy = s.dodging || s.lunging || s.height > 0 || post > 0 || intro > 0;
+      const vx = n.x - s.x,
+        vy = n.y - s.y;
+      this.marks[k].set(
+        this.showIntent && !busy ? s.move : null,
+        Math.atan2(o.y - y, o.x - x),
+        Math.hypot(vx, vy) > 0.3 ? Math.atan2(vy, vx) : null,
+        R,
+        1,
+      );
       const wind = s.windingUp ? 0.55 + 0.45 * Math.sin(t * 30) : 0;
       lightUp(rig, flash, wind);
       if (rig.guardPart) {
@@ -279,7 +312,7 @@ export class BattleView {
     P.endFrame();
 
     this.drawFx(i, pos, snaps, post);
-    this.aimCamera(snaps[0], snaps[1], post, intro, pos + post * FPS);
+    this.aimCamera(snaps[0], snaps[1], post, intro, pos + post * FPS, i);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -301,13 +334,33 @@ export class BattleView {
     });
   }
 
-  private aimCamera(a: MachineSnapshot, b: MachineSnapshot, post: number, intro: number, pos: number): void {
+  private aimCamera(a: MachineSnapshot, b: MachineSnapshot, post: number, intro: number, pos: number, i: number): void {
     const sep = Math.hypot(a.x - b.x, a.y - b.y);
     // 場の全体（距離 1）から、近づいたときの寄り（0.42）まで。離れていても少し寄せて車体を大きく見せる
     let want = Math.min(0.95, Math.max(0.42, (sep + 200) / 720)) * (post > 0 ? 0.85 : 1);
     const w = Math.min(1, (1 - want) * 2.4);
     let lx = ((a.x + b.x) / 2 - 300) * w,
       lz = ((a.y + b.y) / 2 - 300) * w + 10;
+    // 山場の寄り: 読み勝ち・締めの一発・浮かせの直後は、その場所へ少し寄る（すぐ戻る）
+    if (post === 0) {
+      let punch = 0,
+        px = 0,
+        pz = 0;
+      this.recent(i, 24, (e, age) => {
+        if (!(e.read || e.finish || e.launch)) return;
+        const v = Math.sin(Math.PI * Math.min(1, age * 1.4)) * (e.finish ? 1 : 0.7);
+        if (v > punch) {
+          punch = v;
+          px = e.tx - 300;
+          pz = e.ty - 300 + 10;
+        }
+      });
+      if (punch > 0) {
+        want *= 1 - 0.14 * punch;
+        lx += (px - lx) * 0.35 * punch;
+        lz += (pz - lz) * 0.35 * punch;
+      }
+    }
     // KO の決着: 倒れた方へぐっと寄る
     const ko = post > 0 ? (a.hp <= 0 ? a : b.hp <= 0 ? b : null) : null;
     if (ko) {
