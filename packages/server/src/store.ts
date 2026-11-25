@@ -1,0 +1,130 @@
+// 保存先の窓口。手元と自動テストでは MemoryStore、置き場所（VM）では SQLite に差し替える（ADR-093・124）
+import type { SoloState } from '@toybot/economy';
+
+export type { SoloState };
+import type { Build, StageKey, Winner } from '@toybot/types';
+
+export interface Account {
+  id: string;
+  name: string;
+  /** 一人遊びと予想で共通の財布とリーグの進み。正はサーバーが持つ（ADR-125） */
+  save: SoloState;
+}
+
+/** 試合券: 一人遊びの1試合に使う種。つながっている間に前もって受け取る（ADR-126） */
+export interface Ticket {
+  id: string;
+  account: string;
+  /** 試合のシード */
+  seed: number;
+  /** ドロップの抽選の種 */
+  dropSeed: number;
+  used: boolean;
+}
+
+/** 登録したゴースト（相手として出るマシン） */
+export interface Ghost {
+  owner: string;
+  build: Build;
+  wins: number;
+  losses: number;
+  /** 登録したエンジンの版。版が変わったら登録し直してもらう */
+  engineVersion: string;
+}
+
+/** 予想（賭け）。side 0 = A が勝つ、1 = B が勝つ */
+export interface Bet {
+  account: string;
+  side: 0 | 1;
+  amount: number;
+}
+
+/** 時刻を決めて行う賭け試合（ADR-017）。登録したときの構成を写して持つので、後で直しても試合は変わらない */
+export interface Match {
+  id: string;
+  owners: [string, string];
+  builds: [Build, Build];
+  stage: StageKey;
+  seed: number;
+  engineVersion: string;
+  /** 予想の締め切り（ミリ秒）。過ぎたら試合を計算して配る */
+  closesAt: number;
+  bets: Bet[];
+  result?: { win: Winner; t: number; ko: boolean };
+  /** 配った額（アカウントごと） */
+  payouts?: Record<string, number>;
+}
+
+export interface Store {
+  accountByToken(token: string): Account | undefined;
+  accountById(id: string): Account | undefined;
+  createAccount(name: string, token: string, save: SoloState): Account;
+  setSave(id: string, save: SoloState): void;
+  putTicket(t: Ticket): void;
+  ticket(id: string): Ticket | undefined;
+  tickets(account: string): Ticket[];
+  putGhost(g: Ghost): void;
+  ghost(owner: string): Ghost | undefined;
+  ghosts(): Ghost[];
+  putMatch(m: Match): void;
+  match(id: string): Match | undefined;
+  matches(): Match[];
+}
+
+/** すべてメモリに置く保存先（再起動で消える） */
+export class MemoryStore implements Store {
+  private byToken = new Map<string, Account>();
+  private byId = new Map<string, Account>();
+  private gh = new Map<string, Ghost>();
+  private ms = new Map<string, Match>();
+  private tk = new Map<string, Ticket>();
+  private seq = 0;
+  accountByToken(token: string) {
+    const a = this.byToken.get(token);
+    return a && structuredClone(a);
+  }
+  accountById(id: string) {
+    const a = this.byId.get(id);
+    return a && structuredClone(a);
+  }
+  createAccount(name: string, token: string, save: SoloState): Account {
+    const a = { id: `u${++this.seq}`, name, save: structuredClone(save) };
+    this.byToken.set(token, a);
+    this.byId.set(a.id, a);
+    return structuredClone(a);
+  }
+  setSave(id: string, save: SoloState) {
+    const a = this.byId.get(id);
+    if (a) a.save = structuredClone(save);
+  }
+  putTicket(t: Ticket) {
+    this.tk.set(t.id, { ...t });
+  }
+  ticket(id: string) {
+    const t = this.tk.get(id);
+    return t && { ...t };
+  }
+  tickets(account: string) {
+    return [...this.tk.values()].filter((t) => t.account === account).map((t) => ({ ...t }));
+  }
+  putGhost(g: Ghost) {
+    this.gh.set(g.owner, structuredClone(g));
+  }
+  ghost(owner: string) {
+    const g = this.gh.get(owner);
+    return g && structuredClone(g);
+  }
+  ghosts() {
+    return [...this.gh.values()].map((g) => structuredClone(g));
+  }
+  putMatch(m: Match) {
+    this.ms.set(m.id, structuredClone(m));
+  }
+  match(id: string) {
+    const m = this.ms.get(id);
+    return m && structuredClone(m);
+  }
+  matches() {
+    return [...this.ms.values()].map((m) => structuredClone(m));
+  }
+}

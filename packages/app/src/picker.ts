@@ -9,8 +9,8 @@
 import type { Build, Slot } from '@toybot/types';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { comboOf, stats, type MachineStats } from '@toybot/engine';
-import { equipLoot, equipPlain, wearing } from './loot';
-import type { ShopAccess } from './wallet';
+import { equipLoot, equipPlain, wearing } from '@toybot/economy';
+import type { ShopAccess } from './shop-access';
 import { partIcon, partKind } from './part-icons';
 import {
   actionName,

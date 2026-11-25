@@ -27,6 +27,8 @@ export interface World {
   guardMax: number;
   /** 動き方の数値（慣性・遊び幅・切り返し・ノックバックの滑り） */
   motion: MotionRules;
+  /** 弾の先読みの度合い（rules.lead） */
+  lead: number;
   defaultAction: Record<Role, ActionKey | null>;
   mines: Mine[];
   turrets: Turret[];

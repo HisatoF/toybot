@@ -203,7 +203,7 @@
   {
     "name": "ゴロンゴ",
     "frame": "L",
-    "main": "rifle",
+    "main": "blaster",
     "sub": "rockets",
     "device": "turret",
     "legs": "treads",
@@ -685,7 +685,7 @@
         },
         {
           "if": "always",
-          "do": "strafe"
+          "do": "keep"
         }
       ],
       "at": [
@@ -874,7 +874,7 @@
         },
         {
           "if": "always",
-          "do": "keep"
+          "do": "strafe"
         }
       ],
       "at": [],
@@ -1137,7 +1137,7 @@
     "frame": "L",
     "main": "gatling",
     "sub": "rockets",
-    "device": "turret",
+    "device": "mine",
     "legs": "treads",
     "defense": "armor",
     "chips": {
@@ -1169,7 +1169,7 @@
       "pat": "stripe",
       "em": "ring"
     },
-    "tip": "砲台と連射で陣取る"
+    "tip": "連射と地雷で陣取る"
   },
   {
     "name": "カクレンボ改",
@@ -1272,7 +1272,7 @@
     "frame": "L",
     "main": "cannon",
     "sub": "lowmissile",
-    "device": "decoy",
+    "device": "mine",
     "legs": "treads",
     "defense": "armor",
     "chips": {
@@ -1303,7 +1303,7 @@
         }
       ]
     },
-    "tip": "おとりの陰から大砲",
+    "tip": "地雷で寄せつけず大砲",
     "paint": {
       "c1": "#F1EDE2",
       "c2": "#D9473B",
@@ -1564,7 +1564,7 @@
     "name": "ネライ改",
     "frame": "L",
     "main": "laser",
-    "sub": "sky",
+    "sub": "bomb",
     "device": "mine",
     "legs": "treads",
     "defense": "armor",
@@ -1587,7 +1587,7 @@
       ],
       "df": []
     },
-    "tip": "地雷で寄せつけず遠くから",
+    "tip": "地雷と転がり爆弾で寄せつけず遠くから",
     "paint": {
       "c1": "#8FD3E8",
       "c2": "#7A5536",
