@@ -6,3 +6,4 @@
 export * from './wallet';
 export * from './loot';
 export * from './league';
+export * from './solo';
