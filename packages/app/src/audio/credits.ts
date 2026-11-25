@@ -20,4 +20,76 @@ export interface SoundCredit {
   credit: boolean;
 }
 
-export const SOUND_CREDITS: SoundCredit[] = [];
+export const SOUND_CREDITS: SoundCredit[] = [
+  {
+    title: 'Sci-Fi Sounds',
+    author: 'Kenney',
+    url: 'https://kenney.nl/assets/sci-fi-sounds',
+    license: 'CC0 1.0',
+    got: '2026-11-25',
+    files: [
+      'se/fire-1.ogg',
+      'se/fire-2.ogg',
+      'se/beam.ogg',
+      'se/guard.ogg',
+      'se/boom.ogg',
+      'se/boom-big.ogg',
+      'se/ko.ogg',
+    ],
+    credit: false,
+  },
+  {
+    title: 'Impact Sounds',
+    author: 'Kenney',
+    url: 'https://kenney.nl/assets/impact-sounds',
+    license: 'CC0 1.0',
+    got: '2026-11-25',
+    files: ['se/hit-1.ogg', 'se/hit-2.ogg', 'se/hit-3.ogg', 'se/hit-big.ogg', 'se/finish.ogg'],
+    credit: false,
+  },
+  {
+    title: 'Digital Audio',
+    author: 'Kenney',
+    url: 'https://kenney.nl/assets/digital-audio',
+    license: 'CC0 1.0',
+    got: '2026-11-25',
+    files: ['se/read.ogg', 'se/launch.ogg', 'se/quirk.ogg', 'se/intro.ogg', 'se/go.ogg'],
+    credit: false,
+  },
+  {
+    title: 'Interface Sounds',
+    author: 'Kenney',
+    url: 'https://kenney.nl/assets/interface-sounds',
+    license: 'CC0 1.0',
+    got: '2026-11-25',
+    files: ['se/bounce.ogg', 'ui/click.ogg', 'ui/buy.ogg'],
+    credit: false,
+  },
+  {
+    title: 'Music Jingles',
+    author: 'Kenney',
+    url: 'https://kenney.nl/assets/music-jingles',
+    license: 'CC0 1.0',
+    got: '2026-11-25',
+    files: ['jingle/win.ogg', 'jingle/lose.ogg', 'jingle/end.ogg'],
+    credit: false,
+  },
+  {
+    title: 'Flowerbed Fields [Loop]',
+    author: 'Zane Little Music',
+    url: 'https://opengameart.org/content/flowerbed-fields-loop',
+    license: 'CC0 1.0',
+    got: '2026-11-25',
+    files: ['bgm/menu.ogg'],
+    credit: false,
+  },
+  {
+    title: 'Sideways City',
+    author: 'Zane Little Music',
+    url: 'https://opengameart.org/content/sideways-city',
+    license: 'CC0 1.0',
+    got: '2026-11-25',
+    files: ['bgm/battle.ogg'],
+    credit: false,
+  },
+];
