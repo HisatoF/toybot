@@ -46,16 +46,17 @@
   right: 20px;
   bottom: 18px;
   display: grid;
-  grid-template-columns: auto 1fr 1fr;
-  grid-template-rows: auto auto;
-  gap: 8px 16px;
+  /* 左に耐久・速さ、右に重量と出力を縦2段、その下に使える行動 */
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto;
+  gap: 8px 20px;
   align-items: center;
   background: var(--panel);
   border-radius: 16px;
   padding: 12px 16px;
 }
 #gstats .nums {
-  grid-row: span 2;
+  grid-row: span 3;
   display: flex;
   gap: 18px;
 }
@@ -71,22 +72,30 @@
 }
 #gstats .num span,
 #gstats .k {
-  font-size: 12px;
+  font-size: 13px;
   opacity: 0.7;
 }
+/* 重量・出力: 見出しと数字を左右に、その下に太めの棒 */
 .meter {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px 8px;
+  align-items: baseline;
+  gap: 3px 8px;
+}
+#gstats .meter .k {
+  font-size: 15px;
+  font-weight: 800;
+  opacity: 0.85;
 }
 .meter .v {
   text-align: right;
-  font-size: 13px;
+  font-size: 18px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .meter .track {
   grid-column: span 2;
-  height: 8px;
+  height: 10px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
@@ -105,14 +114,14 @@
   font-weight: 800;
 }
 #gstats .acts {
-  grid-column: span 2;
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }
 .pill {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   padding: 2px 9px;
   border-radius: 10px;
@@ -332,6 +341,9 @@ button:focus-visible {
     grid-row: auto;
     grid-column: span 2;
   }
+  #gstats .acts {
+    grid-column: span 2;
+  }
 }
 
 /* 作戦タブ（AIチップ） */
@@ -435,7 +447,7 @@ button:focus-visible {
 
 /* 先読み（触れた候補の増減）と、できない理由（ADR-102） */
 .delta {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 900;
   margin-right: 6px;
   padding: 0 5px;
