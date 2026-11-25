@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toybot デザインの見本</title>
+    <!-- 開発用（vite で /design.html）。本番の画面と同じ CSS を同じ順で読む -->
+    <link rel="stylesheet" href="./src/tokens.css" />
+    <link rel="stylesheet" href="./src/title.css" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/garage.css" />
+    <link rel="stylesheet" href="./src/polish.css" />
+    <link rel="stylesheet" href="./src/parts.css" />
+    <link rel="stylesheet" href="./src/settings.css" />
+    <link rel="stylesheet" href="./src/design.css" />
+  </head>
+  <body class="ds">
+    <main>
+      <header>
+        <h1>デザインの見本</h1>
+        <p>
+          値は <code>src/tokens.css</code> にだけ書き、画面の CSS
+          は名前で使う（ADR-114）。文字の大きさ・角の丸み・色の直書きは
+          <code>npm run check</code> が止める。ここに並ぶ部品は本番と同じ CSS で描いている。
+        </p>
+      </header>
+
+      <section>
+        <h2>色</h2>
+        <div id="colors" class="grid"></div>
+      </section>
+
+      <section>
+        <h2>文字の段</h2>
+        <p class="lead">
+          本文は base（15）、補足は sm（13）、いちばん小さい文字は xs（12）。それより小さい文字は使わない。
+        </p>
+        <div id="type"></div>
+      </section>
+
+      <section>
+        <h2>角の丸み・余白・影</h2>
+        <div id="radii" class="row"></div>
+        <div id="space"></div>
+        <div class="row">
+          <div class="box" style="box-shadow: var(--shadow-sm)">--shadow-sm</div>
+          <div class="box" style="box-shadow: var(--shadow)">--shadow</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>ボタン</h2>
+        <p class="lead">次の一手は黄の大ボタン1つ（ADR-102 の 5）。ほかは控えめな面のボタン。</p>
+        <div class="row">
+          <button class="primary">挑戦する</button>
+          <button class="primary" disabled>挑戦する</button>
+          <button class="secondary"><b>フリー対戦</b><small>勝てば +60 コイン</small></button>
+          <button class="ghost">観戦</button>
+          <button class="setBtn ghost">設定</button>
+          <div class="buyrow">
+            <button class="buy">150 コインで買って付ける</button><span class="why">コインが足りません</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>タブ・切り替え・選び窓</h2>
+        <div class="row">
+          <div class="tabs">
+            <button class="on">車体</button><button>武装</button><button>作戦</button><button>塗り</button>
+          </div>
+          <div class="seg">
+            <button class="on">端末に合わせる</button><button>減らす</button><button>減らさない</button>
+          </div>
+          <div class="chiprow"><button class="chip">無地</button><button class="chip on">ストライプ</button></div>
+        </div>
+        <div class="slots narrow">
+          <button class="slot on">
+            <span class="picon">●</span><span class="stx"><small>主武器</small><b>ポップブラスター</b></span>
+          </button>
+          <button class="slot">
+            <span class="picon">●</span><span class="stx"><small>サブ武器</small><b>ちびミサイル</b></span>
+          </button>
+          <button class="slot">
+            <span class="picon">●</span><span class="stx"><small>装置</small><b>なし</b></span>
+          </button>
+        </div>
+        <div class="chiprow2 narrow">
+          <span class="num">1</span>
+          <button class="choose if open">
+            <span class="cl">自分の耐久が3割以下</span><span class="caret">▾</span>
+          </button>
+          <span class="arrow">→</span>
+          <button class="choose do"><span class="cl">距離をとる</span><span class="caret">▾</span></button>
+          <button class="choose if read"><span class="cl">敵が溜め中</span><span class="caret">▾</span></button>
+        </div>
+        <div class="pickpop narrow">
+          <div class="pgroup">自分</div>
+          <div class="pgrid">
+            <button class="popt">自分の耐久が半分以下</button><button class="popt on">自分の耐久が3割以下</button>
+          </div>
+          <div class="pgroup">読む</div>
+          <div class="pgrid">
+            <button class="popt">敵が溜め中</button
+            ><button class="popt" disabled>敵が回避した直後<span class="ptag lock">店</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>札</h2>
+        <p class="lead">左に絵、右に名前と数値。今より良い数値は緑▲、悪い数値は赤▼。選んでいる札は青緑の縁と印。</p>
+        <div class="cards narrow" id="cards"></div>
+      </section>
+
+      <section>
+        <h2>タグ・行動・数値の棒</h2>
+        <div class="row">
+          <span class="fit">S向き</span><span class="fit hit">M向き</span>
+          <div class="opt" style="padding: 6px 10px">
+            <div class="top">
+              <span class="ptag price">150 コイン</span><span class="ptag lock">ゼンマイリーグで並ぶ</span>
+            </div>
+          </div>
+          <span class="pill">盾を構える</span><span class="pill new">ジャンプ</span
+          ><span class="pill gone">踏み込み</span> <span class="delta up">+12</span><span class="delta down">-4</span>
+        </div>
+        <div id="gstats" class="demo-stats">
+          <div class="nums">
+            <div class="num"><b>620</b><span>耐久</span></div>
+            <div class="num"><b>132</b><span>速さ</span></div>
+          </div>
+          <div class="meter">
+            <span class="k">重量</span><span class="v">36 / 55</span>
+            <div class="track"><i style="width: 65%"></i></div>
+          </div>
+          <div class="meter over">
+            <span class="k">出力</span><span class="v">52 / 50</span>
+            <div class="track"><i style="width: 100%"></i></div>
+          </div>
+          <div class="acts"><span class="k">使える行動</span><span class="pill">盾を構える</span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>パッドの案内</h2>
+        <div class="row">
+          <span class="phint"><i class="pbtn p-a">A</i>決定</span>
+          <span class="phint"><i class="pbtn p-b">B</i>戻る</span>
+          <span class="phint"><i class="pbtn p-y">Y</i>設定</span>
+          <span class="phint"><i class="pbtn wide">LB</i><i class="pbtn wide">RB</i>タブ</span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./src/design.ts"></script>
+  </body>
+</html>
