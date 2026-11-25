@@ -32,5 +32,6 @@ jobs:
       - run: npm test
       - name: 画面の組み立て（vite build）
         run: npm run app:build
+      # NPC 48人×ステージ4つで1組10戦だと15分を超えるので、参考の表は1組2戦×4ステージにする
       - name: 総当たり勝率表（参考。偏りでは止めない）
-        run: npm run bal -- 10
+        run: npm run bal -- 2
