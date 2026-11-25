@@ -9,10 +9,25 @@ export interface Settings {
   motion: 'auto' | 'on' | 'off';
   /** 画面の揺れ（大きな当たり・爆発・KO） */
   shake: boolean;
+  /** 音量（0・25・50・75・100）。全体・BGM・効果音。実際の大きさは 全体×各項目 */
+  master: number;
+  bgm: number;
+  se: number;
 }
 
+/** 音量の段（設定の窓のボタン） */
+export const VOLUME_STEPS = [0, 25, 50, 75, 100] as const;
+const isStep = (v: unknown): v is number => typeof v === 'number' && (VOLUME_STEPS as readonly number[]).includes(v);
+
 const KEY = 'toybot.settings.v1';
-export const DEFAULT_SETTINGS: Settings = { quality: 'high', motion: 'auto', shake: true };
+export const DEFAULT_SETTINGS: Settings = {
+  quality: 'high',
+  motion: 'auto',
+  shake: true,
+  master: 100,
+  bgm: 50,
+  se: 75,
+};
 
 /** 保存された値のうち、知っている項目と正しい値だけを使う */
 export function sanitizeSettings(x: unknown): Settings {
@@ -21,6 +36,9 @@ export function sanitizeSettings(x: unknown): Settings {
     quality: o.quality === 'low' || o.quality === 'high' ? o.quality : DEFAULT_SETTINGS.quality,
     motion: o.motion === 'on' || o.motion === 'off' || o.motion === 'auto' ? o.motion : DEFAULT_SETTINGS.motion,
     shake: typeof o.shake === 'boolean' ? o.shake : DEFAULT_SETTINGS.shake,
+    master: isStep(o.master) ? o.master : DEFAULT_SETTINGS.master,
+    bgm: isStep(o.bgm) ? o.bgm : DEFAULT_SETTINGS.bgm,
+    se: isStep(o.se) ? o.se : DEFAULT_SETTINGS.se,
   };
 }
 
