@@ -587,6 +587,10 @@ details.own .role {
   background: rgba(255, 255, 255, 0.08);
   color: rgba(243, 241, 234, 0.6);
 }
+.opt .ptag.lock.reward {
+  background: rgba(127, 224, 176, 0.14);
+  color: #7fe0b0;
+}
 .opt.locked b {
   opacity: 0.5;
 }

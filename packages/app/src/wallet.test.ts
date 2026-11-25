@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Shop } from '@toybot/types';
-import { buy, itemState, prize, sanitizeWallet, startWallet } from './wallet';
+import { buy, grantRewards, itemState, prize, sanitizeWallet, startWallet } from './wallet';
 
 const S: Shop = {
   startMoney: 100,
@@ -34,5 +34,17 @@ describe('お金と店', () => {
       money: 5,
       owned: ['main.b', 'main.a'],
     });
+  });
+  it('癖パーツは店に並ばず、そのリーグを勝ち抜くともらえる（ADR-109）', () => {
+    const R: Shop = { ...S, items: { ...S.items, 'sub.q': { price: 0, league: 1, reward: 1 } } };
+    const w = startWallet(R, []);
+    expect(w.owned).not.toContain('sub.q');
+    expect(itemState(w, R, 'sub.q', 3)).toBe('reward');
+    expect(buy({ ...w, money: 999 }, R, 'sub.q', 3)).toBeNull();
+    expect(grantRewards(w, R, [0]).got).toEqual([]);
+    const g = grantRewards(w, R, [1]);
+    expect(g.got).toEqual(['sub.q']);
+    expect(itemState(g.wallet, R, 'sub.q', 1)).toBe('owned');
+    expect(grantRewards(g.wallet, R, [1]).got).toEqual([]);
   });
 });

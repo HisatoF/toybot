@@ -1,7 +1,19 @@
 // フェーズ4：弾の移動と当たり
 import { blast, hurt, readOut } from './combat';
 import { clamp } from './geometry';
+import type { Machine } from './state';
 import type { World } from './world';
+
+/** 入れ替えビーコン：撃った側と当たった側の位置を入れ替える */
+function swapPlaces(ctx: World, a: Machine, b: Machine) {
+  const ax = a.x,
+    ay = a.y;
+  a.x = b.x;
+  a.y = b.y;
+  b.x = ax;
+  b.y = ay;
+  if (ctx.rec) ctx.E.push({ f: ctx.fi, from: a.i, swap: true, sx: b.x, sy: b.y, tx: a.x, ty: a.y });
+}
 
 /** 弾を進め、当たり・跳ね返り・分裂・チャフでの消滅を処理する */
 export function updateShots(ctx: World): void {
@@ -72,6 +84,14 @@ export function updateShots(ctx: World): void {
         p.vy = Math.sin(na) * sp;
       }
     }
+    // おとり人形：相手の弾がぶつかると止まる
+    for (const dc of ctx.decoys)
+      if (dc.o !== p.o && Math.hypot(p.x - dc.x, p.y - dc.y) < 12 + p.size) {
+        if (rec)
+          E.push({ f: ctx.fi, from: dc.o, hit: true, boom: true, kind: 'decoy', tx: dc.x, ty: dc.y, rad: 8, dmg: 0 });
+        readOut(ctx, p);
+        return false;
+      }
     if (p.home) {
       const want = Math.atan2(tg.y - p.y, tg.x - p.x),
         cur = Math.atan2(p.vy, p.vx);
@@ -148,6 +168,11 @@ export function updateShots(ctx: World): void {
             p.tele,
           );
           if (p.kind === 'net') tg.slowT = p.slow;
+          if (p.swap) swapPlaces(ctx, M[p.o], tg);
+          if (p.hack) {
+            tg.hackT = p.hack;
+            if (rec) E.push({ f: ctx.fi, from: p.o, hack: true, tx: tg.x, ty: tg.y, t: p.hack });
+          }
           if (p.kind === 'wire' && !tg.dead) {
             tg.pullT = 0.3;
             tg.pullV = p.pull! / 0.3;

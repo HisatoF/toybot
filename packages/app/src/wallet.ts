@@ -22,13 +22,14 @@ export function itemsOf(b: Build, chassisKey: string | undefined): string[] {
 /** 最初の財布: 値段 0 の品物と、今の構成で使っている品物（前の版の保存を引き継ぐため）を持つ */
 export function startWallet(shop: Shop, using: string[]): Wallet {
   const owned = Object.entries(shop.items)
-    .filter(([, it]) => it.price === 0)
+    .filter(([, it]) => it.price === 0 && it.reward == null)
     .map(([k]) => k);
   for (const k of using) if (shop.items[k] && !owned.includes(k)) owned.push(k);
   return { money: shop.startMoney, owned };
 }
 
-export type ItemState = 'owned' | 'buy' | 'locked';
+/** reward = 勝ち抜きでもらえる癖パーツで、まだ持っていない（店には並ばない、ADR-109） */
+export type ItemState = 'owned' | 'buy' | 'locked' | 'reward';
 
 /** 店とお金への窓口（main.ts が持つ財布を読む・買う） */
 export interface ShopAccess {
@@ -47,7 +48,19 @@ export interface ShopAccess {
 export function itemState(w: Wallet, shop: Shop, key: string, league: number): ItemState {
   const it = shop.items[key];
   if (!it || w.owned.includes(key)) return 'owned';
+  if (it.reward != null) return 'reward';
   return it.league <= league ? 'buy' : 'locked';
+}
+
+/**
+ * リーグを勝ち抜いたときにもらえる癖パーツ（ADR-109）。cleared は勝ち抜いたリーグの番号の一覧。
+ * 前の版で先に進んでいた人にも、読み込みのときに勝ち抜き済みの分を渡す
+ */
+export function grantRewards(w: Wallet, shop: Shop, cleared: number[]): { wallet: Wallet; got: string[] } {
+  const got = Object.entries(shop.items)
+    .filter(([k, it]) => it.reward != null && cleared.includes(it.reward) && !w.owned.includes(k))
+    .map(([k]) => k);
+  return { wallet: got.length ? { ...w, owned: [...w.owned, ...got] } : w, got };
 }
 
 /** 買う。買えなければ null */

@@ -1,4 +1,5 @@
 // フェーズ6：記録（rec=true のとき）
+import type { FrameRecord } from '@toybot/types';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -37,7 +38,7 @@ export function recordFrame(ctx: World): void {
       ctx.t - m.lastHit <= 1.5 && m.chainN >= 2 ? m.chainN : 0,
       m.windAct === 'fire' && m.s.p.main.beam ? [m.aimX, m.aimY] : null,
     ];
-    F.push({
+    const fr: FrameRecord = {
       a: snap(M[0]),
       b: snap(M[1]),
       m: ctx.mines.map((m) => [m.x, m.y, m.o]),
@@ -46,6 +47,9 @@ export function recordFrame(ctx: World): void {
       cf: ctx.chaffs.map((g) => [g.x, g.y, g.o, g.life, g.rad]),
       pr: ctx.shots.map((p) => [p.x, p.y, p.o, p.size, p.shape, Math.atan2(p.vy, p.vx)]),
       mg: ctx.magnets.map((g) => [g.x, g.y, g.o, g.life, g.dv.mrad]),
-    });
+    };
+    // 癖パーツの置き物は、あるときだけ足す（今までの記録の形を変えない）
+    if (ctx.decoys.length) fr.dc = ctx.decoys.map((g) => [g.x, g.y, g.o, g.life]);
+    F.push(fr);
   }
 }

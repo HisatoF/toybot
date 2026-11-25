@@ -23,7 +23,9 @@ export function spawn(
     n = sh.n || 1,
     spr = spec.spread != null ? spec.spread : sh.spread || 0;
   for (let k = 0; k < n; k++) {
-    const a = base + (n > 1 ? spr * (k / (n - 1) - 0.5) : 0) + (ctx.r() - 0.5) * 2 * (sh.acc || 0);
+    let a = base + (n > 1 ? spr * (k / (n - 1) - 0.5) : 0) + (ctx.r() - 0.5) * 2 * (sh.acc || 0);
+    // カーブショット：横へずらして撃ち出し、追尾で曲がって回り込む
+    if (spec.curve) a += spec.curve * src.dir;
     ctx.shots.push({
       x: x0,
       y: y0,
@@ -37,7 +39,7 @@ export function spawn(
       splash: sh.splash || 0,
       home: sh.home || 0,
       dist: 0,
-      max: spec.range * (spec.bounce ? 1.8 : 1.15),
+      max: spec.range * (spec.bounce ? 1.8 : spec.curve ? 1.6 : 1.15),
       tele: !!tele,
       dodged: false,
       slow: spec.slow || 0,
@@ -47,6 +49,8 @@ export function spawn(
       readMiss: !!readMiss,
       cluster: sh.cluster || null,
       split: spec.split || 80,
+      swap: spec.swap || undefined,
+      hack: spec.hack || undefined,
     });
     src.shots++;
   }
@@ -67,6 +71,20 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
     hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele);
   if (ctx.rec)
     ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
+}
+/** 相手を浮かせる（うちあげアーム・ばね床）。浮いている間は動けず、地上向きの弾が当たらない */
+export function launchUp(ctx: World, src: Machine, en: Machine, t: number) {
+  en.airT = t;
+  en.airMax = t;
+  en.launched = true;
+  en.jx = 0;
+  en.jy = 0;
+  en.jv = 0;
+  en.windT = 0;
+  en.windAct = null;
+  en.lungeT = 0;
+  en.guard = false;
+  if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, launch: true, tx: en.x, ty: en.y });
 }
 export function hurt(ctx: World, src: Machine, tgt: Machine, dmg: number, kind: string, kb?: number, tele?: boolean) {
   // 読み勝ち：溜めのある攻撃（狙い撃ち・踏み込み）を回避か盾で受けたとき
