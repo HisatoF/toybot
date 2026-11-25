@@ -148,8 +148,10 @@ export function hurt(ctx: World, src: Machine, tgt: Machine, dmg: number, kind: 
     const ddx = tgt.x - src.x,
       ddy = tgt.y - src.y,
       d = Math.hypot(ddx, ddy) || 1;
-    tgt.x = clamp(tgt.x + (ddx / d) * kb, 20, 580);
-    tgt.y = clamp(tgt.y + (ddy / d) * kb, 20, 580);
+    // 位置を飛ばさず滑らせる。毎フレーム exp(-kbDecay·dt) 倍に減るとき、押される距離の合計が kb になる速さ
+    const v = (kb * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
+    tgt.kbx += (ddx / d) * v;
+    tgt.kby += (ddy / d) * v;
   }
   if (ctx.rec)
     ctx.E.push({

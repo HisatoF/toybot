@@ -123,6 +123,16 @@ export class SettingsPanel {
         get: () => s.shake,
         set: (v) => put({ shake: v as boolean }),
       },
+      {
+        label: 'setIntent',
+        note: 'setIntentNote',
+        options: [
+          [true, t('optOn')],
+          [false, t('optOff')],
+        ],
+        get: () => s.intent,
+        set: (v) => put({ intent: v as boolean }),
+      },
       ...(['master', 'bgm', 'se'] as const).map((k): Row<string | boolean> => ({
         label: k === 'master' ? 'setMaster' : k === 'bgm' ? 'setBgm' : 'setSe',
         options: VOLUME_STEPS.map((v) => [String(v), v === 0 ? t('optOff') : String(v)]),

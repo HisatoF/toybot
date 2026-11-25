@@ -20,7 +20,7 @@ ui（画面部品）・server は作るときに足す。
 
 - `proto/` 試作（単一HTML）。最新は一番大きい番号のファイル。ブラウザで開けば遊べる
 - `tools/` 試作用の自動対戦スクリプト（`node tools/harness.js proto/v013.html` → `node tools/bal.js`）
-- `scripts/` 試作からのデータ書き出し、試作との一致の基準づくり、点検スクリプト
+- `scripts/` 試作からのデータ書き出し、一致テストの指紋の作り方、点検スクリプト（基準づくりは packages/tools/src/golden.ts）
 
 ## 使い方
 
