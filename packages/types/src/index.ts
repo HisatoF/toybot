@@ -302,6 +302,8 @@ export interface Rules {
   betTake: number;
   /** 動き方（ADR-115） */
   motion: MotionRules;
+  /** 弾を撃つとき、相手の動きをどれだけ先読みして狙うか（0 = 今いる所、1 = 当たる時に居る所） */
+  lead?: number;
 }
 
 /** 動き方の数値（ADR-115）。慣性・間合いの遊び幅・向きの切り返し・ノックバックの滑り */
@@ -316,6 +318,8 @@ export interface MotionRules {
   turnCd: number;
   /** ノックバックの押しが減る速さ（1秒あたり。押される距離は変わらない） */
   kbDecay: number;
+  /** 「回り込む」で横へ回る速さの倍率（既定 1） */
+  strafeSide?: number;
 }
 
 /** ゲームのデータ一式。engine はこれだけを受け取って計算する */

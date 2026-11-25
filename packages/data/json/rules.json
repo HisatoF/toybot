@@ -13,6 +13,8 @@
     "keepBand": 25,
     "keepDrift": 0.35,
     "turnCd": 0.6,
-    "kbDecay": 12
-  }
+    "kbDecay": 12,
+    "strafeSide": 0.7
+  },
+  "lead": 0.6
 }

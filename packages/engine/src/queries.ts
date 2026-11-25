@@ -35,8 +35,13 @@ export function bankAim(ctx: World, me: Machine, en: Machine, maxLen: number): [
   return best;
 }
 export const losOK = (ctx: World, a: Machine, b: Machine) => !segBlocked(a.x, a.y, b.x, b.y, ctx.obs);
-/** 狙う先：相手のおとり人形が届く所にあればそちら、なければ相手（癖パーツ） */
-export function aimPoint(ctx: World, me: Machine, en: Machine, reach: number): { x: number; y: number } {
+/**
+ * 狙う先：相手のおとり人形が届く所にあればそちら、なければ相手（癖パーツ）。
+ * 弾速 spd を渡すと、相手の動きを rules.lead の分だけ先読みした所を狙う（横に回り続けるだけで避けられないように）
+ */
+export function aimPoint(ctx: World, me: Machine, en: Machine, reach: number, spd = 0): { x: number; y: number } {
   for (const dc of ctx.decoys) if (dc.o === en.i && Math.hypot(dc.x - me.x, dc.y - me.y) <= reach) return dc;
-  return en;
+  if (!spd || !ctx.lead) return en;
+  const T = (Math.hypot(en.x - me.x, en.y - me.y) / spd) * ctx.lead;
+  return { x: en.x + en.vx * T, y: en.y + en.vy * T };
 }

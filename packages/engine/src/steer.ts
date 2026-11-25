@@ -37,9 +37,11 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     vx = -ux - uy * me.dir * 0.5;
     vy = -uy + ux * me.dir * 0.5;
   } else if (mv === 'strafe') {
-    const k = clamp((d - w.range * 0.8) / 100, -1, 1);
-    vx = -uy * me.dir + ux * k;
-    vy = ux * me.dir + uy * k;
+    // 横へ回る速さは rules.motion.strafeSide 倍（回り続けるだけで弾を避け切れないように）
+    const k = clamp((d - w.range * 0.8) / 100, -1, 1),
+      side = MO.strafeSide ?? 1;
+    vx = -uy * me.dir * side + ux * k;
+    vy = ux * me.dir * side + uy * k;
   } else if (mv === 'keep') {
     // 遊び幅の内側では前後に動かず、横へゆっくり流れる（止まって撃ち合わない・前後に震えない）
     const e = d - w.range * 0.85,
