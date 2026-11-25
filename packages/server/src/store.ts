@@ -56,6 +56,8 @@ export interface Match {
 }
 
 export interface Store {
+  /** まとめて書く（途中で失敗したら全部なかったことにする）。1つの要求・1回の片づけを1つにまとめる */
+  transaction<T>(fn: () => T): T;
   accountByToken(token: string): Account | undefined;
   accountById(id: string): Account | undefined;
   createAccount(name: string, token: string, save: SoloState): Account;
@@ -79,6 +81,10 @@ export class MemoryStore implements Store {
   private ms = new Map<string, Match>();
   private tk = new Map<string, Ticket>();
   private seq = 0;
+  transaction<T>(fn: () => T): T {
+    // メモリでは巻き戻さない（テストと手元用）
+    return fn();
+  }
   accountByToken(token: string) {
     const a = this.byToken.get(token);
     return a && structuredClone(a);

@@ -1,6 +1,6 @@
 /**
  * @toybot/server — 財布と進みの確かめ・賭け試合・ゴーストのサーバー（ADR-124: まず手元で動かす。ADR-125〜127）。
- * 使ってよい先: types・data・engine・record・economy と Node。ほかのパッケージはこれを使わない。
+ * 使ってよい先: types・data・engine・record・economy と Node（Node を使うのは http.ts と main.ts だけ。ここからは出さない）。ほかのパッケージはこれを使わない。
  */
 export { handle, type ApiEnv, type Req, type Res } from './api';
 export { addCoins, devLogin, ServerError, startSave } from './accounts';
@@ -18,4 +18,3 @@ export {
   type Ticket,
 } from './store';
 export { verifyRecord, type VerifyResult } from './verify';
-export { startHttp } from './http';

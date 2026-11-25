@@ -16,7 +16,7 @@
 | `packages/tools` | 総当たり・勝率表などの道具（Node） | types, data, engine, record |
 | `packages/render` | 対戦記録を Three.js で立体に再生（記録だけを見て描く。エンジンは知らない） | types, record, three |
 | `packages/app` | 画面（ブラウザ／Electron の殻）。試合を計算して記録にし、render で再生 | server 以外すべて |
-| `packages/server` | 財布・賭け試合・ゴーストのサーバー（Node）。ログイン（手元用）・試合券（種の前渡し）・記録を計算し直して賞金とドロップを反映・買い物・予想と払い戻し（ADR-125〜127）。`npm run server` で手元に立つ | types, data, engine, record, economy |
+| `packages/server` | 財布・賭け試合・ゴーストのサーバー（Node）。ログイン（手元用）・試合券（種の前渡し）・記録を計算し直して賞金とドロップを反映・買い物・予想と払い戻し（ADR-125〜127）。保存先は SQLite（node:sqlite、ADR-093）。`npm run server` で手元に立つ | types, data, engine, record, economy |
 
 ui（画面部品）は作るときに足す。server はほかのパッケージから使わず、本体とは HTTP でだけつながる。
 
@@ -32,6 +32,8 @@ npm run check      # 型・整形・依存の向き・純粋さ・肥大化・�
 npm test           # 本番エンジンが試作 v0.13 と同じ結果か（NPC総当たり1,224試合を記録まで照合）
 npm run bal -- 20  # 総当たり勝率表
 npm run app        # 画面をブラウザで（http://localhost:5173/?dev=1 で fps と起動時間を表示）
+npm run server     # 財布と予想のサーバーを手元に立てる（http://localhost:8787、保存は packages/server/data/toybot.db の SQLite。DB=:memory: でメモリ）
+VITE_SERVER_URL=http://localhost:8787 npm run app  # サーバーにつないで遊ぶ（コインはサーバーが確定、つながらない間は「確認待ち」）
 npm run electron -w @toybot/app  # Electron の殻で起動
 ```
 

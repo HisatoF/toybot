@@ -29,14 +29,20 @@ export interface ApiEnv {
   dev: boolean;
 }
 
+/**
+ * 1つの要求を1つのまとまりとして書く。断る（ServerError）ときは、そこまでに書いた分を残す
+ * （試合券は記録が正しくなくても使い切る）。思わぬ失敗のときだけ全部を巻き戻す
+ */
 export function handle(env: ApiEnv, req: Req): Res {
-  try {
-    return { status: 200, body: route(env, req) };
-  } catch (e) {
-    if (e instanceof ServerError) return { status: e.status, body: { error: e.message } };
-    if (e instanceof RecordFormatError) return { status: 400, body: { error: e.message } };
-    throw e;
-  }
+  return env.store.transaction(() => {
+    try {
+      return { status: 200, body: route(env, req) };
+    } catch (e) {
+      if (e instanceof ServerError) return { status: e.status, body: { error: e.message } };
+      if (e instanceof RecordFormatError) return { status: 400, body: { error: e.message } };
+      throw e;
+    }
+  });
 }
 
 const readRecord = (x: unknown): BattleRecord => decodeRecord(typeof x === 'string' ? x : JSON.stringify(x));

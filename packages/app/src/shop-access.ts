@@ -4,6 +4,8 @@ import type { ItemState, Loot } from '@toybot/economy';
 /** 店とお金への窓口（main.ts が持つ財布を読む・買う） */
 export interface ShopAccess {
   money(): number;
+  /** 確認待ちのコイン（オンラインで、まだサーバーが確かめていない分、ADR-126） */
+  pending(): number;
   state(key: string): ItemState;
   price(key: string): number;
   /** その品物が店に並ぶリーグ */

@@ -566,6 +566,13 @@ details.own .role {
   color: var(--glow);
   white-space: nowrap;
 }
+/* 確認待ちのコイン（オンラインで、まだサーバーが確かめていない分、ADR-126） */
+#gmoney .pending {
+  margin-left: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
 .opt .ptag {
   margin-left: auto;
   font-size: var(--fs-xs);
