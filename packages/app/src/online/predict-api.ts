@@ -12,6 +12,7 @@ export interface GhostCard {
   frame: Build['frame'];
   parts: Pick<Build, 'main' | 'sub' | 'device' | 'legs' | 'defense'>;
   opts: NonNullable<Build['opts']>;
+  paint?: Build['paint'];
   wins: number;
   losses: number;
   chips: Record<Role, number>;
