@@ -388,23 +388,6 @@ button:focus-visible {
   display: grid;
   place-items: center;
 }
-.chiprow2 select {
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--paper);
-  background: #2b3843;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 9px;
-  padding: 6px 8px;
-  min-width: 0;
-}
-.chiprow2 select.if {
-  flex: 1.3;
-}
-.chiprow2 select.do {
-  flex: 1;
-}
 .chiprow2 .arrow {
   opacity: 0.5;
 }

@@ -1,0 +1,318 @@
+/*
+ * 車体・武装の札（picker.ts）。polish.css の後に読む。
+ * 札は「左に絵、右に名前と数値」。数値は小さな見出し＋太い数字で、横に並べて読み比べやすくする。
+ */
+
+/* ---------- 札 ---------- */
+.opt.pcard {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.pcard .picon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--paper);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.pcard.on .picon {
+  background: var(--a);
+  color: var(--ink);
+}
+.pcard.locked .picon {
+  opacity: 0.45;
+}
+.pcard .pbody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+/* 選んでいる印は絵の角に小さく（左の余白を取らない） */
+.opt.pcard.on {
+  padding-left: 12px;
+}
+.opt.pcard.on::before {
+  left: 42px;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  background-size: 10px;
+  box-shadow: 0 0 0 2px #1d2333;
+  z-index: 1;
+}
+
+/* 数値の並び: 左に性能、右に重量と出力 */
+.pstats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.pstats .st {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.pstats i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.55;
+}
+.pcost {
+  display: inline-flex;
+  gap: 10px;
+  margin-left: auto;
+  color: rgba(243, 241, 234, 0.75);
+}
+.pcard.locked .pstats {
+  opacity: 0.55;
+}
+/* 付けると上限を超える札 */
+.pcard .pwarn {
+  color: var(--b);
+  opacity: 1;
+  font-weight: 800;
+}
+.pcard.bad .pcost {
+  color: var(--b);
+}
+
+/* ---------- 武装の差し込み口 ---------- */
+.slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 6px 0 6px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 4px 0 8px;
+  background: linear-gradient(#1d2333 80%, rgba(29, 35, 51, 0));
+}
+.slot {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+  color: var(--paper);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.slot:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+.slot.on {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+.slot .picon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.slot .stx {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.slot small {
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.6;
+}
+.slot b {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- これから並ぶ ---------- */
+details.later {
+  margin-top: 10px;
+}
+details.later > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 8px 4px;
+  font-size: 13px;
+  opacity: 0.7;
+}
+details.later > summary::-webkit-details-marker {
+  display: none;
+}
+details.later > summary::before {
+  content: '▸';
+  transition: transform 0.15s;
+}
+details.later[open] > summary::before {
+  transform: rotate(90deg);
+}
+details.later > summary .count {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+details.later > .opt,
+details.later > .buyrow {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+/* 今付けている物と比べて良い数値は緑、悪い数値は赤（色だけに頼らないよう矢印も付ける） */
+.pstats .st.up {
+  color: var(--good);
+}
+.pstats .st.down {
+  color: #ff8a7a;
+}
+.pstats .st.up::after {
+  content: '▲';
+  font-size: 8px;
+}
+.pstats .st.down::after {
+  content: '▼';
+  font-size: 8px;
+}
+
+/* ---------- 作戦の選ぶボタンと選び窓（プルダウンの代わり） ---------- */
+.chiprow2 .choose {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--paper);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  padding: 6px 9px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.chiprow2 .choose:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.chiprow2 .choose.if {
+  flex: 1.3;
+}
+.chiprow2 .choose.do {
+  flex: 1;
+}
+.chiprow2 .choose.read {
+  border-color: rgba(155, 140, 255, 0.55);
+  background: rgba(155, 140, 255, 0.16);
+}
+.chiprow2 .choose.open {
+  background: var(--paper);
+  color: var(--ink);
+}
+.choose .cl {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.choose .caret {
+  flex: none;
+  font-size: 10px;
+  opacity: 0.6;
+  transition: transform 0.15s;
+}
+.choose.open .caret {
+  transform: rotate(180deg);
+}
+.pickpop {
+  margin: 2px 0 6px 28px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #151b27;
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
+  animation: popIn 0.18s var(--ease-out);
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.pickpop .pgroup {
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.55;
+  margin: 6px 4px 4px;
+}
+.pickpop .pgroup:first-child {
+  margin-top: 0;
+}
+.pgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.popt {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--paper);
+  background: rgba(255, 255, 255, 0.05);
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 9px;
+  cursor: pointer;
+}
+.popt:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+.popt.on {
+  background: var(--a);
+  color: var(--ink);
+}
+.popt:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.popt .ptag {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
