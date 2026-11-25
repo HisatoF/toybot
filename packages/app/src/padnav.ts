@@ -22,6 +22,8 @@ export interface PadContext {
   start: () => void;
   back: () => void;
   cycleTab: (d: 1 | -1) => void;
+  /** 武装タブの差し込み口を切り替える（武装タブでなければ何もしない） */
+  cycleSlot: (d: 1 | -1) => void;
   fight: () => void;
 }
 
@@ -66,6 +68,9 @@ export function routePad(bs: PadButton[], c: PadContext): void {
         c.cycleTab(b === 'lb' ? -1 : 1);
         const first = garageFirst();
         if (first !== $('fightBtn')) focusEl(first);
+      } else if (b === 'lt' || b === 'rt') {
+        c.cycleSlot(b === 'lt' ? -1 : 1);
+        focusEl(garageFirst());
       } else if (b === 'start') c.fight();
       else if (b === 'b') c.back();
       else navigate(b, $('garageScr'), garageFirst());
@@ -91,7 +96,15 @@ function hintsFor(c: PadContext): Hint[] {
   if (c.settingsOpen()) return [A, ['b', 'close']];
   const s = c.screen();
   if (s === 'title') return [A, ['start', 'padStart'], ['y', 'padSettings']];
-  if (s === 'garage') return [A, ['lbrb', 'padTabs'], ['start', 'padFight'], ['b', 'padBack'], ['y', 'padSettings']];
+  if (s === 'garage')
+    return [
+      A,
+      ['lbrb', 'padTabs'],
+      ...(document.querySelector('#glist .slots') ? [['ltrt', 'padSlots'] as Hint] : []),
+      ['start', 'padFight'],
+      ['b', 'padBack'],
+      ['y', 'padSettings'],
+    ];
   if (!$('banner').hidden) return [A, ['b', 'padNext']];
   return [
     ['a', 'padPlay'],
@@ -107,6 +120,7 @@ const GLYPH: Record<string, string> = {
   y: 'Y',
   start: '≡',
   lbrb: 'LB RB',
+  ltrt: 'LT RT',
   rb: 'RB',
   lr: '◀ ▶',
 };

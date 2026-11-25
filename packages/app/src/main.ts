@@ -208,8 +208,9 @@ window.addEventListener('keydown', (e) => {
     if (watchFromTitle && e.code === 'Escape') show('title');
     else battle.key(e);
   } else if (screen === 'title') title.key(e);
-  else if (e.code === 'Escape' && !(e.target instanceof HTMLInputElement)) show('title');
-  else garage.key(e);
+  else if (e.code === 'Escape' && !(e.target instanceof HTMLInputElement)) {
+    if (!garage.closePopup()) show('title');
+  } else garage.key(e);
 });
 
 // ゲームパッド: 毎フレーム読んで画面ごとの操作に振り分ける（padnav.ts）
@@ -220,8 +221,11 @@ const padCtx: PadContext = {
   openSettings: () => panel.open(),
   closeSettings: () => panel.close(),
   start: () => show('garage'),
-  back: () => show('title'),
+  back: () => {
+    if (!garage.closePopup()) show('title');
+  },
   cycleTab: (d) => garage.cycleTab(d),
+  cycleSlot: (d) => garage.cycleSlot(d),
   fight: () => garage.fight(),
 };
 const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));

@@ -5,7 +5,8 @@
  * 画面の中の移動は moveFocus（見えているボタンの中から、押した向きにいちばん近いもの）。
  * パッドを使っている間だけ html に pad-mode を付け、焦点の枠と下のボタン案内を出す。
  */
-export type PadButton = 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'start' | 'select' | 'up' | 'down' | 'left' | 'right';
+export type PadButton =
+  'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'lt' | 'rt' | 'start' | 'select' | 'up' | 'down' | 'left' | 'right';
 export type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** 標準の並びのボタン番号 */
@@ -16,6 +17,8 @@ const BUTTONS: [number, PadButton][] = [
   [3, 'y'],
   [4, 'lb'],
   [5, 'rb'],
+  [6, 'lt'],
+  [7, 'rt'],
   [8, 'select'],
   [9, 'start'],
 ];
@@ -82,9 +85,9 @@ export class Pad {
 
 /** 押せる要素のうち、いま見えているもの */
 export function focusables(root: ParentNode): HTMLElement[] {
-  const els = root.querySelectorAll<HTMLElement>('button, input, select, [tabindex]:not([tabindex="-1"])');
+  const els = root.querySelectorAll<HTMLElement>('button, input, select, summary, [tabindex]:not([tabindex="-1"])');
   return [...els].filter((e) => {
-    if ((e as HTMLButtonElement).disabled || e.closest('[hidden]')) return false;
+    if ((e as HTMLButtonElement).disabled || e.closest('[hidden]') || inClosedDetails(e)) return false;
     const r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   });
@@ -94,6 +97,13 @@ export function focusables(root: ParentNode): HTMLElement[] {
  * 押した向きにいちばん近い要素へ焦点を移す。向きのずれは距離の2倍に数える（真っすぐ先を優先）。
  * 今の焦点が root の外なら、first（なければ最初の要素）に焦点を当てる。
  */
+/** 閉じたたたみ（details）の中身か（見出しの summary は除く） */
+function inClosedDetails(e: HTMLElement): boolean {
+  for (let d = e.parentElement?.closest('details'); d; d = d.parentElement?.closest('details'))
+    if (!d.open && !(e.tagName === 'SUMMARY' && e.parentElement === d)) return true;
+  return false;
+}
+
 export function moveFocus(root: HTMLElement, dir: Dir, first?: HTMLElement | null): void {
   const els = focusables(root);
   if (!els.length) return;
@@ -114,9 +124,9 @@ export function moveFocus(root: HTMLElement, dir: Dir, first?: HTMLElement | nul
     const along = dx * ax + dy * ay;
     const across = Math.abs(dx * ay - dy * ax);
     // 押した向きから大きく外れた物には飛ばない（右を押して上の端へ行かない）
-    if (along <= 4 || across > along * 0.75) continue;
-    // 左右は同じ段にある物だけ（縦の幅が重なる物）
-    if (ax !== 0 && !overlapY(cur, e)) continue;
+    if (along <= 4) continue;
+    // 左右は同じ段にある物だけ（縦の幅が重なる物）。上下は斜め下くらいまで（端の物にも行ける）
+    if (ax !== 0 ? !overlapY(cur, e) : across > along * 2) continue;
     const score = along + across * 2;
     if (score < bestScore) {
       bestScore = score;

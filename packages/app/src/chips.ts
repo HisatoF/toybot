@@ -24,13 +24,33 @@ const total = (c: ChipSet) => ROLES.reduce((n, r) => n + c[r].length, 0);
 const copy = (c: ChipSet): ChipSet => ({ mv: [...c.mv], at: [...c.at], df: [...c.df] });
 /** 「自分で組む」を開いたままにするか（画面を描き直しても閉じないように） */
 let ownOpen = false;
+/** 開いている選び窓（「役割.行.if|do」）。描き直しても開いたままにする */
+let openPick: string | null = null;
+/** 選んだ後に焦点を戻す選ぶボタン（キーボード・パッドで続けて操作できるように） */
+let refocus: string | null = null;
+/** 条件の見出しの英語 */
+const GROUP_EN: Record<string, string> = { 基本: 'Basic', 自分: 'Self', 相手: 'Enemy', 位置: 'Position', 読む: 'Read' };
 
-/** 作戦タブの中身を作る。変えたら onChips で新しいチップ一式を返す。読む条件を買ったら onBuy */
+/** 開いている選び窓を閉じる（Esc・パッドの B）。閉じたら true */
+export function closeChipPicker(): boolean {
+  if (!openPick) return false;
+  openPick = null;
+  return true;
+}
+
+interface PickItem {
+  key: string;
+  label: string;
+  disabled?: boolean;
+  tag?: string;
+}
+
+/** 作戦タブの中身を作る。変えたら onChips で新しいチップ一式を返す。読む条件を買ったり選び窓を開いたら refresh */
 export function renderChips(
   b: Build,
   onChips: (c: ChipSet) => void,
   shop: ShopAccess,
-  onBuy: () => void,
+  refresh: () => void,
 ): HTMLElement[] {
   const D = GAME_DATA;
   const s = stats(D, b);
@@ -93,7 +113,7 @@ export function renderChips(
         const btn = h('button', 'buy', `${price} ${t('coins')}${t('buyOnly')}`) as HTMLButtonElement;
         const short = price - shop.money();
         btn.disabled = short > 0;
-        btn.onclick = () => shop.buy(key) && onBuy();
+        btn.onclick = () => shop.buy(key) && refresh();
         row.append(btn);
         if (short > 0) row.append(h('span', 'why', `${t('short')}${short} ${t('coins')}`));
       }
@@ -102,34 +122,86 @@ export function renderChips(
     out.push(box);
   }
 
-  const condSelect = (cur: string, onPick: (k: string) => void) => {
-    const sel = h('select', 'if') as HTMLSelectElement;
+  /**
+   * 選ぶボタンと選び窓（プルダウンの代わり）。押すと下に選択肢を見出しごとに並べ、選ぶと閉じる。
+   * パッドでも十字キーで選べる。持っていない読む条件は「店」の札を付けて押せなくする。
+   */
+  const chooser = (
+    id: string,
+    cls: string,
+    label: string,
+    groups: [string, PickItem[]][],
+    cur: string,
+    onPick: (k: string) => void,
+  ): HTMLElement[] => {
+    const open = openPick === id;
+    const btn = h('button', `choose ${cls}${open ? ' open' : ''}`) as HTMLButtonElement;
+    btn.append(h('span', 'cl', label), h('span', 'caret', '▾'));
+    btn.setAttribute('aria-expanded', String(open));
+    if (refocus === id) {
+      refocus = null;
+      requestAnimationFrame(() => btn.focus({ preventScroll: true }));
+    }
+    btn.onclick = () => {
+      openPick = open ? null : id;
+      refresh();
+    };
+    if (!open) return [btn];
+    const pop = h('div', 'pickpop');
+    pop.setAttribute('role', 'listbox');
+    for (const [title, items] of groups) {
+      if (title) pop.append(h('div', 'pgroup', title));
+      const grid = h('div', 'pgrid');
+      for (const it of items) {
+        const o = h('button', 'popt' + (it.key === cur ? ' on' : '')) as HTMLButtonElement;
+        o.setAttribute('role', 'option');
+        o.setAttribute('aria-selected', String(it.key === cur));
+        o.append(h('span', '', it.label));
+        if (it.tag) o.append(h('span', 'ptag lock', it.tag));
+        o.disabled = !!it.disabled;
+        o.onclick = () => {
+          openPick = null;
+          refocus = id;
+          if (it.key === cur) refresh();
+          else onPick(it.key);
+        };
+        grid.append(o);
+      }
+      pop.append(grid);
+    }
+    // 開いたら今の値に焦点を当てる（キーボード・パッドでそのまま選べる）
+    requestAnimationFrame(() => {
+      const f = pop.querySelector<HTMLElement>('.popt.on') ?? pop.querySelector<HTMLElement>('.popt:not(:disabled)');
+      f?.focus({ preventScroll: true });
+      pop.scrollIntoView({ block: 'nearest' });
+    });
+    return [btn, pop];
+  };
+  const condGroups = (cur: string): [string, PickItem[]][] => {
+    const by = new Map<string, PickItem[]>();
     for (const [k, c] of Object.entries(D.conditions)) {
-      const o = document.createElement('option');
-      o.value = k;
-      const tag = getLang() === 'en' ? `[${t('readTag')}] ` : `【${t('readTag')}】`;
       const has = shop.state(`cond.${k}`) === 'owned';
-      o.textContent = (c.g === '読む' ? tag : '') + condName(k, c.name) + (has ? '' : ` (${t('inShop')})`);
-      o.selected = k === cur;
-      o.disabled = !has && k !== cur;
-      sel.append(o);
+      const g = getLang() === 'en' ? (GROUP_EN[c.g] ?? c.g) : c.g;
+      const list = by.get(g) ?? [];
+      list.push({
+        key: k,
+        label: condName(k, c.name),
+        disabled: !has && k !== cur,
+        tag: has ? undefined : t('inShop'),
+      });
+      by.set(g, list);
     }
-    sel.onchange = () => onPick(sel.value);
-    return sel;
+    return [...by.entries()];
   };
-  const actSelect = (role: Role, cur: string, onPick: (k: string) => void) => {
-    const sel = h('select', 'do') as HTMLSelectElement;
-    for (const [k, a] of Object.entries(D.actions)) {
-      if (a.role !== role) continue;
-      const o = document.createElement('option');
-      o.value = k;
-      o.textContent = actionName(k, a.name);
-      o.selected = k === cur;
-      sel.append(o);
-    }
-    sel.onchange = () => onPick(sel.value);
-    return sel;
-  };
+  const actGroups = (role: Role): [string, PickItem[]][] => [
+    [
+      '',
+      Object.entries(D.actions)
+        .filter(([, a]) => a.role === role)
+        .map(([k, a]) => ({ key: k, label: actionName(k, a.name) })),
+    ],
+  ];
+  const isRead = (k: string) => D.conditions[k]?.g === '読む';
 
   for (const role of ROLES) {
     const sec = h('div', 'role');
@@ -146,12 +218,24 @@ export function renderChips(
     };
     list.forEach((chip, i) => {
       const row = h('div', 'chiprow2');
-      row.append(
-        h('span', 'num', String(i + 1)),
-        condSelect(chip.if, (k) => change((l) => (l[i] = { ...l[i], if: k }))),
-        h('span', 'arrow', '→'),
-        actSelect(role, chip.do, (k) => change((l) => (l[i] = { ...l[i], do: k }))),
+      const c = D.conditions[chip.if];
+      const [ifBtn, ifPop] = chooser(
+        `${role}.${i}.if`,
+        'if' + (isRead(chip.if) ? ' read' : ''),
+        c ? condName(chip.if, c.name) : chip.if,
+        condGroups(chip.if),
+        chip.if,
+        (k) => change((l) => (l[i] = { ...l[i], if: k })),
       );
+      const [doBtn, doPop] = chooser(
+        `${role}.${i}.do`,
+        'do',
+        actionName(chip.do, D.actions[chip.do]?.name ?? chip.do),
+        actGroups(role),
+        chip.do,
+        (k) => change((l) => (l[i] = { ...l[i], do: k })),
+      );
+      row.append(h('span', 'num', String(i + 1)), ifBtn, h('span', 'arrow', '→'), doBtn);
       const btn = (label: string, aria: UiKey, disabled: boolean, fn: (l: Chip[]) => void) => {
         const x = h('button', 'mini', label) as HTMLButtonElement;
         x.setAttribute('aria-label', t(aria));
@@ -171,6 +255,9 @@ export function renderChips(
         row.append(w);
       }
       sec.append(row);
+      // 選び窓は行の下に全幅で出す
+      if (ifPop) sec.append(ifPop);
+      if (doPop) sec.append(doPop);
     });
     const add = h('button', 'addchip', t('addChip')) as HTMLButtonElement;
     add.disabled = n >= max;
