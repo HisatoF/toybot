@@ -224,7 +224,19 @@ export interface Build {
   paint?: Paint;
   /** パーツに付いた追加オプション（癖）。枠ごとに最大2つ（ADR-119・120）。ないときは今までと同じ結果 */
   opts?: Partial<Record<Slot, QuirkKey[]>>;
+  /** パーツに付いたエンチャント。差し込み口ごとに2〜3枠（ADR-131）。ないときは今までと同じ結果 */
+  ench?: Partial<Record<Slot, Ench[]>>;
 }
+
+/** 能力の強化で伸びる数値（威力・射程・再使用待ちの短さ） */
+export type EnchStat = 'dmg' | 'range' | 'cd';
+/**
+ * エンチャントの枠1つ（ADR-131）。抽選で次のどれかが付く。同じパーツの中で同じ中身は重ならない。
+ * stat = 能力の強化（v は伸びる割合。0.1 なら威力×1.1、射程×1.1、再使用待ち÷1.1）
+ * quirk = 癖の追加（化ける組の判定にも入る）
+ * plus = 付いている癖の強化（効き目の 1 からの差が rules.ench.plus 倍）
+ */
+export type Ench = { k: 'stat'; stat: EnchStat; v: number } | { k: 'quirk'; q: QuirkKey } | { k: 'plus'; q: QuirkKey };
 
 export type QuirkKey = string;
 /** 癖が効くきっかけ（ADR-120）。always は常に、ほかは直後の秒数 dur の間や、その状態の間だけ効く */
@@ -287,6 +299,30 @@ export interface Shop {
   startMoney: number;
   prize: { league: number[]; free: number[] };
   items: Record<string, ShopItem>;
+  /** エンチャント（ADR-131）。古いデータにはない */
+  craft?: CraftRule;
+}
+
+/** 払う額（コインとかけら） */
+export interface CraftCost {
+  coins: number;
+  shards: number;
+}
+
+/**
+ * エンチャントの決まり（ADR-131）。拾い物を分解すると癖1つにつき scrapPerQuirk 個のかけら。
+ * 拾い物の枠は2つ、threeSlots の割合で3つ。cost は1回の値段で、かけるたびに固定していない枠を全部引き直す。
+ * 枠を固定するには1枠につき「固定の印」を1つ使う（ランキングの報酬などで配る）。
+ * weights は抽選の重み。能力の強化の割合は statMin〜statMax（引きの差が出る）。癖はエンチャント込みで maxQuirks まで
+ */
+export interface CraftRule {
+  scrapPerQuirk: number;
+  threeSlots: number;
+  cost: CraftCost;
+  weights: { stat: number; quirk: number; plus: number };
+  statMin: number;
+  statMax: number;
+  maxQuirks: number;
 }
 
 export interface Rules {
@@ -304,6 +340,11 @@ export interface Rules {
   motion: MotionRules;
   /** 弾を撃つとき、相手の動きをどれだけ先読みして狙うか（0 = 今いる所、1 = 当たる時に居る所） */
   lead?: number;
+  /**
+   * エンチャントの効き目（ADR-131）。plus = 癖の強化の倍率。
+   * useOutput = 付いた分が出力を使うか（使うなら能力・癖の強化は1枠 o、癖の追加はその癖の出力）。重量は増えない
+   */
+  ench?: { plus: number; o: number; useOutput: boolean };
 }
 
 /** 動き方の数値（ADR-115）。慣性・間合いの遊び幅・向きの切り返し・ノックバックの滑り */
