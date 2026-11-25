@@ -28,6 +28,7 @@ jobs:
       - run: npm run deps
       - run: npm run check:purity
       - run: npm run check:size
+      - run: npm run check:tokens
       - run: npm test
       - name: 画面の組み立て（vite build）
         run: npm run app:build

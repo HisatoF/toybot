@@ -3,23 +3,22 @@
  * 自分のマシンを展示台で立体に見せ、車体・武装・塗りを変えるとその場で形と数値が変わる。
  * ここからリーグの次の相手へ挑む（ADR-096）。
  */
-import type { Build, League, Slot } from '@toybot/types';
-import { GAME_DATA, LEAGUES } from '@toybot/data';
+import type { Build, League } from '@toybot/types';
+import { GAME_DATA } from '@toybot/data';
 import type { ShopAccess } from './wallet';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
-import { renderChips } from './chips';
+import { closeChipPicker, renderChips } from './chips';
+import { PartPicker } from './picker';
 import {
   EMBLEM_KEYS,
   PATTERN_KEYS,
   actionName,
   chassisName,
-  descText,
   frameName,
   emblemName,
   leagueName,
   npcName,
-  partName,
   patternName,
   t,
   type UiKey,
@@ -40,11 +39,17 @@ const PAINTS = [
 ];
 type Tab = 'chassis' | 'arms' | 'chips' | 'paint';
 const TAB_LABEL: Record<Tab, UiKey> = { chassis: 'tabChassis', arms: 'tabArms', chips: 'tabChips', paint: 'tabPaint' };
-const ARMS: [Slot, UiKey][] = [
-  ['main', 'slotMain'],
-  ['sub', 'slotSub'],
-  ['device', 'slotDevice'],
-];
+/** タブの絵（線の絵。文字より先に目に入る、ADR-102 の 1） */
+const TAB_ICON: Record<Tab, string> = {
+  chassis:
+    '<path d="M3 14h18v-3l-3-4H8L5 11H3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>',
+  arms: '<path d="M4 15h9l2-3h5v-2h-5l-2-3H4z"/><path d="M7 15v3"/>',
+  chips:
+    '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  paint: '<path d="M4 20c2 0 4-1 4-4l9-9a2.1 2.1 0 0 0-3-3l-9 9c-3 0-4 2-4 4z"/>',
+};
+const icon = (k: Tab) =>
+  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICON[k]}</svg>`;
 
 /** 小さな要素づくり。文字は textContent で入れる（名前に記号が入っても安全） */
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -79,19 +84,22 @@ export class GarageScreen {
   private hint = document.getElementById('ghint')!;
   private next: NextMatch;
   private moneyEl = document.getElementById('gmoney')!;
-  /** 買うかどうか選んでいる品物 */
-  private forSale: string | null = null;
+  /** 車体・武装の一覧（picker.ts） */
+  private picker: PartPicker;
+  /** 前に出したコインの数（増減を見せるため） */
+  private shownMoney: number | null = null;
 
   constructor(
     pixelRatio: number,
     public build: Build,
     private onChange: (b: Build) => void,
     next: NextMatch,
-    private shop: ShopAccess,
+    readonly shop: ShopAccess,
     /** league: リーグの次の相手に挑む。free: フリー対戦（ADR-106） */
     private onFight: (me: Build, kind: 'league' | 'free') => void,
   ) {
     this.next = next;
+    this.picker = new PartPicker(this);
     this.view = new ShowroomView(this.canvas, { pixelRatio });
     // ドラッグで展示台を回す
     let lastX: number | null = null;
@@ -126,7 +134,7 @@ export class GarageScreen {
     this.render();
   }
 
-  private set(patch: Partial<Build>): void {
+  set(patch: Partial<Build>): void {
     this.build = { ...this.build, ...patch, paint: { ...this.build.paint!, ...(patch.paint ?? {}) } };
     this.onChange(this.build);
     this.view.setBuild(this.build, GAME_DATA.frames[this.build.frame].r);
@@ -151,19 +159,19 @@ export class GarageScreen {
 
     // タブ
     this.tabs.replaceChildren(
-      ...(Object.keys(TAB_LABEL) as Tab[]).map((k) => {
-        const btn = h('button', k === this.tab ? 'on' : '', t(TAB_LABEL[k]));
-        btn.onclick = () => {
-          this.tab = k;
-          this.render();
-        };
+      ...(Object.keys(TAB_LABEL) as Tab[]).map((k, n) => {
+        const btn = h('button', k === this.tab ? 'on' : '');
+        btn.innerHTML = icon(k);
+        btn.append(h('span', '', t(TAB_LABEL[k])));
+        btn.title = `${t(TAB_LABEL[k])} (${n + 1})`;
+        btn.onclick = () => this.setTab(k);
         return btn;
       }),
     );
 
     // 一覧
-    if (this.tab === 'chassis') this.renderChassis(chKey);
-    else if (this.tab === 'arms') this.renderArms();
+    if (this.tab === 'chassis') this.list.replaceChildren(...this.picker.chassis(chKey));
+    else if (this.tab === 'arms') this.list.replaceChildren(...this.picker.arms());
     else if (this.tab === 'chips')
       this.list.replaceChildren(
         ...renderChips(
@@ -176,11 +184,74 @@ export class GarageScreen {
     else this.renderPaint();
 
     this.renderNext();
-    this.moneyEl.textContent = `${this.shop.money()} ${t('coins')}`;
+    this.renderMoney();
     this.fightBtn.disabled = !s.valid;
     this.freeBtn.disabled = !s.valid;
     if (!s.valid) this.oppEl.append(h('span', 'why', t('overO')));
     this.hint.textContent = t('drag');
+  }
+
+  private setTab(k: Tab): void {
+    if (this.tab === k) return;
+    this.tab = k;
+    this.picker.forSale = null;
+    this.render();
+    this.list.scrollTop = 0;
+    this.list.classList.remove('enter');
+    void this.list.offsetWidth;
+    this.list.classList.add('enter');
+  }
+
+  /** キーボード: 1〜4 でタブを選ぶ（名前の入力中は何もしない） */
+  key(e: KeyboardEvent): void {
+    const tgt = e.target as HTMLElement | null;
+    if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'SELECT')) return;
+    const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+    if (n >= 0) this.setTab((Object.keys(TAB_LABEL) as Tab[])[n]);
+  }
+
+  /** パッドの LB・RB: タブを1つ前・後ろへ（端から端へ回る） */
+  cycleTab(d: 1 | -1): void {
+    const ks = Object.keys(TAB_LABEL) as Tab[];
+    this.setTab(ks[(ks.indexOf(this.tab) + d + ks.length) % ks.length]);
+  }
+
+  /** 作戦の選び窓が開いていれば閉じる（Esc・パッドの B）。閉じたら true */
+  closePopup(): boolean {
+    if (!closeChipPicker()) return false;
+    this.render();
+    return true;
+  }
+
+  /** パッドの LT・RT: 武装タブの差し込み口を切り替える */
+  cycleSlot(d: 1 | -1): void {
+    if (this.tab !== 'arms') return;
+    this.picker.cycleSlot(d);
+    this.picker.forSale = null;
+    this.render();
+  }
+
+  /** パッドの Start: 大きなボタン（挑戦）を押す */
+  fight(): void {
+    this.fightBtn.click();
+  }
+
+  /** コイン: 増えたり減ったりしたら、その差をふわっと出す */
+  private renderMoney(): void {
+    const m = this.shop.money();
+    const prev = this.shownMoney;
+    this.shownMoney = m;
+    const coin = h('i', 'coin');
+    this.moneyEl.replaceChildren(coin, h('span', '', `${m}`), h('small', '', t('coins')));
+    this.moneyEl.title = `${m} ${t('coins')}`;
+    if (prev !== null && prev !== m) {
+      const d = h('em', m > prev ? 'gain' : 'spend', `${m > prev ? '+' : ''}${m - prev}`);
+      this.moneyEl.append(d);
+      this.moneyEl.classList.remove('bump');
+      void this.moneyEl.offsetWidth;
+      this.moneyEl.classList.add('bump');
+      setTimeout(() => d.remove(), 1400);
+    }
   }
 
   /** リーグのどこにいて、次は誰か。次の一手は大きなボタン1つ（ADR-102） */
@@ -209,7 +280,7 @@ export class GarageScreen {
   }
 
   /** 候補の構成に触れている間、数値の増減を先に見せる（ADR-102: 選ぶ前に結果が見える） */
-  private preview(patch: Partial<Build> | null): void {
+  preview(patch: Partial<Build> | null): void {
     this.renderStats(patch ? { ...this.build, ...patch } : undefined);
   }
 
@@ -273,113 +344,6 @@ export class GarageScreen {
       acts,
       warn,
     );
-  }
-
-  /** カードに触れたら先読み、離れたら戻す（キーボードの移動でも同じ） */
-  private hover(c: HTMLElement, patch: Partial<Build>): void {
-    c.onmouseenter = c.onfocus = () => this.preview(patch);
-    c.onmouseleave = c.onblur = () => this.preview(null);
-  }
-
-  private card(on: boolean, title: string, lines: string[], badge?: { text: string; hit: boolean }): HTMLButtonElement {
-    const c = h('button', 'opt' + (on ? ' on' : '')) as HTMLButtonElement;
-    const top = h('div', 'top');
-    top.append(h('b', '', title));
-    if (badge) top.append(h('span', 'fit' + (badge.hit ? ' hit' : ''), badge.text));
-    c.append(top);
-    for (const l of lines) if (l) c.append(h('small', '', l));
-    return c;
-  }
-
-  /**
-   * 品物の札に店の状態を足す。持っていれば付ける。並んでいれば値段を出し、押すと「買って付ける」を出す。
-   * まだ並んでいなければ、どのリーグで並ぶかを出す（触れると数値の増減は見える）。
-   */
-  private shopCard(card: HTMLButtonElement, key: string, patch: Partial<Build>): HTMLElement[] {
-    const st = this.shop.state(key);
-    if (st === 'owned') {
-      card.onclick = () => {
-        this.forSale = null;
-        this.set(patch);
-      };
-      return [card];
-    }
-    const top = card.querySelector('.top')!;
-    if (st === 'locked' || st === 'reward') {
-      const lg = LEAGUES[this.shop.league(key)];
-      card.classList.add('locked');
-      top.insertBefore(
-        h(
-          'span',
-          st === 'reward' ? 'ptag lock reward' : 'ptag lock',
-          `${lg ? leagueName(lg.key, lg.name) : ''}${t(st === 'reward' ? 'rewardAt' : 'unlockAt')}`,
-        ),
-        top.querySelector('.fit'),
-      );
-      card.onclick = () => (this.forSale = null);
-      return [card];
-    }
-    const price = this.shop.price(key);
-    card.classList.add('sale');
-    top.insertBefore(h('span', 'ptag price', `${price} ${t('coins')}`), top.querySelector('.fit'));
-    card.onclick = () => {
-      this.forSale = this.forSale === key ? null : key;
-      this.render();
-    };
-    if (this.forSale !== key) return [card];
-    const row = h('div', 'buyrow');
-    const btn = h('button', 'buy', `${price} ${t('coins')}${t('buyEquip')}`) as HTMLButtonElement;
-    const short = price - this.shop.money();
-    btn.disabled = short > 0;
-    btn.onclick = () => {
-      if (!this.shop.buy(key)) return;
-      this.forSale = null;
-      this.set(patch);
-    };
-    row.append(btn);
-    if (short > 0) row.append(h('span', 'why', `${t('short')}${short} ${t('coins')}`));
-    return [card, row];
-  }
-
-  private renderChassis(cur: string | undefined): void {
-    const out: HTMLElement[] = [];
-    for (const z of ['S', 'M', 'L'] as const) {
-      out.push(h('div', 'group', frameName(z, GAME_DATA.frames[z].name)));
-      for (const [k, c] of Object.entries(GAME_DATA.chassis)) {
-        if (c.frame !== z) continue;
-        const lg = GAME_DATA.parts.legs[c.legs],
-          df = GAME_DATA.parts.defense[c.defense];
-        const acts = [lg.act, df.act]
-          .filter((a): a is string => !!a)
-          .map((a) => actionName(a, GAME_DATA.actions[a]?.name ?? a))
-          .join('・');
-        const on = k === cur;
-        const card = this.card(on, chassisName(k, c.name), [on ? descText(c.d) : '', acts]);
-        const patch = { frame: c.frame, legs: c.legs, defense: c.defense };
-        this.hover(card, patch);
-        out.push(...this.shopCard(card, `chassis.${k}`, patch));
-      }
-    }
-    this.list.replaceChildren(...out);
-  }
-
-  private renderArms(): void {
-    const b = this.build;
-    const out: HTMLElement[] = [];
-    for (const [slot, label] of ARMS) {
-      out.push(h('div', 'group', t(label)));
-      for (const [k, p] of Object.entries(GAME_DATA.parts[slot])) {
-        const on = b[slot] === k;
-        const lines = [on ? descText(p.d) : ''];
-        if (p.act) lines.push(`${t('acts')}: ${actionName(p.act, GAME_DATA.actions[p.act]?.name ?? p.act)}`);
-        const badge = p.fit ? { text: `${p.fit}${t('fit')}`, hit: p.fit === b.frame } : undefined;
-        const card = this.card(on, k === 'none' ? t('none') : partName(k, p.name), lines, badge);
-        const patch = { [slot]: k } as Partial<Build>;
-        this.hover(card, patch);
-        out.push(...this.shopCard(card, `${slot}.${k}`, patch));
-      }
-    }
-    this.list.replaceChildren(...out);
   }
 
   private renderPaint(): void {

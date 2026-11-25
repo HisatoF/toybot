@@ -7,17 +7,22 @@
 import type { Build, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import { BattleScreen } from './battle';
+import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
 import { chassisName, getLang, leagueName, partName, setLang, t, type Lang } from './i18n';
 import { afterMatch, nextOpponent } from './league';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
 import { buy, grantRewards, itemState, itemsOf, prize, type ShopAccess } from './wallet';
+import { Pad } from './pad';
+import { renderPadHints, routePad, type PadContext } from './padnav';
+import { loadSettings, pixelRatioFor, settings, type Settings } from './settings';
+import { GEAR_SVG, SettingsPanel } from './settings-ui';
 
 const q = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const dev = q.has('dev');
-// Deck（1280×800）では細かさ 1。高解像度の画面でも 1.5 までに抑えて 60fps を守る（ADR-095）
-const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+// Deck（1280×800）では細かさ 1。高解像度の画面でも 1.5 までに抑えて 60fps を守る（ADR-095）。設定で「軽め」なら 1
+const pixelRatio = pixelRatioFor(loadSettings());
 
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
 const npc = (name: string | null): Build | undefined => NPCS.find((n) => n.name === name);
@@ -27,8 +32,8 @@ const randomSeed = () => Math.floor(Math.random() * 1e9);
 // 言語: URL > 保存 > 端末の言語
 setLang((q.get('lang') || loadLang() || (navigator.language.startsWith('ja') ? 'ja' : 'en')) as Lang);
 
-type Screen = 'garage' | 'battle';
-let screen: Screen = 'garage';
+type Screen = 'title' | 'garage' | 'battle';
+let screen: Screen = 'title';
 const watching = q.has('a') || q.has('b');
 
 // リーグの進み（勝ち抜き、ADR-096・103）
@@ -109,7 +114,7 @@ function leagueNote(win: Winner): string | undefined {
 }
 
 const battle = new BattleScreen(pixelRatio, () => {
-  if (watching) watchMatch(false);
+  if (watching || watchFromTitle) watchMatch(false);
   else show('garage');
 });
 const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, (me, kind) => {
@@ -126,6 +131,18 @@ const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), 
   show('battle');
 });
 
+// タイトル画面（起動して最初）。?a= の観戦や ?skip で直接入るときは出さない
+const title = new TitleScreen(
+  pixelRatio,
+  () => show('garage'),
+  () => {
+    watchFromTitle = true;
+    watchMatch(false);
+  },
+);
+/** タイトルの「観戦」から入った（次へで別の試合、Esc でタイトルへ） */
+let watchFromTitle = false;
+
 function watchMatch(first: boolean): void {
   const a = (first && npc(q.get('a'))) || pick(NPCS);
   let b = (first && npc(q.get('b'))) || pick(NPCS);
@@ -139,17 +156,35 @@ function watchMatch(first: boolean): void {
 function show(s: Screen): void {
   if (screen === 'battle' && s === 'garage') garage.setNext(nextMatch());
   screen = s;
+  if (s !== 'battle') watchFromTitle = false;
+  $('homeBtn').hidden = !watchFromTitle;
+  $('titleScr').hidden = s !== 'title';
   $('garageScr').hidden = s !== 'garage';
   $('battleScr').hidden = s !== 'battle';
+  // 切り替えは短くふわっと出す（動きを減らす設定なら CSS 側で止める）
+  const el = $(`${s}Scr`);
+  el.classList.remove('enter');
+  void el.offsetWidth;
+  el.classList.add('enter');
   labels();
   fit();
+  if (s === 'title') title.focus();
 }
 
 function labels(): void {
   document.title = t('title');
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.setBtn')) {
+    b.innerHTML = GEAR_SVG;
+    if (!b.classList.contains('icon')) b.append(t('settings'));
+    b.title = t('settings');
+    b.setAttribute('aria-label', t('settings'));
+  }
+  $('homeBtn').textContent = t('toTitle');
+  $('homeBtn').onclick = () => show('title');
   for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn')) b.textContent = t('lang');
   battle.labels();
   garage.render();
+  title.labels();
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn'))
   b.onclick = () => {
@@ -158,14 +193,65 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn'))
     labels();
   };
 
+// 設定の窓（タイトルとガレージの歯車から）
+function applySettings(s: Settings): void {
+  const pr = pixelRatioFor(s);
+  battle.view.renderer.setPixelRatio(pr);
+  garage.view.renderer.setPixelRatio(pr);
+  title.view.renderer.setPixelRatio(Math.min(pr, 1));
+  battle.view.shakeScale = title.view.shakeScale = s.shake ? 1 : 0;
+  fit();
+}
+const panel = new SettingsPanel({
+  setLang: (l) => {
+    setLang(l);
+    saveLang(l);
+    labels();
+  },
+  changed: applySettings,
+});
+for (const b of document.querySelectorAll<HTMLButtonElement>('.setBtn')) b.onclick = () => panel.open();
+
 function fit(): void {
   if (screen === 'garage') garage.resize();
+  else if (screen === 'title') title.resize();
   else battle.resize();
 }
 window.addEventListener('resize', fit);
+// キーボード: 試合ではスペース・矢印・Enter・Esc（battle.ts）、ガレージでは 1〜4 でタブ
+window.addEventListener('keydown', (e) => {
+  if (panel.isOpen) return panel.key(e);
+  if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
+  if (screen === 'battle') {
+    // タイトルの観戦は Esc でタイトルへ戻る
+    if (watchFromTitle && e.code === 'Escape') show('title');
+    else battle.key(e);
+  } else if (screen === 'title') title.key(e);
+  else if (e.code === 'Escape' && !(e.target instanceof HTMLInputElement)) {
+    if (!garage.closePopup()) show('title');
+  } else garage.key(e);
+});
 
+// ゲームパッド: 毎フレーム読んで画面ごとの操作に振り分ける（padnav.ts）
+const padCtx: PadContext = {
+  screen: () => screen,
+  settingsOpen: () => panel.isOpen,
+  settingsEl: () => panel.el,
+  openSettings: () => panel.open(),
+  closeSettings: () => panel.close(),
+  start: () => show('garage'),
+  back: () => {
+    if (!garage.closePopup()) show('title');
+  },
+  cycleTab: (d) => garage.cycleTab(d),
+  cycleSlot: (d) => garage.cycleSlot(d),
+  fight: () => garage.fight(),
+};
+const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
+
+applySettings(settings());
 if (watching) watchMatch(true);
-else show('garage');
+else show(q.has('skip') ? 'garage' : 'title');
 
 // 速さの計測（?dev=1 のときだけ表示）。起動から最初の描画までと、直近1秒の fps
 const devEl = $('dev');
@@ -180,13 +266,18 @@ function tick(now: number): void {
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   if (stats.startupMs) stats.worstFrameMs = Math.max(stats.worstFrameMs, now - last);
   last = now;
+  const presses = pad.poll(dt);
+  if (presses.length) routePad(presses, padCtx);
+  renderPadHints(pad.active, padCtx);
   if (screen === 'garage') garage.tick(dt);
+  else if (screen === 'title') title.tick(dt);
   else battle.tick(dt);
   if (!stats.startupMs) stats.startupMs = Math.round(now); // ページを開いてから最初の描画まで
   frames++;
   if (now - fpsAt >= 1000) {
     stats.fps = Math.round((frames * 1000) / (now - fpsAt));
-    const info = (screen === 'garage' ? garage.view.renderer : battle.view.renderer).info.render;
+    const info = (screen === 'garage' ? garage.view : screen === 'title' ? title.view : battle.view).renderer.info
+      .render;
     stats.drawCalls = Math.max(stats.drawCalls, info.calls);
     stats.triangles = Math.max(stats.triangles, info.triangles);
     frames = 0;

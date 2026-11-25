@@ -1,0 +1,86 @@
+/**
+ * 試合の結果カード: 勝ち負け・決まり方・2台の成績・賞金と進み、次の一手（ADR-102 の 5: 大きなボタン1つ）。
+ * 成績は「読み合い」を振り返る材料（読み勝ち・最大連続HIT・命中率）を並べ、組み直しのきっかけにする。
+ */
+import type { Winner } from '@toybot/types';
+import { t } from './i18n';
+
+/** 1台ぶんの成績（エンジンの結果から作る） */
+export interface SideStats {
+  dealt: number;
+  hits: number;
+  shots: number;
+  chain: number;
+  reads: number;
+}
+
+export interface ResultInfo {
+  win: Winner;
+  ko: boolean;
+  mine: boolean;
+  /** 2台の名前（表示用に訳したもの） */
+  names: [string, string];
+  stats: [SideStats, SideStats];
+  /** 賞金・昇格などの一言（なければ出さない） */
+  note?: string;
+}
+
+function h(tag: string, cls = '', text = ''): HTMLElement {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+/**
+ * 結果カードを root に描く。onNext は大きなボタン（ガレージへ／別の試合）、onReplay は「もう一度見る」。
+ * 返り値の要素の大きなボタンに、出したときに焦点を当てる（Enter で次へ進める）
+ */
+export function renderResult(
+  root: HTMLElement,
+  r: ResultInfo,
+  onNext: () => void,
+  onReplay: () => void,
+): HTMLButtonElement {
+  const outcome = r.win === -1 ? 'draw' : r.mine ? (r.win === 0 ? 'win' : 'lose') : 'watch';
+  root.className = `result ${outcome}`;
+  const big =
+    r.win === -1 ? t('draw') : r.mine ? t(r.win === 0 ? 'youWin' : 'youLose') : `${r.names[r.win]}${t('win')}`;
+  const card = h('div', 'rcard');
+  card.append(h('div', 'rbig', big), h('div', 'rhow', r.ko ? t('ko') : t('timeUp')));
+
+  // 2台の成績を左右に並べる（左が A、右が B）。勝っている方の数字を明るくする
+  const table = h('div', 'rstats');
+  const head = h('div', 'rrow rhead');
+  head.append(h('span', 'ra', r.names[0]), h('span', 'rk', ''), h('span', 'rb', r.names[1]));
+  table.append(head);
+  const rows: [string, (s: SideStats) => number, (n: number) => string][] = [
+    [t('resDealt'), (s) => s.dealt, (n) => String(Math.round(n))],
+    [t('resAcc'), (s) => (s.shots ? s.hits / s.shots : 0), (n) => `${Math.round(n * 100)}%`],
+    [t('resChain'), (s) => s.chain, (n) => String(n)],
+    [t('resReads'), (s) => s.reads, (n) => String(n)],
+  ];
+  for (const [label, get, fmt] of rows) {
+    const a = get(r.stats[0]),
+      b = get(r.stats[1]);
+    const row = h('div', 'rrow');
+    row.append(
+      h('span', 'ra' + (a > b ? ' lead' : ''), fmt(a)),
+      h('span', 'rk', label),
+      h('span', 'rb' + (b > a ? ' lead' : ''), fmt(b)),
+    );
+    table.append(row);
+  }
+  card.append(table);
+  if (r.note) card.append(h('div', 'rnote', r.note));
+
+  const btns = h('div', 'rbtns');
+  const replay = h('button', 'rreplay', t('replay')) as HTMLButtonElement;
+  replay.onclick = onReplay;
+  const next = h('button', 'primary rnext', r.mine ? t('back') : t('next')) as HTMLButtonElement;
+  next.onclick = onNext;
+  btns.append(replay, next);
+  card.append(btns);
+  root.replaceChildren(card);
+  return next;
+}

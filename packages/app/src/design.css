@@ -1,0 +1,116 @@
+/* デザインの見本ページ（design.html）だけの並べ方。本番の画面では読まない */
+html:has(body.ds),
+body.ds {
+  overflow: auto;
+  height: auto;
+  user-select: text;
+}
+body.ds {
+  display: block;
+  background: var(--surface);
+}
+.ds main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-6) 80px;
+}
+.ds h1 {
+  font-size: var(--fs-5xl);
+  margin: 0 0 var(--sp-2);
+}
+.ds h2 {
+  font-size: var(--fs-3xl);
+  margin: 0 0 var(--sp-3);
+}
+.ds header p,
+.ds .lead {
+  color: var(--muted);
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  margin: 0 0 var(--sp-4);
+}
+.ds code {
+  font-size: var(--fs-sm);
+  color: var(--glow);
+}
+.ds section {
+  margin-top: var(--sp-8);
+  padding-top: var(--sp-6);
+  border-top: 1px solid var(--edge);
+}
+.ds .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--sp-3);
+}
+.ds .swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-xs);
+}
+.ds .swatch i {
+  height: 44px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--edge);
+  margin-bottom: var(--sp-1);
+  /* 半透明の色が分かるように市松の地 */
+  background-image: conic-gradient(var(--fill-2) 25%, transparent 0 50%, var(--fill-2) 0 75%, transparent 0);
+}
+.ds .swatch small {
+  color: var(--muted);
+  word-break: break-all;
+}
+.ds .typerow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-4);
+  padding: var(--sp-1) 0;
+}
+.ds .typerow code {
+  flex: none;
+  width: 140px;
+}
+.ds .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.ds .box {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 64px;
+  font-size: var(--fs-xs);
+  background: var(--fill-2);
+  border-radius: var(--r-md);
+}
+.ds .spbar {
+  display: block;
+  height: 12px;
+  background: var(--a);
+  border-radius: var(--r-xs);
+}
+.ds .narrow {
+  max-width: 500px;
+  margin-bottom: var(--sp-3);
+}
+.ds .cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.ds #gstats.demo-stats {
+  position: static;
+  max-width: 720px;
+}
+.ds .phint {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--panel);
+  border-radius: var(--r-pill);
+}
+.ds .row > .fit {
+  margin-left: 0;
+}

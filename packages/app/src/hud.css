@@ -1,0 +1,106 @@
+/*
+ * 試合の耐久は頭上のゲージで全員分を出す（ADR-113）。上の端は誰がどちらかの名札だけ。
+ * 注目の1台（.focus）は同じゲージを大きくするだけの足し算で、ほかの台を隠さない。
+ */
+.plate {
+  width: auto;
+  max-width: min(34%, 360px);
+  padding: var(--sp-2) var(--sp-4);
+}
+.plate .name {
+  font-size: var(--fs-xl);
+}
+.plate .sub {
+  font-size: var(--fs-xs);
+}
+
+.over {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  transform: translate(-50%, -100%);
+  --w: 104px;
+  --side: var(--a);
+}
+.over.b {
+  --side: var(--b);
+}
+.ohp {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 3px 6px 3px 4px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-left: 4px solid var(--side);
+  border-radius: var(--r-sm);
+  box-shadow: 0 3px 8px rgba(8, 12, 20, 0.3);
+}
+.ohp .track {
+  position: relative;
+  width: var(--w);
+  height: 8px;
+  background: var(--fill-3);
+  border-radius: var(--r-xs);
+  overflow: hidden;
+}
+.ohp i,
+.ohp b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-xs);
+}
+.ohp i {
+  background: var(--side);
+  background-image: linear-gradient(var(--fill-5), rgba(255, 255, 255, 0) 55%);
+  transition: width 0.1s linear;
+}
+.ohp b {
+  background: var(--glow-soft);
+  transition: width var(--dur-slow) ease-in;
+}
+.ohp .onum {
+  min-width: 2.4em;
+  text-align: right;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.over.low .ohp i {
+  animation: lowHp 0.7s ease-in-out infinite alternate;
+}
+.over.down .ohp {
+  opacity: 0.55;
+}
+
+/* 注目の1台: 同じゲージを大きく */
+.over.focus {
+  --w: 150px;
+}
+.over.focus .ohp .track {
+  height: 11px;
+}
+.over.focus .ohp .onum {
+  font-size: var(--fs-base);
+}
+.over.focus .tag {
+  font-size: var(--fs-md);
+}
+
+@media (max-width: 640px) {
+  .over {
+    --w: 72px;
+  }
+  .over.focus {
+    --w: 104px;
+  }
+}
+@keyframes lowHp {
+  to {
+    filter: brightness(1.45) saturate(1.2);
+  }
+}

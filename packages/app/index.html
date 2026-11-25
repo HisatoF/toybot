@@ -4,10 +4,32 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Toybot Gambit</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/tokens.css" />
+    <link rel="stylesheet" href="./src/title.css" />
     <link rel="stylesheet" href="./src/style.css" />
     <link rel="stylesheet" href="./src/garage.css" />
+    <link rel="stylesheet" href="./src/polish.css" />
+    <link rel="stylesheet" href="./src/hud.css" />
+    <link rel="stylesheet" href="./src/parts.css" />
+    <link rel="stylesheet" href="./src/settings.css" />
   </head>
   <body>
+    <section id="titleScr" class="screen" hidden>
+      <canvas id="titleView"></canvas>
+      <div class="tshade"></div>
+      <div class="tcenter">
+        <div id="tlogo"></div>
+        <button id="startBtn" class="primary"></button>
+        <div id="tpress"></div>
+        <div class="tsub">
+          <button id="watchBtn" class="ghost"></button>
+          <button class="langBtn ghost"></button>
+          <button class="setBtn ghost" aria-label="Settings"></button>
+        </div>
+      </div>
+      <div id="tfoot"></div>
+    </section>
     <section id="garageScr" class="screen">
       <div class="gview">
         <canvas id="showroom"></canvas>
@@ -19,7 +41,7 @@
         <div class="ghead">
           <div id="gtabs" class="tabs"></div>
           <div id="gmoney"></div>
-          <button class="langBtn ghost"></button>
+          <button class="setBtn ghost icon" aria-label="Settings"></button>
         </div>
         <div id="glist"></div>
         <div class="gfoot">
@@ -42,9 +64,12 @@
         <span id="clock">0.0</span>
         <button id="speedBtn">1×</button>
         <button id="nextBtn"></button>
+        <button id="homeBtn" hidden></button>
         <button class="langBtn"></button>
       </div>
     </section>
+    <div id="settings" hidden></div>
+    <div id="padHints" hidden></div>
     <div id="dev" hidden></div>
     <script type="module" src="./src/main.ts"></script>
   </body>

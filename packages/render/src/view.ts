@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
 import { ROOM, buildArena, buildLights } from './arena';
+import { Effects } from './fx';
+import { drawEffects, type FxEvent } from './fx-director';
 import { SIDE, setupRenderer, yaw } from './look';
 import { Props } from './props';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
@@ -45,6 +47,12 @@ type Ev = BattleEvent & {
   tx: number;
   ty: number;
   rad: number;
+  dmg?: number;
+  g?: boolean;
+  kind?: string;
+  read?: boolean;
+  launch?: boolean;
+  finish?: boolean;
 };
 
 /** 位置の変化から向きをなめらかに出す（後退は向きを変えずにバック） */
@@ -92,6 +100,11 @@ export class BattleView {
   readonly camera = new THREE.PerspectiveCamera(38, 16 / 9, 10, 3000);
   private world = new THREE.Group();
   private props = new Props();
+  private fx = new Effects();
+  /** 画面の揺れ（0〜1）。大きな命中・爆発・KO で揺らす */
+  private shake = 0;
+  /** 揺れの強さの倍率（設定で 0 にすると揺れない） */
+  shakeScale = 1;
   private rigs: VehicleRig[] = [];
   private match: Match | null = null;
   private head: number[][] = [];
@@ -123,6 +136,8 @@ export class BattleView {
     this.world.add(buildArena(match.stage, match.stageKey));
     this.props = new Props();
     this.world.add(this.props.group);
+    this.fx = new Effects();
+    this.world.add(this.fx.group);
     this.rigs = match.builds.map((b, k) => {
       const rig = buildVehicle(b, match.radii[k], SIDE[k]);
       this.world.add(rig.root);
@@ -166,8 +181,9 @@ export class BattleView {
 
   /**
    * pos フレーム目を描く（小数可）。post は試合後の経過秒（勝ち負けの動き）。
+   * intro は試合前の寄りの残り（1 で始まり 0 で通常の中継カメラ）。
    */
-  draw(pos: number, post = 0): void {
+  draw(pos: number, post = 0, intro = 0): void {
     const m = this.match;
     if (!m) {
       this.renderer.render(this.scene, this.camera);
@@ -262,25 +278,65 @@ export class BattleView {
     });
     P.endFrame();
 
-    this.aimCamera(snaps[0], snaps[1], post);
+    this.drawFx(i, pos, snaps, post);
+    this.aimCamera(snaps[0], snaps[1], post, intro, pos + post * FPS);
     this.renderer.render(this.scene, this.camera);
   }
 
-  private aimCamera(a: MachineSnapshot, b: MachineSnapshot, post: number): void {
+  /** 手応えの演出（fx-director.ts）。記録と再生位置だけから描くので、巻き戻しても同じ絵になる */
+  private drawFx(i: number, pos: number, snaps: MachineSnapshot[], post: number): void {
+    const m = this.match!;
+    this.shake = drawEffects({
+      fx: this.fx,
+      frames: m.frames,
+      builds: m.builds,
+      win: m.win,
+      rigs: this.rigs,
+      head: this.head,
+      evAt: this.evAt as unknown as FxEvent[][],
+      snaps,
+      i,
+      pos,
+      post,
+    });
+  }
+
+  private aimCamera(a: MachineSnapshot, b: MachineSnapshot, post: number, intro: number, pos: number): void {
     const sep = Math.hypot(a.x - b.x, a.y - b.y);
     // 場の全体（距離 1）から、近づいたときの寄り（0.42）まで。離れていても少し寄せて車体を大きく見せる
-    const want = Math.min(0.95, Math.max(0.42, (sep + 200) / 720)) * (post > 0 ? 0.85 : 1);
+    let want = Math.min(0.95, Math.max(0.42, (sep + 200) / 720)) * (post > 0 ? 0.85 : 1);
     const w = Math.min(1, (1 - want) * 2.4);
-    const lx = ((a.x + b.x) / 2 - 300) * w,
+    let lx = ((a.x + b.x) / 2 - 300) * w,
       lz = ((a.y + b.y) / 2 - 300) * w + 10;
+    // KO の決着: 倒れた方へぐっと寄る
+    const ko = post > 0 ? (a.hp <= 0 ? a : b.hp <= 0 ? b : null) : null;
+    if (ko) {
+      want = 0.5;
+      lx = ko.x - 300;
+      lz = ko.y - 300 + 10;
+    }
     const k = this.camSnap ? 1 : 0.06;
     this.camSnap = false;
     this.camDist += (want - this.camDist) * k;
     this.camLook.x += (lx - this.camLook.x) * k;
     this.camLook.z += (lz - this.camLook.z) * k;
     const d = this.camDist * this.fit;
-    this.camera.position.set(this.camLook.x, 760 * d, this.camLook.z - 40 + 560 * d);
+    // 試合前の寄り: 横から低く回り込んで、いつもの中継の位置に収まる
+    const e = intro * intro * (3 - 2 * intro);
+    const orbit = e * 0.95,
+      lift = 1 - e * 0.45,
+      far = 1 + e * 0.15;
+    const ox = Math.sin(orbit) * 560 * d * far,
+      oz = Math.cos(orbit) * 560 * d * far;
+    this.camera.position.set(this.camLook.x + ox, 760 * d * lift, this.camLook.z - 40 + oz);
     this.camera.lookAt(this.camLook);
+    // 揺れ: 再生位置から決まる揺れ方なので、止めると揺れも止まる
+    if (this.shake * this.shakeScale > 0.01) {
+      const amp = this.shake * this.shakeScale * 7 * d;
+      this.camera.position.x += Math.sin(pos * 2.9) * amp;
+      this.camera.position.y += Math.cos(pos * 3.7) * amp * 0.6;
+      this.camera.position.z += Math.sin(pos * 2.3 + 1) * amp * 0.5;
+    }
   }
 
   /** i フレームまでの、重ね表示に使う出来事（命中の数字・読み勝ちなど） */

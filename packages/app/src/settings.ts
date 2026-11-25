@@ -1,0 +1,66 @@
+/**
+ * 設定（言語以外の遊びやすさの好み）。手元に保存し、保存できない環境でも既定の値で動く。
+ * 言語は今までどおり store.ts の toybot.lang に置く（設定画面からも切り替えられる）。
+ */
+export interface Settings {
+  /** 画質: low=細かさ1（Deck 相当）、high=細かさ1.5まで */
+  quality: 'low' | 'high';
+  /** 動きを減らす: auto=端末の設定に従う、on=いつも減らす、off=減らさない */
+  motion: 'auto' | 'on' | 'off';
+  /** 画面の揺れ（大きな当たり・爆発・KO） */
+  shake: boolean;
+}
+
+const KEY = 'toybot.settings.v1';
+export const DEFAULT_SETTINGS: Settings = { quality: 'high', motion: 'auto', shake: true };
+
+/** 保存された値のうち、知っている項目と正しい値だけを使う */
+export function sanitizeSettings(x: unknown): Settings {
+  const o = (x && typeof x === 'object' ? x : {}) as Partial<Record<keyof Settings, unknown>>;
+  return {
+    quality: o.quality === 'low' || o.quality === 'high' ? o.quality : DEFAULT_SETTINGS.quality,
+    motion: o.motion === 'on' || o.motion === 'off' || o.motion === 'auto' ? o.motion : DEFAULT_SETTINGS.motion,
+    shake: typeof o.shake === 'boolean' ? o.shake : DEFAULT_SETTINGS.shake,
+  };
+}
+
+let current: Settings = DEFAULT_SETTINGS;
+
+export function loadSettings(): Settings {
+  try {
+    current = sanitizeSettings(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+  } catch {
+    current = { ...DEFAULT_SETTINGS };
+  }
+  applyMotionClass();
+  return current;
+}
+
+export function saveSettings(s: Settings): void {
+  current = s;
+  applyMotionClass();
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* 保存できなくても今の間は効く */
+  }
+}
+
+export const settings = (): Settings => current;
+
+/** 動きを減らすか（設定が auto なら端末の設定に従う） */
+export function motionReduced(): boolean {
+  if (current.motion !== 'auto') return current.motion === 'on';
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
+/** CSS 側にも伝える（html に reduce-motion / full-motion を付ける） */
+function applyMotionClass(): void {
+  const el = document.documentElement;
+  el.classList.toggle('reduce-motion', current.motion === 'on');
+  el.classList.toggle('full-motion', current.motion === 'off');
+}
+
+/** 画質から描画の細かさを決める（端末の細かさを超えない） */
+export const pixelRatioFor = (s: Settings): number =>
+  Math.min(window.devicePixelRatio || 1, s.quality === 'low' ? 1 : 1.5);

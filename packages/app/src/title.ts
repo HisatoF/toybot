@@ -1,0 +1,101 @@
+/**
+ * タイトル画面: 起動して最初に出る。後ろで NPC どうしの試合を流し（何のゲームかが一目で分かる）、
+ * 手前にロゴと大きなボタン1つ（ADR-102 の 5）。観戦と言語は小さく下に置く。
+ *
+ * 後ろの試合も本番と同じ流れ（エンジンで計算 → 記録 → 描画）。演出は描画の側だけで、勝敗は変えない。
+ */
+import type { Build, StageKey } from '@toybot/types';
+import { GAME_DATA, NPCS } from '@toybot/data';
+import { ENGINE_VERSION, sim } from '@toybot/engine';
+import { BattleView, FPS } from '@toybot/render';
+import { t } from './i18n';
+import { logoSvg } from './logo';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+export class TitleScreen {
+  readonly view: BattleView;
+  private canvas = $<HTMLCanvasElement>('titleView');
+  private startBtn = $<HTMLButtonElement>('startBtn');
+  private watchBtn = $<HTMLButtonElement>('watchBtn');
+  private pos = 0;
+  private end = 0;
+  private post = 0;
+  private t = 0;
+  private n = 0;
+
+  /** onStart: 大きなボタン（ガレージへ）。onWatch: NPC どうしの観戦 */
+  constructor(
+    pixelRatio: number,
+    private onStart: () => void,
+    private onWatch: () => void,
+  ) {
+    // 後ろの試合は細かさを抑えて軽くする（ぼかして見せるので十分）
+    this.view = new BattleView(this.canvas, { pixelRatio: Math.min(pixelRatio, 1), shadows: false });
+    this.startBtn.onclick = () => this.onStart();
+    this.watchBtn.onclick = () => this.onWatch();
+    $('tlogo').innerHTML = logoSvg({ tag: t('tentative') });
+    this.nextDemo();
+  }
+
+  /** 後ろで流す試合を1つ選んで計算する（毎回ちがう組み合わせ） */
+  private nextDemo(): void {
+    const k = this.n++;
+    // 乱数は見た目の選び方だけに使う（試合そのものはシードで決まる）
+    const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
+    const a: Build = pick(NPCS);
+    let b: Build = pick(NPCS);
+    while (b.name === a.name) b = pick(NPCS);
+    const stages = Object.keys(GAME_DATA.stages) as StageKey[];
+    const stage = stages[k % stages.length];
+    const r = sim(GAME_DATA, a, b, stage, Math.floor(Math.random() * 1e9), true);
+    const fr = GAME_DATA.frames;
+    this.view.load({
+      builds: [a, b],
+      radii: [fr[a.frame].r, fr[b.frame].r],
+      stage: GAME_DATA.stages[stage],
+      stageKey: stage,
+      frames: r.F,
+      events: r.E,
+      win: r.win,
+    });
+    this.pos = 0;
+    this.post = 0;
+    this.end = r.F.length - 1;
+  }
+
+  labels(): void {
+    this.startBtn.textContent = t('startGame');
+    this.watchBtn.textContent = t('watch');
+    $('tpress').textContent = t('pressStart');
+    $('tfoot').textContent = `${t('devBuild')} · engine ${ENGINE_VERSION}`;
+    $('tlogo').innerHTML = logoSvg({ tag: t('tentative') });
+  }
+
+  /** Enter・スペースで始める */
+  key(e: KeyboardEvent): void {
+    if (e.code === 'Enter' || e.code === 'Space') {
+      if (e.target instanceof HTMLButtonElement && e.target !== this.startBtn) return;
+      e.preventDefault();
+      this.onStart();
+    }
+  }
+
+  resize(): void {
+    const r = this.canvas.getBoundingClientRect();
+    this.view.resize(Math.max(1, r.width), Math.max(1, r.height));
+  }
+
+  focus(): void {
+    this.startBtn.focus({ preventScroll: true });
+  }
+
+  tick(dt: number): void {
+    this.t += dt;
+    if (this.pos < this.end) this.pos = Math.min(this.end, this.pos + dt * FPS);
+    else if ((this.post += dt) > 2.5) this.nextDemo();
+    // カメラはゆっくり左右に回り込む（中継より低く、少し横から）
+    const drift = 0.3 + 0.12 * Math.sin(this.t * 0.15);
+    this.view.draw(this.pos, this.pos >= this.end ? Math.max(this.post, 1e-3) : 0, drift);
+  }
+}
