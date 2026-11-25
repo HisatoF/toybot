@@ -118,6 +118,7 @@ const STAGES_EN: Record<string, string> = {
   open: 'Open Plaza',
   blocks: 'Cluttered Garden',
   corridor: 'Block Corridor',
+  factory: 'Toy Factory Belts',
 };
 const NPCS_EN: Record<string, string> = {
   ドスコイ: 'Dosukoi',

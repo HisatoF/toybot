@@ -87,6 +87,7 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     M,
     r,
     obs,
+    belts: stage.belts ?? [],
     dt,
     t: 0,
     fi: 0,

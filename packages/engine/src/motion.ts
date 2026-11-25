@@ -35,6 +35,14 @@ export function moveMachines(ctx: World): void {
       }
     }
   }
+  // ベルトコンベア：乗っている間、浮いていないマシンを運ぶ（ADR-112）
+  for (const me of M)
+    if (!(me.airT > 0))
+      for (const [bx, by, bw, bh, bvx, bvy] of ctx.belts)
+        if (me.x >= bx && me.x <= bx + bw && me.y >= by && me.y <= by + bh) {
+          me.px += bvx;
+          me.py += bvy;
+        }
   ctx.magnets = ctx.magnets.filter((g) => (g.life -= dt) > 0);
   ctx.chaffs = ctx.chaffs.filter((g) => (g.life -= dt) > 0);
   for (const me of M) {
