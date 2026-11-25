@@ -268,6 +268,22 @@ export interface Rules {
   defaultAction: Record<Role, ActionKey | null>;
   /** 賭け試合の胴元の取り分 */
   betTake: number;
+  /** 動き方（ADR-115） */
+  motion: MotionRules;
+}
+
+/** 動き方の数値（ADR-115）。慣性・間合いの遊び幅・向きの切り返し・ノックバックの滑り */
+export interface MotionRules {
+  /** 自分で動く速度が狙う速度へ近づく速さ（1秒あたり。大きいほどきびきび） */
+  accel: number;
+  /** 射程を保つ動きの遊び幅（px）。この内側では前後に動かない */
+  keepBand: number;
+  /** 遊び幅の内側で横に流れる速さ（移動速度に対する割合） */
+  keepDrift: number;
+  /** 壁や障害物で回り込みの向きを変えたあと、次に変えられるまでの秒数 */
+  turnCd: number;
+  /** ノックバックの押しが減る速さ（1秒あたり。押される距離は変わらない） */
+  kbDecay: number;
 }
 
 /** ゲームのデータ一式。engine はこれだけを受け取って計算する */

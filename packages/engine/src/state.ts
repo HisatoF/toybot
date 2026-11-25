@@ -71,9 +71,14 @@ export interface Machine {
   jx: number;
   jy: number;
   jv: number;
-  /** 引き寄せ・押し出しの前の位置 */
+  /** 外からの押し（引き寄せ・磁石など）。毎フレーム足し直す */
   px: number;
   py: number;
+  /** ノックバックの滑り。位置を飛ばさず、この速さで押されて減っていく（ADR-115） */
+  kbx: number;
+  kby: number;
+  /** 回り込みの向きを壁・障害物で変えたあとの待ち（ADR-115） */
+  turnCd: number;
   aimShot: boolean;
   aimX: number;
   aimY: number;

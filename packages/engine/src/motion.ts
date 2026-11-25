@@ -45,11 +45,18 @@ export function moveMachines(ctx: World): void {
         }
   ctx.magnets = ctx.magnets.filter((g) => (g.life -= dt) > 0);
   ctx.chaffs = ctx.chaffs.filter((g) => (g.life -= dt) > 0);
+  const kbKeep = Math.exp(-ctx.motion.kbDecay * dt);
   for (const me of M) {
-    let nx = me.x + (me.vx + me.px) * dt,
-      ny = me.y + (me.vy + me.py) * dt;
+    let nx = me.x + (me.vx + me.px + me.kbx) * dt,
+      ny = me.y + (me.vy + me.py + me.kby) * dt;
+    me.kbx *= kbKeep;
+    me.kby *= kbKeep;
     const R = me.s.r;
-    if (nx < R || nx > 600 - R || ny < R || ny > 600 - R) me.dir *= -1;
+    // 壁に当たったら回り込みの向きを変える（押し付けられている間に毎フレーム変えて震えないよう、待ちを置く）
+    if ((nx < R || nx > 600 - R || ny < R || ny > 600 - R) && me.turnCd <= 0) {
+      me.dir *= -1;
+      me.turnCd = ctx.motion.turnCd;
+    }
     nx = clamp(nx, R, 600 - R);
     ny = clamp(ny, R, 600 - R);
     for (const [cx, cy, cr] of obs) {
@@ -59,7 +66,7 @@ export function moveMachines(ctx: World): void {
       if (od < cr + R) {
         nx = cx + (ox / od) * (cr + R);
         ny = cy + (oy / od) * (cr + R);
-        if (me.act.mv === 'strafe') me.dirT = Math.min(me.dirT, 0.1);
+        if (me.act.mv === 'strafe' && me.turnCd <= 0) me.dirT = Math.min(me.dirT, 0.1);
       }
     }
     me.x = nx;

@@ -8,7 +8,7 @@ import type { World } from './world';
 
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
 export function thinkAndSteer(ctx: World): void {
-  const { M, dt, rec, E, obs, r, guardMax: GUARD_MAX } = ctx;
+  const { M, dt, rec, E, obs, r, guardMax: GUARD_MAX, motion: MO } = ctx;
   for (let i = 0; i < 2; i++) {
     const me = M[i],
       en = M[1 - i],
@@ -24,6 +24,7 @@ export function thinkAndSteer(ctx: World): void {
     me.guardCd -= dt;
     me.placeCd -= dt;
     me.focusCd -= dt;
+    me.turnCd -= dt;
     if (me.focusT > 0) {
       me.focusT -= dt;
       if (me.focusT <= 0) {
@@ -127,6 +128,7 @@ export function thinkAndSteer(ctx: World): void {
     if (me.dirT <= 0) {
       me.dir *= -1;
       me.dirT = 1.5 + r();
+      me.turnCd = MO.turnCd;
     }
     if (me.slowT > 0) me.slowT -= dt;
     let vx = 0,
@@ -184,9 +186,13 @@ export function thinkAndSteer(ctx: World): void {
         vx = -uy * me.dir + ux * k;
         vy = ux * me.dir + uy * k;
       } else if (mv === 'keep') {
-        const k = clamp((d - w.range * 0.85) / 40, -1, 1);
-        vx = ux * k;
-        vy = uy * k;
+        // 遊び幅の内側では前後に動かず、横へゆっくり流れる（止まって撃ち合わない・前後に震えない）
+        const e = d - w.range * 0.85,
+          over = Math.max(0, Math.abs(e) - MO.keepBand),
+          k = clamp((Math.sign(e) * over) / 40, -1, 1),
+          side = MO.keepDrift * (1 - Math.abs(k));
+        vx = ux * k - uy * me.dir * side;
+        vy = uy * k + ux * me.dir * side;
       } else if (mv === 'hide') {
         let best: Obstacle | null = null,
           bd = 1e9;
@@ -228,7 +234,10 @@ export function thinkAndSteer(ctx: World): void {
       vx /= n;
       vy /= n;
     }
-    me.vx = vx * sp;
-    me.vy = vy * sp;
+    // 慣性：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
+    const burst = me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0,
+      a = burst ? 1 : 1 - Math.exp(-MO.accel * dt);
+    me.vx += (vx * sp - me.vx) * a;
+    me.vy += (vy * sp - me.vy) * a;
   }
 }
