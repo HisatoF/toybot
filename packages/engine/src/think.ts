@@ -2,6 +2,7 @@
 import { pick, setRule } from './chips';
 import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
+import { qmul } from './quirks';
 import { placeDevice } from './devices';
 import { escapeWall, moveDir, steer } from './steer';
 import type { World } from './world';
@@ -34,7 +35,7 @@ export function thinkAndSteer(ctx: World): void {
     if (me.focusRec > 0) me.focusRec -= dt;
     if (me.hackT) me.hackT = Math.max(0, me.hackT - dt);
     if (me.windT > 0) {
-      me.windT -= dt;
+      me.windT -= me.q ? dt * qmul(ctx, me, 'wind') : dt;
       if (me.windT <= 0) {
         if (me.windAct === 'lunge') {
           me.lungeT = 0.5;

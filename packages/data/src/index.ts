@@ -15,7 +15,10 @@ import type {
   Shop,
   PartTable,
   Preset,
+  Quirk,
+  QuirkCombo,
   Rules,
+  Slot,
   SizeScale,
   Stage,
 } from '@toybot/types';
@@ -34,6 +37,8 @@ import defaultBuild from '../json/default-build.json' with { type: 'json' };
 import rules from '../json/rules.json' with { type: 'json' };
 import leagues from '../json/leagues.json' with { type: 'json' };
 import shop from '../json/shop.json' with { type: 'json' };
+import quirks from '../json/quirks.json' with { type: 'json' };
+import quirkCombos from '../json/quirk-combos.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
 export const GAME_DATA: GameData = {
@@ -45,6 +50,8 @@ export const GAME_DATA: GameData = {
   actions: actions as Record<string, ActionDef>,
   stages: stages as unknown as Record<string, Stage>,
   rules: rules as Rules,
+  quirks: quirks as Record<string, Quirk>,
+  quirkCombos: quirkCombos as QuirkCombo[],
 };
 
 export const NPCS: readonly Build[] = npcs as Build[];
@@ -80,6 +87,13 @@ export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
       else if (act.role !== role)
         errs.push(`${b.name}: 行動 ${c.do} は役割 ${act.role} のもの（${role} に置かれている）`);
     }
+  }
+  // 追加オプション（ADR-119・120）: 枠ごとに最大2つ、知っている癖だけ
+  for (const [s, list] of Object.entries(b.opts ?? {})) {
+    if (!SLOTS.includes(s as Slot)) errs.push(`${b.name}: 枠 ${s} がない`);
+    if (!Array.isArray(list)) continue;
+    if (list.length > 2) errs.push(`${b.name}: ${s} の癖が ${list.length} 個（上限 2）`);
+    for (const q of list) if (!data.quirks?.[q]) errs.push(`${b.name}: 癖 ${q} がない`);
   }
   if (total > data.rules.maxChips) errs.push(`${b.name}: チップが ${total} 枚（上限 ${data.rules.maxChips}）`);
   return errs;

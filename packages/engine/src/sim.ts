@@ -7,6 +7,7 @@ import type { ActionKey, BattleEvent, Build, FrameRecord, GameData, Role, StageK
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
 import { moveMachines } from './motion';
+import { quirkList } from './quirks';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
@@ -21,8 +22,9 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
   const r = rngF(seed),
     obs = stage.obs;
   const mk = (b: Build, i: number): Machine => {
-    const s = stats(data, b);
-    return {
+    const s = stats(data, b),
+      q = quirkList(data, b);
+    const m = {
       i,
       b,
       s,
@@ -80,6 +82,9 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
       airT: 0,
       jumpCd: 0,
     } as Machine;
+    // 追加オプションの癖（ADR-120）。ないときは何も足さない（記録・結果が今までと同じ）
+    if (q.length) m.q = q;
+    return m;
   };
   const M = [mk(A, 0), mk(Bb, 1)],
     dt = 1 / 30,
