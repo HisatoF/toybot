@@ -668,5 +668,233 @@
       "pat": "dots",
       "em": "bolt"
     }
+  },
+  {
+    "name": "オトリン",
+    "frame": "S",
+    "main": "blaster",
+    "sub": "net2",
+    "device": "decoy",
+    "legs": "hover",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        },
+        {
+          "if": "ewind",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "tip": "おとり人形で狙いをそらす型",
+    "paint": {
+      "c1": "#FFC845",
+      "c2": "#3A3F55",
+      "pat": "dots",
+      "em": "heart"
+    }
+  },
+  {
+    "name": "バネバネ",
+    "frame": "M",
+    "main": "drill",
+    "sub": "aa",
+    "device": "spring",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "eair",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "ばね床で浮かせて対空で撃つ型",
+    "paint": {
+      "c1": "#7FE0B0",
+      "c2": "#F1EDE2",
+      "pat": "stripe",
+      "em": "star"
+    }
+  },
+  {
+    "name": "マガリ",
+    "frame": "M",
+    "main": "curve",
+    "sub": "lowmissile",
+    "device": "none",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "hp50",
+          "do": "hide"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "隠れたまま曲がる弾で撃つ型",
+    "paint": {
+      "c1": "#C9A8FF",
+      "c2": "#3A3F55",
+      "pat": "flame",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "イレカエ",
+    "frame": "S",
+    "main": "scatter",
+    "sub": "swap",
+    "device": "bigmine",
+    "legs": "dash",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "tip": "地雷を置いて相手と入れ替える型",
+    "paint": {
+      "c1": "#3BA55C",
+      "c2": "#FFC845",
+      "pat": "check",
+      "em": "star"
+    }
+  },
+  {
+    "name": "テレポン",
+    "frame": "M",
+    "main": "drill",
+    "sub": "sticky",
+    "device": "none",
+    "legs": "blink",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "ejustdodge",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        },
+        {
+          "if": "ejustatk",
+          "do": "dodge"
+        }
+      ]
+    },
+    "tip": "読んで背後に跳ぶ型",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#7FE0B0",
+      "pat": "stripe",
+      "em": "heart"
+    }
+  },
+  {
+    "name": "ハッカー",
+    "frame": "M",
+    "main": "gatling",
+    "sub": "hack",
+    "device": "none",
+    "legs": "booster",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "dodge"
+        },
+        {
+          "if": "near",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "作戦の一番上を止めて崩す型",
+    "paint": {
+      "c1": "#9CFF6B",
+      "c2": "#3A3F55",
+      "pat": "dots",
+      "em": "ring"
+    }
   }
 ]
