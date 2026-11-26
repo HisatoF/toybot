@@ -369,9 +369,6 @@ strong {
 .rreplay:hover {
   background: var(--fill-3);
 }
-.rnext {
-  min-width: 180px;
-}
 
 /* 下の操作の帯 */
 #bar {
