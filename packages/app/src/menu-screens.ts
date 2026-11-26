@@ -28,7 +28,7 @@ export interface MenuHooks {
   freePrize: () => number;
   go: (d: Dest | 'home') => void;
   fight: (kind: 'league' | 'free') => void;
-  /** 勝敗予想の窓（オフラインなら null、ADR-123） */
+  /** 勝敗予想の窓（つないでいるときはプレイヤーどうし、つながないときはひとりで） */
   predict: (() => void) | null;
   watch: () => void;
 }

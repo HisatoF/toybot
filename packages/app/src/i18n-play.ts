@@ -58,6 +58,16 @@ export const PLAY = {
     ja: '練習試合です。賞金とリーグの進みは変わりません',
     en: 'Practice match: no prize, no league progress',
   },
+  // ひとりで遊ぶ勝敗予想（サーバーにつながないとき）
+  lpTitle: { ja: '勝敗予想（ひとりで）', en: 'Predict (solo)' },
+  lpNote: { ja: '勝つと思う方を選んで、賭けて観戦します', en: 'Pick the winner, place a bet and watch' },
+  lpStake: { ja: '賭ける額', en: 'Stake' },
+  lpGo: { ja: '予想して観戦', en: 'Bet and watch' },
+  lpDeal: { ja: '別の試合', en: 'Another match' },
+  lpWin: { ja: '当たれば', en: 'If right:' },
+  lpShort: { ja: 'コインが足りません', en: 'Not enough coins' },
+  lpHit: { ja: '的中！', en: 'Called it!' },
+  lpMiss: { ja: 'はずれ', en: 'Missed' },
   // 相手の下見
   scoutBtn: { ja: '相手を見る', en: 'Scout' },
   scoutRange: { ja: '得意な距離', en: 'Best range' },
