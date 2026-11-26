@@ -12,11 +12,13 @@
 | `packages/data` | 車体・パーツ・チップ・NPC の JSON と検証 | types |
 | `packages/engine` | 対戦計算。画面も Node も知らず、同じ入力なら同じ結果 | types, data |
 | `packages/record` | 対戦記録の形と版番号（入力＝構成・ステージ・シード・エンジンの版、結果、任意でフレーム） | types |
+| `packages/economy` | お金・店・拾うパーツ・リーグの進みの計算。本体とサーバーで同じものを使う（ADR-127）。乱数は引数で受け取る | types, data |
 | `packages/tools` | 総当たり・勝率表などの道具（Node） | types, data, engine, record |
 | `packages/render` | 対戦記録を Three.js で立体に再生（記録だけを見て描く。エンジンは知らない） | types, record, three |
-| `packages/app` | 画面（ブラウザ／Electron の殻）。試合を計算して記録にし、render で再生 | すべて |
+| `packages/app` | 画面（ブラウザ／Electron の殻）。試合を計算して記録にし、render で再生 | server 以外すべて |
+| `packages/server` | 財布・賭け試合・ゴーストのサーバー（Node）。ログイン（手元用）・試合券（種の前渡し）・記録を計算し直して賞金とドロップを反映・買い物・予想と払い戻し（ADR-125〜127）。保存先は SQLite（node:sqlite、ADR-093）。`npm run server` で手元に立つ | types, data, engine, record, economy |
 
-ui（画面部品）・server は作るときに足す。
+ui（画面部品）は作るときに足す。server はほかのパッケージから使わず、本体とは HTTP でだけつながる。
 
 - `proto/` 試作（単一HTML）。最新は一番大きい番号のファイル。ブラウザで開けば遊べる
 - `tools/` 試作用の自動対戦スクリプト（`node tools/harness.js proto/v013.html` → `node tools/bal.js`）
@@ -31,6 +33,8 @@ npm test           # 本番エンジンが試作 v0.13 と同じ結果か（NPC�
 npm run bal -- 20  # 総当たり勝率表
 npm run parts:profile  # パーツの強み・弱み（マスクデータ）の根拠を自動対戦で取り直す（packages/data/json/analysis/）
 npm run app        # 画面をブラウザで（http://localhost:5173/?dev=1 で fps と起動時間を表示）
+npm run server     # 財布と予想のサーバーを手元に立てる（http://localhost:8787、保存は packages/server/data/toybot.db の SQLite。DB=:memory: でメモリ）
+VITE_SERVER_URL=http://localhost:8787 npm run app  # サーバーにつないで遊ぶ（コインはサーバーが確定、つながらない間は「確認待ち」）
 npm run electron -w @toybot/app  # Electron の殻で起動
 ```
 

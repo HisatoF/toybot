@@ -1,0 +1,121 @@
+import { DEFAULT_BUILD, GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
+import { ENGINE_VERSION, sim } from '@toybot/engine';
+import { missingItem } from '@toybot/economy';
+import { createRecord } from '@toybot/record';
+import type { Build } from '@toybot/types';
+import { describe, expect, it } from 'vitest';
+import { devLogin, issueTickets, MAX_TICKETS, MemoryStore, submitSolo, buyItem, type Ticket } from '../src/index';
+import { ServerError } from '../src/accounts';
+
+function setup() {
+  const store = new MemoryStore();
+  let n = 0;
+  const { account } = devLogin(store, 'あ', () => `tok${++n}`);
+  const tickets = issueTickets(
+    store,
+    account.id,
+    () => (++n * 2654435761) >>> 0,
+    () => `t${++n}`,
+  );
+  return { store, me: account.id, tickets };
+}
+
+const npc = (name: string) => NPCS.find((x) => x.name === name)!;
+const firstOpp = () => npc(LEAGUES[0]!.npcs[0]!);
+
+/** 手元で遊んだのと同じように記録を作る */
+function play(me: Build, opp: Build, t: Ticket) {
+  const input = { engineVersion: ENGINE_VERSION, a: me, b: opp, stage: 'open', seed: t.seed };
+  return createRecord(input, sim(GAME_DATA, me, opp, 'open', t.seed, false));
+}
+
+const status = (f: () => unknown) => {
+  try {
+    f();
+    return 200;
+  } catch (e) {
+    if (e instanceof ServerError) return e.status;
+    throw e;
+  }
+};
+
+describe('一人遊びの確かめ（ADR-125・126）', () => {
+  it('試合券は上限まで補われ、使うまで同じものが返る', () => {
+    const { store, me, tickets } = setup();
+    expect(tickets).toHaveLength(MAX_TICKETS);
+    let n = 1000;
+    const again = issueTickets(
+      store,
+      me,
+      () => n++,
+      () => `x${n++}`,
+    );
+    expect(again.map((t) => t.id)).toEqual(tickets.map((t) => t.id));
+  });
+
+  it('負けは何も変えずに券だけ使い、勝ちなら賞金と進みが入る。同じ券は2度使えない', () => {
+    const { store, me, tickets } = setup();
+    const mine = DEFAULT_BUILD;
+    expect(missingItem(store.accountById(me)!.save.wallet, SHOP, GAME_DATA, mine)).toBeNull();
+    const before = store.accountById(me)!.save;
+    // 勝つ券まで順に使う（負けた試合も送る）
+    let won: Ticket | undefined;
+    for (const t of tickets) {
+      const rec = play(mine, firstOpp(), t);
+      const x = submitSolo(store, me, t.id, rec, 'league');
+      if (rec.result.win === 0) {
+        expect(x.coins).toBe(SHOP.prize.league[0]);
+        won = t;
+        break;
+      }
+      expect(store.accountById(me)!.save).toEqual(before);
+    }
+    expect(won).toBeDefined();
+    const after = store.accountById(me)!.save;
+    expect(after.wallet.money).toBe(before.wallet.money + SHOP.prize.league[0]!);
+    expect(after.progress.beaten).toBe(1);
+    expect(status(() => submitSolo(store, me, won!.id, play(mine, firstOpp(), won!), 'league'))).toBe(409);
+  });
+
+  it('結果を書き換えた記録・違うシード・違う相手・順番飛ばしは通らない', () => {
+    const { store, me, tickets } = setup();
+    const save = store.accountById(me)!.save;
+    const mine = DEFAULT_BUILD;
+    const t0 = tickets[0]!,
+      t1 = tickets[1]!,
+      t2 = tickets[2]!,
+      t3 = tickets[3]!;
+    // 順番飛ばし
+    expect(status(() => submitSolo(store, me, t1.id, play(mine, firstOpp(), t1), 'league'))).toBe(409);
+    // 結果の書き換え
+    const rec = play(mine, firstOpp(), t0);
+    const lie = { ...rec, result: { ...rec.result, win: rec.result.win === 0 ? 1 : 0 } } as typeof rec;
+    expect(status(() => submitSolo(store, me, t0.id, lie, 'league'))).toBe(400);
+    // 違うシード（券は使い切られている）
+    expect(status(() => submitSolo(store, me, t1.id, play(mine, firstOpp(), t2), 'league'))).toBe(400);
+    // 違う相手（最後のリーグの人）
+    const far = npc(LEAGUES[LEAGUES.length - 1]!.npcs[0]!);
+    expect(status(() => submitSolo(store, me, t2.id, play(mine, far, t2), 'league'))).toBe(400);
+    // 何も反映されていない
+    expect(store.accountById(me)!.save).toEqual(save);
+    expect(t3.used).toBe(false);
+  });
+
+  it('持っていない物を使った記録は通らない', () => {
+    const { store, me, tickets } = setup();
+    const pricey = Object.entries(SHOP.items).find(([k, it]) => it.price > 0 && k.startsWith('main.'))![0];
+    const b: Build = { ...firstOpp(), main: pricey.split('.')[1]! };
+    expect(status(() => submitSolo(store, me, tickets[0]!.id, play(b, firstOpp(), tickets[0]!), 'league'))).toBe(400);
+  });
+
+  it('店で買える物はサーバーのコインで買う', () => {
+    const { store, me } = setup();
+    const cheap = Object.entries(SHOP.items)
+      .filter(([, it]) => it.price > 0 && it.league === 0 && it.reward == null)
+      .sort(([, a], [, b]) => a.price - b.price)[0]!;
+    const save = buyItem(store, me, cheap[0]);
+    expect(save.wallet.owned).toContain(cheap[0]);
+    expect(save.wallet.money).toBe(SHOP.startMoney - cheap[1].price);
+    expect(status(() => buyItem(store, me, cheap[0]))).toBe(409);
+  });
+});

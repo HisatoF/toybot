@@ -1,0 +1,248 @@
+/* 勝敗予想の窓（ADR-100・128: 文字より姿と数字。カジノ風の演出はしない） */
+#predict {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 13, 22, 0.55);
+  backdrop-filter: blur(4px);
+}
+#predict[hidden] {
+  display: none;
+}
+.predbox {
+  width: min(680px, 100%);
+}
+.predtop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  margin: 2px 0 10px;
+}
+.predclock {
+  font-size: var(--fs-xl);
+  color: var(--glow);
+  font-variant-numeric: tabular-nums;
+}
+/* 2台の札。押すと選ぶ（選んだ方は陣営の色で縁取る） */
+.predcards {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.predcard {
+  font: inherit;
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 8px 12px;
+  border-radius: var(--r-lg);
+  background: var(--surface-sunk);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast),
+    border-color var(--dur-fast),
+    background var(--dur-fast);
+}
+.predcard:hover {
+  transform: translateY(-2px);
+  background: var(--fill-1);
+}
+.predcard.on.side0 {
+  border-color: var(--a);
+  box-shadow: 0 0 0 4px rgba(79, 209, 197, 0.18);
+}
+.predcard.on.side1 {
+  border-color: var(--b);
+  box-shadow: 0 0 0 4px rgba(255, 122, 107, 0.18);
+}
+.predimg {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.predname {
+  font-size: var(--fs-lg);
+}
+.predtag {
+  margin-left: 6px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.predrec {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.predodds {
+  margin-top: 2px;
+  font-size: var(--fs-3xl);
+  font-weight: 900;
+  color: var(--glow);
+  font-variant-numeric: tabular-nums;
+}
+.predvs {
+  font-weight: 900;
+  font-style: italic;
+  font-size: var(--fs-xl);
+  color: var(--glow);
+}
+.predvs.small {
+  font-size: var(--fs-xs);
+  margin: 0 4px;
+}
+/* 予想の集まり方（陣営の色の帯） */
+.predbar {
+  display: flex;
+  height: 6px;
+  margin: 10px 4px 0;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  background: var(--fill-1);
+}
+.predbar i {
+  flex-basis: 0;
+  transition: flex-grow var(--dur-slow) var(--ease-out);
+}
+.predbar .side0 {
+  background: var(--a);
+}
+.predbar .side1 {
+  background: var(--b);
+}
+.predbet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.predbet .seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.predcard {
+  position: relative;
+}
+/* 自分が予想した額（札の右上） */
+.predmine {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--glow-soft);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+.predmine .coin,
+.predbet .coin,
+.predpay .coin {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--glow-hi) 0 18%, var(--glow) 20% 62%, var(--coin-deep) 64%);
+}
+.predgo {
+  flex: 1;
+  min-width: 200px;
+}
+.predgo:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.predh {
+  margin: 18px 0 6px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+/* 終わった試合: 勝った方を明るく、負けた方を沈める */
+.predrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--edge);
+  font-size: var(--fs-sm);
+}
+.predres {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.predface {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.45;
+  min-width: 0;
+}
+.predface span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.predface.won {
+  opacity: 1;
+  font-weight: 800;
+}
+.predthumb {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.predpay {
+  color: var(--good);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.predpay.miss {
+  color: var(--muted);
+  font-weight: 500;
+}
+.predghost {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.predgi {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.prednote {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.prederr {
+  font-size: var(--fs-sm);
+  color: var(--worse);
+}
+@media (max-width: 560px) {
+  .predimg {
+    max-width: 140px;
+  }
+  .predodds {
+    font-size: var(--fs-xl);
+  }
+}

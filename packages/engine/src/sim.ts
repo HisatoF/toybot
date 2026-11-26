@@ -106,6 +106,7 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     justWindow: data.rules.justWindow,
     guardMax: data.rules.guardMax,
     motion: data.rules.motion,
+    lead: data.rules.lead ?? 0,
     defaultAction: data.rules.defaultAction,
     mines: [],
     turrets: [],

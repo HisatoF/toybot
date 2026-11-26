@@ -11,8 +11,9 @@ import { ENGINE_VERSION, sim } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS } from '@toybot/render';
 import { Hud } from './hud';
-import { frameName, npcName, stageName, t } from './i18n';
+import { frameName, getLang, npcName, stageName, t, type Lang } from './i18n';
 import { renderResult, type SideStats } from './result';
+import type { Replay } from './online/predict-api';
 import { motionReduced } from './settings';
 import { pickCues, type CueEvent } from './audio/cues';
 import { sound } from './audio/player';
@@ -21,8 +22,11 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 /** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
 const INTRO = 2.6;
-/** 決着の直前をゆっくり見せる長さ（フレーム）と速さ */
-const SLOW_FRAMES = 36;
+/**
+ * 決着の直前をゆっくり見せる長さ（フレーム）と速さ。
+ * 36（決着の1.2秒前から）では入りが早いと hisato。18（0.6秒前から）にして、とどめの瞬間に寄せる
+ */
+const SLOW_FRAMES = 18;
 const SLOW_RATE = 0.35;
 /** 決着から結果カードを出すまで（秒） */
 const RESULT_AT = 1.1;
@@ -38,7 +42,7 @@ export interface MatchSetup {
   /** 自分のマシンが A のとき true（結果を「あなたの勝ち」で出す） */
   mine?: boolean;
   /** 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す */
-  onResult?: (win: Winner) => string | undefined;
+  onResult?: (win: Winner, rec: BattleRecord) => string | undefined;
 }
 
 export class BattleScreen {
@@ -46,6 +50,8 @@ export class BattleScreen {
   private hud: Hud;
   rec: BattleRecord | null = null;
   private mine = false;
+  /** 賭け試合の観戦（終わったらガレージへ戻る） */
+  private replaying = false;
   private pos = 0;
   private post = 0;
   private intro = 0;
@@ -55,6 +61,8 @@ export class BattleScreen {
   private ko = false;
   private stats: [SideStats, SideStats] | null = null;
   private resultShown = false;
+  /** 結果カードを書いたときの言語。違うときだけ書き直す（同じ言語で書き直すと出る動きがもう一度走る） */
+  private resultLang: Lang | undefined;
   private seek = $<HTMLInputElement>('seek');
   private playBtn = $<HTMLButtonElement>('playBtn');
   private speedBtn = $<HTMLButtonElement>('speedBtn');
@@ -161,42 +169,69 @@ export class BattleScreen {
   start(m: MatchSetup): void {
     const { a, b, stage, seed } = m;
     this.mine = !!m.mine;
+    this.replaying = false;
     const r = sim(GAME_DATA, a, b, stage, seed, true);
-    this.rec = createRecord(
+    const rec = createRecord(
       { engineVersion: ENGINE_VERSION, a, b, stage, seed },
       { win: r.win, t: r.t, ko: r.ko },
       { frames: r.F, events: r.E },
     );
-    this.note = m.onResult?.(r.win);
-    this.ko = r.ko;
     const reads = [0, 0];
     for (const e of r.E as (BattleEvent & { read?: boolean })[])
       if (e.read && (e.from === 0 || e.from === 1)) reads[e.from]++;
-    this.stats = [0, 1].map((k) => ({
+    const stats = [0, 1].map((k) => ({
       dealt: r.M[k].dealt,
       hits: r.M[k].hits,
       shots: r.M[k].shots,
       chain: r.M[k].maxChain ?? 0,
       reads: reads[k],
     })) as [SideStats, SideStats];
+    this.load(rec, [r.M[0].s.hp, r.M[1].s.hp], stats);
+    this.note = m.onResult?.(r.win, rec);
+  }
+
+  /**
+   * 計算済みの試合を再生する（賭け試合の観戦。サーバーが計算し、作戦チップを抜いて渡す、ADR-049）。
+   * note は結果の下に出す一言（配当など）
+   */
+  startReplay(r: Replay, note?: string): void {
+    this.mine = false;
+    this.replaying = true;
+    const rec = createRecord(
+      { engineVersion: ENGINE_VERSION, a: r.builds[0], b: r.builds[1], stage: r.stage, seed: 0 },
+      { win: r.win, t: r.t, ko: r.ko },
+      { frames: r.frames, events: r.events },
+    );
+    this.load(rec, r.maxHp, r.stats);
+    this.note = note;
+  }
+
+  private load(rec: BattleRecord, maxHp: [number, number], stats: [SideStats, SideStats]): void {
+    this.rec = rec;
+    this.note = undefined;
+    this.ko = rec.result.ko;
+    this.stats = stats;
+    const { a, b, stage } = rec.input;
+    const F = rec.frames!,
+      E = rec.events!;
     const fr = GAME_DATA.frames;
     this.view.load({
       builds: [a, b],
       radii: [fr[a.frame].r, fr[b.frame].r],
       stage: GAME_DATA.stages[stage],
       stageKey: stage,
-      frames: r.F,
-      events: r.E,
-      win: r.win,
+      frames: F,
+      events: E,
+      win: rec.result.win,
     });
     this.hud.load({
       builds: [a, b],
-      maxHp: [r.M[0].s.hp, r.M[1].s.hp],
+      maxHp,
       frameNames: [this.frameLabel(a), this.frameLabel(b)],
       actions: GAME_DATA.actions,
       mine: this.mine,
     });
-    this.seek.max = String(r.F.length - 1);
+    this.seek.max = String(F.length - 1);
     this.checked = 0;
     this.heard = 0;
     this.koHeard = false;
@@ -263,10 +298,10 @@ export class BattleScreen {
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
-    this.nextBtn.textContent = this.mine ? t('back') : t('next');
+    this.nextBtn.textContent = this.mine || this.replaying ? t('back') : t('next');
     const rec = this.rec;
     if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
-    if (this.resultShown) this.showResult(false);
+    if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
   }
 
   private showResult(focus = true): void {
@@ -280,6 +315,7 @@ export class BattleScreen {
     );
     this.banner.hidden = false;
     this.resultShown = true;
+    this.resultLang = getLang();
     if (focus) {
       next.focus({ preventScroll: true });
       // 結果の短い曲: 自分の試合なら勝ち・負け、観戦や引き分けは終わりの曲。BGM は下げて聞かせる

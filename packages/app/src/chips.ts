@@ -8,7 +8,7 @@ import { ROLES } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS, PRESETS } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { actionName, condName, getLang, leagueName, presetText, t, type UiKey } from './i18n';
-import type { ShopAccess } from './wallet';
+import type { ShopAccess } from './shop-access';
 
 const ROLE_LABEL: Record<Role, UiKey> = { mv: 'roleMv', at: 'roleAt', df: 'roleDf' };
 const ROLE_DEFAULT: Record<Role, UiKey> = { mv: 'dfltMv', at: 'dfltAt', df: 'dfltDf' };

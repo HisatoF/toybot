@@ -2,3 +2,4 @@ node_modules/
 tools/engine.js
 .DS_Store
 packages/app/dist/
+packages/server/data/

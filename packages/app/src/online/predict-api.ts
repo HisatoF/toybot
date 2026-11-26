@@ -1,0 +1,50 @@
+/**
+ * 勝敗予想（ADR-017・049・100・123）のサーバーとの型。サーバーの MatchView・GhostCard・Replay と同じ形
+ * （本体は server を使わないので、形だけをここに写す。共有の場所へまとめるのは節目の見直しの候補）
+ */
+import type { SoloState } from '@toybot/economy';
+import type { BattleEvent, Build, FrameRecord, Role, StageKey, Winner } from '@toybot/types';
+import type { SideStats } from '../result';
+
+export interface GhostCard {
+  owner: string;
+  name: string;
+  frame: Build['frame'];
+  parts: Pick<Build, 'main' | 'sub' | 'device' | 'legs' | 'defense'>;
+  opts: NonNullable<Build['opts']>;
+  paint?: Build['paint'];
+  wins: number;
+  losses: number;
+  chips: Record<Role, number>;
+}
+
+export interface MatchView {
+  id: string;
+  stage: StageKey;
+  closesAt: number;
+  cards: [GhostCard, GhostCard];
+  pools: [number, number];
+  odds: [number | null, number | null];
+  result?: { win: Winner; t: number; ko: boolean };
+  mine?: { bets: { side: 0 | 1; amount: number }[]; payout: number };
+}
+
+export interface Replay {
+  builds: [Build, Build];
+  stage: StageKey;
+  win: Winner;
+  ko: boolean;
+  t: number;
+  maxHp: [number, number];
+  stats: [SideStats, SideStats];
+  frames: FrameRecord[];
+  events: BattleEvent[];
+}
+
+export interface BetResult {
+  match: MatchView;
+  save: SoloState;
+}
+
+/** NPC のゴースト（遊ぶ人がそろうまでの相手） */
+export const isNpcOwner = (owner: string) => owner.startsWith('npc:');

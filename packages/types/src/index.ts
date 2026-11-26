@@ -302,6 +302,8 @@ export interface Rules {
   betTake: number;
   /** 動き方（ADR-115） */
   motion: MotionRules;
+  /** 弾を撃つとき、相手の動きをどれだけ先読みして狙うか（0 = 今いる所、1 = 当たる時に居る所） */
+  lead?: number;
 }
 
 /** 動き方の数値（ADR-115）。慣性・間合いの遊び幅・向きの切り返し・ノックバックの滑り */
@@ -316,6 +318,32 @@ export interface MotionRules {
   turnCd: number;
   /** ノックバックの押しが減る速さ（1秒あたり。押される距離は変わらない） */
   kbDecay: number;
+  /** 「回り込む」で横へ回る速さの倍率（既定 1） */
+  strafeSide?: number;
+  /** 横へ回る向きを変えるまでの秒数（dirHold + 0〜dirSpan）。長いほど行き来せず周回する（既定 1.5 と 1。ADR-128） */
+  dirHold?: number;
+  dirSpan?: number;
+  /** 見通しのない相手へ、横へ回りながら詰める割合。0 か無しなら見通しを取りに行かない（ADR-128） */
+  flank?: number;
+  /** 詰める動きで相手にくっついたとき、横へ回る速さ（移動速度に対する割合。0 か無しなら止まる。ADR-128） */
+  closeDrift?: number;
+  /** 詰める動きで、障害物にふさがれたら縁を回って近づく（ADR-128） */
+  detour?: boolean;
+  /** 被弾の押し：押す距離(px) = kind[種類] × perDmg × 傷 × clamp(refWeight ÷ 重さ, minMul, maxMul)。詰めている間は × charge（ADR-129） */
+  knock?: {
+    perDmg: number;
+    refWeight: number;
+    minMul: number;
+    maxMul: number;
+    kind: Record<string, number>;
+    charge?: number;
+  };
+  /** 積んだ重さによる加速の倍率：重さ 0 で light、上限で heavy（ADR-129） */
+  loadAcc?: { light: number; heavy: number };
+  /** 隠れるで、障害物の縁に沿って陰を移るときの速さの割合（無しなら 1。ADR-129） */
+  hideCreep?: number;
+  /** 押されて壁に当たったとき、押しの勢いを壁沿い（中央へ向く側）に逃がす割合（無しなら止まる。ADR-129） */
+  kbSlide?: number;
 }
 
 /** ゲームのデータ一式。engine はこれだけを受け取って計算する */
