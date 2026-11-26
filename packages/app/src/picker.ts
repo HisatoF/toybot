@@ -45,8 +45,6 @@ export interface PickerHost {
   set(patch: Partial<Build>): void;
   render(): void;
   preview(patch: Partial<Build> | null): void;
-  /** 店の画面を開く（無ければ店へのボタンを出さない） */
-  openShop?(): void;
 }
 
 const ARMS: [ArmSlot, UiKey][] = [
@@ -146,7 +144,7 @@ export class PartPicker {
         out.push(this.head(z, g.length, CHASSIS_COLS, false), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
       }
     }
-    return [...out, ...this.toShop(sale.length)];
+    return out;
   }
 
   arms(): HTMLElement[] {
@@ -214,7 +212,7 @@ export class PartPicker {
       out.push(head, ...arrange(quirky).map((e) => this.row(e, cols, true)));
     }
     if (!prefs.cats.plain && !(prefs.cats.quirk && quirky.length)) out.push(h('p', 'pempty', t('catNone')));
-    return [...out, ...this.toShop(sale.length)];
+    return out;
   }
 
   /** ショップ: 今並んでいる物と、これから並ぶ物（たたむ） */
@@ -230,15 +228,6 @@ export class PartPicker {
   /** 店は品の絵が主役の札（パネル）で並べる（shop-tiles.ts） */
   private tiles(es: Entry[]): HTMLElement {
     return shopTiles(es, this.g, this.detail, this.openEntry?.patch ?? null);
-  }
-
-  /** 持ち物の下に、店で買える品の数と店へのボタン（店は別の画面） */
-  private toShop(n: number): HTMLElement[] {
-    if (!n || !this.g.openShop) return [];
-    const b = h('button', 'pgoshop') as HTMLButtonElement;
-    b.append(h('span', '', t('toShop')), h('span', 'n', String(n)), h('i', '', '→'));
-    b.onclick = () => this.g.openShop?.();
-    return [b];
   }
 
   /** 差し込み口の札: 今付けている物を絵と名前で見せ、押すとその口の一覧に切り替える */
@@ -363,10 +352,10 @@ export class PartPicker {
     this.detail = this.detail === id ? null : id;
     if (!this.detail) this.openEntry = null;
     this.g.render();
-    // 開いたら札の最初のボタンへ、閉じたら元の行の「詳しく」へ焦点を移す（パッド・キーボード用）
+    // 開いたら札の最初のボタンへ、閉じたら元の行へ焦点を移す（パッド・キーボード用）
     const focus = id
       ? document.querySelector<HTMLElement>('.psheet .pmain:not(:disabled)')
-      : document.querySelector<HTMLElement>('#glist .prow.open .pinfo');
+      : document.querySelector<HTMLElement>('#glist .pcard.on');
     focus?.focus({ preventScroll: true });
   }
 
@@ -411,7 +400,11 @@ export class PartPicker {
     return e;
   }
 
-  /** 一覧の1行: 押す札（絵・名前・数値の棒）と、横の「詳しく」 */
+  /**
+   * 一覧の1行: 押す札（絵・名前・数値の棒）と、横のお気に入り。
+   * 札を押すと付け替え、付けている物をもう一度押すと「詳しく」が開く（行に › の印）。
+   * 「詳しく」だけを開く i のボタンは外した（付けている行を押すのと同じ動きで、押す所が2つあると迷うため）
+   */
   private row(e: Entry, cols: UiKey[], cost: boolean): HTMLElement {
     const wrap = h('div', 'prow' + (this.detail === e.id ? ' open' : ''));
     wrap.dataset.id = e.id;
@@ -439,13 +432,15 @@ export class PartPicker {
     c.append(ic, nm);
     for (const k of cols) c.append(cell(e.nums.find((x) => x.k === k)));
     if (cost) c.append(costCell(e.cost, !!e.warn));
-    if (e.warn) c.title = e.warn;
+    // 付けている物は、もう一度押すと詳しくが開くことを › で知らせる
+    if (e.on) {
+      c.append(h('span', 'pmore', '›'));
+      c.setAttribute('aria-expanded', String(this.detail === e.id));
+    }
+    c.title = e.warn ?? (e.on ? t('details') : (e.lines[0] ?? ''));
     c.onmouseenter = c.onfocus = () => this.g.preview(e.patch);
     c.onmouseleave = c.onblur = () => this.g.preview(this.openEntry?.patch ?? null);
     c.onclick = e.onRow;
-    const info = h('button', 'pinfo' + (this.detail === e.id ? ' on' : ''), 'i') as HTMLButtonElement;
-    info.title = info.ariaLabel = t('details');
-    info.onclick = () => this.toggle(e.id);
     const fav = isFav(e.id);
     const star = h('button', 'pfav' + (fav ? ' on' : ''), fav ? '★' : '☆') as HTMLButtonElement;
     star.title = star.ariaLabel = t(fav ? 'favOff' : 'favOn');
@@ -455,7 +450,7 @@ export class PartPicker {
       this.g.render();
     };
     const side = h('div', 'pside');
-    side.append(star, info);
+    side.append(star);
     wrap.append(c, side);
     return wrap;
   }

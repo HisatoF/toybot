@@ -550,7 +550,7 @@
   color: var(--paper);
   text-align: left;
   display: grid;
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto 1fr;
   gap: 6px;
   padding: 10px;
   border-radius: var(--r-lg);
@@ -605,6 +605,26 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+/* 重量と出力の札（付けると増える分。車体は積める上限） */
+.sspec {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.sspec .sicon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+  background: var(--fill-2);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.sspec.bad .sicon {
+  color: var(--b);
 }
 .snums {
   display: flex;

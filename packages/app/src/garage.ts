@@ -64,9 +64,8 @@ export class GarageScreen {
   private moneyEl = document.getElementById('gmoney')!;
   /** 車体・武装の一覧（picker.ts） */
   private picker: PartPicker;
-  /** 組む（ガレージ）か買う（店）か、店で開いている棚、店をガレージから開いたか（戻る先） */
+  /** 組む（ガレージ）か買う（店）か、店で開いている棚 */
   private dest: Place = 'garage';
-  private shopFromGarage = false;
   private shopTab: ShopTab = 'arms';
   private navEl = document.getElementById('gnav')!;
   private foot = document.querySelector<HTMLElement>('#garageScr .gfoot')!;
@@ -143,13 +142,7 @@ export class GarageScreen {
 
     this.renderStats();
 
-    const fromG = this.dest === 'shop' && this.shopFromGarage;
-    renderHead(
-      this.navEl,
-      this.dest,
-      () => (fromG ? this.go('garage') : this.onHome()),
-      fromG ? 'navGarage' : 'navHome',
-    );
+    renderHead(this.navEl, this.dest, () => this.onHome(), 'navHome');
     // 下の挑戦ボタンは組むときだけ（買う間は隠す、1画面1目的）
     this.foot.hidden = this.dest === 'shop';
     // 店は品の札を並べるので右の枠を広げる（展示台は小さくなっても付けた姿は見える）
@@ -158,8 +151,12 @@ export class GarageScreen {
       scr.classList.toggle('shopping', this.dest === 'shop');
       requestAnimationFrame(() => this.resize());
     }
+    // 一覧を描き直すと中身が入れ替わってスクロールが一番上に戻るので、見ていた位置を覚えて戻す
+    // （作戦の入れ替え・選び窓・付け替えのたびに上へ飛ばされないように。タブを替えたときは呼ぶ側が 0 に戻す）
+    const scroll = this.list.scrollTop;
     if (this.dest === 'shop') this.renderShop(chKey);
     else this.renderTabs(b, chKey);
+    this.list.scrollTop = scroll;
     this.renderDetail();
 
     this.renderNext();
@@ -194,7 +191,6 @@ export class GarageScreen {
           (chips) => this.set({ chips }),
           this.shop,
           () => this.render(),
-          () => this.openShop('cond'),
         ),
       );
     else this.list.replaceChildren(...paintPanel(b, (p) => this.set(p)));
@@ -224,7 +220,6 @@ export class GarageScreen {
 
   /** ホームから入る（店ならガレージには戻らずホームへ戻る） */
   enter(d: Place): void {
-    this.shopFromGarage = false;
     this.go(d);
     this.render();
   }
@@ -241,12 +236,6 @@ export class GarageScreen {
     closeChipPicker();
     this.render();
     this.list.scrollTop = 0;
-  }
-
-  /** ガレージの一覧から店を開く（tab を省くと、今のタブに合う棚）。戻るとガレージへ */
-  openShop(tab?: ShopTab): void {
-    this.shopFromGarage = true;
-    this.go('shop', tab);
   }
 
   private setShopTab(k: ShopTab): void {
@@ -288,13 +277,9 @@ export class GarageScreen {
     this.setTab(ks[(ks.indexOf(this.tab) + d + ks.length) % ks.length]);
   }
 
-  /** 開いている札・選び窓を閉じる（Esc・パッドの B）。ガレージから開いた店ならガレージへ。何かしたら true（false ならホームへ） */
+  /** 開いている札・選び窓を閉じる（Esc・パッドの B）。何かしたら true（false ならホームへ） */
   closePopup(): boolean {
-    if (!this.picker.closeDetail() && !closeChipPicker()) {
-      if (!(this.dest === 'shop' && this.shopFromGarage)) return false;
-      this.go('garage');
-      return true;
-    }
+    if (!this.picker.closeDetail() && !closeChipPicker()) return false;
     this.render();
     return true;
   }
@@ -398,7 +383,7 @@ export class GarageScreen {
     };
     const bar = (k: StatIcon, v: number, cap: number, nv?: number) => {
       const shown = nv ?? v;
-      const row = h('div', 'meter' + (shown > cap ? ' over' : ''));
+      const row = h('div', `meter m-${k}` + (shown > cap ? ' exceed' : ''));
       const val = h('span', 'v', `${shown} / ${cap}`);
       const d = delta(v, nv, false);
       if (d) val.prepend(d);

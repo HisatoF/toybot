@@ -183,8 +183,6 @@ const UI = {
   favOff: { ja: 'お気に入りから外す', en: 'Remove from favorites' },
   shop: { ja: '店', en: 'Shop' },
   shopCond: { ja: '作戦の条件', en: 'Tactics' },
-  toShop: { ja: '店で買える品', en: 'More in the shop' },
-  toShopCond: { ja: '店で読む条件を増やす', en: 'More read conditions in the shop' },
   capS: { ja: '上限', en: 'Max' },
   wcapS: { ja: '重量上限', en: 'Max wt' },
   ocapS: { ja: '出力上限', en: 'Max pw' },

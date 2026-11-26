@@ -2,6 +2,7 @@
  * ガレージの「作戦」タブ: AIチップ（条件×行動）の編集（ADR-014・045〜053）。
  * 役割（移動・攻撃・防御）ごとに上から並べ、上ほど優先。枚数は合計で上限まで（rules.maxChips）。
  * 相手を読む条件は店で買う（ADR-063・097）。持っていない読む条件は選べず、見本も使えない（理由をその場で出す）。
+ * ガレージから店へのボタンは置かない（店はホームから入る。選び窓の「店」の札が買える場所を知らせる）。
  */
 import type { Build, Chip, ChipSet, Role } from '@toybot/types';
 import { ROLES } from '@toybot/types';
@@ -51,7 +52,6 @@ export function renderChips(
   onChips: (c: ChipSet) => void,
   shop: ShopAccess,
   refresh: () => void,
-  openShop?: () => void,
 ): HTMLElement[] {
   const D = GAME_DATA;
   const s = stats(D, b);
@@ -96,15 +96,6 @@ export function renderChips(
   sum.append(h('b', '', t('ownTactics')), h('span', 'count' + (n >= max ? ' full' : ''), `${n} / ${max}`));
   own.append(sum, h('p', 'note', t('chipsNote')));
   out.push(own);
-
-  // 読む条件は店の画面で買う（ADR-097・店は別の画面）。まだ持っていない物があれば店へのボタン
-  const left = Object.entries(D.conditions).filter(([k, c]) => c.g === '読む' && shop.state(`cond.${k}`) === 'buy');
-  if (left.length && openShop) {
-    const go = h('button', 'pgoshop') as HTMLButtonElement;
-    go.append(h('span', '', t('toShopCond')), h('span', 'n', String(left.length)), h('i', '', '→'));
-    go.onclick = openShop;
-    out.push(go);
-  }
 
   /**
    * 選ぶボタンと選び窓（プルダウンの代わり）。押すと下に選択肢を見出しごとに並べ、選ぶと閉じる。

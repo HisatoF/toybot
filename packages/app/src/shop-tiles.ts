@@ -1,7 +1,7 @@
 /**
  * 店の品の札（パネル）。パーツの絵が主役で、押すと詳しくの札（part-detail.ts）が開き、そこで確かめて買う（ADR-135）。
  * 絵: 主武器は砲塔と砲身だけを大きく、車体はその車体の機体、サブ・装置は形の絵（機体では小さな箱なので）。
- * 札の下は名前・値段（NEW）・今より良い／悪い数値だけ。
+ * 札の下は名前・値段（NEW）・重量と出力（車体は積める上限）・今より良い／悪い数値。
  */
 import type { Build } from '@toybot/types';
 import type { Entry } from './part-detail';
@@ -9,6 +9,7 @@ import { GAME_DATA } from '@toybot/data';
 import { SIDE } from '@toybot/render';
 import { makerOf, portrait } from './menu-panels';
 import { partIcon } from './part-icons';
+import { statLabel } from './stat-icons';
 import { t } from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -60,7 +61,15 @@ export function shopTiles(es: Entry[], g: TileHost, open: string | null, keep: P
     for (const x of e.nums)
       if (x.vs)
         nums.append(h('span', 'snum ' + (x.vs === 1 ? 'up' : 'down'), `${t(x.k)} ${x.txt}${x.vs === 1 ? '▲' : '▼'}`));
-    c.append(art, name, tags, nums);
+    // 重量と出力（付けると増える分）。車体は積める上限。どちらも決める前に知りたい数字なので、札にいつも出す
+    const spec = h('span', 'sspec' + (e.warn ? ' bad' : ''));
+    for (const x of e.cost) spec.append(statLabel(x.k === 'weight' ? 'weight' : 'output', x.txt, false, 13));
+    for (const x of e.nums)
+      if (x.k === 'wcapS' || x.k === 'ocapS')
+        spec.append(statLabel(x.k === 'wcapS' ? 'weight' : 'output', `${t('capS')} ${x.txt}`, false, 13));
+    for (const el of spec.children)
+      (el as HTMLElement).title = (el as HTMLElement).classList.contains('s-weight') ? t('weight') : t('output');
+    c.append(art, name, tags, ...(spec.childElementCount ? [spec] : []), nums);
     if (e.warn) c.title = e.warn;
     c.onmouseenter = c.onfocus = () => g.preview(e.patch);
     c.onmouseleave = c.onblur = () => g.preview(keep);
