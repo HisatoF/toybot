@@ -359,6 +359,8 @@ const PATTERNS: Record<string, [string, string]> = {
   check: ['チェック', 'Checks'],
   dots: ['ドット', 'Dots'],
   flame: ['ほのお', 'Flames'],
+  twotone: ['ツートン', 'Two-tone'],
+  zigzag: ['ギザギザ', 'Zigzag'],
 };
 const EMBLEMS: Record<string, [string, string]> = {
   none: ['なし', 'None'],
@@ -366,6 +368,8 @@ const EMBLEMS: Record<string, [string, string]> = {
   heart: ['ハート', 'Heart'],
   bolt: ['いなずま', 'Bolt'],
   ring: ['わっか', 'Ring'],
+  gear: ['歯車', 'Gear'],
+  crown: ['王冠', 'Crown'],
   initial: ['頭文字', 'Initial'],
 };
 export const PATTERN_KEYS = Object.keys(PATTERNS);

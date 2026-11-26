@@ -30,7 +30,8 @@ import {
 import { backPack, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
 import { buildHover } from './vehicle-hover';
 import { buildLegs, type Tread } from './vehicle-legs';
-import { emblem, pattern, windKey } from './vehicle-trim';
+import { PATTERNS, emblem, printLivery } from './livery';
+import { windKey } from './vehicle-trim';
 
 /** 動かす部品への手がかり */
 export interface VehicleRig {
@@ -57,8 +58,8 @@ export interface VehicleRig {
   muzzles: THREE.Vector3[];
   /** サブ武器の発射口（車体から見た位置。背負い物の上）。なければ null */
   port: THREE.Vector3 | null;
-  /** 被弾・溜めで光らせる塗りの材質 */
-  paint: THREE.MeshStandardMaterial;
+  /** 被弾・溜めで光らせる塗りの材質（砲塔など単色の所と、模様を刷った車体） */
+  paints: THREE.MeshStandardMaterial[];
   /** 構えで前に出す盾・反射板 */
   guardPart: THREE.Group | null;
   /** 足元の陣営の輪 */
@@ -134,6 +135,9 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     y0 = spec.lift * R,
     x0 = b.frame === 'L' ? -0.12 * R : 0,
     top = y0 + H,
+    // 車体の縁の面取りの分（押し出しの形は面取りの分だけ外へ太る）。lid が本当の上の面
+    edge = b.frame === 'S' ? 0.06 * R : b.frame === 'M' ? 0.07 * R : 0,
+    lid = top + edge,
     rear = x0 - L / 2,
     nose = x0 + L / 2;
 
@@ -143,8 +147,12 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   const hover = b.legs === 'hover';
   const fans = hover ? buildHover(body, R, L, W, x0, top, rear, p.c2) : [];
 
-  // 車体（塗り）と、下の台（車体と足回りの間を埋める黒い板）
-  const hull = add(hullOf(b.frame, L, W, H, R, paint), x0, y0, 0);
+  // 車体（塗り）と、下の台（車体と足回りの間を埋める黒い板）。模様は車体の塗りに刷る（livery.ts）
+  const plain = p.pat === 'none' || !PATTERNS[p.pat];
+  const hullPaint = ownMat(plain ? p.c1 : '#FFFFFF');
+  const hull = add(hullOf(b.frame, L, W, H, R, hullPaint), x0, y0, 0);
+  if (!plain)
+    printLivery(hull as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, p.pat, p.c1, p.c2, L, W);
   if (!hover) add(rbox(L * 0.9, y0 * 0.7, W * 0.8, mat(INK, { rough: 0.7 }), 0.04 * R), x0, y0 * 0.68, 0);
   if (b.defense === 'armor')
     for (const s of [-1, 1]) {
@@ -165,10 +173,6 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     // 側面の帯（2色目）。横から見ても塗りの組み合わせが分かる
     for (const s of [-1, 1])
       add(rbox(L * 0.82, H * 0.22, 0.08 * R, mat(p.c2), 0.03 * R), x0 - 0.04 * R, y0 + H * 0.3, s * (W / 2 + 0.02 * R));
-
-  // 模様（上面）
-  const deco = add(new THREE.Group(), x0, top + 0.3, 0);
-  pattern(deco, p.pat, p.c2, L, W);
 
   // 運転席・ライト・バンパー
   const glass = mat(GLASS, { rough: 0.08, metal: 0.35 });
@@ -211,7 +215,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   const sx = b.frame === 'S' ? [-0.44, -0.08] : b.frame === 'M' ? [-0.4, 0.28] : [-0.4, 0.4];
   for (const fx of sx)
     for (const s of [-1, 1])
-      add(cyl(0.05 * R, 0.05 * R, 0.03 * R, 6, steel), x0 + fx * L, top + 0.015 * R, s * (W / 2 - 0.14 * R));
+      add(cyl(0.05 * R, 0.05 * R, 0.03 * R, 6, steel), x0 + fx * L, lid + 0.015 * R, s * (W / 2 - 0.14 * R));
 
   // 大きさごとの飾り
   const size = { L, W, H, y0, R, x0, c2: p.c2 };
@@ -231,15 +235,18 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     back++;
   }
 
-  // エンブレム: バギーは鼻先の斜面、装甲車は後ろの背負い物の間、重機は運転台の屋根
-  const e = emblem(p.em, p.c2, (b.frame === 'S' ? 0.24 : 0.2) * R, b.name);
+  // エンブレム（切り抜きシール）: バギーと装甲車は鼻先の斜面、重機は運転台の屋根
+  const e = emblem(p.em, p.c2, (b.frame === 'S' ? 0.3 : b.frame === 'M' ? 0.23 : 0.26) * R, b.name);
   if (e) {
-    if (b.frame === 'S') {
-      const slope = Math.atan2(H * 0.55, L * 0.4);
-      const ex = 0.88 * R;
-      add(e, ex, top - (ex - L * 0.1) * Math.tan(slope) + 0.01 * R, 0).rotation.z = -slope;
-    } else if (b.frame === 'M') add(e, -0.82 * R, top + 0.01 * R, 0);
-    else add(e, -0.62 * R, top + 0.71 * R, 0);
+    if (b.frame === 'L') add(e, -0.62 * R, top + 0.71 * R, 0);
+    else {
+      // 斜面の真ん中から、面の向きへ少し浮かせて貼る（run・rise は斜面の横と縦の長さ）
+      const [run, rise, cx] = b.frame === 'S' ? [L * 0.4, H * 0.55, 0.84 * R] : [0.38 * R, H * 0.5, L / 2 - 0.19 * R];
+      const slope = Math.atan2(rise, run);
+      const cy = H - (cx - (L / 2 - run)) * Math.tan(slope);
+      const off = edge + 0.006 * R;
+      add(e, x0 + cx + Math.sin(slope) * off, y0 + cy + Math.cos(slope) * off, 0).rotation.z = -slope;
+    }
   }
 
   // アンテナ（先に2色目の玉）。おもちゃらしさと、小さくても向きが分かる目印。根元から揺れる
@@ -299,7 +306,6 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   bake(barrel);
   bake(key);
   if (guardPart) bake(guardPart);
-  void hull;
 
   const muzzles = muzzlesOf(b.main, R);
   return {
@@ -315,7 +321,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     hover,
     muzzles,
     port,
-    paint,
+    paints: [paint, hullPaint],
     guardPart,
     ring,
     R,
@@ -326,7 +332,9 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
 const white = new THREE.Color('#FFFFFF'),
   glow = new THREE.Color(GLOW);
 export function lightUp(rig: VehicleRig, flash: number, wind: number): void {
-  rig.paint.emissive.setRGB(0, 0, 0);
-  if (wind > 0) rig.paint.emissive.lerp(glow, wind * 0.75);
-  if (flash > 0) rig.paint.emissive.lerp(white, flash * 0.8);
+  for (const m of rig.paints) {
+    m.emissive.setRGB(0, 0, 0);
+    if (wind > 0) m.emissive.lerp(glow, wind * 0.75);
+    if (flash > 0) m.emissive.lerp(white, flash * 0.8);
+  }
 }
