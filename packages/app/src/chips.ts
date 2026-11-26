@@ -274,7 +274,7 @@ export function condShelf(shop: ShopAccess, refresh: () => void, isNew: (key: st
   const D = GAME_DATA;
   const shelf = Object.entries(D.conditions).filter(([k, c]) => c.g === '読む' && shop.state(`cond.${k}`) !== 'owned');
   const box = h('div', 'shelf');
-  box.append(h('div', 'group', t('readShelf')));
+  box.append(h('div', 'group', t('readShelf')), h('p', 'note', t('readHelp')));
   if (!shelf.length) box.append(h('p', 'pempty', t('noSale')));
   for (const [k, c] of shelf) {
     const key = `cond.${k}`;

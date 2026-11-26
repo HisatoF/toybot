@@ -347,15 +347,16 @@ function stickerTex(em: string, c2: string, ch: string): THREE.Texture {
 }
 
 /**
- * エンブレムのシール（車体の面に貼る板）。原点が中心、上（+y）向きに寝ていて、絵の上が車体の前（+x）。
+ * エンブレムのシール（車体の面に貼る板）。原点が中心、上（+y）向きに寝ていて、絵の上が車体の後ろ（-x）。
+ * マシンは前から見ることが多い（展示台・札の絵）ので、前から見て正しい向きに読めるように貼る
  * r は大きさ（シールの一辺の半分）。name は頭文字に使う。なければ null
  */
 export function emblem(em: string, c2: string, r: number, name: string): THREE.Mesh | null {
   if (!EMBLEMS[em]) return null;
   const g = new THREE.PlaneGeometry(r * 2, r * 2);
   g.rotateX(-Math.PI / 2);
-  // 絵の上を車体の前（+x）へ向ける
-  g.rotateY(-Math.PI / 2);
+  // 絵の上を車体の後ろ（-x）へ向ける（前から見て、ハートや王冠が逆さにならない）
+  g.rotateY(Math.PI / 2);
   const m = new THREE.Mesh(
     g,
     new THREE.MeshStandardMaterial({

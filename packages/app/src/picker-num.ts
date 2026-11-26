@@ -26,6 +26,16 @@ export function armNums(slot: ArmSlot, p: MachineStats['p'][ArmSlot]): Num[] {
   return out;
 }
 
+/** 車体の数値: 耐久・速さ・積める重量・出力の上限 */
+export function chassisNums(s: MachineStats): Num[] {
+  return [
+    { k: 'hp', txt: String(s.hp), v: s.hp, dir: 1 },
+    { k: 'spd', txt: String(s.spd), v: s.spd, dir: 1 },
+    { k: 'wcapS', txt: String(s.wcap), v: s.wcap, dir: 1 },
+    { k: 'ocapS', txt: String(s.ocap), v: s.ocap, dir: 1 },
+  ];
+}
+
 /** 今付けている物より良い数値は緑、悪い数値は赤にする（同じ見出しどうしで比べる） */
 export function compare(nums: Num[], base: Num[]): Num[] {
   return nums.map((x) => {

@@ -3,7 +3,11 @@
  */
 export const MENU = {
   navHome: { ja: 'ホーム', en: 'Home' },
-  shopSub: { ja: '車体・武装・作戦の条件を買う', en: 'Buy chassis, weapons and conditions' },
+  shopSub: { ja: '車体・武装・相手を読む条件を買う', en: 'Buy chassis, weapons and read conditions' },
+  readHelp: {
+    ja: '作戦の「もし◯◯なら」に入れる条件です。買うと、相手の溜めやスキに合わせて動く作戦が組めます。',
+    en: 'Conditions for the "if" side of a tactic. Buy one to react to the rival\'s wind-ups and openings.',
+  },
   shopNewSub: { ja: '新しい品が並んでいます', en: 'New items in stock' },
   watchSub: { ja: '勝敗予想・NPC どうしの試合', en: 'Predictions and NPC matches' },
   toWatch: { ja: '予想・観戦へ', en: 'Back to Watch' },
@@ -44,7 +48,7 @@ export const MENU = {
     en: 'Watch league rivals fight each other for ideas.',
   },
   watchGo: { ja: '観戦する', en: 'Watch' },
-  rebuild: { ja: '組み直す', en: 'Rebuild' },
+  rebuild: { ja: 'ガレージに戻る', en: 'Back to garage' },
   nextMatch: { ja: '次の試合', en: 'Next match' },
   toGarage: { ja: 'ガレージへ', en: 'Garage' },
 } as const;

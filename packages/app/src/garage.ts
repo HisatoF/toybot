@@ -20,7 +20,7 @@ import { paintPanel } from './garage-paint';
 import { artOf } from './shop-tiles';
 import { PartPicker } from './picker';
 import { statLabel, type StatIcon } from './stat-icons';
-import { actionName, chassisName, frameName, leagueName, npcName, t, type UiKey } from './i18n';
+import { actionHelp, actionName, chassisName, frameName, leagueName, npcName, partName, t, type UiKey } from './i18n';
 
 /** ガレージ（組む）と店（買う） */
 export type Place = 'garage' | 'shop';
@@ -55,6 +55,8 @@ export class GarageScreen {
   private detailEl = document.getElementById('gdetail')!;
   private tabs = document.getElementById('gtabs')!;
   private statsEl = document.getElementById('gstats')!;
+  /** 説明を開いている行動（数値の札の「使える行動」） */
+  private actOpen: string | null = null;
   private nameEl = document.getElementById('gname')!;
   private oppEl = document.getElementById('gopp')!;
   private fightBtn = document.getElementById('fightBtn') as HTMLButtonElement;
@@ -369,6 +371,18 @@ export class GarageScreen {
   }
 
   /** 候補の構成に触れている間、数値の増減を先に見せる（ADR-102: 選ぶ前に結果が見える） */
+  /** 行動の説明の1行: 名前・何をするか・どのパーツで使えるか */
+  private actNote(a: string, b: Build): HTMLElement {
+    const { parts } = GAME_DATA;
+    const from = (['main', 'sub', 'device', 'legs', 'defense'] as const)
+      .filter((s) => parts[s][b[s]]?.act === a)
+      .map((s) => partName(b[s], parts[s][b[s]].name));
+    const p = h('p', 'acthelp');
+    p.append(h('b', '', actionName(a, GAME_DATA.actions[a]?.name ?? a)), actionHelp(a));
+    if (from.length) p.append(h('small', '', `${from.join('・')}${t('actFrom')}`));
+    return p;
+  }
+
   preview(patch: Partial<Build> | null): void {
     this.renderStats(patch ? { ...this.build, ...patch } : undefined);
   }
@@ -413,13 +427,22 @@ export class GarageScreen {
     acts.append(h('span', 'k', t('acts')));
     const shownActs = (n ?? s).acts;
     for (const a of shownActs) {
+      // 行動は押すと説明が出る（もう一度押すと閉じる）
       const pill = h(
-        'span',
-        'pill' + (n && !s.acts.includes(a) ? ' new' : ''),
+        'button',
+        'pill' + (n && !s.acts.includes(a) ? ' new' : '') + (this.actOpen === a ? ' on' : ''),
         actionName(a, GAME_DATA.actions[a]?.name ?? a),
-      );
+      ) as HTMLButtonElement;
+      pill.title = actionHelp(a) || t('actTap');
+      pill.setAttribute('aria-expanded', String(this.actOpen === a));
+      pill.onclick = () => {
+        this.actOpen = this.actOpen === a ? null : a;
+        this.renderStats(next);
+      };
       acts.append(pill);
     }
+    if (this.actOpen && !shownActs.includes(this.actOpen)) this.actOpen = null;
+    if (this.actOpen) acts.append(this.actNote(this.actOpen, next ?? this.build));
     if (n)
       for (const a of s.acts)
         if (!n.acts.includes(a)) acts.append(h('span', 'pill gone', actionName(a, GAME_DATA.actions[a]?.name ?? a)));

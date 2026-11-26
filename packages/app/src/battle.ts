@@ -23,11 +23,14 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 /** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
 const INTRO = 2.6;
 /**
- * 決着の直前をゆっくり見せる長さ（フレーム）と速さ。
- * 36（決着の1.2秒前から）では入りが早いと hisato。18（0.6秒前から）にして、とどめの瞬間に寄せる
+ * 決着の直前をゆっくり見せる長さ（画面で見える秒数）と速さ。
+ * 36 フレーム前から（見える長さ 3.4 秒）→ 18 フレーム前から（1.7 秒）でもまだ長いと hisato。
+ * 0.1 秒にして、とどめの一瞬だけ溜める
  */
-const SLOW_FRAMES = 18;
+const SLOW_SEC = 0.1;
 const SLOW_RATE = 0.35;
+/** ゆっくりにする記録のフレーム数（見える秒数 × 速さ） */
+const SLOW_FRAMES = SLOW_SEC * FPS * SLOW_RATE;
 /** 決着から結果カードを出すまで（秒） */
 const RESULT_AT = 1.1;
 /** 大きな当たりで一瞬止める長さ（秒）。読み勝ち・締めは少し長め */

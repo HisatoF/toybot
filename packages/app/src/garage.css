@@ -131,12 +131,40 @@
   align-items: center;
 }
 .pill {
+  font: inherit;
   font-size: var(--fs-sm);
   font-weight: 700;
   padding: 2px 9px;
+  border: 0;
   border-radius: var(--r-md);
   background: rgba(155, 140, 255, 0.25);
   color: var(--read-ink);
+}
+/* 使える行動は押すと説明が出る */
+button.pill {
+  cursor: pointer;
+  padding: 4px 10px;
+}
+button.pill:hover,
+button.pill.on {
+  background: rgba(155, 140, 255, 0.45);
+}
+.acthelp {
+  flex-basis: 100%;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.acthelp b {
+  margin-right: var(--sp-2);
+}
+.acthelp small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs);
 }
 #gstats .warn {
   grid-area: warn;

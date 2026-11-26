@@ -89,7 +89,7 @@
 
 /* 区切りの行: 種類の名前と数、数値の見出し */
 .phead {
-  margin: 12px 36px 0 0;
+  margin: 12px 40px 0 0;
   padding: 0 12px;
   font-size: var(--fs-xs);
   font-weight: 800;
@@ -311,7 +311,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 30px;
+  width: 34px;
 }
 .pfav {
   flex: 1;
@@ -334,22 +334,26 @@
   color: var(--glow-fg);
 }
 
-/* 付けている行の右端の「›」（もう一度押すと詳しくが開く） */
-.pmore {
-  position: absolute;
-  right: var(--sp-1);
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: var(--fs-lg);
+/* 行の横の「詳しく」（i）: 付け替えずに詳しくの札を開く */
+.pinfo {
+  flex: 1;
+  font: inherit;
+  font-size: var(--fs-sm);
   font-weight: 900;
-  opacity: 0.55;
-  pointer-events: none;
+  font-style: italic;
+  line-height: 1;
+  color: var(--fg);
+  background: var(--fill-2);
+  border: 0;
+  border-radius: var(--r-md);
+  cursor: pointer;
 }
-.pcard.on {
-  position: relative;
+.pinfo:hover {
+  background: var(--fill-4);
 }
-.prow.open .pmore {
-  transform: translateY(-50%) rotate(90deg);
+.pinfo.on {
+  color: var(--on-fg);
+  background: var(--fg);
 }
 
 /* 狭いとき（縦長の画面など）: 名前を1段目、数値を2段目に */
@@ -506,7 +510,8 @@
 }
 .sgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  /* 数値の升は1段に収める（下のレーダーチャートが、流さなくても見える） */
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   gap: 8px;
 }
 .stile {
@@ -713,4 +718,83 @@
 .ptag.new {
   background: var(--glow);
   color: var(--ink);
+}
+
+/* 詳しくの札: レーダーチャートと細かい数値（part-spec.ts） */
+.sspecs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+}
+.radar {
+  flex: none;
+  width: 220px;
+}
+.radar svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.rd-grid {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1;
+}
+.rd-base {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+}
+.rd-val {
+  fill: var(--a);
+  fill-opacity: 0.3;
+  stroke: var(--a-fg);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.rd-lab {
+  fill: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+.rd-legend {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.rd-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  margin-right: var(--sp-1);
+  vertical-align: middle;
+  border-top: 2px solid var(--a-fg);
+}
+.rd-legend .now::before {
+  border-top: 2px dashed var(--muted);
+}
+.srows {
+  flex: 1 1 150px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.srows dt {
+  color: var(--muted);
+}
+.srows dd {
+  margin: 0;
+  font-weight: 800;
+  text-align: right;
 }

@@ -203,6 +203,9 @@ html.pad-mode #battleScr:not([hidden]) ~ #padHints {
 .pbtn.p-y {
   background: var(--glow);
 }
+.pbtn.p-x {
+  background: var(--pad-x);
+}
 
 /* ---------- 動きを減らす（設定） ---------- */
 html.reduce-motion *,

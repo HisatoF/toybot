@@ -5,11 +5,13 @@
 import { GAME_DATA } from '@toybot/data';
 import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
+import { ACT_HELP, SPEC } from './i18n-spec';
 
 export type Lang = 'ja' | 'en';
 
 const UI = {
   ...MENU,
+  ...SPEC,
   title: { ja: 'トイボット・ギャンビット（仮）', en: 'Toybot Gambit (working title)' },
   play: { ja: '再生', en: 'Play' },
   pause: { ja: '一時停止', en: 'Pause' },
@@ -106,7 +108,7 @@ const UI = {
   short: { ja: 'コインが足りません。あと ', en: 'Not enough coins. Need ' },
   winGet: { ja: '勝てば +', en: 'Win +' },
   needCond: { ja: '店で買うと使える: ', en: 'Buy in shop to use: ' },
-  readShelf: { ja: '読む条件', en: 'Read conditions' },
+  readShelf: { ja: '相手を読む条件', en: 'Read conditions' },
   buyOnly: { ja: 'で買う', en: ': buy' },
   inShop: { ja: '店', en: 'shop' },
   freeFight: { ja: 'フリー対戦', en: 'Free match' },
@@ -182,7 +184,7 @@ const UI = {
   favOn: { ja: 'お気に入りにする（上に並ぶ）', en: 'Add to favorites (listed first)' },
   favOff: { ja: 'お気に入りから外す', en: 'Remove from favorites' },
   shop: { ja: '店', en: 'Shop' },
-  shopCond: { ja: '作戦の条件', en: 'Tactics' },
+  shopCond: { ja: '相手を読む条件', en: 'Read conditions' },
   capS: { ja: '上限', en: 'Max' },
   wcapS: { ja: '重量上限', en: 'Max wt' },
   ocapS: { ja: '出力上限', en: 'Max pw' },
@@ -416,6 +418,8 @@ export const setLang = (l: Lang): void => {
 };
 export const t = (k: UiKey): string => UI[k][lang];
 export const actionName = (key: string, ja: string): string => (lang === 'en' ? (ACTIONS_EN[key] ?? key) : ja);
+/** 使える行動の説明（なければ空） */
+export const actionHelp = (key: string): string => ACT_HELP[key]?.[lang === 'en' ? 1 : 0] ?? '';
 export const stageName = (key: string, ja: string): string => (lang === 'en' ? (STAGES_EN[key] ?? key) : ja);
 /** 強化版（名前の末尾が「改」）は英語で Mk-II を付ける（ADR-118） */
 export const npcName = (ja: string): string => {
