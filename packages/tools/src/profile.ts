@@ -61,9 +61,9 @@ async function measureChips(): Promise<Record<string, ChipEvidence>> {
   const ts = await runJobs([...hostKeys.map((a) => hosts[a]), ...chips.map(([, j]) => j)], progress('チップ'));
   const hostT = Object.fromEntries(hostKeys.map((a, i) => [a, ts[i]]));
   const out: Record<string, ChipEvidence> = {};
-  chips.forEach(([c, j], i) => {
+  chips.forEach(([c, j, hk], i) => {
     const t = ts[hostKeys.length + i];
-    const { lift, byTag } = diff(t, hostT[c.do], MIN_OPP);
+    const { lift, byTag } = diff(t, hostT[hk], MIN_OPP);
     const needs = Object.entries(j.build)
       .filter(([s, k]) => ['main', 'sub', 'device', 'legs'].includes(s) && (base as Build)[s as Slot] !== k)
       .map(([s, k]) => `${s}.${k}`)
