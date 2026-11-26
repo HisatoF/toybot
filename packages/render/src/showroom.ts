@@ -4,7 +4,8 @@
  */
 import * as THREE from 'three';
 import type { Build } from '@toybot/types';
-import { box, contactShadow, cyl, mat, setupRenderer } from './look';
+import { bake, box, chrome, cyl, mat, setupRenderer } from './look';
+import { spotTex, standTex } from './tex';
 import { buildVehicle, type VehicleRig } from './vehicle';
 
 export class ShowroomView {
@@ -41,28 +42,41 @@ export class ShowroomView {
     rim.position.set(80, 60, -120);
     this.scene.add(rim);
 
-    // 展示台: おもちゃの回転台
-    const base = cyl(62, 66, 8, 28, mat('#2F4450', { rough: 0.7 }));
+    // 展示台: おもちゃの回転台（ゴムの台・銀の縁・工作マットの目盛りの面）
+    const stand = new THREE.Group();
+    const base = cyl(62, 67, 8, 36, mat('#263842', { rough: 0.8 }));
     base.position.y = -4;
     base.receiveShadow = true;
-    this.turntable.add(base);
-    const top = cyl(58, 58, 2, 28, mat('#3E5A68', { rough: 0.6 }));
-    top.position.y = 1;
-    top.receiveShadow = true;
-    this.turntable.add(top);
+    stand.add(base);
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(60.5, 1.5, 6, 48), chrome());
+    trim.rotation.x = Math.PI / 2;
+    trim.position.y = 0.6;
+    stand.add(trim);
     for (let k = 0; k < 12; k++) {
       const tick = box(5, 1.5, 1.5, mat('#FFC845'));
       const a = (k / 12) * Math.PI * 2;
-      tick.position.set(Math.cos(a) * 61, 2, Math.sin(a) * 61);
+      tick.position.set(Math.cos(a) * 64, 0.4, Math.sin(a) * 64);
       tick.rotation.y = -a;
       tick.castShadow = false;
-      this.turntable.add(tick);
+      stand.add(tick);
     }
+    this.turntable.add(bake(stand));
+    const top = new THREE.Mesh(
+      new THREE.CircleGeometry(59, 48),
+      new THREE.MeshStandardMaterial({ map: standTex(), roughness: 0.75, metalness: 0 }),
+    );
+    top.rotation.x = -Math.PI / 2;
+    top.position.y = 1.2;
+    top.receiveShadow = true;
+    this.turntable.add(top);
     this.scene.add(this.turntable);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(400, 32), mat('#22303A', { rough: 1 }));
+    // 床: 明かりの当たる所だけ見えて、外は背景に溶ける
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(300, 48),
+      new THREE.MeshBasicMaterial({ map: spotTex(), transparent: true, depthWrite: false }),
+    );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -8;
-    floor.receiveShadow = true;
     this.scene.add(floor);
   }
 
@@ -119,6 +133,14 @@ export class ShowroomView {
       }
       this.rig.turret.rotation.y = Math.sin(this.t * 0.8) * 0.5;
       for (const w of this.rig.wheels) w.rotation.y = 0;
+      // ホバーは浮いてゆらゆら揺れ、送風機がゆっくり回る
+      if (this.rig.hover) {
+        this.rig.body.position.y = 1.6 + Math.sin(this.t * 2.4) * 0.9;
+        this.rig.body.rotation.x = Math.sin(this.t * 1.7) * 0.025;
+      }
+      for (const fan of this.rig.fans) fan.rotation.x = this.t * 9;
+      // ぜんまいの鍵はゆっくり回り続ける（ぜんまいで動くおもちゃの印）
+      this.rig.key.rotation.x = this.t * 1.6;
     }
     this.renderer.render(this.scene, this.camera);
   }
