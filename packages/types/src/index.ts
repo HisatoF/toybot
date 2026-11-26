@@ -436,3 +436,6 @@ export interface BattleEvent {
   from: number;
   [k: string]: unknown;
 }
+
+// パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）
+export * from './analysis';

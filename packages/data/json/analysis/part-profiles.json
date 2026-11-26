@@ -1,0 +1,1274 @@
+{
+  "main.blaster": {
+    "role": "S向きの軽い連射。迷ったらこれの基準になる武器",
+    "strengths": [
+      "重量8・出力10と軽く、副武器や装置に余裕を回せる",
+      "3連射で丸弾がばらけるので、回避で動き回る相手や大きな L にも当たりやすい",
+      "溜めがないので溜めを読む条件（ewind）に引っかからない"
+    ],
+    "weaknesses": [
+      "1発9と小さく、盾（被ダメ40%）で受けられると削れない",
+      "はねかえし板に弾が返される（射撃は返せる種類）",
+      "障害物の裏は撃てない（バンク撃ち・曲げ撃ちがない）"
+    ],
+    "goodVs": [
+      "evasive",
+      "frame.L"
+    ],
+    "badVs": [
+      "guard"
+    ],
+    "synergy": [
+      "sub.net",
+      "quirk.renda",
+      "frame.S"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "range",
+      "burst",
+      "acc"
+    ]
+  },
+  "main.scatter": {
+    "role": "近距離の散弾。寄って全部当てる",
+    "strengths": [
+      "7粒を一度に撃つので、近ければ一度に大きく削れる",
+      "粒が扇形に広がり、小さく速い相手にも当たる",
+      "引き寄せワイヤーやネットで近くに止めた相手に強い"
+    ],
+    "weaknesses": [
+      "射程180と短く、距離をとる相手・長射程の相手に届かない",
+      "離れると粒が散って当たる数が減る",
+      "距離をとって撃つ相手・回避で間合いを外す相手には、近づく前に削られる"
+    ],
+    "goodVs": [
+      "melee",
+      "armor"
+    ],
+    "badVs": [
+      "ranged",
+      "evasive"
+    ],
+    "synergy": [
+      "sub.wire",
+      "sub.net",
+      "sub.swap",
+      "chip.approach"
+    ],
+    "knobs": [
+      "range",
+      "dmg",
+      "spread",
+      "n"
+    ]
+  },
+  "main.rifle": {
+    "role": "長射程の狙撃。遠くから確実に1発30",
+    "strengths": [
+      "射程380・弾速1300で、撃てばほぼ真っ直ぐ当たる",
+      "1発30と大きく、盾の上からでも削れる",
+      "離れて撃てるので近接の相手を寄せ付けにくい"
+    ],
+    "weaknesses": [
+      "撃つ前に0.3秒狙う溜めがあり、溜めを読む相手に避けられ読み勝ちを取られる",
+      "回避ダッシュ・テレポで外されやすい",
+      "細い針弾で障害物を越えられない"
+    ],
+    "goodVs": [
+      "melee",
+      "armor"
+    ],
+    "badVs": [
+      "evasive",
+      "stage.corridor"
+    ],
+    "synergy": [
+      "chip.keep",
+      "chip.retreat",
+      "quirk.gyakujo"
+    ],
+    "knobs": [
+      "aim",
+      "dmg",
+      "cd",
+      "range"
+    ]
+  },
+  "main.cannon": {
+    "role": "L向きの大砲。遅い大きな弾と爆発",
+    "strengths": [
+      "1発55＋着弾で半径50の爆発。かすっても削れる",
+      "爆風があるので、横に避けた相手もかすめて削れる。耐久の低い S は2発で崩れる"
+    ],
+    "weaknesses": [
+      "0.6秒の長い溜めと弾速240で、回避を持つ相手には見てから避けられる",
+      "再使用2.4秒と手数が少ない。外すと間が空く",
+      "溜め中は読む条件の格好の的になる"
+    ],
+    "goodVs": [
+      "frame.S",
+      "ranged"
+    ],
+    "badVs": [
+      "melee",
+      "evasive"
+    ],
+    "synergy": [
+      "sub.net",
+      "sub.wire",
+      "device.spring",
+      "quirk.gyakujo"
+    ],
+    "knobs": [
+      "aim",
+      "dmg",
+      "spd",
+      "splash",
+      "cd"
+    ]
+  },
+  "main.bounce": {
+    "role": "壁で跳ねる弾。障害物の多い場所で裏を取る",
+    "strengths": [
+      "見えない相手にも壁で跳ね返して当てる（バンク撃ち）",
+      "再使用0.8秒と速く、1発18で手数と威力の釣り合いがよい",
+      "隠れる・壁際に逃げる相手を追い詰める"
+    ],
+    "weaknesses": [
+      "広場（障害物なし）では普通の弾と変わらない",
+      "1発18なので、耐久の高い L（厚手アーマー・履帯）は削り切れない"
+    ],
+    "goodVs": [
+      "frame.S",
+      "stage.blocks"
+    ],
+    "badVs": [
+      "armor",
+      "frame.L",
+      "stage.open"
+    ],
+    "synergy": [
+      "chip.nolos",
+      "chip.wall"
+    ],
+    "knobs": [
+      "bounce",
+      "dmg",
+      "cd",
+      "spd"
+    ]
+  },
+  "main.laser": {
+    "role": "最長射程の貫通ビーム。読まれなければ一撃55",
+    "strengths": [
+      "射程420、障害物も貫くので隠れる相手に届く",
+      "弾ではないので、はねかえし板・チャフ・磁石ブイで止められない",
+      "1発55と大きい"
+    ],
+    "weaknesses": [
+      "0.9秒狙う間に動かれると外れる。回避・テレポに読み勝ちを取られやすい",
+      "再使用3.2秒と遅く、外した後の隙が大きい",
+      "空中の相手には当たらない"
+    ],
+    "goodVs": [
+      "ranged",
+      "stage.corridor",
+      "stage.blocks"
+    ],
+    "badVs": [
+      "melee",
+      "evasive",
+      "stage.open",
+      "armor"
+    ],
+    "synergy": [
+      "sub.net",
+      "sub.net2",
+      "device.magnet",
+      "quirk.oiuchi"
+    ],
+    "knobs": [
+      "aim",
+      "dmg",
+      "cd",
+      "range"
+    ]
+  },
+  "main.upper": {
+    "role": "近接で浮かせる。空中への追い撃ちの起点",
+    "strengths": [
+      "当てた相手を0.9秒浮かせ、動きと溜めと構えを止める",
+      "対空バルカンなど空中に当たる副武器と組むと1.6倍の追い撃ちが入る"
+    ],
+    "weaknesses": [
+      "射程50の近接。距離をとる相手・長射程の相手には寄るまでに削られる",
+      "1発24で、耐久の高い L には浮かせても削り切れない。浮いた相手には地上向きの弾が当たらない"
+    ],
+    "goodVs": [
+      "melee",
+      "device"
+    ],
+    "badVs": [
+      "evasive",
+      "frame.L",
+      "armor"
+    ],
+    "synergy": [
+      "sub.aa",
+      "chip.eair",
+      "quirk.taikuu",
+      "quirk.renda"
+    ],
+    "knobs": [
+      "launch",
+      "dmg",
+      "cd",
+      "range"
+    ]
+  },
+  "main.hammer": {
+    "role": "L向きの重い近接。踏み込んで殴り押し返す",
+    "strengths": [
+      "1発45と大きく、当てると押し返して相手の射撃位置を崩す",
+      "踏み込み（lunge）で距離を一気に詰める"
+    ],
+    "weaknesses": [
+      "踏み込みの溜め0.35秒を読まれると回避・盾で受けられ読み勝ちを取られる",
+      "履帯の相手は押し返せない",
+      "遠くから撃ち続ける相手に寄り切れない"
+    ],
+    "goodVs": [
+      "ranged",
+      "frame.S"
+    ],
+    "badVs": [
+      "evasive",
+      "treads"
+    ],
+    "synergy": [
+      "sub.wire",
+      "legs.treads",
+      "defense.armor",
+      "quirk.gyakujo",
+      "quirk.kokoroe"
+    ],
+    "needs": [
+      "chip.lunge"
+    ],
+    "knobs": [
+      "dmg",
+      "kb",
+      "lwind",
+      "cd"
+    ]
+  },
+  "main.gatling": {
+    "role": "回してから6連射。長く当て続けて連続ヒットを稼ぐ",
+    "strengths": [
+      "6連射で連続ヒット数を一気に伸ばせる（しめのバズーカと組む）",
+      "6連射は、寄ってくる近接の相手に多く当たる"
+    ],
+    "weaknesses": [
+      "0.5秒回す溜めの間に読まれる",
+      "1発7と小さく、盾・アーマーで大きく減る。はねかえし板に返される"
+    ],
+    "goodVs": [
+      "melee"
+    ],
+    "badVs": [
+      "evasive",
+      "guard",
+      "armor"
+    ],
+    "synergy": [
+      "sub.shime",
+      "quirk.renda"
+    ],
+    "knobs": [
+      "aim",
+      "dmg",
+      "burst",
+      "acc"
+    ]
+  },
+  "main.drill": {
+    "role": "近接の連打。張り付いて連続ヒットを重ねる",
+    "strengths": [
+      "再使用0.3秒で小さく何度も当て、連続ヒットを伸ばす",
+      "近接なので、はねかえし板に返されない"
+    ],
+    "weaknesses": [
+      "射程48と最も短い。寄れないと何もできない",
+      "1発13なので、盾や耐久の高い L（厚手アーマー）には伸びない"
+    ],
+    "goodVs": [
+      "melee",
+      "device"
+    ],
+    "badVs": [
+      "evasive",
+      "armor",
+      "frame.L"
+    ],
+    "synergy": [
+      "sub.shime",
+      "sub.wire",
+      "device.spring",
+      "quirk.renda",
+      "legs.blink"
+    ],
+    "knobs": [
+      "cd",
+      "dmg",
+      "range"
+    ]
+  },
+  "main.bow": {
+    "role": "S向きの軽い狙撃。ライフルを軽くして1回跳ねる",
+    "strengths": [
+      "重量8で射程340・1発26。軽い車体でも長射程を持てる",
+      "壁や障害物で1回跳ね返るので、障害物の裏にも届く"
+    ],
+    "weaknesses": [
+      "0.45秒狙う溜めを読まれて避けられる",
+      "細い矢は小さく速い S に外れやすい。障害物のない広場では跳ね返りが活きない"
+    ],
+    "goodVs": [
+      "melee",
+      "stage.corridor"
+    ],
+    "badVs": [
+      "frame.S",
+      "stage.open"
+    ],
+    "synergy": [
+      "chip.keep",
+      "frame.S",
+      "quirk.saki"
+    ],
+    "knobs": [
+      "aim",
+      "dmg",
+      "bounce",
+      "cd"
+    ]
+  },
+  "main.curve": {
+    "role": "横へ撃ち出して曲げる。障害物の裏を回り込む",
+    "strengths": [
+      "見えない相手にも曲げて撃てる（射撃の条件に見通しが要らない）",
+      "追尾が付くので、横に動く相手にも寄っていく"
+    ],
+    "weaknesses": [
+      "弾速380と遅く、曲がる間に避けられる",
+      "1発20で、耐久の高い L（厚手アーマー）は削り切れない",
+      "広場では曲げる意味が薄い"
+    ],
+    "goodVs": [
+      "frame.S",
+      "evasive",
+      "stage.blocks"
+    ],
+    "badVs": [
+      "armor",
+      "frame.L",
+      "melee"
+    ],
+    "synergy": [
+      "chip.nolos",
+      "chip.hide"
+    ],
+    "knobs": [
+      "curve",
+      "dmg",
+      "spd",
+      "home"
+    ]
+  },
+  "sub.bomb": {
+    "role": "足元に置く時間差の爆弾。障害物を越える",
+    "strengths": [
+      "1発30・半径50。障害物の裏にも届く",
+      "止まっている相手・遅い相手（履帯・L）に当たる"
+    ],
+    "weaknesses": [
+      "0.7秒後に爆発するので、小さく速い S には離れられる。広場では逃げ場が多い",
+      "空中の相手には当たらない"
+    ],
+    "goodVs": [
+      "evasive",
+      "stage.blocks"
+    ],
+    "badVs": [
+      "frame.S",
+      "stage.open"
+    ],
+    "synergy": [
+      "sub.net",
+      "main.hammer"
+    ],
+    "knobs": [
+      "delay",
+      "dmg",
+      "radius",
+      "cd"
+    ]
+  },
+  "sub.net": {
+    "role": "当てた相手を1.5秒鈍らせる。足止めの起点",
+    "strengths": [
+      "大きな網で当たりやすく、当たると速度が半分になる",
+      "足止め中は溜めの長い武器（キャノン・レーザー）も当てやすい"
+    ],
+    "weaknesses": [
+      "傷は4とほぼない。主武器の追い撃ちがないと意味がない",
+      "弾速340と遅く、遠いと避けられる"
+    ],
+    "goodVs": [
+      "melee"
+    ],
+    "badVs": [
+      "frame.L"
+    ],
+    "synergy": [
+      "main.cannon",
+      "main.laser",
+      "chip.eslow",
+      "quirk.nagamochi",
+      "quirk.oiuchi"
+    ],
+    "knobs": [
+      "slow",
+      "range",
+      "cd",
+      "size"
+    ]
+  },
+  "sub.missile": {
+    "role": "長射程の追尾弾。逃げる相手を追う",
+    "strengths": [
+      "射程420・追尾付きで、小さく速い S や距離をとる相手にも当たる",
+      "重量8と軽い"
+    ],
+    "weaknesses": [
+      "弾速280と遅く、回避や盾で受けられやすい。寄ってくる近接の相手には追尾の得がない",
+      "はねかえし板に返される"
+    ],
+    "goodVs": [
+      "frame.S"
+    ],
+    "badVs": [
+      "guard",
+      "melee",
+      "evasive"
+    ],
+    "synergy": [
+      "chip.retreat",
+      "chip.keep"
+    ],
+    "knobs": [
+      "dmg",
+      "home",
+      "spd",
+      "cd"
+    ]
+  },
+  "sub.cluster": {
+    "role": "相手の近くで割れて子弾をばらまく",
+    "strengths": [
+      "子弾6個が小さく爆発し、避けた先にも当たる",
+      "爆発なので、はねかえし板に返されない"
+    ],
+    "weaknesses": [
+      "再使用4.5秒と遅い。子弾1つは8と小さい",
+      "広場では割れる前に避けられることがある"
+    ],
+    "goodVs": [
+      "melee",
+      "evasive"
+    ],
+    "badVs": [
+      "armor"
+    ],
+    "synergy": [
+      "main.blaster",
+      "quirk.renda"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "cluster"
+    ]
+  },
+  "sub.wire": {
+    "role": "相手を引き寄せる。近接・散弾の間合いを作る",
+    "strengths": [
+      "当たると相手を180引き寄せ0.8秒鈍らせる",
+      "距離をとる長射程の相手を近接の間合いへ引き込む"
+    ],
+    "weaknesses": [
+      "傷は4。主武器が近距離でないと意味がない",
+      "引き寄せた後に近接が当たらないと、寄せた分だけ自分が撃たれる"
+    ],
+    "goodVs": [
+      "evasive",
+      "frame.S",
+      "ranged"
+    ],
+    "badVs": [
+      "armor",
+      "frame.L"
+    ],
+    "synergy": [
+      "main.hammer",
+      "main.scatter",
+      "main.drill",
+      "chip.epulled"
+    ],
+    "knobs": [
+      "pull",
+      "range",
+      "cd"
+    ]
+  },
+  "sub.aa": {
+    "role": "空中の相手に1.6倍で当たる対空連射",
+    "strengths": [
+      "ジャンプや浮かされた相手にも当たり、威力1.6倍",
+      "うちあげアーム・ばね床と組むと確実な追い撃ちになる"
+    ],
+    "weaknesses": [
+      "地上の相手には1発7の4連射で小さい",
+      "相手が跳ばない・浮かせる手段がないと持ち腐れ"
+    ],
+    "goodVs": [],
+    "badVs": [
+      "armor"
+    ],
+    "synergy": [
+      "main.upper",
+      "device.spring",
+      "chip.eair",
+      "quirk.taikuu"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "burst"
+    ]
+  },
+  "sub.shime": {
+    "role": "連続ヒットを溜めて撃つ締めの一発",
+    "strengths": [
+      "連続ヒット数×9（8まで）上乗せで、最大80を超える一発になる",
+      "連射武器（ガトリング・ドリル）で稼いだ連続ヒットを傷に換える"
+    ],
+    "weaknesses": [
+      "締めの一発のチップがないと撃たない",
+      "小さく速い S・盾で受ける相手には連続ヒットが途切れて伸びない。再使用5秒"
+    ],
+    "goodVs": [
+      "frame.L",
+      "melee",
+      "armor"
+    ],
+    "badVs": [
+      "frame.S",
+      "guard"
+    ],
+    "synergy": [
+      "main.gatling",
+      "main.drill",
+      "main.blaster",
+      "chip.chain5",
+      "quirk.renda"
+    ],
+    "needs": [
+      "chip.finish"
+    ],
+    "knobs": [
+      "perChain",
+      "maxChain",
+      "dmg",
+      "cd"
+    ]
+  },
+  "sub.sky": {
+    "role": "照準を追わせて上から落とす。障害物を越える",
+    "strengths": [
+      "1発42・半径45で上から落ちるので、障害物の裏にも当たる",
+      "止まる相手・遅い相手には確実"
+    ],
+    "weaknesses": [
+      "照準が止まってから1.3秒後に落ちるので、動き続ける相手に外される",
+      "再使用4.5秒"
+    ],
+    "goodVs": [
+      "treads",
+      "guard"
+    ],
+    "badVs": [
+      "frame.S",
+      "evasive"
+    ],
+    "synergy": [
+      "sub.net",
+      "chip.eslow",
+      "chip.hide"
+    ],
+    "knobs": [
+      "follow",
+      "delay",
+      "dmg",
+      "radius"
+    ]
+  },
+  "sub.rockets": {
+    "role": "5発を扇形に撃つ小爆発のロケット",
+    "strengths": [
+      "扇形の5発で、横に逃げる相手のどこかに当たる",
+      "着弾で小さく爆発するので、かすっても削れる"
+    ],
+    "weaknesses": [
+      "1発9と小さい。再使用4秒",
+      "障害物に当たりやすい"
+    ],
+    "goodVs": [
+      "evasive",
+      "melee"
+    ],
+    "badVs": [
+      "frame.S",
+      "guard"
+    ],
+    "synergy": [
+      "frame.L"
+    ],
+    "knobs": [
+      "dmg",
+      "spread",
+      "n",
+      "cd"
+    ]
+  },
+  "sub.sticky": {
+    "role": "相手に張り付いて1.2秒後に爆発",
+    "strengths": [
+      "張り付くので当てる手間がなく、1発34。耐久の低い S には重い"
+    ],
+    "weaknesses": [
+      "張り付き中に離れれば当たらない。耐久の高い L には一発の重みが小さい",
+      "再使用4.5秒"
+    ],
+    "goodVs": [
+      "frame.S"
+    ],
+    "badVs": [
+      "armor",
+      "frame.L"
+    ],
+    "synergy": [
+      "sub.net",
+      "main.hammer"
+    ],
+    "knobs": [
+      "follow",
+      "dmg",
+      "radius",
+      "cd"
+    ]
+  },
+  "sub.net2": {
+    "role": "2枚のネットで逃げる先も押さえる",
+    "strengths": [
+      "2枚を開いて撃つので、横に避ける相手も網にかかる"
+    ],
+    "weaknesses": [
+      "足止めは1.2秒とネットより短い。傷はほぼない",
+      "再使用5秒"
+    ],
+    "goodVs": [
+      "melee",
+      "evasive"
+    ],
+    "badVs": [],
+    "synergy": [
+      "main.laser",
+      "main.cannon",
+      "chip.eslow",
+      "quirk.nagamochi"
+    ],
+    "knobs": [
+      "slow",
+      "spread",
+      "cd"
+    ]
+  },
+  "sub.lowmissile": {
+    "role": "溜めなしの速い追尾弾。手数で削る",
+    "strengths": [
+      "溜めがなく、再使用2.2秒で手数が多い",
+      "弾速420で、ちびミサイルより避けられにくい"
+    ],
+    "weaknesses": [
+      "低く飛ぶので障害物に当たる",
+      "はねかえし板に返される"
+    ],
+    "goodVs": [
+      "evasive",
+      "stage.open"
+    ],
+    "badVs": [
+      "frame.S",
+      "stage.blocks"
+    ],
+    "synergy": [
+      "chip.keep"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "home"
+    ]
+  },
+  "sub.swap": {
+    "role": "当てると位置を入れ替える。地雷や壁際へ送る",
+    "strengths": [
+      "置いた地雷の上や隅へ相手を送れる",
+      "近接の相手との間合いを一瞬で入れ替えて外せる"
+    ],
+    "weaknesses": [
+      "傷は6。地雷や近距離の主武器と組まないと得がない",
+      "再使用7秒と長い"
+    ],
+    "goodVs": [
+      "melee",
+      "frame.M"
+    ],
+    "badVs": [
+      "frame.S",
+      "ranged"
+    ],
+    "synergy": [
+      "device.bigmine",
+      "device.mine",
+      "main.scatter"
+    ],
+    "knobs": [
+      "cd",
+      "range"
+    ]
+  },
+  "sub.hack": {
+    "role": "当てると相手の一番上のチップを4秒止める",
+    "strengths": [
+      "相手の主力の作戦（一番上のチップ）を止め、2枚目以降で戦わせる",
+      "チップを作り込んだ相手ほど効く"
+    ],
+    "weaknesses": [
+      "傷は6。チップが少ない・どれも同じ相手には効き目が薄い",
+      "再使用6秒、出力14と重い"
+    ],
+    "goodVs": [
+      "melee",
+      "evasive"
+    ],
+    "badVs": [
+      "ranged"
+    ],
+    "synergy": [
+      "chip.ehp50"
+    ],
+    "knobs": [
+      "hack",
+      "cd"
+    ]
+  },
+  "device.mine": {
+    "role": "足元に2個置ける地雷。追ってくる相手に踏ませる",
+    "strengths": [
+      "踏むと50。盾で減らせない",
+      "近接で寄ってくる相手の通り道に置ける"
+    ],
+    "weaknesses": [
+      "ホバー・空中の相手は踏まない",
+      "耐久の高い L（厚手アーマー）には、踏ませても50では決め手にならない"
+    ],
+    "goodVs": [
+      "melee"
+    ],
+    "badVs": [
+      "hover",
+      "armor",
+      "frame.L"
+    ],
+    "synergy": [
+      "chip.retreat",
+      "sub.swap",
+      "sub.wire",
+      "quirk.okijouzu"
+    ],
+    "needs": [
+      "chip.place"
+    ],
+    "knobs": [
+      "dmg",
+      "max",
+      "cd"
+    ]
+  },
+  "device.magnet": {
+    "role": "相手を引き寄せ、近くの弾を吸って止めるブイ",
+    "strengths": [
+      "半径200の相手を少しずつ引き寄せる",
+      "相手の弾を吸い寄せて止める弾よけになる"
+    ],
+    "weaknesses": [
+      "傷を与えない。再使用9秒",
+      "レーザーは吸えない"
+    ],
+    "goodVs": [
+      "ranged",
+      "frame.S"
+    ],
+    "badVs": [
+      "melee",
+      "armor",
+      "frame.L",
+      "evasive"
+    ],
+    "synergy": [
+      "main.scatter",
+      "main.hammer",
+      "main.drill"
+    ],
+    "needs": [
+      "chip.place"
+    ],
+    "knobs": [
+      "dur",
+      "mrad",
+      "mpull",
+      "cd"
+    ]
+  },
+  "device.chaff": {
+    "role": "弾を消す雲。射撃の撃ち合いを止める",
+    "strengths": [
+      "雲の中では敵味方どちらの弾も消える",
+      "射撃中心の相手の攻めを5秒止める"
+    ],
+    "weaknesses": [
+      "レーザー・爆弾・近接・落下弾は通る",
+      "自分の弾も消えるので、射撃の自分にも不利"
+    ],
+    "goodVs": [
+      "ranged"
+    ],
+    "badVs": [
+      "melee",
+      "frame.L"
+    ],
+    "synergy": [
+      "main.hammer",
+      "main.drill",
+      "sub.sky",
+      "main.laser"
+    ],
+    "needs": [
+      "chip.place"
+    ],
+    "knobs": [
+      "dur",
+      "crad",
+      "cd"
+    ]
+  },
+  "device.turret": {
+    "role": "置くと8秒自動で撃つ小さな砲台",
+    "strengths": [
+      "自分とは別の向きから撃てるので、相手の構えの向きを外せる"
+    ],
+    "weaknesses": [
+      "1発6と小さい。盾・アーマーに弱い",
+      "障害物で射線が切れる"
+    ],
+    "goodVs": [
+      "evasive",
+      "stage.open"
+    ],
+    "badVs": [
+      "armor",
+      "stage.corridor"
+    ],
+    "synergy": [
+      "quirk.okijouzu",
+      "chip.hide"
+    ],
+    "needs": [
+      "chip.place"
+    ],
+    "knobs": [
+      "dmg",
+      "rate",
+      "dur",
+      "range"
+    ]
+  },
+  "device.rocketpod": {
+    "role": "置くと7秒、爆発するロケットを撃つ砲台",
+    "strengths": [
+      "1発14の小爆発で、かすっても削る",
+      "射程300でタレットより遠くまで届く"
+    ],
+    "weaknesses": [
+      "撃つ間隔1.8秒、弾速360と遅い。速い相手に避けられる",
+      "再使用11秒"
+    ],
+    "goodVs": [
+      "evasive",
+      "treads",
+      "frame.L"
+    ],
+    "badVs": [],
+    "synergy": [
+      "quirk.okijouzu"
+    ],
+    "needs": [
+      "chip.place"
+    ],
+    "knobs": [
+      "dmg",
+      "rate",
+      "dur",
+      "cd"
+    ]
+  },
+  "device.bigmine": {
+    "role": "1個だけ置ける大きな地雷。踏ませれば85",
+    "strengths": [
+      "踏むと85。盾で減らせない",
+      "入れ替えビーコンで相手を上に送れる"
+    ],
+    "weaknesses": [
+      "1個しか置けず、ホバーや空中の相手は踏まない",
+      "寄ってこない相手には踏ませられない"
+    ],
+    "goodVs": [
+      "melee",
+      "frame.S"
+    ],
+    "badVs": [
+      "hover",
+      "guard"
+    ],
+    "synergy": [
+      "sub.swap",
+      "sub.wire",
+      "chip.retreat"
+    ],
+    "needs": [
+      "chip.place"
+    ],
+    "knobs": [
+      "dmg",
+      "trig",
+      "cd"
+    ]
+  },
+  "device.decoy": {
+    "role": "相手の狙いを3秒引きつける人形",
+    "strengths": [
+      "置いている間、相手の狙いと弾が人形へ向く",
+      "溜めの長い一発（レーザー・キャノン）を空振りさせる"
+    ],
+    "weaknesses": [
+      "3秒と短く、再使用10秒",
+      "近接や追尾の相手には効き目が薄い"
+    ],
+    "goodVs": [
+      "ranged",
+      "guard"
+    ],
+    "badVs": [
+      "melee",
+      "frame.L"
+    ],
+    "synergy": [
+      "main.laser",
+      "main.cannon",
+      "quirk.okijouzu"
+    ],
+    "needs": [
+      "chip.place"
+    ],
+    "knobs": [
+      "dur",
+      "cd"
+    ]
+  },
+  "device.spring": {
+    "role": "踏んだ相手を1秒浮かせる床",
+    "strengths": [
+      "浮いた相手は動けず、対空なら1.6倍で追い撃ちできる",
+      "寄ってくる相手の足を止める"
+    ],
+    "weaknesses": [
+      "傷は8。浮かせた後の追い撃ちがないと得が小さい",
+      "ホバーの相手は踏まない"
+    ],
+    "goodVs": [
+      "melee"
+    ],
+    "badVs": [
+      "hover",
+      "frame.L"
+    ],
+    "synergy": [
+      "sub.aa",
+      "chip.eair",
+      "quirk.taikuu"
+    ],
+    "needs": [
+      "chip.place"
+    ],
+    "knobs": [
+      "spring",
+      "max",
+      "cd"
+    ]
+  },
+  "legs.dash": {
+    "role": "標準の足。速度×1.15できびきび切り返す",
+    "strengths": [
+      "加速が速く（1.8）、向きを変えて弾を避けやすい",
+      "重さと出力が釣り合う"
+    ],
+    "weaknesses": [
+      "回避ダッシュがない。寄ってくる近接や、溜めを読んでも避ける手段がない",
+      "押し返される"
+    ],
+    "goodVs": [
+      "frame.S",
+      "ranged"
+    ],
+    "badVs": [
+      "melee"
+    ],
+    "synergy": [
+      "frame.S",
+      "defense.shield"
+    ],
+    "knobs": [
+      "mul",
+      "acc",
+      "w"
+    ]
+  },
+  "legs.treads": {
+    "role": "押されない履帯。遅いが当たりながら前に出る",
+    "strengths": [
+      "押し返されない（ハンマー・着地の衝撃で位置を崩されない）",
+      "出力4と軽い"
+    ],
+    "weaknesses": [
+      "速度×0.9・加速0.5で、溜めのある弾や爆発を避けられない",
+      "重量16と重い"
+    ],
+    "goodVs": [
+      "melee"
+    ],
+    "badVs": [
+      "ranged"
+    ],
+    "synergy": [
+      "frame.L",
+      "main.hammer",
+      "defense.armor"
+    ],
+    "knobs": [
+      "mul",
+      "acc",
+      "w"
+    ]
+  },
+  "legs.hover": {
+    "role": "浮いて走る。地雷を踏まない",
+    "strengths": [
+      "地雷・ばね床を踏まない",
+      "速度×1.2と速く、近接の相手から逃げ切れる"
+    ],
+    "weaknesses": [
+      "押し返しが1.5倍効く",
+      "加速0.5で滑って行き過ぎ、細かく避けられない（明確に苦手な相手は今のところ測れていない）"
+    ],
+    "goodVs": [
+      "melee",
+      "device"
+    ],
+    "badVs": [],
+    "synergy": [
+      "main.blaster"
+    ],
+    "knobs": [
+      "mul",
+      "acc",
+      "w"
+    ]
+  },
+  "legs.booster": {
+    "role": "速い足と回避ダッシュ。読み合いの道具",
+    "strengths": [
+      "速度×1.3、回避ダッシュで溜めのある攻撃を避けて読み勝ちを取る",
+      "重量6と軽い"
+    ],
+    "weaknesses": [
+      "出力16と重く、ほかの部品の出力を圧迫する",
+      "溜めのない連射・追尾には回避が効きにくく、射撃の相手・小さく速い S には差が出にくい"
+    ],
+    "goodVs": [
+      "melee",
+      "armor",
+      "frame.M"
+    ],
+    "badVs": [
+      "frame.S",
+      "ranged"
+    ],
+    "synergy": [
+      "chip.ewind",
+      "quirk.mikiri",
+      "quirk.saki"
+    ],
+    "needs": [
+      "chip.dodge"
+    ],
+    "knobs": [
+      "mul",
+      "dodgeCd",
+      "o"
+    ]
+  },
+  "legs.blink": {
+    "role": "回避の代わりに相手の背後へ瞬間移動",
+    "strengths": [
+      "読んで跳べば相手の背後を取り、近接を当てやすい",
+      "盾の向きを外せる"
+    ],
+    "weaknesses": [
+      "出力18と最も重い",
+      "射撃の主武器では背後を取る得が小さい"
+    ],
+    "goodVs": [
+      "melee",
+      "guard"
+    ],
+    "badVs": [
+      "ranged"
+    ],
+    "synergy": [
+      "main.drill",
+      "main.hammer",
+      "quirk.mikiri"
+    ],
+    "needs": [
+      "chip.dodge"
+    ],
+    "knobs": [
+      "dodgeCd",
+      "mul",
+      "o"
+    ]
+  },
+  "defense.shield": {
+    "role": "構えると被ダメ40%。いつ構えるかで差が付く",
+    "strengths": [
+      "構え中は被ダメ40%。ハンマーのような溜めのある大きな一発を受ければ読み勝ち",
+      "重量10・出力6と扱いやすい"
+    ],
+    "weaknesses": [
+      "構え中は撃てない。1.5秒構えたら1.2秒休む",
+      "地雷は減らせない"
+    ],
+    "goodVs": [
+      "melee",
+      "armor"
+    ],
+    "badVs": [
+      "device"
+    ],
+    "synergy": [
+      "chip.ewind",
+      "quirk.kaeshi",
+      "quirk.renda"
+    ],
+    "needs": [
+      "chip.guard"
+    ],
+    "knobs": [
+      "guard",
+      "gcd"
+    ]
+  },
+  "defense.reflector": {
+    "role": "構えると被ダメ75%、弾の4割を撃ち返す",
+    "strengths": [
+      "射撃（主武器・ミサイル・ネット・タレット）を4割返す",
+      "重量8と軽い"
+    ],
+    "weaknesses": [
+      "被ダメ75%と、受けて減らす量は盾より小さい",
+      "近接・爆発・地雷・レーザーは返せない"
+    ],
+    "goodVs": [
+      "ranged"
+    ],
+    "badVs": [
+      "melee"
+    ],
+    "synergy": [
+      "chip.ewind",
+      "quirk.kaeshi",
+      "frame.S"
+    ],
+    "needs": [
+      "chip.guard"
+    ],
+    "knobs": [
+      "guard",
+      "reflect",
+      "gcd"
+    ]
+  },
+  "defense.armor": {
+    "role": "耐久+120。何もしなくても効く",
+    "strengths": [
+      "チップなしで常に効く。読み合いに負けても耐える",
+      "地雷や爆発にも効く"
+    ],
+    "weaknesses": [
+      "重量20と最も重い。速さを削る",
+      "読み勝ちを取れない。近接の大きな一発（ハンマー）には耐久+120でも押し切られる"
+    ],
+    "goodVs": [
+      "ranged",
+      "device"
+    ],
+    "badVs": [
+      "melee",
+      "frame.L",
+      "armor"
+    ],
+    "synergy": [
+      "frame.L",
+      "legs.treads",
+      "main.hammer"
+    ],
+    "knobs": [
+      "hp",
+      "w"
+    ]
+  }
+}

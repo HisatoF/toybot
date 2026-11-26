@@ -18,6 +18,8 @@
     "check": "npm run typecheck && npm run format:check && npm run deps && npm run check:purity && npm run check:size && npm run check:tokens && npm test",
     "bal": "tsx packages/tools/src/bal.ts",
     "parts": "tsx packages/tools/src/parts.ts",
+    "parts:profile": "tsx packages/tools/src/profile.ts",
+    "parts:similar": "tsx packages/tools/src/similar.ts",
     "quirks": "tsx packages/tools/src/quirks.ts",
     "golden": "tsx packages/tools/src/golden.ts",
     "motion": "tsx packages/tools/src/motion.ts",
