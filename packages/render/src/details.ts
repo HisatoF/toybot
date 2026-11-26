@@ -60,7 +60,7 @@ export function heavyDetails(body: THREE.Group, s: HullSize, tracked: boolean): 
   body.add(lip);
   // 回転灯（溜めの黄とまぎれないよう赤）
   const beacon = cyl(0.1 * R, 0.12 * R, 0.14 * R, 8, mat('#E05A4F', { emissive: '#5A1410' }));
-  beacon.position.set(-0.65 * R, y0 + H + 0.77 * R, 0);
+  beacon.position.set(-0.86 * R, y0 + H + 0.77 * R, 0.4 * R);
   body.add(beacon);
   // 履帯の転輪
   if (tracked) {

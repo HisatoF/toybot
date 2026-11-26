@@ -2,6 +2,11 @@
  * マシン1台のローポリの形（ADR-055〜057、ADR-090）。
  * 形は大きさとパーツで決まり全員共通、塗り（色・模様・エンブレム）だけが自由。
  * 前が +x、上が +y。大きさは体の半径 R を単位にする。
+ *
+ * 見た目の作り（ぜんまいで動くブリキとプラスチックのおもちゃ）:
+ * - 塗りはつやのあるプラスチック、砲身や金具は銀の金属、タイヤはつや消しのゴム
+ * - 後ろにぜんまいの鍵、上面にねじ、前後にバンパーとライト（vehicle-trim・vehicle-legs・vehicle-arms）
+ * - 動かない部品は1つにまとめて描く（look.ts の bake）。動かす部品だけを VehicleRig で返す
  */
 import * as THREE from 'three';
 import type { Build, FrameSize } from '@toybot/types';
@@ -9,21 +14,22 @@ import { buggyDetails, heavyDetails } from './details';
 import {
   DEFAULT_PAINT,
   GLASS,
-  GLOW,
   INK,
+  GLOW,
   LAMP,
   METAL,
-  box,
+  bake,
   chamfer,
+  chrome,
   contactShadow,
   cyl,
   mat,
   ownMat,
   rbox,
 } from './look';
-
-/** 車輪の中心の色（明るい灰色で、黒いタイヤとの差で回転と形を読みやすく） */
-const HUB = '#D5D8E2';
+import { backPack, barrelFor, guardPlate } from './vehicle-arms';
+import { buildLegs, type Tread } from './vehicle-legs';
+import { emblem, pattern, windKey } from './vehicle-trim';
 
 /** 動かす部品への手がかり */
 export interface VehicleRig {
@@ -35,7 +41,13 @@ export interface VehicleRig {
   /** 砲身（撃つと後ろへ下がる） */
   barrel: THREE.Group;
   /** 回る車輪（向きは z 軸） */
-  wheels: THREE.Mesh[];
+  wheels: THREE.Object3D[];
+  /** 履帯の上を流れる爪 */
+  treads: Tread[];
+  /** ぜんまいの鍵（rotation.x で回す） */
+  key: THREE.Group;
+  /** アンテナ（根元を中心に揺らす）。ない車体は null */
+  antenna: THREE.Group | null;
   /** 被弾・溜めで光らせる塗りの材質 */
   paint: THREE.MeshStandardMaterial;
   /** 構えで前に出す盾・反射板 */
@@ -52,176 +64,32 @@ const BODY: Record<FrameSize, { len: number; wid: number; hgt: number; lift: num
   L: { len: 1.85, wid: 1.64, hgt: 0.8, lift: 0.3 },
 };
 
-function wheelSet(g: THREE.Group, frame: FrameSize, R: number, out: THREE.Mesh[]): void {
-  const ink = mat(INK, { rough: 0.75 });
-  const hub = mat(HUB, { rough: 0.35 });
-  const xs = frame === 'S' ? [-0.8, 0.85] : [-0.75, 0, 0.75];
-  const zr = frame === 'S' ? 0.78 : 0.95;
-  for (const x of xs)
-    for (const s of [-1, 1]) {
-      // バギーは後ろの車輪を大きく（おもちゃのバギーらしい前傾の姿）
-      const rad = frame === 'S' ? (x < 0 ? 0.38 : 0.3) * R : 0.27 * R;
-      const w = cyl(rad, rad, 0.3 * R, 10, ink);
-      w.rotation.x = Math.PI / 2;
-      w.position.set(x * R, rad, s * zr * R);
-      // 外側の面に明るい車輪の中心（回すと一緒に回る）
-      const h = cyl(rad * 0.55, rad * 0.55, 0.04 * R, 6, hub);
-      h.castShadow = false;
-      h.position.y = s * 0.16 * R;
-      w.add(h);
-      g.add(w);
-      out.push(w);
-    }
-}
-
-function trackSet(g: THREE.Group, frame: FrameSize, R: number): void {
-  const ink = mat(INK, { rough: 0.8 });
-  const len = frame === 'L' ? 2.15 : 2.35;
-  const zr = frame === 'L' ? 0.98 : frame === 'M' ? 0.95 : 0.78;
-  for (const s of [-1, 1]) {
-    const t = rbox(len * R, 0.42 * R, 0.34 * R, ink, 0.12 * R);
-    t.position.set(frame === 'L' ? -0.05 * R : 0, 0.21 * R, s * zr * R);
-    g.add(t);
-    const cap = mat(METAL);
-    for (const x of [-len / 2, len / 2]) {
-      const c = cyl(0.21 * R, 0.21 * R, 0.36 * R, 6, cap);
-      c.rotation.x = Math.PI / 2;
-      c.position.set(x * R + (frame === 'L' ? -0.05 * R : 0), 0.21 * R, s * zr * R);
-      g.add(c);
-    }
+/** 車体（塗りの面）。バギーはくさび形、装甲車は前が斜めの箱、重機は角の丸い箱 */
+function hullOf(frame: FrameSize, L: number, W: number, H: number, R: number, paint: THREE.Material): THREE.Mesh {
+  const shape = new THREE.Shape();
+  if (frame === 'S') {
+    shape.moveTo(-L / 2, 0);
+    shape.lineTo(L / 2, 0);
+    shape.lineTo(L / 2, H * 0.45);
+    shape.lineTo(L * 0.1, H);
+    shape.lineTo(-L / 2, H);
+    shape.closePath();
+    return chamfer(shape, W, paint, 0.06 * R);
   }
-}
-
-/** 主武器の砲身。種類で形を変える（試作の見た目と同じ区別） */
-function barrelFor(main: string, R: number): THREE.Group {
-  const g = new THREE.Group();
-  const ink = mat(INK, { rough: 0.6 });
-  const metal = mat(METAL);
-  const add = (m: THREE.Mesh, x: number, y = 0, z = 0) => (m.position.set(x, y, z), g.add(m));
-  if (main === 'blaster') {
-    for (const z of [-0.19, 0.19]) add(box(1.05 * R, 0.16 * R, 0.16 * R, ink), 0.72 * R, 0, z * R);
-  } else if (main === 'rifle') {
-    add(box(1.75 * R, 0.16 * R, 0.16 * R, ink), 1.07 * R);
-    add(box(0.28 * R, 0.3 * R, 0.3 * R, ink), 1.9 * R);
-  } else if (main === 'scatter') {
-    for (const a of [-0.3, 0, 0.3]) {
-      const b = box(0.9 * R, 0.14 * R, 0.14 * R, ink);
-      const p = new THREE.Group();
-      p.rotation.y = a;
-      b.position.x = 0.65 * R;
-      p.add(b);
-      g.add(p);
-    }
-  } else if (main === 'cannon') {
-    const c = cyl(0.24 * R, 0.26 * R, 1.25 * R, 8, ink);
-    c.rotation.z = Math.PI / 2;
-    add(c, 0.78 * R);
-    const m = cyl(0.32 * R, 0.32 * R, 0.3 * R, 8, metal);
-    m.rotation.z = Math.PI / 2;
-    add(m, 1.4 * R);
-  } else if (main === 'bounce') {
-    add(box(1.2 * R, 0.28 * R, 0.28 * R, ink), 0.8 * R);
-    add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.22 * R, 0), mat('#7FE0B0')), 1.45 * R);
-  } else if (main === 'laser') {
-    add(box(1.9 * R, 0.2 * R, 0.2 * R, ink), 1.15 * R);
-    add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 * R, 0), mat('#FF5A5A', { emissive: '#7A1010' })), 2.1 * R);
-  } else if (main === 'upper') {
-    add(box(0.9 * R, 0.2 * R, 0.2 * R, ink), 0.6 * R);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.35 * R, 0.5 * R, 4), metal);
-    tip.rotation.z = -Math.PI / 2;
-    add(tip, 1.25 * R);
-  } else if (main === 'hammer') {
-    add(box(1.1 * R, 0.18 * R, 0.18 * R, ink), 0.65 * R);
-    add(box(0.42 * R, 0.5 * R, 0.84 * R, metal), 1.26 * R);
-  } else if (main === 'gatling') {
-    for (const z of [-0.14, 0.14]) {
-      const c = cyl(0.1 * R, 0.1 * R, 1.15 * R, 6, ink);
-      c.rotation.z = Math.PI / 2;
-      add(c, 0.78 * R, 0, z * R);
-    }
-    const m = cyl(0.3 * R, 0.3 * R, 0.24 * R, 8, metal);
-    m.rotation.z = Math.PI / 2;
-    add(m, 0.35 * R);
-  } else if (main === 'drill') {
-    add(box(0.7 * R, 0.2 * R, 0.2 * R, ink), 0.5 * R);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28 * R, 0.8 * R, 6), metal);
-    tip.rotation.z = -Math.PI / 2;
-    add(tip, 1.2 * R);
-  } else if (main === 'curve') {
-    add(box(1.1 * R, 0.2 * R, 0.2 * R, ink), 0.75 * R);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22 * R, 0.07 * R, 4, 8), mat('#C9A8FF'));
-    ring.rotation.y = Math.PI / 2;
-    add(ring, 1.35 * R);
-  } else if (main === 'bow') {
-    add(box(1.3 * R, 0.12 * R, 0.12 * R, ink), 0.85 * R);
-    add(box(0.14 * R, 0.14 * R, 0.9 * R, mat('#E8E4DA')), 0.95 * R);
-  } else {
-    add(box(1.0 * R, 0.18 * R, 0.18 * R, ink), 0.7 * R);
+  if (frame === 'M') {
+    // 前が斜めに落ちる箱。後ろも少し落として、おもちゃらしい丸みを出す
+    shape.moveTo(-L / 2, 0);
+    shape.lineTo(L / 2, 0);
+    shape.lineTo(L / 2, H * 0.5);
+    shape.lineTo(L / 2 - 0.38 * R, H);
+    shape.lineTo(-L / 2 + 0.12 * R, H);
+    shape.lineTo(-L / 2, H * 0.78);
+    shape.closePath();
+    return chamfer(shape, W, paint, 0.07 * R);
   }
-  return g;
-}
-
-/** サブ武器・装置は車体の後ろに小さな箱として載せる（見分けがつけばよい） */
-const BACK_COLOR: Record<string, string> = {
-  bomb: METAL,
-  cluster: '#FFE08A',
-  rockets: '#FF7A6B',
-  sticky: '#7FE0B0',
-  swap: '#7FE0B0',
-  hack: '#9CFF6B',
-  decoy: '#F3F1EA',
-  spring: '#FFC845',
-  net2: '#E8E4DA',
-  lowmissile: '#FF7A6B',
-  rocketpod: '#FF7A6B',
-  bigmine: METAL,
-  net: '#E8E4DA',
-  missile: '#FF7A6B',
-  wire: '#F3F1EA',
-  aa: '#B8F0FF',
-  shime: GLOW,
-  sky: '#FF5A5A',
-  mine: INK,
-  chaff: '#C9CDD9',
-  magnet: '#6BA8FF',
-  turret: METAL,
-};
-
-/** 模様を車体の上面に載せる。帯・格子・水玉・ほのおを、ローポリでも見分けがつく形で */
-function pattern(top: THREE.Group, pat: string, c2: string, len: number, wid: number): void {
-  const m = mat(c2);
-  const strip = (x: number, z: number, w: number, d: number) => {
-    const s = box(w, 0.6, d, m);
-    s.castShadow = false;
-    s.position.set(x, 0, z);
-    top.add(s);
-  };
-  if (pat === 'stripe') {
-    strip(0, -wid * 0.12, len * 0.96, wid * 0.1);
-    strip(0, wid * 0.12, len * 0.96, wid * 0.1);
-  } else if (pat === 'check') {
-    const n = 4,
-      sx = (len * 0.9) / n,
-      sz = (wid * 0.9) / 3;
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < 3; j++)
-        if ((i + j) % 2) strip(-len * 0.45 + sx * (i + 0.5), -wid * 0.45 + sz * (j + 0.5), sx, sz);
-  } else if (pat === 'dots') {
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 2; j++) {
-        const d = cyl(wid * 0.1, wid * 0.1, 0.6, 6, m);
-        d.castShadow = false;
-        d.position.set(-len * 0.3 + i * len * 0.3, 0, (j - 0.5) * wid * 0.45 + (i % 2) * wid * 0.1);
-        top.add(d);
-      }
-  } else if (pat === 'flame') {
-    for (let k = 0; k < 3; k++) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(wid * 0.14, len * 0.45, 3), m);
-      f.rotation.z = Math.PI / 2;
-      f.position.set(len * 0.18, 0, (k - 1) * wid * 0.28);
-      top.add(f);
-    }
-  }
+  const hull = rbox(L, H, W, paint, 0.12 * R);
+  hull.geometry.translate(0, H / 2, 0);
+  return hull;
 }
 
 export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig {
@@ -230,12 +98,17 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
-  const wheels: THREE.Mesh[] = [];
   const paint = ownMat(p.c1);
+  const steel = chrome();
+  const add = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number): T => (
+    o.position.set(x, y, z),
+    body.add(o),
+    o
+  );
 
   // 足元の陣営の輪（ADR-055: 陣営は塗りではなく輪で示す）
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(R * 1.55, R * 1.8, 24),
+    new THREE.RingGeometry(R * 1.55, R * 1.8, 32),
     new THREE.MeshBasicMaterial({ color: sideColor, transparent: true, opacity: 0.9 }),
   );
   ring.rotation.x = -Math.PI / 2;
@@ -246,174 +119,157 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   shadow.position.y = 0.3;
   root.add(shadow);
 
-  // 足回り
-  const tracked = b.legs === 'treads' || (b.frame === 'L' && b.legs !== 'hover');
-  if (b.legs === 'hover') {
-    const skirt = cyl(R * 1.35, R * 1.45, 0.3 * R, 10, mat(METAL));
-    skirt.position.y = 0.2 * R;
-    body.add(skirt);
-    const air = cyl(R * 1.4, R * 1.4, 0.06 * R, 10, mat('#8FD3E8', { emissive: '#2A6A80' }));
-    air.position.y = 0.04 * R;
-    body.add(air);
-  } else if (tracked) trackSet(body, b.frame, R);
-  else wheelSet(body, b.frame, R, wheels);
-  if (b.legs === 'booster')
-    for (const z of [-0.35, 0.35]) {
-      const t = cyl(0.17 * R, 0.13 * R, 0.4 * R, 6, mat(METAL));
-      t.rotation.z = Math.PI / 2;
-      t.position.set(-spec.len * 0.5 * R - 0.1 * R, (spec.lift + 0.25) * R, z * R);
-      body.add(t);
-    }
-
-  // 車体（塗り）
   const L = spec.len * R,
     W = spec.wid * R,
     H = spec.hgt * R,
-    y0 = spec.lift * R;
-  let hull: THREE.Mesh;
-  if (b.frame === 'S') {
-    // バギー: 前が低いくさび形
-    const shape = new THREE.Shape();
-    shape.moveTo(-L / 2, 0);
-    shape.lineTo(L / 2, 0);
-    shape.lineTo(L / 2, H * 0.45);
-    shape.lineTo(L * 0.1, H);
-    shape.lineTo(-L / 2, H);
-    shape.closePath();
-    hull = chamfer(shape, W, paint, 0.06 * R);
-  } else if (b.frame === 'M') {
-    // 装甲車: 前が斜めに落ちる箱。後ろも少し落として、おもちゃらしい丸みを出す
-    const shape = new THREE.Shape();
-    shape.moveTo(-L / 2, 0);
-    shape.lineTo(L / 2, 0);
-    shape.lineTo(L / 2, H * 0.5);
-    shape.lineTo(L / 2 - 0.38 * R, H);
-    shape.lineTo(-L / 2 + 0.12 * R, H);
-    shape.lineTo(-L / 2, H * 0.78);
-    shape.closePath();
-    hull = chamfer(shape, W, paint, 0.07 * R);
-  } else {
-    hull = rbox(L, H, W, paint, 0.12 * R);
-    hull.geometry.translate(0, H / 2, 0);
-  }
-  hull.position.set(b.frame === 'L' ? -0.12 * R : 0, y0, 0);
-  body.add(hull);
+    y0 = spec.lift * R,
+    x0 = b.frame === 'L' ? -0.12 * R : 0,
+    top = y0 + H,
+    rear = x0 - L / 2,
+    nose = x0 + L / 2;
+
+  // 足回り
+  const tracked = b.legs === 'treads' || (b.frame === 'L' && b.legs !== 'hover');
+  const legs = buildLegs(body, b.legs, b.frame, tracked, R, rear, spec.lift);
+
+  // 車体（塗り）と、下の台（車体と足回りの間を埋める黒い板）
+  const hull = add(hullOf(b.frame, L, W, H, R, paint), x0, y0, 0);
+  if (b.legs !== 'hover') add(rbox(L * 0.9, y0 * 0.7, W * 0.8, mat(INK, { rough: 0.7 }), 0.04 * R), x0, y0 * 0.68, 0);
   if (b.defense === 'armor')
     for (const s of [-1, 1]) {
-      const plate = rbox(L * 0.8, H * 0.6, 0.14 * R, mat('#8A91AD'), 0.05 * R);
-      plate.position.set(0, y0 + H * 0.45, s * (W / 2 + 0.06 * R));
-      body.add(plate);
+      // 追加装甲: 鋲を打った板
+      add(
+        rbox(L * 0.8, H * 0.6, 0.14 * R, mat('#8A91AD'), 0.05 * R),
+        x0 + 0.12 * R,
+        y0 + H * 0.45,
+        s * (W / 2 + 0.06 * R),
+      );
+      for (const fx of [-0.32, 0, 0.32]) {
+        const rivet = cyl(0.05 * R, 0.05 * R, 0.04 * R, 6, steel);
+        rivet.rotation.x = Math.PI / 2;
+        add(rivet, x0 + 0.12 * R + fx * L, y0 + H * 0.58, s * (W / 2 + 0.14 * R));
+      }
     }
   else if (b.frame !== 'S')
     // 側面の帯（2色目）。横から見ても塗りの組み合わせが分かる
-    for (const s of [-1, 1]) {
-      const skirt = rbox(L * 0.82, H * 0.22, 0.08 * R, mat(p.c2), 0.03 * R);
-      skirt.position.set(hull.position.x - 0.04 * R, y0 + H * 0.3, s * (W / 2 + 0.02 * R));
-      body.add(skirt);
-    }
+    for (const s of [-1, 1])
+      add(rbox(L * 0.82, H * 0.22, 0.08 * R, mat(p.c2), 0.03 * R), x0 - 0.04 * R, y0 + H * 0.3, s * (W / 2 + 0.02 * R));
 
   // 模様（上面）
-  const top = new THREE.Group();
-  top.position.set(hull.position.x, y0 + H + 0.3, 0);
-  pattern(top, p.pat, p.c2, L, W);
-  body.add(top);
+  const deco = add(new THREE.Group(), x0, top + 0.3, 0);
+  pattern(deco, p.pat, p.c2, L, W);
 
-  // 運転席・ライト
-  const glass = mat(GLASS, { rough: 0.2 });
+  // 運転席・ライト・バンパー
+  const glass = mat(GLASS, { rough: 0.08, metal: 0.35 });
   if (b.frame === 'S') {
-    const g = box(0.3 * R, 0.4 * R, 0.76 * R, glass);
-    g.position.set(0.3 * R, y0 + H + 0.1 * R, 0);
-    body.add(g);
+    add(rbox(0.3 * R, 0.4 * R, 0.76 * R, glass, 0.05 * R), 0.3 * R, top + 0.1 * R, 0);
   } else if (b.frame === 'M') {
     // 斜めの前面にのぞき窓
-    const g = rbox(0.08 * R, 0.3 * R, 1.0 * R, glass, 0.03 * R);
-    g.position.set(L / 2 - 0.19 * R, y0 + H * 0.76, 0);
+    const g = add(rbox(0.08 * R, 0.3 * R, 1.0 * R, glass, 0.03 * R), L / 2 - 0.19 * R, y0 + H * 0.76, 0);
     g.rotation.z = Math.atan2(0.38 * R, H * 0.5);
-    body.add(g);
+    // 横の排気管
+    const pipe = cyl(0.06 * R, 0.06 * R, 0.7 * R, 6, steel);
+    pipe.rotation.z = Math.PI / 2;
+    add(pipe, -0.55 * R, y0 + H * 0.72, -(W / 2 + 0.08 * R));
   } else {
-    const cab = rbox(0.7 * R, 0.7 * R, 1.1 * R, mat(METAL), 0.08 * R);
-    cab.position.set(-0.65 * R, y0 + H + 0.35 * R, 0);
-    body.add(cab);
-    const g = box(0.72 * R, 0.3 * R, 0.8 * R, glass);
-    g.position.set(-0.65 * R, y0 + H + 0.45 * R, 0);
-    body.add(g);
-    // 排土板
-    const blade = rbox(0.22 * R, 0.8 * R, 2.4 * R, mat(METAL), 0.06 * R);
-    blade.position.set(1.1 * R, 0.45 * R, 0);
+    add(rbox(0.7 * R, 0.7 * R, 1.1 * R, mat(METAL), 0.08 * R), -0.65 * R, top + 0.35 * R, 0);
+    add(rbox(0.72 * R, 0.3 * R, 0.8 * R, glass, 0.04 * R), -0.65 * R, top + 0.45 * R, 0);
+    // 排土板（金属の刃と、後ろの腕）
+    const blade = add(rbox(0.22 * R, 0.8 * R, 2.4 * R, mat(METAL), 0.06 * R), 1.1 * R, 0.45 * R, 0);
     blade.rotation.z = -0.15;
-    body.add(blade);
+    const edge = add(rbox(0.1 * R, 0.14 * R, 2.42 * R, steel, 0.03 * R), 1.22 * R, 0.1 * R, 0);
+    edge.rotation.z = -0.15;
   }
   const lampX = b.frame === 'L' ? 0.72 * R : b.frame === 'M' ? L / 2 + 0.02 * R : L / 2 - 0.05 * R;
   for (const s of [-1, 1]) {
-    const l = cyl(0.11 * R, 0.11 * R, 0.1 * R, 6, mat(LAMP, { emissive: '#8A7A30' }));
+    const bezel = cyl(0.14 * R, 0.14 * R, 0.08 * R, 8, steel);
+    bezel.rotation.z = Math.PI / 2;
+    add(bezel, lampX - 0.02 * R, y0 + H * 0.4, s * 0.42 * R);
+    const l = cyl(0.1 * R, 0.1 * R, 0.1 * R, 8, mat(LAMP, { emissive: '#B8A040' }));
     l.rotation.z = Math.PI / 2;
-    l.position.set(lampX, y0 + H * 0.4, s * 0.42 * R);
-    body.add(l);
+    l.castShadow = false;
+    add(l, lampX + 0.01 * R, y0 + H * 0.4, s * 0.42 * R);
+    // 後ろの赤い灯
+    const tail = rbox(0.06 * R, 0.1 * R, 0.16 * R, mat('#E05A4F', { emissive: '#7A1A14' }), 0.02 * R);
+    tail.castShadow = false;
+    add(tail, rear - 0.01 * R, y0 + H * 0.55, s * (W / 2 - 0.2 * R));
   }
+  if (b.frame !== 'L') add(rbox(0.1 * R, 0.13 * R, W * 0.92, steel, 0.04 * R), nose + 0.03 * R, y0 + 0.07 * R, 0);
+  add(rbox(0.1 * R, 0.13 * R, W * 0.92, steel, 0.04 * R), rear - 0.03 * R, y0 + 0.07 * R, 0);
+  // 上面の四隅のねじ（成形品を留めるねじ）
+  const sx = b.frame === 'S' ? [-0.44, -0.08] : b.frame === 'M' ? [-0.4, 0.28] : [-0.4, 0.4];
+  for (const fx of sx)
+    for (const s of [-1, 1])
+      add(cyl(0.05 * R, 0.05 * R, 0.03 * R, 6, steel), x0 + fx * L, top + 0.015 * R, s * (W / 2 - 0.14 * R));
 
   // 大きさごとの飾り
-  const size = { L, W, H, y0, R, x0: hull.position.x, c2: p.c2 };
+  const size = { L, W, H, y0, R, x0, c2: p.c2 };
   if (b.frame === 'S') buggyDetails(body, size);
   else if (b.frame === 'L') heavyDetails(body, size, tracked);
 
-  // サブ・装置（後ろ）
+  // サブ・装置（背負い物）。重機は運転台があるので前の左右に載せる
   let back = 0;
   for (const key of [b.sub, b.device]) {
-    const c = BACK_COLOR[key];
-    if (!c) continue;
-    const k = rbox(0.5 * R, 0.35 * R, 0.5 * R, mat(c), 0.07 * R);
-    k.position.set(-L / 2 + 0.35 * R, y0 + H + 0.18 * R, (back ? 0.35 : -0.35) * R);
-    body.add(k);
+    const k = backPack(key, R);
+    if (!k) continue;
+    const s = back ? 1 : -1;
+    if (b.frame === 'L') add(k, 0.55 * R, top, s * 0.52 * R);
+    else add(k, rear + 0.35 * R, top, s * (b.frame === 'M' ? 0.5 : 0.33) * R);
     back++;
   }
 
-  // エンブレム（上面の小さな印）
-  if (p.em !== 'none') {
-    const e =
-      p.em === 'star'
-        ? new THREE.Mesh(new THREE.CylinderGeometry(0.28 * R, 0.28 * R, 0.08 * R, 5), mat(p.c2))
-        : p.em === 'heart' || p.em === 'ring'
-          ? new THREE.Mesh(new THREE.TorusGeometry(0.2 * R, 0.07 * R, 4, 8), mat(p.c2))
-          : new THREE.Mesh(new THREE.OctahedronGeometry(0.22 * R, 0), mat(p.c2));
-    if (p.em === 'heart' || p.em === 'ring') e.rotation.x = Math.PI / 2;
-    e.position.set(b.frame === 'M' ? -0.6 * R : b.frame === 'L' ? 0.2 * R : -0.65 * R, y0 + H + 0.08 * R, 0.45 * R);
-    body.add(e);
+  // エンブレム: バギーは鼻先の斜面、装甲車は後ろの背負い物の間、重機は運転台の屋根
+  const e = emblem(p.em, p.c2, (b.frame === 'S' ? 0.24 : 0.2) * R, b.name);
+  if (e) {
+    if (b.frame === 'S') {
+      const slope = Math.atan2(H * 0.55, L * 0.4);
+      const ex = 0.88 * R;
+      add(e, ex, top - (ex - L * 0.1) * Math.tan(slope) + 0.01 * R, 0).rotation.z = -slope;
+    } else if (b.frame === 'M') add(e, -0.82 * R, top + 0.01 * R, 0);
+    else add(e, -0.62 * R, top + 0.71 * R, 0);
   }
 
-  // アンテナ（先に2色目の玉）。おもちゃらしさと、小さくても向きが分かる目印
+  // アンテナ（先に2色目の玉）。おもちゃらしさと、小さくても向きが分かる目印。根元から揺れる
+  let antenna: THREE.Group | null = null;
   if (b.frame !== 'S') {
-    const ax = b.frame === 'L' ? -0.85 * R : -L / 2 + 0.28 * R;
-    const ay = b.frame === 'L' ? y0 + H + 0.7 * R : y0 + H;
-    const rod = cyl(0.03 * R, 0.03 * R, 0.8 * R, 4, mat(INK));
-    rod.position.set(ax, ay + 0.4 * R, -0.5 * R);
-    body.add(rod);
-    const tip = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09 * R, 0), mat(p.c2));
-    tip.position.set(ax, ay + 0.82 * R, -0.5 * R);
-    body.add(tip);
+    antenna = new THREE.Group();
+    const rod = cyl(0.025 * R, 0.035 * R, 0.8 * R, 5, mat(INK));
+    rod.position.y = 0.4 * R;
+    const tip = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09 * R, 1), mat(p.c2));
+    tip.position.y = 0.84 * R;
+    tip.castShadow = true;
+    antenna.add(rod, tip);
+    bake(antenna, [], 0.4);
   }
 
   // 砲塔と主武器（相手を向く）
-  const turret = new THREE.Group();
-  turret.position.set(b.frame === 'S' ? -0.05 * R : b.frame === 'L' ? 0.05 * R : 0, y0 + H, 0);
-  const dome = cyl(0.4 * R, 0.47 * R, 0.3 * R, 10, paint);
-  dome.position.y = 0.15 * R;
-  turret.add(dome);
-  const cap = cyl(0.16 * R, 0.16 * R, 0.06 * R, 8, mat(p.c2));
-  cap.position.y = 0.32 * R;
-  turret.add(cap);
+  const turret = add(new THREE.Group(), b.frame === 'S' ? -0.05 * R : b.frame === 'L' ? 0.05 * R : 0, top, 0);
+  const collar = cyl(0.5 * R, 0.52 * R, 0.05 * R, 12, steel);
+  collar.position.y = 0.025 * R;
+  const dome = cyl(0.4 * R, 0.47 * R, 0.3 * R, 12, paint);
+  dome.position.y = 0.17 * R;
+  const cap = cyl(0.17 * R, 0.2 * R, 0.07 * R, 8, mat(p.c2));
+  cap.position.y = 0.35 * R;
+  const hatch = cyl(0.06 * R, 0.06 * R, 0.04 * R, 6, steel);
+  hatch.position.y = 0.4 * R;
   const barrel = barrelFor(b.main, R);
-  barrel.position.y = 0.18 * R;
-  turret.add(barrel);
-  body.add(turret);
+  barrel.position.y = 0.19 * R;
+  turret.add(collar, dome, cap, hatch, barrel);
+  if (antenna) {
+    // 装甲車は砲塔の後ろ、重機は運転台の屋根
+    if (b.frame === 'M') {
+      antenna.position.set(-0.3 * R, 0.3 * R, -0.22 * R);
+      turret.add(antenna);
+    } else add(antenna, -0.88 * R, top + 0.7 * R, -0.42 * R);
+  }
+
+  // ぜんまいの鍵（後ろの真ん中）
+  const key = add(windKey(R), rear, y0 + H * 0.5, 0);
 
   // 構えの盾・反射板（構えると前に出る）
   let guardPart: THREE.Group | null = null;
   if (b.defense === 'shield' || b.defense === 'reflector') {
-    guardPart = new THREE.Group();
-    const m = b.defense === 'shield' ? mat('#C9C3FF', { emissive: '#2A2260' }) : mat('#DDE6F0', { rough: 0.15 });
-    const part = b.defense === 'shield' ? cyl(0.7 * R, 0.7 * R, 0.12 * R, 12, m) : box(0.14 * R, 0.9 * R, 1.4 * R, m);
-    if (b.defense === 'shield') part.rotation.z = Math.PI / 2;
-    guardPart.add(part);
+    guardPart = guardPlate(b.defense, R);
     // 構えていない間は横に畳んでおく（構えると前に出る。view.ts）
     guardPart.position.set(0.1 * R, y0 + H * 0.6, 0.85 * R);
     guardPart.rotation.y = Math.PI / 2;
@@ -421,7 +277,31 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     body.add(guardPart);
   }
 
-  return { root, body, turret, barrel, wheels, paint, guardPart, ring, R };
+  // 動かない部品をまとめる（動かす部品はそれぞれの中でまとめる）
+  const moving: THREE.Object3D[] = [turret, key, ...legs.wheels, ...legs.treads.map((t) => t.cleats)];
+  if (guardPart) moving.push(guardPart);
+  if (antenna) moving.push(antenna);
+  bake(body, moving);
+  bake(turret, antenna ? [barrel, antenna] : [barrel]);
+  bake(barrel);
+  bake(key);
+  if (guardPart) bake(guardPart);
+  void hull;
+
+  return {
+    root,
+    body,
+    turret,
+    barrel,
+    wheels: legs.wheels,
+    treads: legs.treads,
+    key,
+    antenna,
+    paint,
+    guardPart,
+    ring,
+    R,
+  };
 }
 
 /** 被弾の白・溜めの黄を塗りに重ねる。0 なら元の色 */

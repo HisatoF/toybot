@@ -252,6 +252,15 @@ export class BattleView {
       else if (s.dodging) rig.body.rotation.x = 0.3 * Math.sin(t * 20);
       const rollV = this.roll[k][i] + (this.roll[k][j] - this.roll[k][i]) * u;
       for (const w of rig.wheels) w.rotation.y = -rollV / (R * 0.3);
+      // 履帯の爪は走った分だけ前へ流す（間隔ごとにくり返す）
+      for (const tr of rig.treads) tr.cleats.position.x = tr.x + (((rollV % tr.pitch) + tr.pitch) % tr.pitch);
+      // ぜんまいの鍵: 走った分とゆっくりした時計の動きで回り、溜めの間は速く巻く。負けた方は止まる
+      rig.key.rotation.x = rollV / (R * 0.6) + (lost ? pos / FPS : t) * 1.6 + (s.windingUp && !post ? t * 34 : 0);
+      // アンテナ: 少し前の姿勢の逆へしなる（遅れて付いてくる揺れ）
+      if (rig.antenna) {
+        const lag = this.pose[k][Math.max(0, i - 3)];
+        rig.antenna.rotation.set(-lag.roll * 2.4, 0, -lag.pitch * 2.4 + (speed > 5 ? Math.sin(t * 17) * 0.04 : 0));
+      }
       // 砲塔は相手を向く（照準レーザー中は狙い先）
       const ax = s.aim ? s.aim[0] : o.x,
         ay = s.aim ? s.aim[1] : o.y;

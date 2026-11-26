@@ -1,0 +1,177 @@
+/**
+ * 足回りの形（車輪・履帯・ホバー・ブースター）。おもちゃの足回りらしく、ゴムの溝と金属の輪を付ける。
+ *
+ * 決まりごと:
+ * - 回る物（車輪・履帯の輪）と流れる物（履帯の爪）だけを動かせる部品として返し、ほかは車体に焼き込む
+ * - 車輪1つは形をまとめて1回で描く（溝やボルトを足しても描画は増えない、ADR-095）
+ */
+import * as THREE from 'three';
+import type { FrameSize } from '@toybot/types';
+import { INK, METAL, bake, box, chrome, cyl, mat, rbox } from './look';
+
+/** 車輪の中心の色（明るい灰色で、黒いタイヤとの差で回転と形を読みやすく） */
+const HUB = '#D5D8E2';
+const RUBBER = '#23273A';
+
+/** 履帯の爪（上の面を流れる）。view.ts が走った距離に合わせて前へ送る */
+export interface Tread {
+  cleats: THREE.Group;
+  /** 爪の間隔（送りはこの幅でくり返す） */
+  pitch: number;
+  /** 送る前の位置（x） */
+  x: number;
+}
+
+export interface Legs {
+  /** 回る輪（向きは z 軸。rotation.y で回す） */
+  wheels: THREE.Object3D[];
+  treads: Tread[];
+}
+
+/**
+ * 車輪1つ（軸は z。外側の面は s の側）。溝のあるタイヤ・輪・ボルト。
+ * tread=false は溝なし（履帯の両端の輪）
+ */
+function wheel(rad: number, wid: number, s: number, tread = true): THREE.Group {
+  const g = new THREE.Group();
+  const rubber = mat(RUBBER, { rough: 0.85 });
+  g.add(cyl(rad, rad, wid, 12, rubber));
+  if (tread)
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const t = box(rad * 0.2, wid * 1.04, rad * 0.36, mat(INK, { rough: 0.9 }));
+      t.position.set(Math.cos(a) * rad * 0.97, 0, Math.sin(a) * rad * 0.97);
+      t.rotation.y = -a;
+      g.add(t);
+    }
+  // 外側の輪（明るい色）と、まん中の軸、5つのボルト（回すと一緒に回る）
+  const rim = cyl(rad * 0.62, rad * 0.66, wid * 0.16, 10, mat(HUB, { rough: 0.3 }));
+  rim.castShadow = false;
+  rim.position.y = s * wid * 0.5;
+  g.add(rim);
+  const cap = cyl(rad * 0.2, rad * 0.26, wid * 0.14, 6, mat(METAL, { rough: 0.3 }));
+  cap.castShadow = false;
+  cap.position.y = s * wid * 0.62;
+  g.add(cap);
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    const b = cyl(rad * 0.075, rad * 0.075, wid * 0.08, 5, mat(METAL, { rough: 0.3 }));
+    b.castShadow = false;
+    b.position.set(Math.cos(a) * rad * 0.43, s * wid * 0.6, Math.sin(a) * rad * 0.43);
+    g.add(b);
+  }
+  g.rotation.x = Math.PI / 2;
+  return bake(g, [], 0.6);
+}
+
+function wheelSet(g: THREE.Group, frame: FrameSize, R: number, out: THREE.Object3D[]): void {
+  const xs = frame === 'S' ? [-0.8, 0.85] : [-0.75, 0, 0.75];
+  const zr = frame === 'S' ? 0.78 : 0.95;
+  for (const x of xs)
+    for (const s of [-1, 1]) {
+      // バギーは後ろの車輪を大きく（おもちゃのバギーらしい前傾の姿）
+      const rad = frame === 'S' ? (x < 0 ? 0.38 : 0.3) * R : 0.27 * R;
+      const w = wheel(rad, 0.3 * R, s);
+      w.position.set(x * R, rad, s * zr * R);
+      g.add(w);
+      out.push(w);
+    }
+  // 泥よけ（車輪の上の小さな板）。車体と足回りをつないで、ばらばらに見えないように
+  if (frame !== 'S')
+    for (const s of [-1, 1]) {
+      const f = rbox(2.1 * R, 0.06 * R, 0.34 * R, mat(INK, { rough: 0.6 }), 0.02 * R);
+      f.position.set(0, 0.6 * R, s * zr * R);
+      g.add(f);
+    }
+}
+
+function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs): void {
+  const len = frame === 'L' ? 2.15 : 2.35;
+  const zr = frame === 'L' ? 0.98 : frame === 'M' ? 0.95 : 0.78;
+  const x0 = frame === 'L' ? -0.05 * R : 0;
+  const pitch = 0.2 * R;
+  for (const s of [-1, 1]) {
+    // ゴムの帯（両端を丸く）
+    const belt = rbox(len * R, 0.44 * R, 0.34 * R, mat(RUBBER, { rough: 0.85 }), 0.16 * R);
+    belt.position.set(x0, 0.22 * R, s * zr * R);
+    g.add(belt);
+    // 外側の面: 金属の枠と、小さな転輪
+    const rail = rbox(len * R * 0.72, 0.07 * R, 0.05 * R, mat(METAL, { rough: 0.4 }), 0.02 * R);
+    rail.castShadow = false;
+    rail.position.set(x0, 0.36 * R, s * (zr + 0.17) * R);
+    g.add(rail);
+    for (const x of [-0.45, 0, 0.45]) {
+      const w = cyl(0.085 * R, 0.085 * R, 0.05 * R, 7, mat('#8A91AD', { rough: 0.4 }));
+      w.rotation.x = Math.PI / 2;
+      w.castShadow = false;
+      w.position.set(x0 + x * R, 0.15 * R, s * (zr + 0.18) * R);
+      g.add(w);
+    }
+    // 両端の輪（回る）。帯より少し外に出して、回転が見えるように
+    for (const e of [-1, 1]) {
+      const w = wheel(0.2 * R, 0.1 * R, s, false);
+      w.position.set(x0 + e * (len / 2 - 0.22) * R, 0.22 * R, s * (zr + 0.14) * R);
+      g.add(w);
+      legs.wheels.push(w);
+    }
+    // 上の面を流れる爪
+    const cleats = new THREE.Group();
+    const span = (len - 0.62) * R;
+    const n = Math.floor(span / pitch);
+    for (let k = 0; k < n; k++) {
+      const c = box(0.08 * R, 0.035 * R, 0.36 * R, mat(INK, { rough: 0.9 }));
+      c.castShadow = false;
+      c.position.x = -span / 2 + (k + 0.5) * pitch;
+      cleats.add(c);
+    }
+    bake(cleats, [], 0.85);
+    for (const c of cleats.children) c.castShadow = false;
+    cleats.position.set(x0 - pitch / 2, 0.45 * R, s * zr * R);
+    g.add(cleats);
+    legs.treads.push({ cleats, pitch, x: cleats.position.x });
+  }
+}
+
+/**
+ * 足回りを body に付ける。tracked なら履帯。rearX は車体の後ろの端、topY は車体の下の面の高さ
+ */
+export function buildLegs(
+  body: THREE.Group,
+  kind: string,
+  frame: FrameSize,
+  tracked: boolean,
+  R: number,
+  rearX: number,
+  lift: number,
+): Legs {
+  const legs: Legs = { wheels: [], treads: [] };
+  if (kind === 'hover') {
+    // ホバー: ふくらんだゴムの裾と金属の縁、下から漏れる空気の光
+    const skirt = cyl(R * 1.3, R * 1.46, 0.3 * R, 12, mat(METAL, { rough: 0.55 }));
+    skirt.position.y = 0.21 * R;
+    body.add(skirt);
+    const lip = cyl(R * 1.33, R * 1.33, 0.06 * R, 12, chrome());
+    lip.position.y = 0.38 * R;
+    lip.castShadow = false;
+    body.add(lip);
+    const air = cyl(R * 1.4, R * 1.4, 0.06 * R, 12, mat('#8FD3E8', { emissive: '#2A6A80' }));
+    air.position.y = 0.04 * R;
+    air.castShadow = false;
+    body.add(air);
+  } else if (tracked) trackSet(body, frame, R, legs);
+  else wheelSet(body, frame, R, legs.wheels);
+  if (kind === 'booster')
+    // ブースター: 後ろの噴射口（金属の筒と、奥の赤い光）
+    for (const z of [-0.35, 0.35]) {
+      const t = cyl(0.19 * R, 0.13 * R, 0.42 * R, 8, chrome(METAL, 0.35));
+      t.rotation.z = Math.PI / 2;
+      t.position.set(rearX - 0.1 * R, (lift + 0.25) * R, z * R);
+      body.add(t);
+      const fire = cyl(0.13 * R, 0.13 * R, 0.04 * R, 8, mat('#FF9A3C', { emissive: '#B04A10' }));
+      fire.rotation.z = Math.PI / 2;
+      fire.castShadow = false;
+      fire.position.set(rearX - 0.32 * R, (lift + 0.25) * R, z * R);
+      body.add(fire);
+    }
+  return legs;
+}
