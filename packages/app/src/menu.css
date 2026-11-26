@@ -238,6 +238,11 @@
 .bracket {
   min-height: 0;
   display: flex;
+  flex-direction: column;
+}
+.bracket svg {
+  flex: 1;
+  min-height: 0;
 }
 .bracket svg {
   width: 100%;
@@ -266,8 +271,77 @@
 }
 .bkname {
   fill: var(--paper);
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+.bkround {
+  fill: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+.bkround.now {
+  fill: var(--glow);
+}
+.bktitle {
+  fill: var(--paper);
   font-size: var(--fs-2xl);
   font-weight: 900;
+  letter-spacing: 0.1em;
+}
+.bkl.won,
+.bkl.beatp {
+  stroke: var(--fill-6);
+}
+.bkc.filler .bkname {
+  fill: var(--muted);
+  font-weight: 700;
+}
+.bkc.filler .bkbg {
+  fill: transparent;
+  stroke: transparent;
+}
+.bkc.out {
+  opacity: 0.4;
+}
+.bkc.out image {
+  filter: grayscale(1);
+}
+.bkchamp.won rect {
+  fill: rgba(255, 200, 69, 0.2);
+  stroke-dasharray: none;
+}
+.bkqual {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 6px;
+}
+.bkqual .k {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--muted);
+}
+.bkqual .qc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 2px;
+  border-radius: var(--r-pill);
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+.bkqual .qc img {
+  width: 30px;
+  height: 30px;
+}
+.bkqual .qc.done {
+  opacity: 0.5;
+}
+.bkqual .qc.now {
+  border-color: var(--glow);
+  color: var(--glow);
 }
 .bksub {
   fill: var(--muted);
@@ -321,7 +395,7 @@
   stroke-dasharray: 6 5;
 }
 .bkchamp .crown {
-  font-size: var(--fs-4xl);
+  font-size: var(--fs-3xl);
 }
 /* 下の帯: 次の試合（自分 VS 相手）と、組み直す・フリー対戦・挑戦する */
 .vsbar {
