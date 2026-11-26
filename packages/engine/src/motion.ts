@@ -40,8 +40,14 @@ export function moveMachines(ctx: World): void {
     if (!(me.airT > 0))
       for (const [bx, by, bw, bh, bvx, bvy] of ctx.belts)
         if (me.x >= bx && me.x <= bx + bw && me.y >= by && me.y <= by + bh) {
-          me.px += bvx;
-          me.py += bvy;
+          // 流れる向きの端では押しを弱める（端で押し出される・戻るを毎フレーム繰り返して震えない。ADR-142）
+          const E = ctx.motion.beltEdge,
+            f = E
+              ? (bvx ? clamp(Math.min(me.x - bx, bx + bw - me.x) / E, 0, 1) : 1) *
+                (bvy ? clamp(Math.min(me.y - by, by + bh - me.y) / E, 0, 1) : 1)
+              : 1;
+          me.px += bvx * f;
+          me.py += bvy * f;
         }
   ctx.magnets = ctx.magnets.filter((g) => (g.life -= dt) > 0);
   ctx.chaffs = ctx.chaffs.filter((g) => (g.life -= dt) > 0);

@@ -79,6 +79,9 @@ export interface Machine {
   kby: number;
   /** 回り込みの向きを壁・障害物で変えたあとの待ち（ADR-115） */
   turnCd: number;
+  /** 「敵が射程外」「敵が近い」の今の判定（境目の遊び幅つき。ADR-142） */
+  farOn?: boolean;
+  nearOn?: boolean;
   aimShot: boolean;
   aimX: number;
   aimY: number;
