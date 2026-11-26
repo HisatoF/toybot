@@ -490,8 +490,9 @@ button:focus-visible {
 .mini {
   font: inherit;
   font-size: var(--fs-xs);
-  width: 28px;
-  height: 28px;
+  /* 入れ替え・外すの押す所（指でも押しやすい大きさ） */
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: var(--r-sm);
   color: var(--fg);

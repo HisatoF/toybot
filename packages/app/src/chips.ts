@@ -156,7 +156,8 @@ export function renderChips(
     const by = new Map<string, PickItem[]>();
     for (const [k, c] of Object.entries(D.conditions)) {
       const has = shop.state(`cond.${k}`) === 'owned';
-      const g = getLang() === 'en' ? (GROUP_EN[c.g] ?? c.g) : c.g;
+      // 店で買う読みの条件は、店の棚と同じ呼び名（読みチップ）で出す
+      const g = c.g === '読む' ? t('readShelf') : getLang() === 'en' ? (GROUP_EN[c.g] ?? c.g) : c.g;
       const list = by.get(g) ?? [];
       list.push({
         key: k,

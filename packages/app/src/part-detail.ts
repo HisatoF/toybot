@@ -59,7 +59,13 @@ export interface Entry {
   onRow: () => void;
 }
 
-export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLElement {
+/** fav: お気に入りの今の状態と切り替え（持ち物のときだけ渡す。札の見出しに ★ を出す） */
+export function detailSheet(
+  g: EnchantHost,
+  e: Entry,
+  close: () => void,
+  fav: { on: boolean; toggle: () => void } | null = null,
+): HTMLElement {
   const box = h('div', 'psheet' + (e.on ? ' on' : ''));
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', e.title);
@@ -79,7 +85,15 @@ export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLEl
   const x = h('button', 'sclose', '×') as HTMLButtonElement;
   x.title = x.ariaLabel = t('close');
   x.onclick = close;
-  head.append(ic, nm, x);
+  head.append(ic, nm);
+  if (fav) {
+    const star = h('button', 'sfav' + (fav.on ? ' on' : ''), fav.on ? '★' : '☆') as HTMLButtonElement;
+    star.title = star.ariaLabel = t(fav.on ? 'favOff' : 'favOn');
+    star.setAttribute('aria-pressed', String(fav.on));
+    star.onclick = fav.toggle;
+    head.append(star);
+  }
+  head.append(x);
   box.append(head);
 
   // 中身は札の中で流す（札の大きさは中身で変えない）

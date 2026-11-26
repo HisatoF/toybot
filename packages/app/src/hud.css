@@ -48,7 +48,9 @@
   border: 1px solid var(--edge);
   border-left: 4px solid var(--side);
   border-radius: var(--r-sm);
-  box-shadow: 0 3px 8px rgba(8, 12, 20, 0.3);
+  box-shadow:
+    0 2px 0 rgba(8, 20, 18, 0.3),
+    0 4px 10px rgba(8, 12, 20, 0.3);
 }
 .ohp .track {
   position: relative;

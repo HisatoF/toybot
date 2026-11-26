@@ -89,8 +89,9 @@
 
 /* 区切りの行: 種類の名前と数、数値の見出し */
 .phead {
-  margin: 12px 40px 0 0;
-  padding: 0 12px;
+  /* 右は行の横の i（44）とすき間の分を空けて、数値の列を行と揃える */
+  margin: 12px 50px 0 0;
+  padding: 0 10px;
   font-size: var(--fs-xs);
   font-weight: 800;
   color: var(--muted);
@@ -134,7 +135,7 @@
 .opt.pcard {
   flex: 1;
   min-width: 0;
-  padding: 8px 12px;
+  padding: 8px 10px;
   position: relative;
 }
 .pcard .picon {
@@ -306,39 +307,12 @@
   box-shadow: inset 0 -2px 0 var(--a);
 }
 /* お気に入り（★）。行の横に1つだけ（詳しくは、付けている行をもう一度押す） */
-.pside {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 34px;
-}
-.pfav {
-  flex: 1;
-  font: inherit;
-  font-size: var(--fs-md);
-  line-height: 1;
-  color: var(--muted);
-  background: var(--fill-1);
-  border: 0;
-  border-radius: var(--r-md);
-  cursor: pointer;
-  opacity: 0.7;
-}
-.pfav:hover {
-  opacity: 1;
-  background: var(--fill-3);
-}
-.pfav.on {
-  opacity: 1;
-  color: var(--glow-fg);
-}
-
 /* 行の横の「詳しく」（i）: 付け替えずに詳しくの札を開く */
 .pinfo {
-  flex: 1;
+  flex: none;
+  width: 44px;
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-lg);
   font-weight: 900;
   font-style: italic;
   line-height: 1;
@@ -482,8 +456,31 @@
   border-radius: 50%;
   cursor: pointer;
 }
-.sclose:hover {
+.sclose:hover,
+.sfav:hover {
   background: var(--fill-3);
+}
+/* 詳しくの札の見出しのお気に入り（★） */
+.sfav {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  font: inherit;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: var(--muted);
+  background: var(--fill-2);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.sfav.on {
+  color: var(--glow-fg);
+}
+/* 一覧の行: お気に入りの印は名前の前に */
+.pcard .pname > b.faved::before {
+  content: '★ ';
+  color: var(--glow-fg);
 }
 .sbody {
   flex: 1;

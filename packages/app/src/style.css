@@ -51,7 +51,7 @@ body {
 }
 .plate.a {
   left: 16px;
-  border-left: 6px solid var(--a-fg);
+  border-left: 6px solid var(--a);
 }
 .plate.b {
   right: 16px;
@@ -83,7 +83,7 @@ body {
 .tag {
   font-size: var(--fs-sm);
   font-weight: 700;
-  background: rgba(27, 31, 46, 0.85);
+  background: var(--panel);
   padding: 3px 10px;
   border-radius: var(--r-md);
   white-space: nowrap;

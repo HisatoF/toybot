@@ -100,7 +100,12 @@ export class PartPicker {
   sheet(): { el: HTMLElement; patch: Partial<Build>; entry: Entry } | null {
     const e = this.openEntry;
     if (!e) return null;
-    return { el: detailSheet(this.g, e, () => this.toggle(null)), patch: e.patch, entry: e };
+    // お気に入り（どの並べ方でも上に出る）は札の見出しで切り替える。持ち物だけ
+    const fav =
+      e.state === 'owned' && e.title !== t('none')
+        ? { on: isFav(e.id), toggle: () => (toggleFav(e.id), this.g.render()) }
+        : null;
+    return { el: detailSheet(this.g, e, () => this.toggle(null), fav), patch: e.patch, entry: e };
   }
 
   chassis(cur: string | undefined): HTMLElement[] {
@@ -411,9 +416,10 @@ export class PartPicker {
   }
 
   /**
-   * 一覧の1行: 押す札（絵・名前・数値の棒）と、横の「詳しく」（i）とお気に入り（★）。
+   * 一覧の1行: 押す札（絵・名前・数値の棒）と、横の「詳しく」（i）。
    * 札を押すと付け替える。i は付け替えずに「詳しく」の札を開く（付ける前に細かい数値を見られる。
-   * 開いている間は展示台に試しに付けた姿が出て、札の「付ける」で付け替える）
+   * 開いている間は展示台に試しに付けた姿が出て、札の「付ける」で付け替える）。
+   * お気に入りの切り替えは詳しくの札の ★ に移した（行の横を i だけにして、押す所を大きくするため）
    */
   private row(e: Entry, cols: UiKey[], cost: boolean): HTMLElement {
     const wrap = h('div', 'prow' + (this.detail === e.id ? ' open' : ''));
@@ -431,7 +437,7 @@ export class PartPicker {
     const ic = h('span', 'picon');
     ic.innerHTML = partIcon(e.icon);
     const nm = h('span', 'pname');
-    nm.append(h('b', '', e.title));
+    nm.append(h('b', isFav(e.id) ? 'faved' : '', e.title));
     const tags = e.tags();
     if (e.warn) tags.unshift(h('span', 'ptag warn', '⚠'));
     if (tags.length) {
@@ -446,21 +452,12 @@ export class PartPicker {
     c.onmouseenter = c.onfocus = () => this.g.preview(e.patch);
     c.onmouseleave = c.onblur = () => this.g.preview(this.openEntry?.patch ?? null);
     c.onclick = e.onRow;
-    const fav = isFav(e.id);
-    const star = h('button', 'pfav' + (fav ? ' on' : ''), fav ? '★' : '☆') as HTMLButtonElement;
-    star.title = star.ariaLabel = t(fav ? 'favOff' : 'favOn');
-    star.setAttribute('aria-pressed', String(fav));
-    star.onclick = () => {
-      toggleFav(e.id);
-      this.g.render();
-    };
+    // 行の横は「詳しく」（i）だけ。行の高さいっぱいの押しやすい大きさにする
     const info = h('button', 'pinfo' + (this.detail === e.id ? ' on' : ''), 'i') as HTMLButtonElement;
     info.title = info.ariaLabel = t('details');
     info.setAttribute('aria-expanded', String(this.detail === e.id));
     info.onclick = () => this.toggle(e.id);
-    const side = h('div', 'pside');
-    side.append(info, star);
-    wrap.append(c, side);
+    wrap.append(c, info);
     return wrap;
   }
 

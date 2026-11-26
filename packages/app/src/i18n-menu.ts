@@ -3,10 +3,10 @@
  */
 export const MENU = {
   navHome: { ja: 'ホーム', en: 'Home' },
-  shopSub: { ja: '車体・武装・相手を読む条件を買う', en: 'Buy chassis, weapons and read conditions' },
+  shopSub: { ja: '車体・武装・読みチップを買う', en: 'Buy chassis, weapons and read chips' },
   readHelp: {
-    ja: '作戦の「もし◯◯なら」に入れる条件です。買うと、相手の溜めやスキに合わせて動く作戦が組めます。',
-    en: 'Conditions for the "if" side of a tactic. Buy one to react to the rival\'s wind-ups and openings.',
+    ja: '相手の溜めやスキを見て動くためのチップです。買うと、作戦の「もし◯◯なら」で選べるようになります。',
+    en: 'Chips that react to the rival\'s wind-ups and openings. Buy one to pick it as the "if" of a tactic.',
   },
   shopNewSub: { ja: '新しい品が並んでいます', en: 'New items in stock' },
   watchSub: { ja: '勝敗予想・NPC どうしの試合', en: 'Predictions and NPC matches' },
