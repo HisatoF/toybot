@@ -1,6 +1,6 @@
 /**
- * 「詳しく」の札の癖の欄（ADR-119・120・131）。文を読ませず、癖1つを
- * 「いつ（印と短い言葉）→ 何が（印と大きな倍率）」の札で見せる。
+ * 「詳しく」の札の癖の欄（ADR-119・120・131）。癖1つを、名前と簡潔な1文（いつ、何が何倍）の札で見せる
+ * （印と矢印だけの見せ方は意味が取りにくかった、hisato 2026-11-26）。
  * 化ける組が揃っていれば2枚を帯でつなぎ「×2」の印、エンチャントで足した癖・強化した癖にも印を付ける。
  * 倍率は engine の quirkList（組の倍・強化を入れた後の値）をそのまま出す。
  */
@@ -17,26 +17,25 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
   return e;
 }
 
-/** いつ効くか: 印と短い言葉 */
-const WHEN: Record<string, [string, UiKey]> = {
-  hurt: ['🩹', 'qwHurt'],
-  dodge: ['💨', 'qwDodge'],
-  guarded: ['🛡', 'qwGuard'],
-  chain: ['🔗', 'qwChain'],
-  low: ['❤', 'qwLow'],
-  eair: ['⤴', 'qwAir'],
-  eslow: ['🕸', 'qwSlow'],
-  ewind: ['⏳', 'qwWind'],
-  always: ['∞', 'qwAlways'],
+/** いつ効くか・何が変わるか（文の前半と後半） */
+const WHEN: Record<string, UiKey> = {
+  hurt: 'qwHurt',
+  dodge: 'qwDodge',
+  guarded: 'qwGuard',
+  chain: 'qwChain',
+  low: 'qwLow',
+  eair: 'qwAir',
+  eslow: 'qwSlow',
+  ewind: 'qwWind',
+  always: 'qwAlways',
 };
-/** 何が変わるか: 印と短い言葉。速さの倍は「速く」、受ける傷は小さいほど良い */
-const EFF: Record<string, [string, UiKey]> = {
-  dmg: ['💥', 'qeDmg'],
-  cd: ['⏱', 'qeCd'],
-  wind: ['⚡', 'qeWind'],
-  armor: ['🛡', 'qeArmor'],
-  slow: ['🕸', 'qeSlow'],
-  place: ['📦', 'qePlace'],
+const EFF: Record<string, UiKey> = {
+  dmg: 'qeDmg',
+  cd: 'qeCd',
+  wind: 'qeWind',
+  armor: 'qeArmor',
+  slow: 'qeSlow',
+  place: 'qePlace',
 };
 
 const num = (x: number) => (Math.round(x * 100) / 100).toString();
@@ -77,20 +76,14 @@ function card(k: string, q: Quirk, o: { inCombo: boolean; added: boolean; plus: 
   c.title = quirkText(k)[1];
   const head = h('div', 'qname');
   head.append(h('b', '', quirkText(k)[0]));
-  if (o.inCombo) head.append(h('span', 'qmark x2', '×2'));
+  if (o.inCombo) head.append(h('span', 'qmark x2', t('qComboX2')));
   if (o.added) head.append(h('span', 'qmark add', t('qAdded')));
   if (o.plus) head.append(h('span', 'qmark plus', `▲${t('enchPlus')}`));
-  const [wi, wk] = WHEN[q.when] ?? ['•', 'qwAlways'];
-  const when = h('span', 'qwhen');
-  when.append(h('i', '', wi), t(wk));
-  if (q.dur && (q.when === 'hurt' || q.when === 'dodge' || q.when === 'guarded'))
-    when.append(h('small', '', `${num(q.dur)}${t('sec')}`));
-  const [ei, ek] = EFF[q.eff] ?? ['•', 'qeDmg'];
-  const eff = h('span', 'qeff');
-  const v = q.eff === 'place' ? `+${num(q.v)}` : `×${num(q.v)}`;
-  eff.append(h('i', '', ei), h('span', '', t(ek)), h('b', '', v));
-  const flow = h('div', 'qflow');
-  flow.append(when, h('span', 'qarrow', '→'), eff);
-  c.append(head, flow);
+  // 簡潔な1文。倍率（組・強化の後の値）だけ太くする
+  const when = t(WHEN[q.when] ?? 'qwAlways').replace('{d}', num(q.dur ?? 1.5));
+  const [pre, post] = t(EFF[q.eff] ?? 'qeDmg').split('{v}');
+  const text = h('p', 'qtext');
+  text.append(when + pre, h('b', '', num(q.v)), post ?? '');
+  c.append(head, text);
   return c;
 }

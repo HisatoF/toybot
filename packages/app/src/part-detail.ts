@@ -10,6 +10,7 @@ import type { Loot } from '@toybot/economy';
 import { enchantRows, type EnchantHost } from './enchant-ui';
 import { partIcon, type PartKind } from './part-icons';
 import { quirkPanel } from './quirk-view';
+import { statLabel } from './stat-icons';
 import { t, type UiKey } from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -120,7 +121,11 @@ export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLEl
 
 function tile(n: Num, cls = ''): HTMLElement {
   const c = h('div', 'stile' + (cls ? ' ' + cls : '') + (n.vs === 1 ? ' up' : n.vs === -1 ? ' down' : ''));
-  c.append(h('small', '', t(n.k)), h('b', '', n.txt));
+  const label = h('small', '');
+  if (n.k === 'weight' || n.k === 'output') label.append(statLabel(n.k, t(n.k)));
+  else if (n.k === 'wcapS' || n.k === 'ocapS') label.append(statLabel(n.k === 'wcapS' ? 'weight' : 'output', t(n.k)));
+  else label.textContent = t(n.k);
+  c.append(label, h('b', '', n.txt));
   if (n.bar !== undefined) {
     const bar = h('i', 'bar');
     bar.style.setProperty('--w', String(Math.max(0.08, Math.min(1, n.bar))));

@@ -14,7 +14,9 @@ import { equipLoot, equipPlain, wearing, type Loot } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
 import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
+import { statLabel } from './stat-icons';
 import { detailSheet, type Entry, type Num } from './part-detail';
+import { armNums, cell, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
 import {
   actionName,
   chassisName,
@@ -43,7 +45,6 @@ export interface PickerHost {
   preview(patch: Partial<Build> | null): void;
 }
 
-type ArmSlot = 'main' | 'sub' | 'device';
 const ARMS: [ArmSlot, UiKey][] = [
   ['main', 'slotMain'],
   ['sub', 'slotSub'],
@@ -56,8 +57,6 @@ const ARM_COLS: Record<ArmSlot, UiKey[]> = {
   device: ['dmgK', 'cdK'],
 };
 const CHASSIS_COLS: UiKey[] = ['hp', 'spd', 'wcapS', 'ocapS'];
-
-const r1 = (x: number) => (Math.round(x * 10) / 10).toString();
 
 /** 「これから並ぶ」を開いたままにするか（描き直しても閉じない） */
 let laterOpen = false;
@@ -75,6 +74,8 @@ function loadCats(): Cats {
   return { plain: true, quirk: true };
 }
 let cats = loadCats();
+/** 持ち物を見るか、ショップを見るか（描き直しても、タブを替えても保つ） */
+let view: 'own' | 'shop' = 'own';
 function saveCats(): void {
   try {
     localStorage.setItem(CATS_KEY, JSON.stringify(cats));
@@ -124,10 +125,8 @@ export class PartPicker {
     const b = this.g.build;
     const base = stats(GAME_DATA, b);
     const baseNums = this.chassisNums(base);
-    const groups: [string, Entry[]][] = [];
-    const later: Entry[] = [];
+    const all: [string, Entry][] = [];
     for (const z of ['S', 'M', 'L'] as const) {
-      const group: Entry[] = [];
       for (const [k, c] of Object.entries(GAME_DATA.chassis)) {
         if (c.frame !== z) continue;
         const patch = { frame: c.frame, legs: c.legs, defense: c.defense };
@@ -147,17 +146,24 @@ export class PartPicker {
           warn: k === cur ? null : warnOf(s),
           patch,
         });
-        (this.isLater(e.id) ? later : group).push(e);
+        all.push([frameName(z, GAME_DATA.frames[z].name), e]);
       }
-      if (group.length) groups.push([frameName(z, GAME_DATA.frames[z].name), group]);
     }
-    const all = [...groups.flatMap(([, g]) => g), ...later];
-    scaleBars(all, CHASSIS_COLS);
-    this.pickOpen(all);
-    const out: HTMLElement[] = [];
-    for (const [name, g] of groups)
-      out.push(this.head(name, g.length, CHASSIS_COLS, false), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
-    return [...out, ...this.later(later, CHASSIS_COLS, false)];
+    const es = all.map(([, e]) => e);
+    scaleBars(es, CHASSIS_COLS);
+    this.pickOpen(es);
+    const own = es.filter((e) => e.state === 'owned');
+    const sale = es.filter((e) => e.state === 'sale');
+    const later = es.filter((e) => e.state === 'locked');
+    const out: HTMLElement[] = [this.viewBar(own.length, sale.length + later.length)];
+    // 持ち物は大きさ（S・M・L）ごとに区切る。ショップは並んでいる物とこれから並ぶ物
+    if (view === 'own') {
+      for (const z of new Set(all.filter(([, e]) => e.state === 'owned').map(([n]) => n))) {
+        const g = all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e);
+        out.push(this.head(z, g.length, CHASSIS_COLS, false), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
+      }
+    } else out.push(...this.shopList(sale, later, CHASSIS_COLS, false));
+    return out;
   }
 
   arms(): HTMLElement[] {
@@ -167,9 +173,8 @@ export class PartPicker {
     const cols = ARM_COLS[slot];
     const curNums = b[slot] === 'none' ? [] : armNums(slot, cur.p[slot]);
 
-    // 癖なし: 店の品（持っている・並んでいる・これから並ぶ）
-    const plain: Entry[] = [];
-    const later: Entry[] = [];
+    // 店の品（持っている・並んでいる・これから並ぶ）。どれも癖なし
+    const items: Entry[] = [];
     const worn = !b.opts?.[slot]?.length;
     for (const [k, part] of Object.entries(GAME_DATA.parts[slot])) {
       const on = worn && b[slot] === k;
@@ -177,38 +182,45 @@ export class PartPicker {
       const s = on ? cur : stats(GAME_DATA, { ...b, ...patch });
       const lines = [descText(part.d)];
       if (part.act) lines.push(`${t('acts')}: ${actionName(part.act, GAME_DATA.actions[part.act]?.name ?? part.act)}`);
-      const e = this.shopEntry(`${slot}.${k}`, {
-        on,
-        icon: partKind(slot, part),
-        title: k === 'none' ? t('none') : partName(k, part.name),
-        nums: k === 'none' ? [] : compare(armNums(slot, s.p[slot]), curNums),
-        cost:
-          k === 'none'
-            ? []
-            : [
-                { k: 'weight', txt: String(part.w) },
-                { k: 'output', txt: String(part.o) },
-              ],
-        lines,
-        fit: part.fit ? { text: `${part.fit}${t('fit')}`, hit: part.fit === b.frame } : undefined,
-        arm: true,
-        warn: on ? null : warnOf(s),
-        patch,
-      });
-      (this.isLater(e.id) ? later : plain).push(e);
+      items.push(
+        this.shopEntry(`${slot}.${k}`, {
+          on,
+          icon: partKind(slot, part),
+          title: k === 'none' ? t('none') : partName(k, part.name),
+          nums: k === 'none' ? [] : compare(armNums(slot, s.p[slot]), curNums),
+          cost:
+            k === 'none'
+              ? []
+              : [
+                  { k: 'weight', txt: String(part.w) },
+                  { k: 'output', txt: String(part.o) },
+                ],
+          lines,
+          fit: part.fit ? { text: `${part.fit}${t('fit')}`, hit: part.fit === b.frame } : undefined,
+          arm: true,
+          warn: on ? null : warnOf(s),
+          patch,
+        }),
+      );
     }
-    // 癖あり: 拾ったパーツ（ADR-119・120・131）
+    // 拾ったパーツ（ADR-119・120・131）。持ち物で、癖あり
     const quirky = [...this.g.shop.loot().filter((l) => l.slot === slot)]
       .reverse()
       .map((l) => this.lootEntry(slot, l, curNums));
 
-    scaleBars([...plain, ...later, ...quirky], cols);
-    this.pickOpen([...plain, ...later, ...quirky]);
+    scaleBars([...items, ...quirky], cols);
+    this.pickOpen([...items, ...quirky]);
+    const plain = items.filter((e) => e.state === 'owned');
+    const sale = items.filter((e) => e.state === 'sale');
+    const later = items.filter((e) => e.state === 'locked');
 
-    const out: HTMLElement[] = [this.slotBar(), this.catBar(plain.length + later.length, quirky.length)];
+    const out: HTMLElement[] = [this.slotBar(), this.viewBar(plain.length + quirky.length, sale.length + later.length)];
+    if (view === 'shop') return [...out, ...this.shopList(sale, later, cols, true)];
+    // 持ち物: 癖なし・癖ありを分け、それぞれ出す・隠すを切り替える
+    out.push(this.catBar(plain.length, quirky.length));
     if (cats.plain) {
-      out.push(this.head(t('catPlain'), plain.length + later.length, cols, true));
-      out.push(...plain.map((e) => this.row(e, cols, true)), ...this.later(later, cols, true));
+      out.push(this.head(t('catPlain'), plain.length, cols, true));
+      out.push(...plain.map((e) => this.row(e, cols, true)));
     }
     if (cats.quirk && quirky.length) {
       const head = this.head(t('catQuirk'), quirky.length, cols, true);
@@ -220,6 +232,35 @@ export class PartPicker {
     }
     if (!cats.plain && !(cats.quirk && quirky.length)) out.push(h('p', 'pempty', t('catNone')));
     return out;
+  }
+
+  /** ショップ: 今並んでいる物と、これから並ぶ物（たたむ） */
+  private shopList(sale: Entry[], later: Entry[], cols: UiKey[], cost: boolean): HTMLElement[] {
+    const out: HTMLElement[] = [this.head(t('onSale'), sale.length, cols, cost)];
+    if (sale.length) out.push(...sale.map((e) => this.row(e, cols, cost)));
+    else out.push(h('p', 'pempty', t('noSale')));
+    return [...out, ...this.later(later, cols, cost)];
+  }
+
+  /** 持ち物・ショップの切り替え（数はそれぞれの中身の数） */
+  private viewBar(nOwn: number, nShop: number): HTMLElement {
+    const bar = h('div', 'seg pview');
+    for (const [k, label, n] of [
+      ['own', 'viewOwn', nOwn],
+      ['shop', 'viewShop', nShop],
+    ] as const) {
+      const b = h('button', k === view ? 'on' : '') as HTMLButtonElement;
+      b.setAttribute('aria-pressed', String(k === view));
+      b.append(h('span', '', t(label)), h('span', 'n', String(n)));
+      b.onclick = () => {
+        if (view === k) return;
+        view = k;
+        this.detail = null;
+        this.g.render();
+      };
+      bar.append(b);
+    }
+    return bar;
   }
 
   /** 差し込み口の札: 今付けている物を絵と名前で見せ、押すとその口の一覧に切り替える */
@@ -360,8 +401,20 @@ export class PartPicker {
     const nm = h('span', 'pname');
     nm.append(h('b', '', name), h('span', 'count', String(n)));
     e.append(nm);
-    for (const k of cols) e.append(h('span', 'pcol', t(k)));
-    if (cost) e.append(h('span', 'pcol c', t('weight')), h('span', 'pcol c', t('output')));
+    for (const k of cols) {
+      const c = h('span', 'pcol');
+      // 車体の重量・出力の上限は、武装と同じ印に「上限」
+      if (k === 'wcapS' || k === 'ocapS') c.append(statLabel(k === 'wcapS' ? 'weight' : 'output', t('capS')));
+      else c.textContent = t(k);
+      e.append(c);
+    }
+    if (cost) {
+      const w = h('span', 'pcol c'),
+        o = h('span', 'pcol c');
+      w.append(statLabel('weight', t('weight'), true));
+      o.append(statLabel('output', t('output'), true));
+      e.append(w, o);
+    }
     e.classList.toggle('nocost', !cost);
     return e;
   }
@@ -432,58 +485,4 @@ export class PartPicker {
     box.append(sum, ...items.map((e) => this.row(e, cols, cost)));
     return [box];
   }
-}
-
-/** 武装の数値: 威力（1回の当たり×発数）・射程・間隔。このマシンの大きさに合わせた値 */
-function armNums(slot: ArmSlot, p: MachineStats['p'][ArmSlot]): Num[] {
-  const n = (p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
-  const out: Num[] = [];
-  if (p.dmg) out.push({ k: 'dmgK', txt: n > 1 ? `${r1(p.dmg)}×${n}` : r1(p.dmg), v: p.dmg * n, dir: 1 });
-  if (p.range && slot !== 'device') out.push({ k: 'rangeK', txt: String(Math.round(p.range)), v: p.range, dir: 1 });
-  if (p.cd) out.push({ k: 'cdK', txt: `${r1(p.cd)}${t('sec')}`, v: p.cd, dir: -1 });
-  return out;
-}
-
-/** 今付けている物より良い数値は緑、悪い数値は赤にする（同じ見出しどうしで比べる） */
-function compare(nums: Num[], base: Num[]): Num[] {
-  return nums.map((x) => {
-    const b = base.find((y) => y.k === x.k)?.v;
-    if (x.v === undefined || b === undefined || !x.dir || Math.abs(x.v - b) < 1e-6) return x;
-    return { ...x, vs: ((x.v > b ? 1 : -1) * x.dir) as 1 | -1 };
-  });
-}
-
-/** 棒の長さ: 同じ一覧の中で一番良い値を満タンにする（間隔のように低いほど良い物は逆に） */
-function scaleBars(all: Entry[], cols: UiKey[]): void {
-  for (const k of cols) {
-    const xs = all.flatMap((e) => e.nums.filter((x) => x.k === k && x.v !== undefined && x.v > 0));
-    if (!xs.length) continue;
-    const vs = xs.map((x) => x.v!);
-    const max = Math.max(...vs),
-      min = Math.min(...vs);
-    for (const x of xs) x.bar = x.dir === -1 ? min / x.v! : x.v! / max;
-  }
-}
-
-/** 付けたらどうなるか（出力オーバーは出られない、重量オーバーは遅くなる） */
-function warnOf(s: MachineStats): string | null {
-  return !s.valid ? t('overOShort') : s.overW ? t('overWShort') : null;
-}
-
-/** 数値1つの升: 太い数字と、その下の短い棒 */
-function cell(x: Num | undefined): HTMLElement {
-  const c = h('span', 'pcell' + (x?.vs === 1 ? ' up' : x?.vs === -1 ? ' down' : ''));
-  if (!x) {
-    c.append(h('b', 'nil', '—'));
-    return c;
-  }
-  const bar = h('i', 'bar');
-  bar.style.setProperty('--w', String(Math.max(0.08, Math.min(1, x.bar ?? 0))));
-  c.append(h('b', '', x.txt), bar);
-  return c;
-}
-
-/** 重量・出力の升（数字だけ。付けると上限を超える行は赤） */
-function costCell(x: Num | undefined, bad: boolean): HTMLElement {
-  return h('span', 'pcost' + (bad ? ' bad' : ''), x?.txt ?? '');
 }

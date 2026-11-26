@@ -15,6 +15,29 @@
   container: plist / inline-size;
 }
 
+/* ---------- 持ち物・ショップの切り替え（設定の .seg と同じ形） ---------- */
+.seg.pview {
+  margin: 2px 0 4px;
+}
+.seg.pview button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: var(--fs-base);
+  padding: 8px 12px;
+}
+.seg.pview .n {
+  font-size: var(--fs-xs);
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+}
+.seg.pview button.on .n {
+  background: var(--fill-6);
+}
+
 /* ---------- 癖なし・癖ありの出す／隠す ---------- */
 .pcats {
   display: flex;
@@ -546,7 +569,7 @@
   --qc: var(--good);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   padding: 10px 12px;
   border-radius: var(--r-md);
   background: var(--fill-1);
@@ -590,46 +613,16 @@
   background: rgba(255, 200, 69, 0.16);
   color: var(--glow);
 }
-.qflow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+.qtext {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
 }
-.qwhen,
-.qeff {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  white-space: nowrap;
-}
-.qwhen {
-  padding: 3px 8px;
-  border-radius: var(--r-pill);
-  background: var(--fill-2);
-  color: var(--paper);
-}
-.qwhen small {
-  margin-left: 2px;
-  opacity: 0.7;
-}
-.qwhen i,
-.qeff i {
-  font-style: normal;
-}
-.qarrow {
-  color: var(--muted);
+.qtext b {
+  font-size: var(--fs-md);
   font-weight: 900;
-}
-.qeff {
   color: var(--qc);
-}
-.qeff b {
-  font-size: var(--fs-xl);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
+  margin: 0 1px;
 }
 .qcombo {
   display: flex;
@@ -652,4 +645,21 @@
 .qcombo span {
   color: var(--paper);
   opacity: 0.85;
+}
+
+/* 重量・出力の印（stat-icons.ts）。一覧の見出し・詳しくの札・展示台の数値で同じ絵 */
+.sicon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sicon svg {
+  flex: none;
+}
+.phead .pcol .sicon {
+  justify-content: flex-end;
+}
+.phead .pcol.c .sicon {
+  justify-content: center;
+  width: 100%;
 }

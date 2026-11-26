@@ -10,6 +10,7 @@ import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
 import { closeChipPicker, renderChips } from './chips';
 import { PartPicker } from './picker';
+import { statLabel, type StatIcon } from './stat-icons';
 import {
   EMBLEM_KEYS,
   PATTERN_KEYS,
@@ -308,13 +309,15 @@ export class GarageScreen {
       const d = h('span', 'delta ' + (b > a === higherIsGood ? 'up' : 'down'), `${b > a ? '+' : ''}${b - a}`);
       return d;
     };
-    const bar = (label: string, v: number, cap: number, nv?: number) => {
+    const bar = (k: StatIcon, v: number, cap: number, nv?: number) => {
       const shown = nv ?? v;
       const row = h('div', 'meter' + (shown > cap ? ' over' : ''));
       const val = h('span', 'v', `${shown} / ${cap}`);
       const d = delta(v, nv, false);
       if (d) val.prepend(d);
-      row.append(h('span', 'k', label), val);
+      const key = h('span', 'k');
+      key.append(statLabel(k, t(k)));
+      row.append(key, val);
       const track = h('div', 'track');
       const fill = h('i');
       fill.style.width = `${Math.min(100, (100 * shown) / cap)}%`;
@@ -355,8 +358,8 @@ export class GarageScreen {
     this.statsEl.classList.toggle('previewing', !!n);
     this.statsEl.replaceChildren(
       nums,
-      bar(t('weight'), s.weight, s.wcap, n?.weight),
-      bar(t('output'), s.output, s.ocap, n?.output),
+      bar('weight', s.weight, s.wcap, n?.weight),
+      bar('output', s.output, s.ocap, n?.output),
       acts,
       warn,
     );

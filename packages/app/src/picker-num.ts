@@ -1,0 +1,70 @@
+/**
+ * 車体・武装の一覧（picker.ts）の小さな部品: 数値の作り方・比べ方・棒の長さ・升。
+ */
+import type { MachineStats } from '@toybot/engine';
+import type { Entry, Num } from './part-detail';
+import { t, type UiKey } from './i18n';
+
+function h(tag: string, cls = '', text = ''): HTMLElement {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+export type ArmSlot = 'main' | 'sub' | 'device';
+const r1 = (x: number) => (Math.round(x * 10) / 10).toString();
+
+/** 武装の数値: 威力（1回の当たり×発数）・射程・間隔。このマシンの大きさに合わせた値 */
+export function armNums(slot: ArmSlot, p: MachineStats['p'][ArmSlot]): Num[] {
+  const n = (p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
+  const out: Num[] = [];
+  if (p.dmg) out.push({ k: 'dmgK', txt: n > 1 ? `${r1(p.dmg)}×${n}` : r1(p.dmg), v: p.dmg * n, dir: 1 });
+  if (p.range && slot !== 'device') out.push({ k: 'rangeK', txt: String(Math.round(p.range)), v: p.range, dir: 1 });
+  if (p.cd) out.push({ k: 'cdK', txt: `${r1(p.cd)}${t('sec')}`, v: p.cd, dir: -1 });
+  return out;
+}
+
+/** 今付けている物より良い数値は緑、悪い数値は赤にする（同じ見出しどうしで比べる） */
+export function compare(nums: Num[], base: Num[]): Num[] {
+  return nums.map((x) => {
+    const b = base.find((y) => y.k === x.k)?.v;
+    if (x.v === undefined || b === undefined || !x.dir || Math.abs(x.v - b) < 1e-6) return x;
+    return { ...x, vs: ((x.v > b ? 1 : -1) * x.dir) as 1 | -1 };
+  });
+}
+
+/** 棒の長さ: 同じ一覧の中で一番良い値を満タンにする（間隔のように低いほど良い物は逆に） */
+export function scaleBars(all: Entry[], cols: UiKey[]): void {
+  for (const k of cols) {
+    const xs = all.flatMap((e) => e.nums.filter((x) => x.k === k && x.v !== undefined && x.v > 0));
+    if (!xs.length) continue;
+    const vs = xs.map((x) => x.v!);
+    const max = Math.max(...vs),
+      min = Math.min(...vs);
+    for (const x of xs) x.bar = x.dir === -1 ? min / x.v! : x.v! / max;
+  }
+}
+
+/** 付けたらどうなるか（出力オーバーは出られない、重量オーバーは遅くなる） */
+export function warnOf(s: MachineStats): string | null {
+  return !s.valid ? t('overOShort') : s.overW ? t('overWShort') : null;
+}
+
+/** 数値1つの升: 太い数字と、その下の短い棒 */
+export function cell(x: Num | undefined): HTMLElement {
+  const c = h('span', 'pcell' + (x?.vs === 1 ? ' up' : x?.vs === -1 ? ' down' : ''));
+  if (!x) {
+    c.append(h('b', 'nil', '—'));
+    return c;
+  }
+  const bar = h('i', 'bar');
+  bar.style.setProperty('--w', String(Math.max(0.08, Math.min(1, x.bar ?? 0))));
+  c.append(h('b', '', x.txt), bar);
+  return c;
+}
+
+/** 重量・出力の升（数字だけ。付けると上限を超える行は赤） */
+export function costCell(x: Num | undefined, bad: boolean): HTMLElement {
+  return h('span', 'pcost' + (bad ? ' bad' : ''), x?.txt ?? '');
+}
