@@ -163,6 +163,8 @@ export function hurt(
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
   tgt.hp -= dmg;
+  // 特殊チップのきっかけ: 耐久が初めて3割以下になった時（特殊チップがあるときだけ覚える）
+  if (tgt.sp && tgt.evLow === undefined && tgt.hp > 0 && tgt.hp <= tgt.s.hp * 0.3) tgt.evLow = ctx.t;
   src.dealt += dmg;
   tgt.taken += dmg;
   tgt.blocked += blk;

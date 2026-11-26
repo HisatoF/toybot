@@ -20,6 +20,7 @@ import type {
   Rules,
   Slot,
   SizeScale,
+  Special,
   Stage,
 } from '@toybot/types';
 import { SLOTS, ROLES } from '@toybot/types';
@@ -39,6 +40,7 @@ import leagues from '../json/leagues.json' with { type: 'json' };
 import shop from '../json/shop.json' with { type: 'json' };
 import quirks from '../json/quirks.json' with { type: 'json' };
 import quirkCombos from '../json/quirk-combos.json' with { type: 'json' };
+import specials from '../json/specials.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
 export const GAME_DATA: GameData = {
@@ -52,6 +54,7 @@ export const GAME_DATA: GameData = {
   rules: rules as Rules,
   quirks: quirks as Record<string, Quirk>,
   quirkCombos: quirkCombos as QuirkCombo[],
+  specials: specials as Record<string, Special>,
 };
 
 export const NPCS: readonly Build[] = npcs as Build[];
@@ -95,6 +98,7 @@ export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
     if (list.length > 2) errs.push(`${b.name}: ${s} の癖が ${list.length} 個（上限 2）`);
     for (const q of list) if (!data.quirks?.[q]) errs.push(`${b.name}: 癖 ${q} がない`);
   }
+  if (b.special !== undefined && !data.specials?.[b.special]) errs.push(`${b.name}: 特殊チップ ${b.special} がない`);
   if (total > data.rules.maxChips) errs.push(`${b.name}: チップが ${total} 枚（上限 ${data.rules.maxChips}）`);
   return errs;
 }

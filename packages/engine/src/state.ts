@@ -94,6 +94,14 @@ export interface Machine {
   q?: Quirk[];
   evHurt?: number;
   evGuarded?: number;
+  /** 特殊チップ（付けていなければ未定義）と、そのきっかけの時刻・効いているか */
+  sp?: { key: string; q: Quirk };
+  /** 耐久が初めて3割以下になった時刻 */
+  evLow?: number;
+  /** いちばん新しい読み勝ちの時刻と、数え終えた読み勝ちの数 */
+  evRead?: number;
+  readsSeen?: number;
+  spOn?: boolean;
   /** 試作の sim が参照しているが、どこでも設定されない（常に未定義） */
   dead?: boolean;
 }

@@ -44,11 +44,20 @@ export function quirkList(data: GameData, b: Build): Quirk[] {
       out.push(plused.includes(k) ? plus(c, data.rules.ench?.plus ?? 1.5) : c);
     }
   }
+  // 特殊チップ（1枚だけ付ける切り札）も、同じ仕組みの効き目として並べる。出力は使わない
+  const sp = specialOf(data, b);
+  if (sp) out.push(sp);
   return out;
 }
 
-/** その癖が今効いているか */
-function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean {
+/** 構成に付いた特殊チップを、癖と同じ形で返す（付けていなければ undefined） */
+export function specialOf(data: GameData, b: Build): Quirk | undefined {
+  const sp = b.special !== undefined ? data.specials?.[b.special] : undefined;
+  return sp && { ...sp, o: 0 };
+}
+
+/** その癖（特殊チップ）が今効いているか */
+export function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean {
   const t = ctx.t,
     dur = q.dur ?? 1.5;
   switch (q.when) {
@@ -70,6 +79,13 @@ function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean {
       return en.slowT > 0;
     case 'ewind':
       return en.windT > 0;
+    // 特殊チップのきっかけ: その時から dur 秒だけ
+    case 'lowOnce':
+      return t - (me.evLow ?? -99) <= dur;
+    case 'start':
+      return t <= dur;
+    case 'read':
+      return t - (me.evRead ?? -99) <= dur;
   }
 }
 
@@ -87,4 +103,25 @@ export function qadd(me: Machine, eff: QuirkEff): number {
   let n = 0;
   for (const q of me.q ?? []) if (q.eff === eff && q.when === 'always') n += q.v;
   return n;
+}
+
+/**
+ * 特殊チップの毎フレームの世話: 読み勝ちの時刻を覚え、効き始めたフレームに出来事を残す（画面の合図に使う）。
+ * 特殊チップを付けていないマシンでは何もしない（今までと同じ結果・同じ乱数の順）
+ */
+export function tickSpecials(ctx: World): void {
+  for (const me of ctx.M) {
+    const sp = me.sp;
+    if (!sp) continue;
+    let fresh = false;
+    if (me.reads > (me.readsSeen ?? 0)) {
+      me.readsSeen = me.reads;
+      me.evRead = ctx.t;
+      fresh = sp.q.when === 'read';
+    }
+    const on = active(ctx, me, ctx.M[1 - me.i], sp.q);
+    if (ctx.rec && on && (!me.spOn || fresh))
+      ctx.E.push({ f: ctx.fi, from: me.i, special: sp.key, dur: Math.round((sp.q.dur ?? 0) / ctx.dt) });
+    me.spOn = on;
+  }
 }

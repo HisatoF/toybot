@@ -7,7 +7,7 @@ import type { ActionKey, BattleEvent, Build, FrameRecord, GameData, Role, StageK
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
 import { moveMachines } from './motion';
-import { quirkList } from './quirks';
+import { quirkList, specialOf, tickSpecials } from './quirks';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
@@ -84,6 +84,9 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     } as Machine;
     // 追加オプションの癖（ADR-120）。ないときは何も足さない（記録・結果が今までと同じ）
     if (q.length) m.q = q;
+    // 特殊チップ（1枚だけ付ける切り札）。効き目は q の中、ここはきっかけと合図の世話に使う
+    const sp = specialOf(data, b);
+    if (sp && b.special !== undefined) m.sp = { key: b.special, q: sp };
     return m;
   };
   const M = [mk(A, 0), mk(Bb, 1)],
@@ -132,6 +135,7 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     fireWeapons(ctx);
     updateShots(ctx);
     updateDevices(ctx);
+    tickSpecials(ctx);
     recordFrame(ctx);
     ctx.fi++;
     ctx.t += dt;
