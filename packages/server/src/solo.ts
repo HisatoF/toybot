@@ -125,7 +125,7 @@ export function scrapLoot(store: Store, account: string, lootId: number): SoloSt
 export function enchantLoot(store: Store, account: string, lootId: number, lock: number[], rand: () => number) {
   const acc = store.accountById(account);
   if (!acc) throw new ServerError(401, 'ログインしていない');
-  const x = enchant(acc.save.wallet, SHOP, GAME_DATA, lootId, lock, rngF(rand() >>> 0));
+  const x = enchant(acc.save.wallet, SHOP, GAME_DATA, lootId, lock, acc.save.progress.league, rngF(rand() >>> 0));
   if (!x) throw new ServerError(409, 'エンチャントできない（拾い物がない・コインかかけら・固定の印が足りない）');
   const save = { ...acc.save, wallet: x.wallet };
   store.setSave(account, save);

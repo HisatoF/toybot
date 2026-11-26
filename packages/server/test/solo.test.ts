@@ -132,10 +132,14 @@ describe('一人遊びの確かめ（ADR-125・126）', () => {
   it('エンチャントの抽選はサーバーが決め、確定の財布で払えなければ断る（ADR-131）', () => {
     const { store, me } = setup();
     const acc = store.accountById(me)!;
-    const loot = [{ id: 1, slot: 'main' as const, part: 'blaster', opts: ['kaeshi'], slots: 2 }];
+    const loot = [{ id: 1, slot: 'main' as const, part: 'blaster', opts: ['kaeshi'] }];
     store.setSave(me, { ...acc.save, wallet: { ...acc.save.wallet, money: 1000, loot } });
     expect(status(() => enchantLoot(store, me, 1, [], () => 7))).toBe(409);
+    // 枠はリーグの進みで開く（始めたばかりは0枠なので断る）
     store.setSave(me, { ...acc.save, wallet: { ...acc.save.wallet, money: 1000, loot, shards: 9 } });
+    expect(status(() => enchantLoot(store, me, 1, [], () => 7))).toBe(409);
+    const progress = { ...acc.save.progress, league: SHOP.craft!.slotLeagues[0]! };
+    store.setSave(me, { progress, wallet: { ...acc.save.wallet, money: 1000, loot, shards: 9 } });
     const x = enchantLoot(store, me, 1, [], () => 7);
     expect(x.save.wallet.loot![0]!.ench).toEqual(x.ench);
     expect(store.accountById(me)!.save.wallet.shards).toBe(9 - SHOP.craft!.cost.shards);

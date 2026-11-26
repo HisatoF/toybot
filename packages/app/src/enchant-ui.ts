@@ -1,15 +1,15 @@
 /**
  * エンチャント（ADR-131）の札。拾ったパーツの札の下に出す。
- * - 枠（2〜3）を絵の札で並べる。中身は印と大きな数字か癖の名前だけ（文字を読ませない）
+ * - 枠を絵の札で並べる（最初は0、リーグの進みで1つずつ開き最大3つ。開いていない枠は錠前と開くリーグ）。中身は印と大きな数字か癖の名前だけ（文字を読ませない）
  * - かけると固定していない枠が全部引き直しになる。枠の錠前を押すと固定の印を使って残す
  * - 払う額はコイン・かけら・印の記号と数だけ。分解は2回押しで確かめる
  * 計算は @toybot/economy（サーバーと同じ）。オンラインでは抽選をサーバーが決める。
  */
-import { GAME_DATA, SHOP } from '@toybot/data';
-import { canPay, enchantCost, equipLoot, scrapGain, slotsOf, wearing, type Loot } from '@toybot/economy';
+import { GAME_DATA, LEAGUES, SHOP } from '@toybot/data';
+import { canPay, enchantCost, equipLoot, maxSlots, scrapGain, wearing, type Loot } from '@toybot/economy';
 import type { Build, Ench } from '@toybot/types';
 import type { ShopAccess } from './shop-access';
-import { quirkText, t, type UiKey } from './i18n';
+import { leagueName, quirkText, t, type UiKey } from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -146,7 +146,7 @@ function slotCard(g: EnchantHost, l: Loot, i: number): HTMLElement {
   lk.title = t('lockHint');
   // 全部は固定できない。印が足りなければ新しく固定できない
   const n = st.lock.length;
-  lk.disabled = !locked && (n + 1 >= slotsOf(l) || n + 1 > g.shop.locks());
+  lk.disabled = !locked && (n + 1 >= g.shop.enchSlots() || n + 1 > g.shop.locks());
   lk.onclick = () => {
     open = { id: l.id, lock: locked ? st.lock.filter((x) => x !== i) : [...st.lock, i].sort() };
     g.render();
@@ -158,8 +158,20 @@ function slotCard(g: EnchantHost, l: Loot, i: number): HTMLElement {
 function panel(g: EnchantHost, l: Loot): HTMLElement {
   const st = open!;
   const box = h('div', 'enchant');
-  const slots = h('div', 'eslots n' + slotsOf(l));
-  for (let i = 0; i < slotsOf(l); i++) slots.append(slotCard(g, l, i));
+  const usable = g.shop.enchSlots();
+  const slots = h('div', 'eslots n' + maxSlots(SHOP));
+  for (let i = 0; i < usable; i++) slots.append(slotCard(g, l, i));
+  // まだ開いていない枠は錠前と、開くリーグの名前だけ見せる（進みで開く、ADR-131）
+  for (let i = usable; i < maxSlots(SHOP); i++) {
+    const at = LEAGUES[SHOP.craft?.slotLeagues[i] ?? 0];
+    const c = h('div', 'eslot closed');
+    c.append(
+      h('span', 'icon', LOCK),
+      h('b', 'lg', at ? leagueName(at.key, at.name) : ''),
+      h('small', '', t('slotOpens')),
+    );
+    slots.append(c);
+  }
   if (fresh?.id === l.id) fresh = null; // 光らせるのは引き直した直後の1回だけ
   const head = h('div', 'ehead');
   head.append(h('span', '', t('rerollHint')), lockBadge(g.shop.locks()));
@@ -172,7 +184,7 @@ function panel(g: EnchantHost, l: Loot): HTMLElement {
   const go = h('button', 'buy' + (busy ? ' busy' : '')) as HTMLButtonElement;
   go.append(t('enchantGo'), ' ', costTag(g, st.lock.length));
   const pay = canPay({ money, owned: [], shards: have }, cost) && g.shop.locks() >= st.lock.length;
-  go.disabled = busy || !pay;
+  go.disabled = busy || !pay || usable === 0;
   go.onclick = async () => {
     if (busy) return;
     const worn = wearing(g.build, l);

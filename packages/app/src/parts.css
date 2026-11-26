@@ -456,6 +456,15 @@ details.later > .buyrow {
   border-color: var(--fill-3);
   opacity: 0.6;
 }
+.eslot.closed {
+  border-style: dashed;
+  border-color: var(--fill-3);
+  opacity: 0.5;
+}
+.eslot.closed .lg {
+  font-size: var(--fs-xs);
+  word-break: keep-all;
+}
 .eslot.locked {
   border-color: var(--glow);
 }

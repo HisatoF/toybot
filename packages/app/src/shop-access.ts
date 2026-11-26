@@ -19,6 +19,8 @@ export interface ShopAccess {
   loot(): readonly Loot[];
   /** 拾い物を分解したかけら（ADR-131） */
   shards(): number;
+  /** 今の進みで使えるエンチャントの枠の数 */
+  enchSlots(): number;
   /** エンチャントで枠を固定する印 */
   locks(): number;
   /** 拾い物を分解する。できたら true */

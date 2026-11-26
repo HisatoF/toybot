@@ -7,13 +7,12 @@ import type { CraftRule, Ench, EnchStat, GameData, Shop } from '@toybot/types';
 /** 枠を持つ物（拾い物） */
 export interface Slotted {
   opts: readonly string[];
-  slots?: number;
 }
 
 /** 決まりがないデータ（古い保存・テスト）の値 */
 export const DEFAULT_CRAFT: CraftRule = {
   scrapPerQuirk: 1,
-  threeSlots: 0.3,
+  slotLeagues: [2, 4, 6],
   cost: { coins: 150, shards: 2 },
   weights: { stat: 2, quirk: 1, plus: 1 },
   statMin: 0.05,
@@ -23,12 +22,17 @@ export const DEFAULT_CRAFT: CraftRule = {
 export const ENCH_STATS: readonly EnchStat[] = ['dmg', 'range', 'cd'];
 
 export const ruleOf = (shop: Shop): CraftRule => shop.craft ?? DEFAULT_CRAFT;
-/** 拾い物の枠の数（古い拾い物は2） */
-export const slotsOf = (l: Slotted): number => l.slots ?? 2;
+/** 今のリーグで使える枠の数（進みで開く。どの拾い物も同じ） */
+export function slotsAt(shop: Shop, league: number): number {
+  return ruleOf(shop).slotLeagues.filter((x) => x <= league).length;
+}
 
-/** 落ちたときに決める枠の数 */
-export function rollSlots(shop: Shop, r: () => number): number {
-  return r() < ruleOf(shop).threeSlots ? 3 : 2;
+/** いちばん進んだときの枠の数 */
+export const maxSlots = (shop: Shop): number => ruleOf(shop).slotLeagues.length;
+
+/** 次の枠が開くリーグ（全部開いていれば null） */
+export function nextSlotLeague(shop: Shop, league: number): number | null {
+  return ruleOf(shop).slotLeagues.find((x) => x > league) ?? null;
 }
 
 /** 枠の中身を比べる鍵（同じ中身が重ならないように） */
@@ -39,7 +43,7 @@ export function sanitizeEnch(x: unknown, data: GameData, shop: Shop, l: Slotted)
   if (!Array.isArray(x)) return [];
   const rule = ruleOf(shop);
   const out: Ench[] = [];
-  for (const raw of x.slice(0, slotsOf(l))) {
+  for (const raw of x.slice(0, maxSlots(shop))) {
     const e = raw as Partial<Record<string, unknown>> | null;
     if (!e || typeof e !== 'object') continue;
     const quirks = [...l.opts, ...out.flatMap((o) => (o.k === 'quirk' ? [o.q] : []))];

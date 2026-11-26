@@ -99,6 +99,7 @@ const UI = {
   shortShards: { ja: 'かけらが足りません。あと ', en: 'Not enough shards. Need ' },
   shortLocks: { ja: '固定の印が足りません', en: 'Not enough lock seals' },
   enchQuirk: { ja: '癖', en: 'Quirk' },
+  slotOpens: { ja: 'で開く', en: 'unlocks this slot' },
   enchPlus: { ja: '強化', en: 'Boost' },
   buyEquip: { ja: 'で買って付ける', en: ': buy & equip' },
   short: { ja: 'コインが足りません。あと ', en: 'Not enough coins. Need ' },

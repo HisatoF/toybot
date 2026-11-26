@@ -4,7 +4,7 @@
  * 画面に依存しない純粋な計算だけを置く（乱数は引数で受け取る）。
  */
 import type { Build, Ench, GameData, Shop, Slot } from '@toybot/types';
-import { rollSlots, sameEnch, sanitizeEnch } from './ench';
+import { sameEnch, sanitizeEnch } from './ench';
 
 export type LootSlot = 'main' | 'sub' | 'device';
 export const LOOT_SLOTS: readonly LootSlot[] = ['main', 'sub', 'device'];
@@ -15,8 +15,6 @@ export interface Loot {
   slot: LootSlot;
   part: string;
   opts: string[];
-  /** エンチャントの枠の数（ADR-131。古い拾い物にはなく、2 として扱う） */
-  slots?: number;
   /** エンチャントの中身（枠の順）。まだかけていなければない */
   ench?: Ench[];
 }
@@ -55,8 +53,7 @@ export function rollDrop(
     const rest = quirks.filter((q) => q !== opts[0]);
     if (rest.length) opts.push(pickOf(rest, r));
   }
-  // 枠の数は最後に引く（それまでの引き方は前の版と同じ）
-  return { id, slot, part, opts, slots: rollSlots(shop, r) };
+  return { id, slot, part, opts };
 }
 
 /** 拾ったパーツを付けるときの構成の差分（その枠の癖とエンチャントを入れ替える） */
@@ -120,10 +117,9 @@ export function sanitizeLoot(x: unknown, data: GameData, shop: Shop): Loot[] {
         l.opts.every((q: unknown) => typeof q === 'string' && !!data.quirks?.[q]),
     )
     .map((l) => {
-      const { ench: raw, slots: n, ...rest } = l;
-      const slots = n === 3 ? 3 : 2;
-      const ench = sanitizeEnch(raw, data, shop, { ...rest, slots });
-      return { ...rest, slots, ...(ench.length ? { ench } : {}) };
+      const { ench: raw, ...rest } = l;
+      const ench = sanitizeEnch(raw, data, shop, rest);
+      return { ...rest, ...(ench.length ? { ench } : {}) };
     })
     .slice(-LOOT_MAX);
 }

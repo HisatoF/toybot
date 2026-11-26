@@ -3,8 +3,8 @@ import { DEFAULT_BUILD, GAME_DATA, SHOP } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import type { Ench } from '@toybot/types';
 import { enchant, locksOf, rollAll, rollEnch, scrap, scrapGain, shardsOf } from './craft';
-import { sanitizeEnch } from './ench';
-import { equipLoot, keepOwnedOpts, rollDrop, sanitizeLoot, wearing, type Loot } from './loot';
+import { maxSlots, nextSlotLeague, sanitizeEnch, slotsAt } from './ench';
+import { equipLoot, keepOwnedOpts, sanitizeLoot, wearing, type Loot } from './loot';
 import { chassisOf, missingItem } from './solo';
 import { itemsOf, sanitizeWallet, type Wallet } from './wallet';
 
@@ -13,19 +13,26 @@ const seq = (xs: number[]) => {
   let i = 0;
   return () => xs[i++ % xs.length];
 };
-const one: Loot = { id: 1, slot: 'main', part: 'blaster', opts: ['kaeshi'], slots: 2 };
-const two: Loot = { id: 2, slot: 'main', part: 'scatter', opts: ['mikiri', 'nebari'], slots: 3 };
+const one: Loot = { id: 1, slot: 'main', part: 'blaster', opts: ['kaeshi'] };
+const two: Loot = { id: 2, slot: 'main', part: 'scatter', opts: ['mikiri', 'nebari'] };
 const rule = SHOP.craft!;
 const w0: Wallet = { money: 1000, owned: [], loot: [one, two], shards: 10 };
 const total = rule.weights.stat + rule.weights.quirk + rule.weights.plus;
 const keys = (xs: Ench[]) => xs.map((e) => (e.k === 'stat' ? `stat.${e.stat}` : `${e.k}.${e.q}`));
 
 describe('エンチャント（ADR-131）', () => {
-  it('落ちた拾い物には枠が2つか3つ付く', () => {
-    const d2 = rollDrop(GAME_DATA, SHOP, 0, 'league', seq([0, 0.5, 0.5, 0.9, 0.99]), 1)!;
-    expect(d2.slots).toBe(2);
-    const d3 = rollDrop(GAME_DATA, SHOP, 0, 'league', seq([0, 0.5, 0.5, 0.9, 0]), 1)!;
-    expect(d3.slots).toBe(3);
+  it('枠は進みで開く（最初は0、リーグを進むと1つずつ、最大3つ）', () => {
+    const [a, b, c] = rule.slotLeagues;
+    expect(slotsAt(SHOP, 0)).toBe(0);
+    expect(slotsAt(SHOP, a!)).toBe(1);
+    expect(slotsAt(SHOP, b!)).toBe(2);
+    expect(slotsAt(SHOP, c!)).toBe(3);
+    expect(maxSlots(SHOP)).toBe(3);
+    expect(nextSlotLeague(SHOP, 0)).toBe(a);
+    expect(nextSlotLeague(SHOP, c!)).toBeNull();
+    expect(enchant(w0, SHOP, GAME_DATA, 2, [], 0, Math.random)).toBeNull();
+    expect(enchant(w0, SHOP, GAME_DATA, 2, [], a!, Math.random)!.ench.length).toBe(1);
+    expect(enchant(w0, SHOP, GAME_DATA, 2, [], c!, Math.random)!.ench.length).toBe(3);
   });
 
   it('分解すると拾い物が消え、癖の数だけかけらが増える', () => {
@@ -51,7 +58,7 @@ describe('エンチャント（ADR-131）', () => {
   it('同じパーツの枠の中身は重ならず、癖はエンチャント込みで上限まで', () => {
     for (let i = 0; i < 200; i++) {
       const r = seq([((i * 37) % 100) / 100, ((i * 53) % 100) / 100, ((i * 71) % 100) / 100]);
-      const xs = rollAll(GAME_DATA, SHOP, two, [], r);
+      const xs = rollAll(GAME_DATA, SHOP, two, 3, [], r);
       expect(xs.length).toBe(3);
       expect(new Set(keys(xs)).size).toBe(3);
       expect(two.opts.length + xs.filter((e) => e.k === 'quirk').length).toBeLessThanOrEqual(rule.maxQuirks);
@@ -59,21 +66,21 @@ describe('エンチャント（ADR-131）', () => {
   });
 
   it('かけるたびに固定していない枠を全部引き直す。固定には印を1枠1つ使う', () => {
-    const a = enchant(w0, SHOP, GAME_DATA, 2, [], seq([0.1, 0.2, 0.3, 0.4]))!;
+    const a = enchant(w0, SHOP, GAME_DATA, 2, [], 7, seq([0.1, 0.2, 0.3, 0.4]))!;
     expect(a.ench.length).toBe(3);
     expect(a.wallet.money).toBe(1000 - rule.cost.coins);
     expect(shardsOf(a.wallet)).toBe(10 - rule.cost.shards);
     // 印がなければ固定できない
-    expect(enchant(a.wallet, SHOP, GAME_DATA, 2, [0], Math.random)).toBeNull();
-    const b = enchant({ ...a.wallet, locks: 2 }, SHOP, GAME_DATA, 2, [0, 2], seq([0.7, 0.6, 0.5]))!;
+    expect(enchant(a.wallet, SHOP, GAME_DATA, 2, [0], 7, Math.random)).toBeNull();
+    const b = enchant({ ...a.wallet, locks: 2 }, SHOP, GAME_DATA, 2, [0, 2], 7, seq([0.7, 0.6, 0.5]))!;
     expect(b.ench[0]).toEqual(a.ench[0]);
     expect(b.ench[2]).toEqual(a.ench[2]);
     expect(locksOf(b.wallet)).toBe(0);
     // 全部は固定できない・同じ枠を2回は数えない
-    expect(enchant({ ...a.wallet, locks: 3 }, SHOP, GAME_DATA, 2, [0, 1, 2], Math.random)).toBeNull();
-    expect(enchant({ ...a.wallet, locks: 3 }, SHOP, GAME_DATA, 2, [0, 0], Math.random)).toBeNull();
-    expect(enchant({ ...w0, shards: 0 }, SHOP, GAME_DATA, 1, [], Math.random)).toBeNull();
-    expect(enchant({ ...w0, money: 0 }, SHOP, GAME_DATA, 1, [], Math.random)).toBeNull();
+    expect(enchant({ ...a.wallet, locks: 3 }, SHOP, GAME_DATA, 2, [0, 1, 2], 7, Math.random)).toBeNull();
+    expect(enchant({ ...a.wallet, locks: 3 }, SHOP, GAME_DATA, 2, [0, 0], 7, Math.random)).toBeNull();
+    expect(enchant({ ...w0, shards: 0 }, SHOP, GAME_DATA, 1, [], 7, Math.random)).toBeNull();
+    expect(enchant({ ...w0, money: 0 }, SHOP, GAME_DATA, 1, [], 7, Math.random)).toBeNull();
   });
 
   it('付けると構成にも載り、能力が伸びる。合わないエンチャントは試合で断られる', () => {
@@ -118,7 +125,6 @@ describe('エンチャント（ADR-131）', () => {
     const got = sanitizeLoot(raw, GAME_DATA, SHOP);
     expect(got[0]!.ench).toEqual([{ k: 'plus', q: 'kaeshi' }]);
     expect(got[1]!.ench).toBeUndefined();
-    expect(got[1]!.slots).toBe(2);
     expect(sanitizeWallet({ money: 5, owned: [], shards: 3.7, locks: 2 }, SHOP, []).locks).toBe(2);
   });
 });

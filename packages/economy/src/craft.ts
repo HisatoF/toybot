@@ -10,7 +10,7 @@
  */
 import type { CraftCost, Ench, GameData, Shop } from '@toybot/types';
 import type { Loot } from './loot';
-import { ENCH_STATS, keyOf, ruleOf, slotsOf } from './ench';
+import { ENCH_STATS, keyOf, ruleOf, slotsAt } from './ench';
 import type { Wallet } from './wallet';
 
 const pickOf = <T>(xs: readonly T[], r: () => number): T => xs[Math.floor(r() * xs.length) % xs.length];
@@ -65,10 +65,17 @@ export function rollEnch(data: GameData, shop: Shop, l: Loot, taken: readonly En
   return { k: 'stat', stat, v: Math.round(v * 100) / 100 };
 }
 
-/** 引き直した枠の並び。lock は固定する枠の番号（今付いている枠の中から） */
-export function rollAll(data: GameData, shop: Shop, l: Loot, lock: readonly number[], r: () => number): Ench[] {
+/** 引き直した枠の並び。n は使える枠の数、lock は固定する枠の番号（今付いている枠の中から） */
+export function rollAll(
+  data: GameData,
+  shop: Shop,
+  l: Loot,
+  n: number,
+  lock: readonly number[],
+  r: () => number,
+): Ench[] {
   const cur = l.ench ?? [];
-  const out: (Ench | null)[] = Array.from({ length: slotsOf(l) }, (_, i) => (lock.includes(i) ? cur[i]! : null));
+  const out: (Ench | null)[] = Array.from({ length: n }, (_, i) => (lock.includes(i) ? cur[i]! : null));
   for (let i = 0; i < out.length; i++) {
     if (out[i]) continue;
     out[i] = rollEnch(
@@ -83,16 +90,14 @@ export function rollAll(data: GameData, shop: Shop, l: Loot, lock: readonly numb
 }
 
 /** 固定できる枠の番号か（重ならない・今付いている） */
-function validLock(l: Loot, lock: readonly number[]): boolean {
-  const n = l.ench?.length ?? 0;
-  return (
-    lock.every((i, k) => Number.isInteger(i) && i >= 0 && i < n && lock.indexOf(i) === k) && lock.length < slotsOf(l)
-  );
+function validLock(l: Loot, lock: readonly number[], slots: number): boolean {
+  const n = Math.min(l.ench?.length ?? 0, slots);
+  return lock.every((i, k) => Number.isInteger(i) && i >= 0 && i < n && lock.indexOf(i) === k) && lock.length < slots;
 }
 
 /**
- * エンチャントする（固定していない枠を全部引き直す）。できなければ null
- * （拾い物がない・払えない・固定の印が足りない・全部固定）
+ * エンチャントする（固定していない枠を全部引き直す）。league は今のリーグ（使える枠の数が決まる）。
+ * できなければ null（拾い物がない・払えない・固定の印が足りない・全部固定）
  */
 export function enchant(
   w: Wallet,
@@ -100,13 +105,14 @@ export function enchant(
   data: GameData,
   lootId: number,
   lock: readonly number[],
+  league: number,
   r: () => number,
 ): { wallet: Wallet; ench: Ench[] } | null {
   const list = w.loot ?? [];
   const l = list.find((x) => x.id === lootId);
   const cost = enchantCost(shop);
-  if (!l || !canPay(w, cost) || !validLock(l, lock) || locksOf(w) < lock.length) return null;
-  const ench = rollAll(data, shop, l, lock, r);
+  if (!l || !canPay(w, cost) || !validLock(l, lock, slotsAt(shop, league)) || locksOf(w) < lock.length) return null;
+  const ench = rollAll(data, shop, l, slotsAt(shop, league), lock, r);
   const locks = locksOf(w) - lock.length;
   return {
     wallet: {

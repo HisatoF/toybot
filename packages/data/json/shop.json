@@ -236,7 +236,11 @@
   },
   "craft": {
     "scrapPerQuirk": 1,
-    "threeSlots": 0.3,
+    "slotLeagues": [
+      2,
+      4,
+      6
+    ],
     "cost": {
       "coins": 150,
       "shards": 2

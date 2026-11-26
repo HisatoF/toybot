@@ -16,6 +16,7 @@ import {
   enchant,
   scrap,
   locksOf,
+  slotsAt,
   chassisOf as chassisOfData,
   grantRewards,
   itemState,
@@ -114,6 +115,7 @@ const shop: ShopAccess = {
   },
   shards: () => shardsOf(wallet),
   locks: () => locksOf(wallet),
+  enchSlots: () => slotsAt(SHOP, progress.league),
   scrap: (id) => {
     const w = scrap(wallet, SHOP, id);
     if (!w) return false;
@@ -128,7 +130,7 @@ const shop: ShopAccess = {
       if (ench) sound.play('buy');
       return ench;
     }
-    const x = enchant(wallet, SHOP, GAME_DATA, id, lock, Math.random);
+    const x = enchant(wallet, SHOP, GAME_DATA, id, lock, progress.league, Math.random);
     if (!x) return null;
     saveWallet((wallet = x.wallet));
     sound.play('buy');
