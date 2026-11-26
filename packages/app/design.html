@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="./src/hud.css" />
     <link rel="stylesheet" href="./src/parts.css" />
     <link rel="stylesheet" href="./src/plist.css" />
+    <link rel="stylesheet" href="./src/nav.css" />
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/design.css" />
   </head>
@@ -124,14 +125,24 @@
       </section>
 
       <section>
+        <h2>上の段・下の段（メニュー）</h2>
+        <p class="lead">
+          メニューは2段（ADR-137）。上の段は行き先だけ（ガレージ・店・対戦・予想と観戦、右端にコインと⚙）で、どの行き先でも同じ位置に出す。
+          下の段はその画面の中のタブ（ガレージなら車体・武装・作戦・塗り、店なら棚）。行き先は線の絵＋短い名前、選んでいる物は明るい札。
+          店には、まだ見ていない品の数を NEW
+          で出す。狭い画面では字を外して絵と数だけ。展示台はどの行き先でもそのまま左に出す。 パッドは View
+          で行き先、LB・RB で下の段。言語は設定の中だけ（初めての起動で1度聞く）。
+        </p>
+        <div class="ds-panel"><nav id="dsNav" class="gnav"></nav></div>
+      </section>
+
+      <section>
         <h2>店の画面</h2>
         <p class="lead">
-          買う物はガレージの外の店の画面に出す。ガレージの帯の所持金の横の「🛒 店」（まだ見ていない品の数を NEW
-          で出す。狭い画面では字を外して絵と数だけ）から開き、車体・武装・作戦の条件の棚を上の帯で切り替える。「←
-          ガレージ」・Esc・パッドの戻るで戻る。展示台は店でもそのままで、品を開くと付けたときの姿と重量・出力の増減が見える。
+          買う物はガレージの外の店の画面に出す（ADR-135）。上の段の「店」で開き、下の段で車体・武装・作戦の条件の棚を切り替える。下の挑戦ボタンは隠す。
+          展示台は店でもそのままで、品を開くと付けたときの姿と重量・出力の増減が見える。
           一覧の作りはガレージと同じ（並べ替え・★）で、「並んでいる品」と畳んだ「これから並ぶ品」に分ける。品は行を押すと詳しくの札が開き、そこで買って付ける。
         </p>
-        <p><button id="dsShopBtn" class="ghost shopbtn"></button></p>
         <div class="ds-panel narrow" id="dsShop"></div>
       </section>
 

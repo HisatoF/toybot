@@ -180,13 +180,23 @@ function leagueNote(win: Winner, cleared: number, o: Outcome, rewards: string[])
   return `${t('toPromote')}${lg.npcs.length - progress.beaten}${t('people')}`;
 }
 
-const battle = new BattleScreen(pixelRatio, () => {
-  if (watching || watchFromTitle) watchMatch(false);
-  else show('garage');
-});
-const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, (me, kind) => {
-  // 制覇後は大きいボタンもフリー対戦
+/** 最後に自分で戦った試合の種類（結果カードの「次の試合」で同じ種類をもう一度） */
+let lastKind: Kind = 'league';
+const battle = new BattleScreen(
+  pixelRatio,
+  () => {
+    if (watching || watchFromGarage) watchMatch(false);
+    else show('garage');
+  },
+  () => {
+    garage.setNext(nextMatch());
+    startFight(garage.build, lastKind);
+  },
+);
+/** 自分の試合を始める。制覇後は大きいボタンもフリー対戦 */
+function startFight(me: Build, kind: Kind): void {
   const k: Kind = kind === 'free' || nextOpponent(progress, LEAGUES) === null ? 'free' : 'league';
+  lastKind = kind;
   const ticket = online?.ready ? online.take() : null;
   battle.start({
     a: me,
@@ -197,19 +207,26 @@ const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), 
     onResult: (win, rec) => onResult(win, k, ticket, rec),
   });
   show('battle');
+}
+const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, startFight, {
+  // 勝敗予想はオンラインのときだけ（ADR-123）
+  predict: online ? () => void predict?.open() : null,
+  watch: () => {
+    watchFromGarage = true;
+    watchMatch(false);
+  },
 });
 
 // タイトル画面（起動して最初）。?a= の観戦や ?skip で直接入るときは出さない
-const title = new TitleScreen(
-  pixelRatio,
-  () => show('garage'),
-  () => {
-    watchFromTitle = true;
-    watchMatch(false);
-  },
-);
-/** タイトルの「観戦」から入った（次へで別の試合、Esc でタイトルへ） */
-let watchFromTitle = false;
+const title = new TitleScreen(pixelRatio, () => show('garage'));
+// 初めての起動では言語を1度だけ聞く（あとは設定の中で変える、ADR-137）
+if (!loadLang() && !q.get('lang'))
+  title.askLang((l) => {
+    saveLang(l);
+    labels();
+  });
+/** 「予想・観戦」から NPC どうしの観戦に入った（次へで別の試合、Esc・ガレージへで戻る） */
+let watchFromGarage = false;
 
 function watchMatch(first: boolean): void {
   const a = (first && npc(q.get('a'))) || pick(NPCS);
@@ -224,8 +241,8 @@ function watchMatch(first: boolean): void {
 function show(s: Screen): void {
   if (screen === 'battle' && s === 'garage') garage.setNext(nextMatch());
   screen = s;
-  if (s !== 'battle') watchFromTitle = false;
-  $('homeBtn').hidden = !watchFromTitle;
+  if (s !== 'battle') watchFromGarage = false;
+  $('homeBtn').hidden = !watchFromGarage;
   $('titleScr').hidden = s !== 'title';
   $('garageScr').hidden = s !== 'garage';
   $('battleScr').hidden = s !== 'battle';
@@ -248,21 +265,12 @@ function labels(): void {
     b.title = t('settings');
     b.setAttribute('aria-label', t('settings'));
   }
-  $('predictBtn').textContent = t('predictBtn');
-  $('homeBtn').textContent = t('toTitle');
-  $('homeBtn').onclick = () => show('title');
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn')) b.textContent = t('lang');
+  $('homeBtn').textContent = t('toGarage');
+  $('homeBtn').onclick = () => show('garage');
   battle.labels();
   garage.render();
   title.labels();
 }
-for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn'))
-  b.onclick = () => {
-    setLang(getLang() === 'ja' ? 'en' : 'ja');
-    saveLang(getLang());
-    labels();
-  };
-
 // 設定の窓（タイトルとガレージの歯車から）
 function applySettings(s: Settings): void {
   const pr = pixelRatioFor(s);
@@ -295,8 +303,6 @@ const predict = online
       },
     })
   : null;
-$('predictBtn').hidden = !predict;
-$('predictBtn').onclick = () => void predict?.open();
 /** 開いている窓（予想が上） */
 const modal = () => (predict?.isOpen ? predict : panel);
 // ボタンを押したときの軽い音（どの画面のボタンでも）
@@ -315,8 +321,8 @@ window.addEventListener('keydown', (e) => {
   if (modal().isOpen) return modal().key(e);
   if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
   if (screen === 'battle') {
-    // タイトルの観戦は Esc でタイトルへ戻る
-    if (watchFromTitle && e.code === 'Escape') show('title');
+    // 予想・観戦からの観戦は Esc でガレージへ戻る
+    if (watchFromGarage && e.code === 'Escape') show('garage');
     else battle.key(e);
   } else if (screen === 'title') title.key(e);
   else if (e.code === 'Escape' && !(e.target instanceof HTMLInputElement)) {
@@ -336,6 +342,7 @@ const padCtx: PadContext = {
     if (!garage.closePopup()) show('title');
   },
   cycleTab: (d) => garage.cycleTab(d),
+  cycleDest: (d) => garage.cycleDest(d),
   cycleSlot: (d) => garage.cycleSlot(d),
   fight: () => garage.fight(),
 };

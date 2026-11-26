@@ -1,0 +1,261 @@
+/* ---------- メニューの2段（nav.ts・menu-panels.ts、ADR-137） ---------- */
+
+/* 上の段: 行き先だけ。どの行き先でも同じ位置・同じ大きさ */
+.gnav {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-lg);
+  background: rgba(0, 0, 0, 0.22);
+  flex: 1;
+  min-width: 0;
+}
+.gdest {
+  font: inherit;
+  font-weight: 800;
+  font-size: var(--fs-md);
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.gdest svg {
+  flex: none;
+}
+.gdest:hover {
+  color: var(--paper);
+  background: var(--fill-1);
+}
+.gdest.on,
+.gdest.on:hover {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+.gdest .n {
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+}
+/* 狭い画面（1100 幅まで）は字を外して絵と NEW の数だけ。名前は title と読み上げに残す */
+@media (max-width: 1100px) {
+  .gdest .lbl {
+    display: none;
+  }
+}
+
+/* 下の段: その画面の中のタブ。タブの無い行き先では段ごと隠す */
+.gsub {
+  padding: 0 14px 8px;
+}
+.gsub:has(> .tabs[hidden]) {
+  display: none;
+}
+.gsub .tabs {
+  display: flex;
+  width: fit-content;
+}
+
+/* 対戦: リーグの表 */
+.ladder {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.lrow {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  grid-template-areas: 'mark name st' 'mark sub st';
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+}
+.lrow .lmark {
+  grid-area: mark;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-pill);
+  font-weight: 900;
+  font-size: var(--fs-sm);
+  background: var(--fill-2);
+  color: var(--muted);
+}
+.lrow b {
+  grid-area: name;
+  font-size: var(--fs-lg);
+}
+.lrow .lsub {
+  grid-area: sub;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.lrow .lst {
+  grid-area: st;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+.lrow .retry {
+  grid-column: 2 / -1;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--b);
+}
+.lrow.done {
+  opacity: 0.6;
+}
+.lrow.done .lmark {
+  background: var(--good);
+  color: var(--ink);
+}
+.lrow.now {
+  border-color: var(--a);
+  background: var(--fill-2);
+}
+.lrow.now .lmark {
+  background: var(--glow);
+  color: var(--ink);
+}
+.lrow.now .lst {
+  color: var(--glow);
+}
+.lclear {
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  color: var(--glow);
+  padding: 12px 0;
+}
+
+/* 対戦: リーグの並び（制覇・挑戦中・まだ） */
+.lgrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.lgchip {
+  display: grid;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+}
+.lgchip b {
+  font-size: var(--fs-sm);
+}
+.lgchip small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.lgchip.done small {
+  color: var(--good);
+}
+.lgchip.now {
+  border-color: var(--a);
+}
+.lgchip.now small {
+  color: var(--glow);
+}
+.lgchip.locked {
+  opacity: 0.45;
+}
+
+/* 予想・観戦: 札ごとに説明1文とボタン1つ */
+.mcard {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px;
+  margin-bottom: 12px;
+  border-radius: var(--r-lg);
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+}
+.mcard b {
+  font-size: var(--fs-xl);
+}
+.mcard p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.mcard .buy {
+  font: inherit;
+  font-weight: 900;
+  font-size: var(--fs-base);
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 10px 18px;
+  cursor: pointer;
+}
+.mcard .buy:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.mcard .why {
+  color: var(--b);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+/* 結果カード: 大きなボタン以外は「もう一度見る」と同じ控えめな形 */
+.rbtns .rnext:not(.primary),
+.rbtns .ragain:not(.primary) {
+  font: inherit;
+  font-weight: 800;
+  font-size: var(--fs-base);
+  color: var(--paper);
+  background: var(--fill-2);
+  border: 1px solid var(--fill-4);
+  border-radius: var(--r-lg);
+  padding: 12px 18px;
+  cursor: pointer;
+}
+.rbtns .primary {
+  min-width: 180px;
+}
+.rbtns button {
+  white-space: nowrap;
+}
+
+/* タイトル: 初めての起動で言語を聞く */
+.tlang {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.tlang[hidden] {
+  display: none;
+}
+.tlang p {
+  flex-basis: 100%;
+  text-align: center;
+  margin: 0;
+  font-weight: 800;
+}

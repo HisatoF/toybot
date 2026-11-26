@@ -1,8 +1,8 @@
 /**
- * 店の画面（ADR-135: ショップはガレージの一覧から外に出す）。ガレージの右の枠を店に切り替えて使う。
+ * 店の画面（ADR-135: ショップはガレージの一覧から外に出す）。上の段の「店」で右の枠を店に切り替える（ADR-137）。
  * - 左の展示台はそのまま（触れると付けたときの数値の増減が見える）
- * - 上は「← ガレージ」と店の棚（車体・武装・作戦の条件）、下の挑戦ボタンは隠す（1画面1目的、ADR-102）
- * - まだ見ていない並んでいる品に NEW の印。ガレージの「店」ボタンにその数を出す。店を閉じたら見たことにする
+ * - 下の段は店の棚（車体・武装・作戦の条件）、下の挑戦ボタンは隠す（1画面1目的、ADR-102）
+ * - まだ見ていない並んでいる品に NEW の印。上の段の「店」にその数を出す。店を出たら見たことにする
  */
 import { GAME_DATA } from '@toybot/data';
 import type { ShopAccess } from './shop-access';
@@ -45,26 +45,12 @@ export function leaveShop(shop: ShopAccess): void {
   markSeen(allKeys().filter((k) => shop.state(k) === 'buy'));
 }
 
-/** ガレージの上の「店」ボタンの中身（印・言葉・NEW の数） */
-export function shopButton(btn: HTMLElement, shop: ShopAccess, open: boolean): void {
-  const n = newCount(shop);
-  btn.className = 'ghost shopbtn' + (open ? ' on' : '');
-  btn.replaceChildren(h('i', '', '🛒'), h('span', 'lbl', t('shop')));
-  if (n) btn.append(h('span', 'n', String(n)));
-  btn.title = n ? `${t('shop')}（NEW ${n}）` : t('shop');
-  btn.ariaLabel = btn.title;
-}
-
-/** 店の画面の上: 「← ガレージ」と棚の切り替え */
-export function shopTabs(cur: ShopTab, onTab: (k: ShopTab) => void, onBack: () => void): HTMLElement[] {
-  const back = h('button', 'shopback') as HTMLButtonElement;
-  back.append(h('i', '', '←'), h('span', '', t('backGarage')));
-  back.onclick = onBack;
-  const tabs = SHOP_TABS.map(([k, label], n) => {
+/** 店の下の段: 棚の切り替え（ガレージのタブと同じ形） */
+export function shopTabs(cur: ShopTab, onTab: (k: ShopTab) => void): HTMLElement[] {
+  return SHOP_TABS.map(([k, label], n) => {
     const b = h('button', k === cur ? 'on' : '', t(label)) as HTMLButtonElement;
     b.title = `${t(label)} (${n + 1})`;
     b.onclick = () => onTab(k);
     return b;
   });
-  return [back, ...tabs];
 }

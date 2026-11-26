@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="./src/plist.css" />
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/predict.css" />
+    <link rel="stylesheet" href="./src/nav.css" />
   </head>
   <body>
     <section id="titleScr" class="screen" hidden>
@@ -24,9 +25,8 @@
         <div id="tlogo"></div>
         <button id="startBtn" class="primary"></button>
         <div id="tpress"></div>
+        <div id="tlang" class="tlang" hidden></div>
         <div class="tsub">
-          <button id="watchBtn" class="ghost"></button>
-          <button class="langBtn ghost"></button>
           <button class="setBtn ghost" aria-label="Settings"></button>
         </div>
       </div>
@@ -41,12 +41,11 @@
       </div>
       <aside class="gpanel">
         <div class="ghead">
-          <div id="gtabs" class="tabs"></div>
+          <nav id="gnav" class="gnav"></nav>
           <div id="gmoney"></div>
-          <button id="shopBtn" class="ghost shopbtn"></button>
-          <button id="predictBtn" class="ghost" hidden></button>
           <button class="setBtn ghost icon" aria-label="Settings"></button>
         </div>
+        <div class="gsub"><div id="gtabs" class="tabs"></div></div>
         <div class="glistwrap">
           <div id="glist"></div>
           <div id="gdetail" hidden></div>
@@ -72,7 +71,6 @@
         <button id="speedBtn">1×</button>
         <button id="nextBtn"></button>
         <button id="homeBtn" hidden></button>
-        <button class="langBtn"></button>
       </div>
     </section>
     <div id="settings" hidden></div>

@@ -7,7 +7,8 @@ import { DEFAULT_BUILD } from '@toybot/data';
 import type { ItemState, Loot } from '@toybot/economy';
 import { PartPicker, type PickerHost } from './picker';
 import type { ShopAccess } from './shop-access';
-import { shopButton, shopTabs } from './shop-screen';
+import { shopTabs } from './shop-screen';
+import { renderNav, type Dest } from './nav';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -64,7 +65,7 @@ function demo(listId: string | null, sheetId: string, open: string): void {
   draw();
 }
 
-/** 店の画面: 上の帯（← ガレージと棚の切り替え）と、店の一覧（並んでいる品・これから並ぶ品） */
+/** 店の画面: 上の段（行き先）と下の段（棚）、一覧は並んでいる品とこれから並ぶ品 */
 function demoShop(): void {
   const host: PickerHost = {
     build: { ...DEFAULT_BUILD },
@@ -77,20 +78,21 @@ function demoShop(): void {
   picker.shopMode = true;
   const draw = () => {
     const bar = document.createElement('div');
-    bar.className = 'tabs shoptabs';
-    bar.append(
-      ...shopTabs(
-        'arms',
-        () => {},
-        () => {},
-      ),
-    );
+    bar.className = 'tabs';
+    bar.append(...shopTabs('arms', () => {}));
     $('dsShop').replaceChildren(bar, ...picker.arms());
   };
   draw();
-  shopButton($('dsShopBtn'), shop, false);
+}
+
+/** 上の段: 行き先4つ（押すと選んだ見た目になるだけ） */
+function demoNav(): void {
+  let cur: Dest = 'garage';
+  const draw = () => renderNav($('dsNav'), cur, (d) => ((cur = d), draw()), { shop: 3 });
+  draw();
 }
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');
 demoShop();
+demoNav();
 demo(null, 'dsSheetPlain', 'main.scatter');

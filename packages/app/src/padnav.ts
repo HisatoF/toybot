@@ -4,7 +4,7 @@
  * 決まり（Steam Deck・Xbox の並び）:
  * - どの画面でも: 十字キー/左スティック=焦点の移動、A=決定、Y=設定、B=戻る
  * - タイトル: Start=はじめる
- * - ガレージ: LB/RB=タブ、Start=挑戦
+ * - ガレージ: View=行き先（上の段、ADR-137）、LB/RB=タブ（下の段）、Start=挑戦
  * - 試合: A/Start=再生・停止、左右=1秒戻す/進める、RB=速さ、B=次へ（結果が出たら焦点の移動と決定）
  * 試合中はキーボードの操作（battle.ts の key）と同じ動きになるよう、キーの押下として渡す。
  */
@@ -22,6 +22,8 @@ export interface PadContext {
   start: () => void;
   back: () => void;
   cycleTab: (d: 1 | -1) => void;
+  /** 上の段の行き先を切り替える */
+  cycleDest: (d: 1 | -1) => void;
   /** 武装タブの差し込み口を切り替える（武装タブでなければ何もしない） */
   cycleSlot: (d: 1 | -1) => void;
   fight: () => void;
@@ -71,6 +73,9 @@ export function routePad(bs: PadButton[], c: PadContext): void {
       } else if (b === 'lt' || b === 'rt') {
         c.cycleSlot(b === 'lt' ? -1 : 1);
         focusEl(garageFirst());
+      } else if (b === 'select') {
+        c.cycleDest(1);
+        focusEl(garageFirst());
       } else if (b === 'start') c.fight();
       else if (b === 'b') c.back();
       else navigate(b, $('garageScr'), garageFirst());
@@ -78,7 +83,7 @@ export function routePad(bs: PadButton[], c: PadContext): void {
       const banner = $('banner');
       if (!banner.hidden) {
         if (b === 'b') key('Escape');
-        else navigate(b, banner, banner.querySelector<HTMLElement>('.rnext'));
+        else navigate(b, banner, banner.querySelector<HTMLElement>('.rbtns .primary'));
       } else if (b === 'a' || b === 'start') key('Space');
       else if (b === 'left') key('ArrowLeft');
       else if (b === 'right') key('ArrowRight');
@@ -99,9 +104,10 @@ function hintsFor(c: PadContext): Hint[] {
   if (s === 'garage')
     return [
       A,
-      ['lbrb', 'padTabs'],
+      ['select', 'padDest'],
+      ...(document.getElementById('gtabs')?.hidden ? [] : [['lbrb', 'padTabs'] as Hint]),
       ...(document.querySelector('#glist .slots') ? [['ltrt', 'padSlots'] as Hint] : []),
-      ['start', 'padFight'],
+      ...(document.querySelector<HTMLElement>('#garageScr .gfoot')?.hidden ? [] : [['start', 'padFight'] as Hint]),
       ['b', 'padBack'],
       ['y', 'padSettings'],
     ];
@@ -119,6 +125,7 @@ const GLYPH: Record<string, string> = {
   b: 'B',
   y: 'Y',
   start: '≡',
+  select: '⧉',
   lbrb: 'LB RB',
   ltrt: 'LT RT',
   rb: 'RB',

@@ -713,26 +713,6 @@
 }
 
 /* ---------- 店の画面（shop-screen.ts） ---------- */
-.shopbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 800;
-}
-.shopbtn i {
-  font-style: normal;
-}
-.ghead .shopbtn {
-  padding: 8px 10px;
-  white-space: nowrap;
-}
-/* 帯が 1280 幅で収まるように、狭いときは「店」の字を外してカートの絵と NEW の数だけにする */
-@media (max-width: 1440px) {
-  .ghead .shopbtn .lbl {
-    display: none;
-  }
-}
-.shopbtn .n,
 .pgoshop .n {
   font-size: var(--fs-xs);
   font-weight: 900;
@@ -741,24 +721,8 @@
   background: var(--glow);
   color: var(--ink);
 }
-.shopbtn.on {
-  background: var(--paper);
-  color: var(--ink);
-}
 #garageScr .gfoot[hidden] {
   display: none;
-}
-/* 店の上: 「← ガレージ」と棚の切り替え（ガレージのタブと同じ形） */
-.tabs.shoptabs .shopback {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--paper);
-  background: var(--fill-2);
-  margin-right: 4px;
-}
-.tabs.shoptabs .shopback i {
-  font-style: normal;
 }
 /* 持ち物の下の「店で買える品 →」 */
 .pgoshop {

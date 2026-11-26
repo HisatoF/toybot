@@ -4,10 +4,12 @@
  */
 import { GAME_DATA } from '@toybot/data';
 import { comboOf } from '@toybot/engine';
+import { MENU } from './i18n-menu';
 
 export type Lang = 'ja' | 'en';
 
 const UI = {
+  ...MENU,
   title: { ja: 'トイボット・ギャンビット（仮）', en: 'Toybot Gambit (working title)' },
   play: { ja: '再生', en: 'Play' },
   pause: { ja: '一時停止', en: 'Pause' },
@@ -56,7 +58,6 @@ const UI = {
     en: 'No match tickets: no prize (refilled when online)',
   },
   pending: { ja: '確認待ち', en: 'Pending' },
-  predictBtn: { ja: '勝敗予想', en: 'Predict' },
   predictTitle: { ja: '勝敗予想', en: 'Match predictions' },
   predictOffline: { ja: 'サーバーにつながっていません', en: 'Not connected to the server' },
   predictNone: { ja: '次の試合を準備しています', en: 'The next match is being set up' },
@@ -182,7 +183,6 @@ const UI = {
   favOff: { ja: 'お気に入りから外す', en: 'Remove from favorites' },
   shop: { ja: '店', en: 'Shop' },
   shopCond: { ja: '作戦の条件', en: 'Tactics' },
-  backGarage: { ja: 'ガレージ', en: 'Garage' },
   toShop: { ja: '店で買える品', en: 'More in the shop' },
   toShopCond: { ja: '店で読む条件を増やす', en: 'More read conditions in the shop' },
   capS: { ja: '上限', en: 'Max' },

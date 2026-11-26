@@ -81,10 +81,11 @@ export class BattleScreen {
   private heard = 0;
   private koHeard = false;
 
-  /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ） */
+  /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ）。onAgain: 自分の試合の後の「次の試合」 */
   constructor(
     pixelRatio: number,
     private onNext: () => void,
+    private onAgain?: () => void,
   ) {
     this.view = new BattleView(this.canvas, { pixelRatio });
     this.hud = new Hud($('hud'), $('pops'));
@@ -312,6 +313,7 @@ export class BattleScreen {
       { win: rec.result.win, ko: this.ko, mine: this.mine, names: this.names(), stats: this.stats, note: this.note },
       () => this.onNext(),
       () => this.replay(),
+      this.mine && !this.replaying && this.onAgain ? () => this.onAgain!() : undefined,
     );
     this.banner.hidden = false;
     this.resultShown = true;
