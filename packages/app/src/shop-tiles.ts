@@ -1,6 +1,6 @@
 /**
  * 店の品の札（パネル）。パーツの絵が主役で、押すと詳しくの札（part-detail.ts）が開き、そこで確かめて買う（ADR-135）。
- * 絵: 主武器は砲塔と砲身だけを大きく、車体はその車体の機体、サブ・装置は形の絵（機体では小さな箱なので）。
+ * 絵: 主武器は砲塔と砲身だけを大きく、車体はその車体の機体、サブ・装置は背負い物そのものの立体の絵（機体では小さな箱なので）。
  * 札の下は名前・値段（NEW）・重量と出力（車体は積める上限）・今より良い／悪い数値。
  */
 import type { Build } from '@toybot/types';
@@ -29,11 +29,17 @@ export function artOf(e: Entry, build: Build): HTMLElement {
   const b = { ...build, ...e.patch };
   if (e.id.startsWith('chassis.')) return portrait(b, 0, 'sart', 240);
   const box = h('span', 'sart');
-  const m = e.id.startsWith('main.') ? makerOf(240) : null;
-  if (m) {
+  const m = makerOf(240);
+  // 主武器は砲塔と砲身、サブ武器・装置は背負い物そのものを立体で（絵が作れなければ線の絵）
+  const src = !m
+    ? ''
+    : e.id.startsWith('main.')
+      ? m.drawMain(b, GAME_DATA.frames[b.frame].r, SIDE[0])
+      : m.drawPack(e.id.startsWith('sub.') ? b.sub : b.device);
+  if (src) {
     const img = document.createElement('img');
     img.alt = '';
-    img.src = m.drawMain(b, GAME_DATA.frames[b.frame].r, SIDE[0]);
+    img.src = src;
     box.append(img);
   } else {
     box.classList.add('icon');

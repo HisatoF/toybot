@@ -6,7 +6,7 @@
  * ガレージと店は展示台を使うので garage.ts が描く。
  */
 import type { Build } from '@toybot/types';
-import { GAME_DATA } from '@toybot/data';
+import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
@@ -102,7 +102,7 @@ export class MenuScreens {
     const newN = this.hk.newCount();
     const lg = n.league;
     // はじめての案内: 次の一歩を1つだけ（guide.ts）
-    const step = nextStep(me, this.hk.bought());
+    const step = nextStep(me, this.hk.bought(), n.beaten > 0 || !lg || LEAGUES.findIndex((l) => l.key === lg.key) > 0);
     const guide: HTMLElement[] = [];
     if (step) {
       const g = h('div', 'hguide');

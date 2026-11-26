@@ -50,12 +50,14 @@ export const GUIDE: Record<GuideStep, { text: UiKey; go: UiKey; to: 'versus' | '
 };
 
 /**
- * 次の一歩（全部済んでいれば null）。bought は「最初の持ち物より増えたか」（店で買った）
+ * 次の一歩（全部済んでいれば null）。bought は「最初の持ち物より増えたか」（店で買った）、
+ * started は「リーグで1人でも倒したか」
  */
-export function nextStep(b: Build, bought: boolean): GuideStep | null {
+export function nextStep(b: Build, bought: boolean, started = false): GuideStep | null {
   const s = load();
   if (s.off) return null;
-  if (!s.played) return 'fight';
+  // started: リーグがもう進んでいる（案内を入れる前から遊んでいる人に「まず1試合」は出さない）
+  if (!s.played && !started) return 'fight';
   if (!s.scouted) return 'scout';
   if (!usesRead(b)) return 'read';
   if (!bought) return 'shop';

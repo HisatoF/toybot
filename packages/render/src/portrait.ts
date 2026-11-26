@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { Build } from '@toybot/types';
 import { disposeTree, setupRenderer } from './look';
 import { buildVehicle } from './vehicle';
+import { backPack } from './vehicle-arms';
 
 export class PortraitMaker {
   private renderer: THREE.WebGLRenderer;
@@ -85,6 +86,38 @@ export class PortraitMaker {
     this.scene.remove(rig.root);
     this.release(rig.root);
     this.cache.set(key, url);
+    return url;
+  }
+
+  /**
+   * サブ武器・装置（背負い物）だけの絵（店の札で、品そのものを立体で見せる）。
+   * 形は PACK_LOOKS の表から。表にない名前は空の文字列（呼ぶ側で線の絵に戻す）
+   */
+  drawPack(key: string): string {
+    const id = JSON.stringify(['pack', key]);
+    const hit = this.cache.get(id);
+    if (hit !== undefined) return hit;
+    const pack = backPack(key, 17);
+    if (!pack) {
+      this.cache.set(id, '');
+      return '';
+    }
+    const root = new THREE.Group();
+    root.add(pack);
+    root.rotation.y = -0.65;
+    // 札いっぱいに収まるよう、大きさと位置を合わせる
+    root.updateMatrixWorld(true);
+    const size = new THREE.Box3().setFromObject(pack).getSize(new THREE.Vector3());
+    root.scale.setScalar(84 / Math.max(size.x, size.z, size.y * 1.25));
+    root.updateMatrixWorld(true);
+    const c = new THREE.Box3().setFromObject(pack).getCenter(new THREE.Vector3());
+    root.position.set(-c.x, 6 - c.y, -c.z);
+    this.scene.add(root);
+    this.renderer.render(this.scene, this.camera);
+    const url = this.renderer.domElement.toDataURL('image/png');
+    this.scene.remove(root);
+    this.release(root);
+    this.cache.set(id, url);
     return url;
   }
 
