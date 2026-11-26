@@ -2,7 +2,7 @@
 
 .mscreen {
   flex-direction: column;
-  background: radial-gradient(ellipse at 50% 30%, var(--bg-lit), var(--bg) 70%);
+  background: var(--mat-bg), radial-gradient(ellipse at 50% 30%, var(--bg-lit), var(--bg) 70%);
 }
 .sbody {
   flex: 1;
@@ -18,7 +18,7 @@
   padding: 6px 12px 6px 8px;
   border-radius: var(--r-pill);
   background: rgba(255, 200, 69, 0.12);
-  color: var(--glow);
+  color: var(--glow-fg);
   font-weight: 900;
   font-size: var(--fs-base);
   font-variant-numeric: tabular-nums;
@@ -39,14 +39,14 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 2px solid rgba(243, 241, 234, 0.5);
+  border: 2px solid var(--fill-6);
 }
 .mscreen .dots i.done {
   background: var(--glow);
   border-color: var(--glow);
 }
 .mscreen .dots i.now {
-  border-color: var(--paper);
+  border-color: var(--fg);
   box-shadow: 0 0 0 2px rgba(255, 200, 69, 0.45);
 }
 
@@ -66,7 +66,7 @@
 }
 .htile {
   font: inherit;
-  color: var(--paper);
+  color: var(--fg);
   text-align: left;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -74,24 +74,22 @@
   min-height: 0;
   padding: 14px;
   border-radius: var(--r-xl);
-  background: var(--fill-1);
-  border: 1px solid var(--edge);
+  /* マットに置いた紙の札 */
+  background: var(--surface);
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-card);
   cursor: pointer;
   transition:
     transform 0.15s var(--ease-spring),
-    background 0.15s,
     border-color 0.15s;
 }
 .htile:hover,
 .htile:focus-visible {
-  background: var(--fill-2);
   border-color: var(--a);
   transform: translateY(-2px);
 }
 .htile.t-versus {
   grid-area: v;
-  border-color: var(--a);
-  background: var(--fill-2);
 }
 .htile.t-garage {
   grid-area: g;
@@ -185,7 +183,7 @@
   font-size: var(--fs-3xl);
 }
 .hname svg {
-  color: var(--a);
+  color: var(--a-fg);
 }
 .hname .n {
   font-size: var(--fs-xs);
@@ -205,7 +203,7 @@
   color: var(--muted);
 }
 .hsub b {
-  color: var(--paper);
+  color: var(--fg);
 }
 
 /* 対戦: 上にリーグの並び、真ん中にトーナメント表の全体（枠に合わせて縮む）、下の帯に次の試合と挑戦 */
@@ -270,7 +268,7 @@
   fill: var(--fill-2);
 }
 .bkname {
-  fill: var(--paper);
+  fill: var(--fg);
   font-size: var(--fs-md);
   font-weight: 800;
 }
@@ -283,7 +281,7 @@
   fill: var(--glow);
 }
 .bktitle {
-  fill: var(--paper);
+  fill: var(--fg);
   font-size: var(--fs-2xl);
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -341,7 +339,7 @@
 }
 .bkqual .qc.now {
   border-color: var(--glow);
-  color: var(--glow);
+  color: var(--glow-fg);
 }
 .bksub {
   fill: var(--muted);
@@ -404,8 +402,8 @@
   gap: 20px;
   padding: 10px 16px;
   border-radius: var(--r-xl);
-  background: var(--fill-1);
-  border: 1px solid var(--edge);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 .vsinfo {
   flex: 1;
@@ -420,7 +418,7 @@
   font-size: var(--fs-lg);
 }
 .vshead .retry {
-  color: var(--glow);
+  color: var(--glow-fg);
   font-size: var(--fs-xs);
   font-weight: 800;
 }
@@ -457,10 +455,10 @@
   color: var(--muted);
 }
 .vsside.s0 b {
-  color: var(--a);
+  color: var(--a-fg);
 }
 .vsside.s1 b {
-  color: var(--b);
+  color: var(--b-fg);
 }
 .vsstage .mmark {
   font-size: var(--fs-2xl);
@@ -485,7 +483,7 @@
   align-content: center;
 }
 .vsright .why {
-  color: var(--b);
+  color: var(--b-fg);
   font-weight: 800;
   font-size: var(--fs-sm);
 }
@@ -547,7 +545,7 @@
 }
 .stile {
   font: inherit;
-  color: var(--paper);
+  color: var(--fg);
   text-align: left;
   display: grid;
   grid-template-rows: auto auto auto auto 1fr;
@@ -564,7 +562,7 @@
 }
 .stile:hover,
 .stile:focus-visible {
-  border-color: var(--a);
+  border-color: var(--a-fg);
   background: var(--fill-2);
   transform: translateY(-2px);
 }
@@ -593,7 +591,7 @@
 .sart.icon {
   display: grid;
   place-items: center;
-  color: var(--a);
+  color: var(--a-fg);
 }
 .t-versus .hart .hpic:first-child img {
   transform: scale(1.05);
@@ -624,7 +622,7 @@
   font-variant-numeric: tabular-nums;
 }
 .sspec.bad .sicon {
-  color: var(--b);
+  color: var(--b-fg);
 }
 .snums {
   display: flex;
@@ -635,10 +633,10 @@
   font-weight: 800;
 }
 .snum.up {
-  color: var(--good);
+  color: var(--good-fg);
 }
 .snum.down {
-  color: var(--worse);
+  color: var(--worse-fg);
 }
 
 /* 店の詳しく: モーダルの専用画面（左に品の大きな絵、右に詳しくの札）。外側を押すと閉じる */

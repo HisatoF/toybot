@@ -30,6 +30,39 @@
       </header>
 
       <section>
+        <h2>トンマナ（面の見立て）</h2>
+        <p class="lead">
+          舞台は子ども部屋の机の上。画面の地は工作マット（深い緑に方眼）、その上に生成りの紙の札（説明書・値札）と積み木のボタンが載る。
+          面は「マットの面」と「紙の面」の2種類で、色の名前（<code>--fg</code>・<code>--muted</code>・<code>--fill-N</code>・<code
+            >--a-fg</code
+          >
+          など）は載っている面に合わせて値が切り替わる。部品の CSS は面を気にせず同じ名前を使う。紙の面にしたい入れ物は
+          <code>tokens.css</code> の「紙の面」の並びに足す（見本や一時的な物は <code>on-paper</code>・<code
+            >on-mat</code
+          >
+          の class でもよい）。 対戦中の表示だけは、動く立体の上で読めるよう濃いガラスの板のまま。
+        </p>
+        <div class="ds-mat">
+          <div class="ds-card on-paper">
+            <b>紙の面</b>
+            <p>文字は濃い紺。押せる札は下に厚みを持ち、押すと沈む。</p>
+            <div class="row">
+              <button class="chip on">選んでいる</button><button class="chip">選べる</button>
+              <button class="ghost">控えめ</button><span class="delta up">+12</span><span class="delta down">-4</span>
+            </div>
+          </div>
+          <div class="ds-onmat">
+            <b>マットの面</b>
+            <p>文字は生成り。見出しの帯・トーナメント表・絵の窓がここ。</p>
+            <div class="row">
+              <button class="chip on">選んでいる</button><button class="chip">選べる</button>
+              <button class="ghost">控えめ</button><span class="delta up">+12</span><span class="delta down">-4</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
         <h2>色</h2>
         <div id="colors" class="grid"></div>
       </section>
@@ -76,7 +109,7 @@
           <div class="seg">
             <button class="on">端末に合わせる</button><button>減らす</button><button>減らさない</button>
           </div>
-          <div class="chiprow"><button class="chip">無地</button><button class="chip on">ストライプ</button></div>
+          <div class="chiprow"><button class="chip">癖なし</button><button class="chip on">癖あり</button></div>
         </div>
         <div class="slots narrow">
           <button class="slot on">
@@ -119,10 +152,10 @@
           絵・名前・小さな札・数値（太い数字と棒）・重量・出力だけ。数値の見出しは区切りの行に1回だけ出して列を揃え、重量と出力は印（分銅・稲妻）付きで、展示台の数値と同じく縦に2段。見出しを押すと並べ替え（良い順
           → 逆順 → 元の順）、行の横の★でお気に入り（どの並べ方でも上に出る）。
           棒はその一覧で一番良い値が満タン、今より良い数値は緑▲、悪い数値は赤▼。選んでいる行は青緑の縁と印。
-          持ち物は行を押すと付く。説明・エンチャントも行の横の「i」で開く札へ。 下は本番の PartPicker
-          を見本の持ち物で描いたもの（札も押せる）。一番下の「店で買える品 →」から店の画面へ。
+          持ち物は行を押すと付く。付けている行（右端に ›）をもう一度押すと、説明・エンチャントの札が開く。 下は本番の
+          PartPicker を見本の持ち物で描いたもの（札も押せる）。買う物は店の画面にだけ出す。
         </p>
-        <div class="ds-panel narrow" id="dsList"></div>
+        <div class="ds-panel narrow on-paper" id="dsList"></div>
       </section>
 
       <section>
@@ -161,7 +194,7 @@
           札を押すとモーダルの専用画面（左に品の大きな絵、右に詳しくの札、外側を押すか Esc
           で閉じる）が開き、そこで確かめて買って付ける（ADR-140）。「並んでいる品」と畳んだ「これから並ぶ品」に分ける。
         </p>
-        <div class="ds-panel" id="dsShop"></div>
+        <div class="ds-panel on-paper" id="dsShop"></div>
       </section>
 
       <section>
@@ -196,11 +229,11 @@
             <div class="num"><b>620</b><span>耐久</span></div>
             <div class="num"><b>132</b><span>速さ</span></div>
           </div>
-          <div class="meter">
+          <div class="meter m-weight">
             <span class="k">重量</span><span class="v">36 / 55</span>
             <div class="track"><i style="width: 65%"></i></div>
           </div>
-          <div class="meter over">
+          <div class="meter m-output exceed">
             <span class="k">出力</span><span class="v">52 / 50</span>
             <div class="track"><i style="width: 100%"></i></div>
           </div>

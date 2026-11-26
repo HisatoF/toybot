@@ -6,7 +6,7 @@ body {
   margin: 0;
   height: 100%;
   background: var(--bg);
-  color: var(--paper);
+  color: var(--fg);
   overflow: hidden;
   user-select: none;
 }
@@ -51,7 +51,7 @@ body {
 }
 .plate.a {
   left: 16px;
-  border-left: 6px solid var(--a);
+  border-left: 6px solid var(--a-fg);
 }
 .plate.b {
   right: 16px;
@@ -90,7 +90,7 @@ body {
 }
 .tag.wind::after {
   content: ' !';
-  color: var(--glow);
+  color: var(--glow-fg);
   font-weight: 900;
 }
 .pop {
@@ -117,7 +117,7 @@ body {
 #banner .big {
   font-size: var(--fs-5xl);
   font-weight: 900;
-  color: var(--glow);
+  color: var(--glow-fg);
 }
 #banner .small {
   font-size: var(--fs-base);
@@ -135,8 +135,8 @@ body {
   font: inherit;
   font-weight: 700;
   font-size: var(--fs-base);
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--on-fg);
+  background: var(--fg);
   border: 0;
   border-radius: var(--r-md);
   padding: 8px 14px;
@@ -183,7 +183,7 @@ body {
 }
 #banner .note {
   margin-top: 10px;
-  color: var(--a);
+  color: var(--a-fg);
   font-size: var(--fs-xl);
   font-weight: 800;
 }

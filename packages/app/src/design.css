@@ -31,7 +31,7 @@ body.ds {
 }
 .ds code {
   font-size: var(--fs-sm);
-  color: var(--glow);
+  color: var(--glow-fg);
 }
 .ds section {
   margin-top: var(--sp-8);
@@ -103,7 +103,8 @@ body.ds {
   gap: var(--sp-2);
 }
 .ds #gstats.demo-stats {
-  position: static;
+  position: relative;
+  inset: auto;
   max-width: 720px;
 }
 .ds .phint {
@@ -135,6 +136,30 @@ body.ds {
   height: 560px;
   display: flex;
   align-items: flex-end;
+}
+
+/* トンマナの見本: マットの上に紙の札 */
+.ds-mat {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--sp-5);
+  padding: var(--sp-6);
+  border-radius: var(--r-lg);
+  background: var(--mat-bg), radial-gradient(ellipse at 50% 30%, var(--bg-lit), var(--bg) 70%);
+}
+.ds-card {
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.ds-mat p {
+  margin: var(--sp-1) 0 var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.ds-onmat {
+  padding: var(--sp-4);
 }
 
 /* 見た目の型の見本ページ（looks.html）の並べ方 */

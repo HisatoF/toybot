@@ -211,17 +211,31 @@ export function renderChips(
         (k) => change((l) => (l[i] = { ...l[i], do: k })),
       );
       row.append(h('span', 'num', String(i + 1)), ifBtn, h('span', 'arrow', '→'), doBtn);
-      const btn = (label: string, aria: UiKey, disabled: boolean, fn: (l: Chip[]) => void) => {
+      // 入れ替え・消すのあとは、動かしたチップの同じボタンへ焦点を戻す（キーボード・パッドで続けて押せる）。
+      // after は押したあとに焦点を置くボタンの名前。そのボタンが端で押せなくなっていたら、同じ行の押せるボタンへ
+      const btn = (key: UiKey, label: string, disabled: boolean, after: string, fn: (l: Chip[]) => void) => {
         const x = h('button', 'mini', label) as HTMLButtonElement;
-        x.setAttribute('aria-label', t(aria));
+        x.setAttribute('aria-label', t(key));
         x.disabled = disabled;
-        x.onclick = () => change(fn);
+        if (refocus === `${role}.${i}.${key}`) {
+          refocus = null;
+          requestAnimationFrame(() =>
+            (x.disabled ? row.querySelector<HTMLElement>('.mini:not(:disabled)') : x)?.focus({ preventScroll: true }),
+          );
+        }
+        x.onclick = () => {
+          refocus = after;
+          change(fn);
+        };
         return x;
       };
+      const last = list.length - 1;
       row.append(
-        btn('▲', 'up', i === 0, (l) => ([l[i - 1], l[i]] = [l[i], l[i - 1]])),
-        btn('▼', 'down', i === list.length - 1, (l) => ([l[i + 1], l[i]] = [l[i], l[i + 1]])),
-        btn('✕', 'remove', false, (l) => l.splice(i, 1)),
+        btn('up', '▲', i === 0, `${role}.${i - 1}.up`, (l) => ([l[i - 1], l[i]] = [l[i], l[i - 1]])),
+        btn('down', '▼', i === last, `${role}.${i + 1}.down`, (l) => ([l[i + 1], l[i]] = [l[i], l[i + 1]])),
+        btn('remove', '✕', false, last ? `${role}.${Math.min(i, last - 1)}.remove` : `${role}.add`, (l) =>
+          l.splice(i, 1),
+        ),
       );
       // パーツが無くて使えない行動は、試合で飛ばされることを知らせる（ADR-024）
       const a = D.actions[chip.do];
@@ -236,8 +250,14 @@ export function renderChips(
     });
     const add = h('button', 'addchip', t('addChip')) as HTMLButtonElement;
     add.disabled = n >= max;
+    if (refocus === `${role}.add`) {
+      refocus = null;
+      requestAnimationFrame(() => add.focus({ preventScroll: true }));
+    }
     add.onclick = () => {
       const first = Object.entries(D.actions).find(([, a]) => a.role === role)![0];
+      // 足したチップの条件へ焦点を移す（続けて条件を選べる）
+      refocus = `${role}.${list.length}.if`;
       change((l) => l.push({ if: 'always', do: first }));
     };
     sec.append(add);

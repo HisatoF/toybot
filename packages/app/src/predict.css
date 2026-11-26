@@ -26,7 +26,7 @@
 }
 .predclock {
   font-size: var(--fs-xl);
-  color: var(--glow);
+  color: var(--glow-fg);
   font-variant-numeric: tabular-nums;
 }
 /* 2台の札。押すと選ぶ（選んだ方は陣営の色で縁取る） */
@@ -38,7 +38,7 @@
 }
 .predcard {
   font: inherit;
-  color: var(--paper);
+  color: var(--fg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -58,7 +58,7 @@
   background: var(--fill-1);
 }
 .predcard.on.side0 {
-  border-color: var(--a);
+  border-color: var(--a-fg);
   box-shadow: 0 0 0 4px rgba(79, 209, 197, 0.18);
 }
 .predcard.on.side1 {
@@ -88,14 +88,14 @@
   margin-top: 2px;
   font-size: var(--fs-3xl);
   font-weight: 900;
-  color: var(--glow);
+  color: var(--glow-fg);
   font-variant-numeric: tabular-nums;
 }
 .predvs {
   font-weight: 900;
   font-style: italic;
   font-size: var(--fs-xl);
-  color: var(--glow);
+  color: var(--glow-fg);
 }
 .predvs.small {
   font-size: var(--fs-xs);
@@ -208,7 +208,7 @@
   flex: none;
 }
 .predpay {
-  color: var(--good);
+  color: var(--good-fg);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -236,7 +236,7 @@
 }
 .prederr {
   font-size: var(--fs-sm);
-  color: var(--worse);
+  color: var(--worse-fg);
 }
 @media (max-width: 560px) {
   .predimg {

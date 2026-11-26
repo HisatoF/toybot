@@ -41,8 +41,7 @@
   width: min(560px, 100%);
   max-height: calc(100vh - 32px);
   overflow-y: auto;
-  background: rgba(24, 28, 42, 0.96);
-  border: 1px solid var(--edge);
+  background: var(--surface);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow);
   padding: 18px 20px 20px;
@@ -103,7 +102,7 @@
   font: inherit;
   font-weight: 800;
   font-size: var(--fs-sm);
-  color: var(--paper);
+  color: var(--fg);
   background: transparent;
   border: 0;
   border-radius: var(--r-sm);
@@ -119,8 +118,8 @@
 }
 .seg button.on,
 .seg button.on:hover {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--fg);
+  color: var(--on-fg);
 }
 @media (max-width: 520px) {
   .setrow {
@@ -186,8 +185,8 @@ html.pad-mode #battleScr:not([hidden]) ~ #padHints {
   border-radius: 50%;
   font-style: normal;
   font-size: var(--fs-xs);
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--on-fg);
+  background: var(--fg);
 }
 .pbtn.wide,
 .p-lr {

@@ -68,7 +68,7 @@
 }
 .ohp i {
   background: var(--side);
-  background-image: linear-gradient(var(--fill-5), rgba(255, 255, 255, 0) 55%);
+  background-image: linear-gradient(var(--sheen), rgba(255, 255, 255, 0) 55%);
   transition: width 0.1s linear;
 }
 .ohp b {
