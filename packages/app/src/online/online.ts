@@ -74,7 +74,8 @@ export class Online {
   /** 遊んだ試合を送り待ちに足す（フレームは送らない） */
   addMatch(ticket: TicketView, kind: MatchKind, rec: BattleRecord): void {
     const record: BattleRecord = { format: rec.format, version: rec.version, input: rec.input, result: rec.result };
-    this.push({ type: 'match', ticket, kind, record });
+    // 遊んだ時刻は戦績の記録で「オフラインで遊んだか」を見分けるのに使う（ADR-133）
+    this.push({ type: 'match', ticket, kind, record, playedAt: Date.now() });
   }
   addBuy(key: string): void {
     this.push({ type: 'buy', key });

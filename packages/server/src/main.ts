@@ -2,6 +2,8 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { startHttp } from './http';
 import { scheduleMatch, settleDue } from './matches';
+import { pruneBattleLog } from './battle-log';
+import { ENGINE_VERSION } from '@toybot/engine';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { SqliteStore } from './sqlite-store';
@@ -30,4 +32,8 @@ setInterval(() => {
     // ゴーストが2台そろうまで待つ
   }
 }, every);
+// 古い戦績を1日に1回片づける（ADR-133: 今と直前の版、最低90日は残す）
+const prune = () => store.transaction(() => pruneBattleLog(store, Date.now(), ENGINE_VERSION));
+prune();
+setInterval(prune, 86_400_000);
 console.log(`toybot server http://localhost:${port}（試合は ${every / 1000} 秒ごと、保存先 ${db}）`);

@@ -2,6 +2,8 @@
 // 中身は JSON で持ち、引く鍵だけを列にする（形を変えても表を作り直さずに済む）
 import { DatabaseSync } from 'node:sqlite';
 import type { SoloState } from '@toybot/economy';
+import { buildKeys, type BattleLog, type BuildKey, type BuildKeyKind } from '@toybot/record';
+import type { Build } from '@toybot/types';
 import type { Account, Ghost, Match, Store, Ticket } from './store';
 
 const SCHEMA = `
@@ -23,6 +25,37 @@ create table if not exists tickets (
 create index if not exists tickets_account on tickets(account, used, n);
 create table if not exists ghosts (owner text primary key, body text not null);
 create table if not exists matches (id text primary key, closes_at integer not null, body text not null);
+-- 戦績の記録（ADR-133）。構成は見た目を外してハッシュで1回だけ、試合は入力＋結果の要約だけ
+create table if not exists builds (hash text primary key, body text not null);
+create table if not exists build_keys (
+  hash text not null references builds(hash) on delete cascade,
+  kind text not null,
+  key text not null,
+  primary key (hash, kind, key)
+) without rowid;
+create index if not exists build_keys_key on build_keys(kind, key);
+create table if not exists battles (
+  n integer primary key autoincrement,
+  id text unique not null,
+  at integer not null,
+  lag_ms integer,
+  offline integer not null,
+  mode text not null,
+  engine text not null,
+  stage text not null,
+  seed integer not null,
+  build_a text not null,
+  build_b text not null,
+  owner_a text not null,
+  owner_b text not null,
+  league integer,
+  win integer not null,
+  ko integer not null,
+  t real not null,
+  sides text not null
+);
+create index if not exists battles_engine on battles(engine, mode, at);
+create index if not exists battles_owner on battles(owner_a);
 `;
 
 type Row = Record<string, unknown>;
@@ -64,8 +97,8 @@ export class SqliteStore implements Store {
   private all(sql: string, ...args: (string | number)[]): Row[] {
     return this.db.prepare(sql).all(...args) as Row[];
   }
-  private run(sql: string, ...args: (string | number)[]): void {
-    this.db.prepare(sql).run(...args);
+  private run(sql: string, ...args: (string | number | null)[]): number {
+    return Number(this.db.prepare(sql).run(...args).changes);
   }
 
   private account(r: Row | undefined): Account | undefined {
@@ -153,5 +186,94 @@ export class SqliteStore implements Store {
   }
   matches() {
     return this.all('select body from matches order by closes_at').map((r) => JSON.parse(String(r.body)) as Match);
+  }
+
+  putBuild(hash: string, b: Build) {
+    this.transaction(() => {
+      if (
+        !this.run('insert into builds (hash, body) values (?, ?) on conflict(hash) do nothing', hash, JSON.stringify(b))
+      )
+        return;
+      for (const k of buildKeys(b))
+        this.run('insert or ignore into build_keys (hash, kind, key) values (?, ?, ?)', hash, k.kind, k.key);
+    });
+  }
+  build(hash: string) {
+    const r = this.one('select body from builds where hash = ?', hash);
+    return r && (JSON.parse(String(r.body)) as Build);
+  }
+  buildKeys(hash: string): BuildKey[] {
+    return this.all('select kind, key from build_keys where hash = ? order by kind, key', hash).map((r) => ({
+      kind: String(r.kind) as BuildKeyKind,
+      key: String(r.key),
+    }));
+  }
+  putBattle(x: BattleLog) {
+    this.run(
+      `insert into battles (id, at, lag_ms, offline, mode, engine, stage, seed, build_a, build_b, owner_a, owner_b,
+         league, win, ko, t, sides) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       on conflict(id) do nothing`,
+      x.id,
+      x.at,
+      x.lagMs,
+      x.offline ? 1 : 0,
+      x.mode,
+      x.engineVersion,
+      x.stage,
+      x.seed,
+      x.builds[0],
+      x.builds[1],
+      x.owners[0],
+      x.owners[1],
+      x.league,
+      x.win,
+      x.ko ? 1 : 0,
+      x.t,
+      JSON.stringify(x.sides),
+    );
+  }
+  private battleOf(r: Row): BattleLog {
+    return {
+      id: String(r.id),
+      at: Number(r.at),
+      lagMs: r.lag_ms == null ? null : Number(r.lag_ms),
+      offline: Number(r.offline) === 1,
+      mode: String(r.mode) as BattleLog['mode'],
+      engineVersion: String(r.engine),
+      stage: String(r.stage),
+      seed: Number(r.seed),
+      builds: [String(r.build_a), String(r.build_b)],
+      owners: [String(r.owner_a), String(r.owner_b)],
+      league: r.league == null ? null : Number(r.league),
+      win: Number(r.win) as BattleLog['win'],
+      ko: Number(r.ko) === 1,
+      t: Number(r.t),
+      sides: JSON.parse(String(r.sides)) as BattleLog['sides'],
+    };
+  }
+  battles(version?: string) {
+    const rows =
+      version === undefined
+        ? this.all('select * from battles order by n')
+        : this.all('select * from battles where engine = ? order by n', version);
+    return rows.map((r) => this.battleOf(r));
+  }
+  battleVersions() {
+    return this.all('select engine, max(at) as last from battles group by engine').map((r) => ({
+      version: String(r.engine),
+      lastAt: Number(r.last),
+    }));
+  }
+  pruneBattles(before: number, keep: string[]) {
+    return this.transaction(() => {
+      const marks = keep.map(() => '?').join(', ');
+      const n = this.run(
+        `delete from battles where at < ?${keep.length ? ` and engine not in (${marks})` : ''}`,
+        before,
+        ...keep,
+      );
+      this.run(`delete from builds where hash not in (select build_a from battles union select build_b from battles)`);
+      return n;
+    });
   }
 }

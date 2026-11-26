@@ -3,6 +3,7 @@ import type { SoloState } from '@toybot/economy';
 
 export type { SoloState };
 import type { Build, StageKey, Winner } from '@toybot/types';
+import { buildKeys, type BattleLog, type BuildKey } from '@toybot/record';
 
 export interface Account {
   id: string;
@@ -71,6 +72,17 @@ export interface Store {
   putMatch(m: Match): void;
   match(id: string): Match | undefined;
   matches(): Match[];
+  /** 戦績の記録（ADR-133）。構成はハッシュで1回だけ保存し、索引（パーツ・チップなど）も付ける */
+  putBuild(hash: string, b: Build): void;
+  build(hash: string): Build | undefined;
+  buildKeys(hash: string): BuildKey[];
+  putBattle(log: BattleLog): void;
+  /** 記録した順。version を渡すとその版だけ */
+  battles(version?: string): BattleLog[];
+  /** 記録にある版と、それぞれの最後の記録時刻 */
+  battleVersions(): { version: string; lastAt: number }[];
+  /** before より前で、keep のどの版でもない試合を消し、使われなくなった構成も消す。消した試合の数を返す */
+  pruneBattles(before: number, keep: string[]): number;
 }
 
 /** すべてメモリに置く保存先（再起動で消える） */
@@ -80,6 +92,8 @@ export class MemoryStore implements Store {
   private gh = new Map<string, Ghost>();
   private ms = new Map<string, Match>();
   private tk = new Map<string, Ticket>();
+  private bd = new Map<string, Build>();
+  private bt = new Map<string, BattleLog>();
   private seq = 0;
   transaction<T>(fn: () => T): T {
     // メモリでは巻き戻さない（テストと手元用）
@@ -132,5 +146,40 @@ export class MemoryStore implements Store {
   }
   matches() {
     return [...this.ms.values()].map((m) => structuredClone(m));
+  }
+  putBuild(hash: string, b: Build) {
+    if (!this.bd.has(hash)) this.bd.set(hash, structuredClone(b));
+  }
+  build(hash: string) {
+    const b = this.bd.get(hash);
+    return b && structuredClone(b);
+  }
+  buildKeys(hash: string) {
+    const b = this.bd.get(hash);
+    return b ? buildKeys(b) : [];
+  }
+  putBattle(log: BattleLog) {
+    if (!this.bt.has(log.id)) this.bt.set(log.id, structuredClone(log));
+  }
+  battles(version?: string) {
+    return [...this.bt.values()]
+      .filter((x) => version === undefined || x.engineVersion === version)
+      .map((x) => structuredClone(x));
+  }
+  battleVersions() {
+    const last = new Map<string, number>();
+    for (const x of this.bt.values()) last.set(x.engineVersion, Math.max(last.get(x.engineVersion) ?? 0, x.at));
+    return [...last].map(([version, lastAt]) => ({ version, lastAt }));
+  }
+  pruneBattles(before: number, keep: string[]) {
+    let n = 0;
+    for (const [id, x] of this.bt)
+      if (x.at < before && !keep.includes(x.engineVersion)) {
+        this.bt.delete(id);
+        n++;
+      }
+    const used = new Set([...this.bt.values()].flatMap((x) => x.builds));
+    for (const h of this.bd.keys()) if (!used.has(h)) this.bd.delete(h);
+    return n;
   }
 }

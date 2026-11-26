@@ -142,3 +142,16 @@ export function readMachine(t: readonly unknown[]): MachineSnapshot {
     aim: (t[18] as [number, number] | null) ?? null,
   };
 }
+
+export {
+  buildHash,
+  buildKeys,
+  canonicalBuild,
+  lagOf,
+  OFFLINE_LAG_MS,
+  type BattleLog,
+  type BuildKey,
+  type BuildKeyKind,
+  type PlayMode,
+  type SideSummary,
+} from './battle-log';
