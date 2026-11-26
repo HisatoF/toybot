@@ -440,6 +440,10 @@ export class BattleView {
         lz += (pz - lz) * 0.35 * punch;
       }
     }
+    // 終盤: 両方が残り3割を切ったら少し寄る（どちらが先に倒れるかの場面を大きく見せる）
+    const f0 = this.match!.frames[0];
+    const low = (hp: number, full: unknown[]) => hp < ((full[2] as number) || 1) * 0.3;
+    if (post === 0 && low(a.hp, f0.a) && low(b.hp, f0.b)) want *= 0.9;
     // KO の決着: 倒れた方へぐっと寄る
     const ko = post > 0 ? (a.hp <= 0 ? a : b.hp <= 0 ? b : null) : null;
     if (ko) {

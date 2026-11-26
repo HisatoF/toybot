@@ -6,6 +6,7 @@ import type { BattleEvent, Build } from '@toybot/types';
 import { readMachine } from '@toybot/record';
 import type { BattleView } from '@toybot/render';
 import { actionName, npcName, t } from './i18n';
+import { momentAt, momentsOf, type Moment } from './moments';
 
 export interface HudMatch {
   builds: [Build, Build];
@@ -71,6 +72,9 @@ export class Hud {
   private plates: { box: HTMLElement; name: HTMLElement; sub: HTMLElement }[] = [];
   private overs: Over[] = [];
   private timer: HTMLElement;
+  /** 実況の札（先制・逆転・追い上げ・あとわずか）と、その試合の山場の一覧 */
+  private telop: HTMLElement;
+  private moments: { frames: unknown; list: Moment[] } | null = null;
   private popPool: HTMLElement[] = [];
   private m: HudMatch | null = null;
   /** 大きく見せる1台（自分のマシンなど）。無ければ全員同じ大きさ */
@@ -92,6 +96,8 @@ export class Hud {
       this.overs.push({ box, tag, ghost, bar: el('', track, 'i'), num: el('onum', g) });
     }
     this.timer = el('timer', root);
+    this.telop = el('telop', root);
+    this.telop.hidden = true;
   }
 
   load(m: HudMatch): void {
@@ -142,6 +148,28 @@ export class Hud {
     return TAG_FRAMES;
   }
 
+  /** 実況の札: 記録の耐久の動きから拾った山場を、起きてから 1.6 秒だけ時計の下に出す（再生位置から決まる） */
+  private showMoment(frames: readonly { a: unknown[]; b: unknown[] }[], i: number, post: number): void {
+    const m = this.m!;
+    if (this.moments?.frames !== frames) {
+      const hp = frames.map((f) => [f.a[2] as number, f.b[2] as number] as const);
+      this.moments = { frames, list: momentsOf(hp, m.maxHp) };
+    }
+    const hit = post === 0 ? momentAt(this.moments.list, i) : null;
+    this.telop.hidden = !hit;
+    if (!hit) return;
+    const { kind, side } = hit.m;
+    const key = { first: 'mFirst', turn: 'mTurn', chase: 'mChase', clutch: 'mClutch' } as const;
+    const b = side === 1 ? m.builds[1] : m.builds[0];
+    const who = side < 0 ? '' : m.mine && side === 0 ? b.name : npcName(b.name);
+    this.telop.textContent = who ? `${t(key[kind])} ${who}` : t(key[kind]);
+    this.telop.className = `telop ${kind}` + (side < 0 ? '' : side === 0 ? ' a' : ' b');
+    // 出るときに少し弾み、終わりに薄れる
+    const a = hit.age;
+    this.telop.style.opacity = String(Math.min(1, a * 8, (1 - a) * 4));
+    this.telop.style.transform = `translateX(-50%) scale(${(1 + 0.25 * Math.max(0, 1 - a * 6)).toFixed(3)})`;
+  }
+
   update(view: BattleView, frames: readonly { a: unknown[]; b: unknown[] }[], pos: number, post: number): void {
     const m = this.m;
     if (!m) return;
@@ -176,6 +204,7 @@ export class Hud {
         o.tag.style.opacity = String(Math.min(1, (TAG_FRAMES - age) / TAG_FADE));
       }
     });
+    this.showMoment(frames, i, post);
     const sec = Math.max(0, 60 - i / 30);
     this.timer.textContent = sec.toFixed(0);
     this.timer.classList.toggle('hurry', sec <= 10 && post === 0);

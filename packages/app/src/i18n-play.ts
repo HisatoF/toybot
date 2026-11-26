@@ -14,6 +14,11 @@ export const PLAY = {
     ja: 'チップがありません（武器は射程に入ると自動で撃ちます）',
     en: 'No chips (weapons fire on their own in range)',
   },
+  // 試合の山場（実況の札）
+  mFirst: { ja: '先制！', en: 'First hit!' },
+  mTurn: { ja: '逆転！', en: 'Lead change!' },
+  mChase: { ja: '追い上げ！', en: 'Closing in!' },
+  mClutch: { ja: 'どちらもあとわずか！', en: 'Both on the brink!' },
   // 相手の下見
   scoutBtn: { ja: '相手を見る', en: 'Scout' },
   scoutRange: { ja: '得意な距離', en: 'Best range' },
