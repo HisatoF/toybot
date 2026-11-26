@@ -1,6 +1,6 @@
 {
   "meta": {
-    "engine": "0.21.0",
+    "engine": "0.22.0",
     "seeds": 2,
     "opponents": 48,
     "tagOpponents": {
@@ -31,7 +31,7 @@
         "always>strafe",
         "chain5>strafe",
         "always>jump",
-        "chain3>jump",
+        "ehp50>jump",
         "ejustatk>guard",
         "nolos>guard"
       ]
@@ -57,13 +57,13 @@
         "stage.open": 0,
         "treads": 0
       },
-      "dealt": 449,
+      "dealt": 448,
       "taken": 367,
       "hitRate": 0.78,
       "koWin": 0.26,
       "byTag": {
         "armor": -0.05,
-        "device": -0.01,
+        "device": 0,
         "evasive": 0.06,
         "frame.L": -0.07,
         "frame.M": -0.08,
@@ -72,8 +72,8 @@
         "melee": -0.04,
         "ranged": 0.02,
         "stage.blocks": 0.01,
-        "stage.corridor": 0.01,
-        "stage.factory": -0.04,
+        "stage.corridor": 0,
+        "stage.factory": -0.03,
         "stage.open": 0.02,
         "treads": -0.07
       },
@@ -86,10 +86,10 @@
         "oRoom": 12
       },
       "strength": {
-        "best": 49,
+        "best": 48,
         "mean": 36,
         "bestChip": "always>strafe",
-        "spread": 19
+        "spread": 18
       },
       "host": true
     },
@@ -98,37 +98,37 @@
       "lift": 0.02,
       "rawTag": {
         "armor": 0.15,
-        "device": -0.04,
-        "evasive": -0.06,
+        "device": -0.05,
+        "evasive": -0.07,
         "frame.L": 0.08,
-        "frame.M": 0.12,
-        "frame.S": -0.34,
-        "guard": -0.01,
-        "melee": 0.54,
+        "frame.M": 0.13,
+        "frame.S": -0.35,
+        "guard": 0,
+        "melee": 0.53,
         "ranged": -0.18,
-        "stage.blocks": -0.02,
+        "stage.blocks": -0.03,
         "stage.corridor": 0.04,
         "stage.factory": 0.06,
         "stage.open": -0.07,
         "treads": 0.08
       },
       "dealt": 434,
-      "taken": 378,
+      "taken": 379,
       "hitRate": 0.62,
       "koWin": 0.29,
       "byTag": {
         "armor": 0.1,
         "device": -0.05,
-        "evasive": 0,
+        "evasive": -0.01,
         "frame.L": 0.01,
-        "frame.M": 0.04,
-        "frame.S": -0.12,
-        "guard": -0.07,
-        "melee": 0.5,
+        "frame.M": 0.05,
+        "frame.S": -0.13,
+        "guard": -0.06,
+        "melee": 0.49,
         "ranged": -0.16,
-        "stage.blocks": -0.01,
-        "stage.corridor": 0.05,
-        "stage.factory": 0.02,
+        "stage.blocks": -0.02,
+        "stage.corridor": 0.04,
+        "stage.factory": 0.03,
         "stage.open": -0.05,
         "treads": 0.01
       },
@@ -143,7 +143,7 @@
       "strength": {
         "best": 37,
         "mean": 31,
-        "bestChip": "chain3>jump",
+        "bestChip": "always>jump",
         "spread": 10
       }
     },
@@ -166,13 +166,13 @@
         "stage.open": -0.06,
         "treads": 0.09
       },
-      "dealt": 518,
+      "dealt": 516,
       "taken": 508,
       "hitRate": 0.79,
       "koWin": 0.42,
       "byTag": {
         "armor": 0,
-        "device": 0.03,
+        "device": 0.04,
         "evasive": -0.14,
         "frame.L": 0.02,
         "frame.M": -0.02,
@@ -181,8 +181,8 @@
         "melee": -0.21,
         "ranged": 0.08,
         "stage.blocks": 0.06,
-        "stage.corridor": -0.02,
-        "stage.factory": 0,
+        "stage.corridor": -0.03,
+        "stage.factory": 0.01,
         "stage.open": -0.04,
         "treads": 0.02
       },
@@ -195,50 +195,50 @@
         "oRoom": 6
       },
       "strength": {
-        "best": 73,
+        "best": 72,
         "mean": 60,
         "bestChip": "always>jump",
-        "spread": 18
+        "spread": 17
       }
     },
     "main.cannon": {
-      "win": 0.26,
+      "win": 0.25,
       "lift": -0.2,
       "rawTag": {
         "armor": 0.22,
-        "device": 0,
-        "evasive": -0.16,
-        "frame.L": 0.23,
+        "device": -0.01,
+        "evasive": -0.18,
+        "frame.L": 0.24,
         "frame.M": 0.05,
-        "frame.S": -0.29,
-        "guard": 0.02,
-        "melee": 0.09,
+        "frame.S": -0.31,
+        "guard": 0.03,
+        "melee": 0.1,
         "ranged": -0.03,
         "stage.blocks": -0.02,
-        "stage.corridor": -0.04,
-        "stage.factory": 0.08,
+        "stage.corridor": -0.03,
+        "stage.factory": 0.05,
         "stage.open": -0.01,
-        "treads": 0.23
+        "treads": 0.24
       },
-      "dealt": 447,
-      "taken": 673,
-      "hitRate": 0.7,
-      "koWin": 0.2,
+      "dealt": 444,
+      "taken": 674,
+      "hitRate": 0.69,
+      "koWin": 0.19,
       "byTag": {
         "armor": 0.17,
         "device": -0.01,
-        "evasive": -0.1,
-        "frame.L": 0.16,
+        "evasive": -0.12,
+        "frame.L": 0.17,
         "frame.M": -0.03,
-        "frame.S": -0.07,
-        "guard": -0.04,
-        "melee": 0.05,
+        "frame.S": -0.09,
+        "guard": -0.03,
+        "melee": 0.06,
         "ranged": -0.01,
         "stage.blocks": -0.01,
         "stage.corridor": -0.03,
-        "stage.factory": 0.05,
+        "stage.factory": 0.02,
         "stage.open": 0.01,
-        "treads": 0.16
+        "treads": 0.17
       },
       "spec": {
         "hp": 740,
@@ -249,50 +249,50 @@
         "oRoom": -2
       },
       "strength": {
-        "best": 51,
-        "mean": 30,
+        "best": 53,
+        "mean": 32,
         "bestChip": "always>jump",
-        "spread": 27
+        "spread": 30
       }
     },
     "main.bounce": {
       "win": 0.51,
-      "lift": 0.15,
+      "lift": 0.14,
       "rawTag": {
-        "armor": -0.1,
+        "armor": -0.09,
         "device": -0.04,
-        "evasive": 0.1,
-        "frame.L": -0.03,
+        "evasive": 0.08,
+        "frame.L": -0.02,
         "frame.M": 0.04,
-        "frame.S": -0.06,
+        "frame.S": -0.07,
         "guard": 0.08,
-        "melee": -0.22,
+        "melee": -0.21,
         "ranged": 0.07,
-        "stage.blocks": 0.04,
-        "stage.corridor": -0.06,
-        "stage.factory": 0.06,
-        "stage.open": -0.04,
-        "treads": -0.03
+        "stage.blocks": 0.05,
+        "stage.corridor": -0.07,
+        "stage.factory": 0.07,
+        "stage.open": -0.05,
+        "treads": -0.02
       },
       "dealt": 510,
       "taken": 527,
       "hitRate": 0.8,
-      "koWin": 0.44,
+      "koWin": 0.43,
       "byTag": {
-        "armor": -0.15,
-        "device": -0.05,
-        "evasive": 0.16,
-        "frame.L": -0.1,
+        "armor": -0.14,
+        "device": -0.04,
+        "evasive": 0.14,
+        "frame.L": -0.09,
         "frame.M": -0.04,
-        "frame.S": 0.16,
+        "frame.S": 0.15,
         "guard": 0.02,
-        "melee": -0.26,
+        "melee": -0.25,
         "ranged": 0.09,
-        "stage.blocks": 0.05,
-        "stage.corridor": -0.05,
-        "stage.factory": 0.02,
-        "stage.open": -0.02,
-        "treads": -0.1
+        "stage.blocks": 0.06,
+        "stage.corridor": -0.07,
+        "stage.factory": 0.04,
+        "stage.open": -0.03,
+        "treads": -0.09
       },
       "spec": {
         "hp": 620,
@@ -304,7 +304,7 @@
       },
       "strength": {
         "best": 67,
-        "mean": 58,
+        "mean": 60,
         "bestChip": "always>strafe",
         "spread": 16
       }
@@ -315,11 +315,11 @@
       "rawTag": {
         "armor": 0.19,
         "device": 0.06,
-        "evasive": -0.15,
+        "evasive": -0.14,
         "frame.L": 0.29,
         "frame.M": 0.06,
-        "frame.S": -0.39,
-        "guard": 0.07,
+        "frame.S": -0.37,
+        "guard": 0.06,
         "melee": -0.25,
         "ranged": 0.08,
         "stage.blocks": -0.09,
@@ -334,17 +334,17 @@
       "koWin": 0.24,
       "byTag": {
         "armor": 0.14,
-        "device": 0.05,
-        "evasive": -0.09,
+        "device": 0.06,
+        "evasive": -0.08,
         "frame.L": 0.22,
         "frame.M": -0.02,
-        "frame.S": -0.17,
-        "guard": 0.01,
+        "frame.S": -0.15,
+        "guard": 0,
         "melee": -0.29,
         "ranged": 0.1,
         "stage.blocks": -0.08,
-        "stage.corridor": 0.06,
-        "stage.factory": -0.02,
+        "stage.corridor": 0.05,
+        "stage.factory": -0.01,
         "stage.open": 0.04,
         "treads": 0.22
       },
@@ -357,10 +357,10 @@
         "oRoom": -6
       },
       "strength": {
-        "best": 48,
-        "mean": 32,
+        "best": 52,
+        "mean": 34,
         "bestChip": "always>jump",
-        "spread": 21
+        "spread": 25
       }
     },
     "main.upper": {
@@ -388,16 +388,16 @@
       "koWin": 0.09,
       "byTag": {
         "armor": -0.09,
-        "device": 0.05,
+        "device": 0.06,
         "evasive": -0.1,
         "frame.L": -0.08,
-        "frame.M": 0.12,
+        "frame.M": 0.11,
         "frame.S": -0.18,
         "guard": 0.14,
         "melee": 0.16,
         "ranged": -0.05,
         "stage.blocks": 0.02,
-        "stage.corridor": -0.03,
+        "stage.corridor": -0.04,
         "stage.factory": 0.02,
         "stage.open": 0,
         "treads": -0.08
@@ -411,10 +411,10 @@
         "oRoom": 12
       },
       "strength": {
-        "best": 21,
-        "mean": 16,
+        "best": 22,
+        "mean": 17,
         "bestChip": "always>jump",
-        "spread": 8
+        "spread": 9
       }
     },
     "main.hammer": {
@@ -442,7 +442,7 @@
       "koWin": 0.15,
       "byTag": {
         "armor": 0.12,
-        "device": 0,
+        "device": 0.01,
         "evasive": -0.06,
         "frame.L": 0.08,
         "frame.M": -0.03,
@@ -451,7 +451,7 @@
         "melee": 0.14,
         "ranged": -0.04,
         "stage.blocks": -0.04,
-        "stage.corridor": 0.01,
+        "stage.corridor": 0,
         "stage.factory": 0.02,
         "stage.open": 0.02,
         "treads": 0.08
@@ -465,49 +465,49 @@
         "oRoom": 4
       },
       "strength": {
-        "best": 64,
-        "mean": 26,
+        "best": 63,
+        "mean": 27,
         "bestChip": "always>jump",
-        "spread": 47
+        "spread": 46
       }
     },
     "main.gatling": {
-      "win": 0.43,
+      "win": 0.42,
       "lift": 0.06,
       "rawTag": {
         "armor": -0.06,
         "device": -0.01,
-        "evasive": -0.08,
+        "evasive": -0.09,
         "frame.L": -0.06,
-        "frame.M": 0.06,
-        "frame.S": -0.09,
-        "guard": 0.07,
+        "frame.M": 0.07,
+        "frame.S": -0.1,
+        "guard": 0.08,
         "melee": -0.01,
         "ranged": 0,
         "stage.blocks": -0.02,
         "stage.corridor": 0,
-        "stage.factory": 0.03,
-        "stage.open": -0.01,
+        "stage.factory": 0.02,
+        "stage.open": 0,
         "treads": -0.06
       },
-      "dealt": 499,
+      "dealt": 498,
       "taken": 538,
       "hitRate": 0.74,
-      "koWin": 0.35,
+      "koWin": 0.34,
       "byTag": {
         "armor": -0.11,
-        "device": -0.02,
-        "evasive": -0.02,
+        "device": -0.01,
+        "evasive": -0.03,
         "frame.L": -0.13,
-        "frame.M": -0.02,
-        "frame.S": 0.13,
-        "guard": 0.01,
+        "frame.M": -0.01,
+        "frame.S": 0.12,
+        "guard": 0.02,
         "melee": -0.05,
         "ranged": 0.02,
         "stage.blocks": -0.01,
-        "stage.corridor": 0.01,
+        "stage.corridor": 0,
         "stage.factory": -0.01,
-        "stage.open": 0.01,
+        "stage.open": 0.02,
         "treads": -0.13
       },
       "spec": {
@@ -519,10 +519,10 @@
         "oRoom": 8
       },
       "strength": {
-        "best": 60,
-        "mean": 50,
+        "best": 69,
+        "mean": 51,
         "bestChip": "always>jump",
-        "spread": 21
+        "spread": 31
       }
     },
     "main.drill": {
@@ -550,7 +550,7 @@
       "koWin": 0.07,
       "byTag": {
         "armor": -0.06,
-        "device": 0.02,
+        "device": 0.03,
         "evasive": 0.02,
         "frame.L": -0.04,
         "frame.M": 0.07,
@@ -559,8 +559,8 @@
         "melee": 0.07,
         "ranged": -0.02,
         "stage.blocks": 0.03,
-        "stage.corridor": 0.03,
-        "stage.factory": -0.02,
+        "stage.corridor": 0.02,
+        "stage.factory": -0.01,
         "stage.open": -0.03,
         "treads": -0.04
       },
@@ -573,50 +573,50 @@
         "oRoom": 10
       },
       "strength": {
-        "best": 34,
+        "best": 36,
         "mean": 13,
         "bestChip": "always>jump",
-        "spread": 27
+        "spread": 30
       }
     },
     "main.bow": {
       "win": 0.08,
       "lift": -0.21,
       "rawTag": {
-        "armor": 0.1,
+        "armor": 0.09,
         "device": -0.01,
         "evasive": 0.04,
-        "frame.L": 0.08,
+        "frame.L": 0.07,
         "frame.M": 0.15,
-        "frame.S": -0.38,
-        "guard": 0.08,
+        "frame.S": -0.39,
+        "guard": 0.09,
         "melee": 0.08,
         "ranged": -0.03,
-        "stage.blocks": -0.03,
-        "stage.corridor": 0.04,
-        "stage.factory": -0.01,
+        "stage.blocks": -0.04,
+        "stage.corridor": 0.05,
+        "stage.factory": 0,
         "stage.open": -0.01,
-        "treads": 0.08
+        "treads": 0.07
       },
-      "dealt": 348,
+      "dealt": 346,
       "taken": 386,
       "hitRate": 0.74,
       "koWin": 0.06,
       "byTag": {
-        "armor": 0.05,
-        "device": -0.02,
+        "armor": 0.04,
+        "device": -0.01,
         "evasive": 0.1,
-        "frame.L": 0.01,
+        "frame.L": 0,
         "frame.M": 0.07,
-        "frame.S": -0.16,
-        "guard": 0.02,
+        "frame.S": -0.17,
+        "guard": 0.03,
         "melee": 0.04,
         "ranged": -0.01,
-        "stage.blocks": -0.02,
+        "stage.blocks": -0.03,
         "stage.corridor": 0.05,
-        "stage.factory": -0.05,
+        "stage.factory": -0.03,
         "stage.open": 0.01,
-        "treads": 0.01
+        "treads": 0
       },
       "spec": {
         "hp": 400,
@@ -628,9 +628,9 @@
       },
       "strength": {
         "best": 24,
-        "mean": 12,
+        "mean": 13,
         "bestChip": "always>strafe",
-        "spread": 16
+        "spread": 17
       }
     },
     "main.curve": {
@@ -640,17 +640,17 @@
         "armor": -0.07,
         "device": -0.02,
         "evasive": 0.16,
-        "frame.L": -0.05,
-        "frame.M": -0.03,
+        "frame.L": -0.06,
+        "frame.M": -0.02,
         "frame.S": 0.1,
-        "guard": -0.02,
+        "guard": -0.01,
         "melee": -0.04,
         "ranged": 0.01,
         "stage.blocks": -0.01,
-        "stage.corridor": -0.05,
-        "stage.factory": 0.02,
+        "stage.corridor": -0.04,
+        "stage.factory": 0.01,
         "stage.open": 0.04,
-        "treads": -0.05
+        "treads": -0.06
       },
       "dealt": 487,
       "taken": 509,
@@ -658,19 +658,19 @@
       "koWin": 0.43,
       "byTag": {
         "armor": -0.12,
-        "device": -0.03,
+        "device": -0.02,
         "evasive": 0.22,
-        "frame.L": -0.12,
-        "frame.M": -0.11,
+        "frame.L": -0.13,
+        "frame.M": -0.1,
         "frame.S": 0.32,
-        "guard": -0.08,
+        "guard": -0.07,
         "melee": -0.08,
         "ranged": 0.03,
         "stage.blocks": 0,
         "stage.corridor": -0.04,
         "stage.factory": -0.02,
         "stage.open": 0.06,
-        "treads": -0.12
+        "treads": -0.13
       },
       "spec": {
         "hp": 620,
@@ -681,10 +681,10 @@
         "oRoom": 10
       },
       "strength": {
-        "best": 64,
-        "mean": 57,
-        "bestChip": "always>strafe",
-        "spread": 13
+        "best": 67,
+        "mean": 58,
+        "bestChip": "always>jump",
+        "spread": 16
       }
     },
     "sub.bomb": {
@@ -735,29 +735,29 @@
         "oRoom": 6
       },
       "strength": {
-        "best": 89,
-        "mean": 82,
+        "best": 92,
+        "mean": 83,
         "bestChip": "always>jump",
-        "spread": 12
+        "spread": 15
       }
     },
     "sub.net": {
       "win": 0.29,
-      "lift": 0,
+      "lift": 0.01,
       "rawTag": {
         "armor": 0.01,
-        "device": 0.04,
-        "evasive": 0.12,
+        "device": 0.03,
+        "evasive": 0.11,
         "frame.L": -0.01,
         "frame.M": 0.06,
         "frame.S": -0.12,
         "guard": -0.04,
-        "melee": 0.18,
+        "melee": 0.17,
         "ranged": -0.06,
-        "stage.blocks": -0.03,
-        "stage.corridor": -0.01,
+        "stage.blocks": -0.04,
+        "stage.corridor": 0,
         "stage.factory": 0.02,
-        "stage.open": 0.02,
+        "stage.open": 0.01,
         "treads": -0.01
       },
       "dealt": 440,
@@ -766,18 +766,18 @@
       "koWin": 0.25,
       "byTag": {
         "armor": 0.01,
-        "device": 0.03,
-        "evasive": 0.04,
+        "device": 0.02,
+        "evasive": 0.03,
         "frame.L": -0.02,
         "frame.M": 0.02,
         "frame.S": -0.02,
         "guard": -0.03,
-        "melee": 0.1,
+        "melee": 0.09,
         "ranged": -0.03,
-        "stage.blocks": 0,
-        "stage.corridor": 0,
+        "stage.blocks": -0.01,
+        "stage.corridor": 0.01,
         "stage.factory": -0.01,
-        "stage.open": 0.01,
+        "stage.open": 0,
         "treads": -0.02
       },
       "spec": {
@@ -814,7 +814,7 @@
         "stage.open": 0,
         "treads": 0
       },
-      "dealt": 482,
+      "dealt": 481,
       "taken": 551,
       "hitRate": 0.79,
       "koWin": 0.32,
@@ -843,10 +843,10 @@
         "oRoom": 12
       },
       "strength": {
-        "best": 56,
+        "best": 59,
         "mean": 49,
-        "bestChip": "always>strafe",
-        "spread": 21
+        "bestChip": "always>jump",
+        "spread": 24
       },
       "host": true
     },
@@ -864,8 +864,8 @@
         "melee": 0.01,
         "ranged": 0,
         "stage.blocks": -0.04,
-        "stage.corridor": -0.08,
-        "stage.factory": 0.08,
+        "stage.corridor": -0.07,
+        "stage.factory": 0.07,
         "stage.open": 0.04,
         "treads": 0
       },
@@ -884,8 +884,8 @@
         "melee": -0.07,
         "ranged": 0.03,
         "stage.blocks": -0.01,
-        "stage.corridor": -0.07,
-        "stage.factory": 0.05,
+        "stage.corridor": -0.06,
+        "stage.factory": 0.04,
         "stage.open": 0.03,
         "treads": -0.01
       },
@@ -899,9 +899,9 @@
       },
       "strength": {
         "best": 61,
-        "mean": 51,
+        "mean": 52,
         "bestChip": "chain5>strafe",
-        "spread": 21
+        "spread": 20
       }
     },
     "sub.wire": {
@@ -924,7 +924,7 @@
         "treads": 0.01
       },
       "dealt": 442,
-      "taken": 702,
+      "taken": 703,
       "hitRate": 0.75,
       "koWin": 0.22,
       "byTag": {
@@ -952,10 +952,10 @@
         "oRoom": 4
       },
       "strength": {
-        "best": 56,
-        "mean": 34,
-        "bestChip": "chain3>jump",
-        "spread": 34
+        "best": 59,
+        "mean": 32,
+        "bestChip": "always>jump",
+        "spread": 37
       }
     },
     "sub.aa": {
@@ -971,9 +971,9 @@
         "guard": 0.05,
         "melee": -0.08,
         "ranged": 0.03,
-        "stage.blocks": -0.03,
+        "stage.blocks": -0.02,
         "stage.corridor": 0,
-        "stage.factory": 0.04,
+        "stage.factory": 0.03,
         "stage.open": -0.01,
         "treads": -0.06
       },
@@ -991,9 +991,9 @@
         "guard": 0.06,
         "melee": -0.16,
         "ranged": 0.06,
-        "stage.blocks": 0,
+        "stage.blocks": 0.01,
         "stage.corridor": 0.01,
-        "stage.factory": 0.01,
+        "stage.factory": 0,
         "stage.open": -0.02,
         "treads": -0.07
       },
@@ -1006,49 +1006,49 @@
         "oRoom": 14
       },
       "strength": {
-        "best": 55,
+        "best": 58,
         "mean": 48,
-        "bestChip": "chain3>jump",
-        "spread": 17
+        "bestChip": "always>jump",
+        "spread": 21
       }
     },
     "sub.shime": {
       "win": 0.66,
-      "lift": 0.2,
+      "lift": 0.21,
       "rawTag": {
-        "armor": 0.13,
+        "armor": 0.14,
         "device": 0.01,
         "evasive": 0.03,
         "frame.L": 0.13,
         "frame.M": 0.1,
         "frame.S": -0.32,
         "guard": -0.02,
-        "melee": 0.29,
-        "ranged": -0.1,
-        "stage.blocks": -0.05,
-        "stage.corridor": 0.02,
+        "melee": 0.28,
+        "ranged": -0.09,
+        "stage.blocks": -0.07,
+        "stage.corridor": 0.03,
         "stage.factory": -0.01,
-        "stage.open": 0.05,
+        "stage.open": 0.04,
         "treads": 0.13
       },
-      "dealt": 546,
+      "dealt": 548,
       "taken": 580,
       "hitRate": 0.74,
       "koWin": 0.57,
       "byTag": {
-        "armor": 0.13,
+        "armor": 0.14,
         "device": 0,
         "evasive": -0.05,
         "frame.L": 0.12,
         "frame.M": 0.06,
         "frame.S": -0.22,
         "guard": -0.01,
-        "melee": 0.21,
-        "ranged": -0.07,
-        "stage.blocks": -0.02,
-        "stage.corridor": 0.03,
+        "melee": 0.2,
+        "ranged": -0.06,
+        "stage.blocks": -0.04,
+        "stage.corridor": 0.04,
         "stage.factory": -0.04,
-        "stage.open": 0.04,
+        "stage.open": 0.03,
         "treads": 0.12
       },
       "spec": {
@@ -1060,28 +1060,28 @@
         "oRoom": 4
       },
       "strength": {
-        "best": 79,
-        "mean": 71,
+        "best": 83,
+        "mean": 72,
         "bestChip": "always>jump",
-        "spread": 13
+        "spread": 17
       }
     },
     "sub.sky": {
       "win": 0.31,
-      "lift": 0.01,
+      "lift": 0.02,
       "rawTag": {
-        "armor": 0.05,
+        "armor": 0.04,
         "device": -0.01,
         "evasive": 0.15,
         "frame.L": 0.06,
         "frame.M": 0.05,
         "frame.S": -0.15,
         "guard": -0.02,
-        "melee": -0.03,
+        "melee": -0.04,
         "ranged": 0.01,
-        "stage.blocks": -0.06,
+        "stage.blocks": -0.07,
         "stage.corridor": 0.07,
-        "stage.factory": -0.01,
+        "stage.factory": 0,
         "stage.open": 0,
         "treads": 0.06
       },
@@ -1090,18 +1090,18 @@
       "hitRate": 0.75,
       "koWin": 0.25,
       "byTag": {
-        "armor": 0.05,
+        "armor": 0.04,
         "device": -0.02,
         "evasive": 0.07,
         "frame.L": 0.05,
         "frame.M": 0.01,
         "frame.S": -0.05,
         "guard": -0.01,
-        "melee": -0.11,
+        "melee": -0.12,
         "ranged": 0.04,
-        "stage.blocks": -0.03,
+        "stage.blocks": -0.04,
         "stage.corridor": 0.08,
-        "stage.factory": -0.04,
+        "stage.factory": -0.03,
         "stage.open": -0.01,
         "treads": 0.05
       },
@@ -1115,29 +1115,29 @@
       },
       "strength": {
         "best": 53,
-        "mean": 36,
+        "mean": 37,
         "bestChip": "always>strafe",
         "spread": 26
       }
     },
     "sub.rockets": {
       "win": 0.6,
-      "lift": 0.14,
+      "lift": 0.15,
       "rawTag": {
         "armor": -0.01,
-        "device": -0.01,
+        "device": 0,
         "evasive": 0.11,
-        "frame.L": 0.01,
+        "frame.L": 0,
         "frame.M": 0.07,
-        "frame.S": -0.15,
+        "frame.S": -0.16,
         "guard": 0.01,
         "melee": 0.17,
         "ranged": -0.06,
-        "stage.blocks": -0.04,
+        "stage.blocks": -0.03,
         "stage.corridor": 0,
         "stage.factory": 0.04,
-        "stage.open": 0,
-        "treads": 0.01
+        "stage.open": -0.01,
+        "treads": 0
       },
       "dealt": 527,
       "taken": 604,
@@ -1145,19 +1145,19 @@
       "koWin": 0.5,
       "byTag": {
         "armor": -0.01,
-        "device": -0.02,
+        "device": -0.01,
         "evasive": 0.03,
-        "frame.L": 0,
+        "frame.L": -0.01,
         "frame.M": 0.03,
-        "frame.S": -0.05,
+        "frame.S": -0.06,
         "guard": 0.02,
         "melee": 0.09,
         "ranged": -0.03,
-        "stage.blocks": -0.01,
+        "stage.blocks": 0,
         "stage.corridor": 0.01,
         "stage.factory": 0.01,
-        "stage.open": -0.01,
-        "treads": 0
+        "stage.open": -0.02,
+        "treads": -0.01
       },
       "spec": {
         "hp": 740,
@@ -1168,27 +1168,27 @@
         "oRoom": 4
       },
       "strength": {
-        "best": 77,
+        "best": 81,
         "mean": 67,
         "bestChip": "always>jump",
-        "spread": 17
+        "spread": 21
       }
     },
     "sub.sticky": {
       "win": 0.47,
       "lift": 0.18,
       "rawTag": {
-        "armor": -0.08,
-        "device": -0.05,
+        "armor": -0.09,
+        "device": -0.06,
         "evasive": 0.29,
         "frame.L": -0.08,
-        "frame.M": 0.02,
+        "frame.M": 0.03,
         "frame.S": 0.01,
-        "guard": 0,
+        "guard": 0.01,
         "melee": -0.05,
         "ranged": 0.02,
         "stage.blocks": -0.01,
-        "stage.corridor": 0.02,
+        "stage.corridor": 0.03,
         "stage.factory": 0.02,
         "stage.open": -0.04,
         "treads": -0.08
@@ -1198,17 +1198,17 @@
       "hitRate": 0.81,
       "koWin": 0.43,
       "byTag": {
-        "armor": -0.08,
-        "device": -0.06,
+        "armor": -0.09,
+        "device": -0.07,
         "evasive": 0.21,
         "frame.L": -0.09,
-        "frame.M": -0.02,
+        "frame.M": -0.01,
         "frame.S": 0.11,
-        "guard": 0.01,
+        "guard": 0.02,
         "melee": -0.13,
         "ranged": 0.05,
         "stage.blocks": 0.02,
-        "stage.corridor": 0.03,
+        "stage.corridor": 0.04,
         "stage.factory": -0.01,
         "stage.open": -0.05,
         "treads": -0.09
@@ -1225,7 +1225,7 @@
         "best": 69,
         "mean": 57,
         "bestChip": "always>strafe",
-        "spread": 21
+        "spread": 22
       }
     },
     "sub.net2": {
@@ -1247,9 +1247,9 @@
         "stage.open": 0.01,
         "treads": 0.04
       },
-      "dealt": 431,
+      "dealt": 430,
       "taken": 577,
-      "hitRate": 0.79,
+      "hitRate": 0.78,
       "koWin": 0.17,
       "byTag": {
         "armor": -0.02,
@@ -1276,17 +1276,17 @@
         "oRoom": 14
       },
       "strength": {
-        "best": 37,
+        "best": 39,
         "mean": 28,
-        "bestChip": "always>strafe",
-        "spread": 19
+        "bestChip": "always>jump",
+        "spread": 21
       }
     },
     "sub.lowmissile": {
       "win": 0.64,
       "lift": 0.18,
       "rawTag": {
-        "armor": -0.07,
+        "armor": -0.06,
         "device": 0.01,
         "evasive": 0.09,
         "frame.L": -0.04,
@@ -1296,9 +1296,9 @@
         "melee": -0.02,
         "ranged": 0.01,
         "stage.blocks": -0.02,
-        "stage.corridor": -0.05,
+        "stage.corridor": -0.06,
         "stage.factory": 0.07,
-        "stage.open": 0.01,
+        "stage.open": 0.02,
         "treads": -0.04
       },
       "dealt": 538,
@@ -1306,7 +1306,7 @@
       "hitRate": 0.78,
       "koWin": 0.54,
       "byTag": {
-        "armor": -0.07,
+        "armor": -0.06,
         "device": 0,
         "evasive": 0.01,
         "frame.L": -0.05,
@@ -1316,9 +1316,9 @@
         "melee": -0.1,
         "ranged": 0.04,
         "stage.blocks": 0.01,
-        "stage.corridor": -0.04,
+        "stage.corridor": -0.05,
         "stage.factory": 0.04,
-        "stage.open": 0,
+        "stage.open": 0.01,
         "treads": -0.05
       },
       "spec": {
@@ -1330,50 +1330,50 @@
         "oRoom": 2
       },
       "strength": {
-        "best": 83,
+        "best": 84,
         "mean": 71,
         "bestChip": "always>jump",
-        "spread": 19
+        "spread": 20
       }
     },
     "sub.swap": {
       "win": 0.28,
       "lift": -0.01,
       "rawTag": {
-        "armor": 0.05,
+        "armor": 0.04,
         "device": -0.02,
         "evasive": 0.18,
-        "frame.L": 0.06,
-        "frame.M": 0.03,
-        "frame.S": -0.12,
-        "guard": -0.06,
-        "melee": 0.1,
+        "frame.L": 0.05,
+        "frame.M": 0.04,
+        "frame.S": -0.13,
+        "guard": -0.05,
+        "melee": 0.09,
         "ranged": -0.03,
         "stage.blocks": -0.03,
         "stage.corridor": -0.02,
         "stage.factory": 0.06,
-        "stage.open": 0,
-        "treads": 0.06
+        "stage.open": -0.01,
+        "treads": 0.05
       },
       "dealt": 415,
-      "taken": 359,
+      "taken": 358,
       "hitRate": 0.75,
       "koWin": 0.25,
       "byTag": {
-        "armor": 0.05,
+        "armor": 0.04,
         "device": -0.03,
         "evasive": 0.1,
-        "frame.L": 0.05,
-        "frame.M": -0.01,
-        "frame.S": -0.02,
-        "guard": -0.05,
-        "melee": 0.02,
+        "frame.L": 0.04,
+        "frame.M": 0,
+        "frame.S": -0.03,
+        "guard": -0.04,
+        "melee": 0.01,
         "ranged": 0,
         "stage.blocks": 0,
         "stage.corridor": -0.01,
         "stage.factory": 0.03,
-        "stage.open": -0.01,
-        "treads": 0.05
+        "stage.open": -0.02,
+        "treads": 0.04
       },
       "spec": {
         "hp": 400,
@@ -1438,50 +1438,50 @@
         "oRoom": 10
       },
       "strength": {
-        "best": 50,
-        "mean": 43,
-        "bestChip": "always>strafe",
-        "spread": 16
+        "best": 54,
+        "mean": 44,
+        "bestChip": "always>jump",
+        "spread": 20
       }
     },
     "device.mine": {
-      "win": 0.59,
-      "lift": 0.22,
+      "win": 0.57,
+      "lift": 0.2,
       "rawTag": {
-        "armor": 0.01,
-        "device": 0,
-        "evasive": 0.08,
-        "frame.L": 0.06,
-        "frame.M": 0.02,
-        "frame.S": -0.1,
-        "guard": 0.02,
-        "melee": 0.21,
-        "ranged": -0.07,
-        "stage.blocks": 0.01,
-        "stage.corridor": 0.01,
-        "stage.factory": -0.03,
-        "stage.open": 0.01,
-        "treads": 0.06
-      },
-      "dealt": 542,
-      "taken": 504,
-      "hitRate": 0.81,
-      "koWin": 0.51,
-      "byTag": {
-        "armor": 0,
+        "armor": 0.02,
         "device": 0.01,
-        "evasive": 0.05,
-        "frame.L": 0.04,
-        "frame.M": -0.02,
-        "frame.S": 0,
+        "evasive": 0.04,
+        "frame.L": 0.07,
+        "frame.M": 0.03,
+        "frame.S": -0.13,
+        "guard": 0.03,
+        "melee": 0.23,
+        "ranged": -0.08,
+        "stage.blocks": 0,
+        "stage.corridor": 0,
+        "stage.factory": -0.02,
+        "stage.open": 0.01,
+        "treads": 0.07
+      },
+      "dealt": 541,
+      "taken": 506,
+      "hitRate": 0.81,
+      "koWin": 0.5,
+      "byTag": {
+        "armor": 0.01,
+        "device": 0.02,
+        "evasive": 0.02,
+        "frame.L": 0.05,
+        "frame.M": -0.01,
+        "frame.S": -0.03,
         "guard": 0,
-        "melee": 0.18,
-        "ranged": -0.06,
-        "stage.blocks": 0.03,
-        "stage.corridor": 0.03,
-        "stage.factory": -0.05,
-        "stage.open": -0.01,
-        "treads": 0.04
+        "melee": 0.19,
+        "ranged": -0.07,
+        "stage.blocks": 0.02,
+        "stage.corridor": 0.02,
+        "stage.factory": -0.04,
+        "stage.open": 0,
+        "treads": 0.05
       },
       "spec": {
         "hp": 620,
@@ -1492,14 +1492,14 @@
         "oRoom": 6
       },
       "strength": {
-        "best": 72,
+        "best": 82,
         "mean": 63,
-        "bestChip": "chain3>jump",
-        "spread": 21
+        "bestChip": "always>jump",
+        "spread": 31
       }
     },
     "device.magnet": {
-      "win": 0.74,
+      "win": 0.73,
       "lift": 0.37,
       "rawTag": {
         "armor": -0.09,
@@ -1507,29 +1507,29 @@
         "evasive": 0.01,
         "frame.L": -0.03,
         "frame.M": 0.08,
-        "frame.S": -0.15,
+        "frame.S": -0.16,
         "guard": 0.12,
         "melee": -0.33,
         "ranged": 0.11,
         "stage.blocks": -0.02,
         "stage.corridor": -0.03,
         "stage.factory": 0.04,
-        "stage.open": 0.02,
+        "stage.open": 0.01,
         "treads": -0.03
       },
-      "dealt": 543,
-      "taken": 340,
-      "hitRate": 0.77,
-      "koWin": 0.6,
+      "dealt": 542,
+      "taken": 342,
+      "hitRate": 0.76,
+      "koWin": 0.59,
       "byTag": {
         "armor": -0.1,
-        "device": 0.01,
-        "evasive": -0.02,
+        "device": 0,
+        "evasive": -0.01,
         "frame.L": -0.05,
         "frame.M": 0.04,
-        "frame.S": -0.05,
-        "guard": 0.1,
-        "melee": -0.36,
+        "frame.S": -0.06,
+        "guard": 0.09,
+        "melee": -0.37,
         "ranged": 0.12,
         "stage.blocks": 0,
         "stage.corridor": -0.01,
@@ -1548,7 +1548,7 @@
       "strength": {
         "best": 81,
         "mean": 77,
-        "bestChip": "chain3>jump",
+        "bestChip": "always>jump",
         "spread": 9
       }
     },
@@ -1558,32 +1558,32 @@
       "rawTag": {
         "armor": -0.01,
         "device": 0,
-        "evasive": 0.08,
+        "evasive": 0.07,
         "frame.L": -0.02,
         "frame.M": 0.02,
-        "frame.S": -0.02,
-        "guard": -0.01,
+        "frame.S": -0.03,
+        "guard": 0,
         "melee": -0.02,
         "ranged": 0.01,
         "stage.blocks": 0,
         "stage.corridor": -0.02,
         "stage.factory": 0.02,
-        "stage.open": 0.01,
+        "stage.open": 0,
         "treads": -0.02
       },
-      "dealt": 373,
+      "dealt": 371,
       "taken": 360,
-      "hitRate": 0.53,
+      "hitRate": 0.52,
       "koWin": 0.16,
       "byTag": {
         "armor": -0.02,
-        "device": 0.01,
+        "device": 0,
         "evasive": 0.05,
         "frame.L": -0.04,
         "frame.M": -0.02,
-        "frame.S": 0.08,
+        "frame.S": 0.07,
         "guard": -0.03,
-        "melee": -0.05,
+        "melee": -0.06,
         "ranged": 0.02,
         "stage.blocks": 0.02,
         "stage.corridor": 0,
@@ -1603,46 +1603,46 @@
         "best": 43,
         "mean": 27,
         "bestChip": "always>strafe",
-        "spread": 21
+        "spread": 22
       }
     },
     "device.turret": {
       "win": 0.56,
       "lift": 0.1,
       "rawTag": {
-        "armor": 0,
+        "armor": -0.01,
         "device": 0.02,
-        "evasive": -0.05,
+        "evasive": -0.04,
         "frame.L": -0.02,
-        "frame.M": 0.05,
-        "frame.S": -0.08,
+        "frame.M": 0.04,
+        "frame.S": -0.07,
         "guard": 0.04,
-        "melee": 0.07,
+        "melee": 0.06,
         "ranged": -0.02,
         "stage.blocks": 0.01,
-        "stage.corridor": -0.02,
-        "stage.factory": 0.02,
-        "stage.open": -0.01,
+        "stage.corridor": -0.03,
+        "stage.factory": 0.03,
+        "stage.open": 0,
         "treads": -0.02
       },
-      "dealt": 535,
+      "dealt": 534,
       "taken": 614,
       "hitRate": 0.73,
       "koWin": 0.45,
       "byTag": {
-        "armor": -0.01,
+        "armor": -0.02,
         "device": 0.03,
-        "evasive": -0.08,
+        "evasive": -0.06,
         "frame.L": -0.04,
-        "frame.M": 0.01,
-        "frame.S": 0.02,
-        "guard": 0.02,
-        "melee": 0.04,
+        "frame.M": 0,
+        "frame.S": 0.03,
+        "guard": 0.01,
+        "melee": 0.02,
         "ranged": -0.01,
         "stage.blocks": 0.03,
-        "stage.corridor": 0,
-        "stage.factory": 0,
-        "stage.open": -0.02,
+        "stage.corridor": -0.01,
+        "stage.factory": 0.01,
+        "stage.open": -0.01,
         "treads": -0.04
       },
       "spec": {
@@ -1654,50 +1654,50 @@
         "oRoom": -8
       },
       "strength": {
-        "best": 81,
-        "mean": 65,
+        "best": 84,
+        "mean": 64,
         "bestChip": "always>jump",
-        "spread": 25
+        "spread": 28
       }
     },
     "device.rocketpod": {
-      "win": 0.6,
-      "lift": 0.14,
+      "win": 0.59,
+      "lift": 0.13,
       "rawTag": {
-        "armor": 0.06,
-        "device": 0,
-        "evasive": -0.04,
-        "frame.L": 0.03,
+        "armor": 0.07,
+        "device": 0.01,
+        "evasive": -0.07,
+        "frame.L": 0.04,
         "frame.M": 0.04,
-        "frame.S": -0.11,
-        "guard": 0.02,
-        "melee": 0.09,
+        "frame.S": -0.13,
+        "guard": 0.03,
+        "melee": 0.1,
         "ranged": -0.03,
-        "stage.blocks": -0.04,
+        "stage.blocks": -0.05,
         "stage.corridor": -0.04,
-        "stage.factory": 0.04,
-        "stage.open": 0.04,
-        "treads": 0.03
+        "stage.factory": 0.03,
+        "stage.open": 0.06,
+        "treads": 0.04
       },
       "dealt": 541,
       "taken": 609,
       "hitRate": 0.71,
-      "koWin": 0.49,
+      "koWin": 0.48,
       "byTag": {
-        "armor": 0.05,
-        "device": 0.01,
-        "evasive": -0.07,
-        "frame.L": 0.01,
+        "armor": 0.06,
+        "device": 0.02,
+        "evasive": -0.09,
+        "frame.L": 0.02,
         "frame.M": 0,
-        "frame.S": -0.01,
+        "frame.S": -0.03,
         "guard": 0,
         "melee": 0.06,
         "ranged": -0.02,
-        "stage.blocks": -0.02,
+        "stage.blocks": -0.04,
         "stage.corridor": -0.02,
-        "stage.factory": 0.02,
-        "stage.open": 0.03,
-        "treads": 0.01
+        "stage.factory": 0.01,
+        "stage.open": 0.05,
+        "treads": 0.02
       },
       "spec": {
         "hp": 740,
@@ -1708,10 +1708,10 @@
         "oRoom": -8
       },
       "strength": {
-        "best": 85,
-        "mean": 69,
+        "best": 87,
+        "mean": 68,
         "bestChip": "always>jump",
-        "spread": 26
+        "spread": 28
       }
     },
     "device.bigmine": {
@@ -1720,18 +1720,18 @@
       "rawTag": {
         "armor": 0.05,
         "device": -0.02,
-        "evasive": 0.12,
-        "frame.L": 0,
+        "evasive": 0.13,
+        "frame.L": -0.01,
         "frame.M": 0.06,
-        "frame.S": -0.14,
+        "frame.S": -0.13,
         "guard": -0.04,
-        "melee": 0.3,
+        "melee": 0.29,
         "ranged": -0.1,
-        "stage.blocks": -0.04,
-        "stage.corridor": -0.01,
-        "stage.factory": 0.04,
-        "stage.open": 0.02,
-        "treads": 0
+        "stage.blocks": -0.01,
+        "stage.corridor": -0.04,
+        "stage.factory": 0.03,
+        "stage.open": 0.01,
+        "treads": -0.01
       },
       "dealt": 530,
       "taken": 566,
@@ -1739,19 +1739,19 @@
       "koWin": 0.53,
       "byTag": {
         "armor": 0.04,
-        "device": -0.01,
-        "evasive": 0.09,
-        "frame.L": -0.02,
+        "device": -0.02,
+        "evasive": 0.11,
+        "frame.L": -0.03,
         "frame.M": 0.02,
-        "frame.S": -0.04,
-        "guard": -0.06,
-        "melee": 0.27,
+        "frame.S": -0.03,
+        "guard": -0.07,
+        "melee": 0.25,
         "ranged": -0.09,
-        "stage.blocks": -0.02,
-        "stage.corridor": 0.01,
-        "stage.factory": 0.02,
+        "stage.blocks": 0.01,
+        "stage.corridor": -0.02,
+        "stage.factory": 0.01,
         "stage.open": 0,
-        "treads": -0.02
+        "treads": -0.03
       },
       "spec": {
         "hp": 740,
@@ -1762,50 +1762,50 @@
         "oRoom": -6
       },
       "strength": {
-        "best": 74,
-        "mean": 66,
+        "best": 88,
+        "mean": 68,
         "bestChip": "always>jump",
-        "spread": 15
+        "spread": 28
       }
     },
     "device.decoy": {
       "win": 0.55,
-      "lift": 0.25,
+      "lift": 0.27,
       "rawTag": {
-        "armor": 0.06,
-        "device": -0.07,
-        "evasive": 0.11,
-        "frame.L": 0.13,
+        "armor": 0.05,
+        "device": -0.08,
+        "evasive": 0.13,
+        "frame.L": 0.11,
         "frame.M": 0.02,
-        "frame.S": -0.15,
+        "frame.S": -0.13,
         "guard": 0.04,
-        "melee": -0.17,
+        "melee": -0.18,
         "ranged": 0.06,
-        "stage.blocks": -0.06,
+        "stage.blocks": -0.05,
         "stage.corridor": 0.04,
         "stage.factory": 0,
-        "stage.open": 0.02,
-        "treads": 0.13
+        "stage.open": 0.01,
+        "treads": 0.11
       },
       "dealt": 499,
       "taken": 312,
-      "hitRate": 0.78,
+      "hitRate": 0.77,
       "koWin": 0.42,
       "byTag": {
-        "armor": 0.05,
-        "device": -0.06,
-        "evasive": 0.08,
-        "frame.L": 0.11,
+        "armor": 0.04,
+        "device": -0.07,
+        "evasive": 0.11,
+        "frame.L": 0.09,
         "frame.M": -0.02,
-        "frame.S": -0.05,
-        "guard": 0.02,
-        "melee": -0.2,
+        "frame.S": -0.03,
+        "guard": 0.01,
+        "melee": -0.22,
         "ranged": 0.07,
         "stage.blocks": -0.04,
         "stage.corridor": 0.06,
         "stage.factory": -0.02,
         "stage.open": 0,
-        "treads": 0.11
+        "treads": 0.09
       },
       "spec": {
         "hp": 400,
@@ -1816,50 +1816,50 @@
         "oRoom": 4
       },
       "strength": {
-        "best": 65,
-        "mean": 58,
+        "best": 66,
+        "mean": 59,
         "bestChip": "always>strafe",
-        "spread": 11
+        "spread": 12
       }
     },
     "device.spring": {
-      "win": 0.39,
-      "lift": 0.02,
+      "win": 0.38,
+      "lift": 0.01,
       "rawTag": {
-        "armor": 0.01,
-        "device": 0.01,
-        "evasive": -0.06,
-        "frame.L": 0,
-        "frame.M": 0.01,
-        "frame.S": -0.03,
+        "armor": 0.02,
+        "device": 0.02,
+        "evasive": -0.08,
+        "frame.L": 0.01,
+        "frame.M": 0.02,
+        "frame.S": -0.04,
         "guard": 0.01,
-        "melee": 0.13,
-        "ranged": -0.04,
-        "stage.blocks": 0.01,
-        "stage.corridor": -0.08,
-        "stage.factory": 0.06,
-        "stage.open": 0.01,
-        "treads": 0
+        "melee": 0.14,
+        "ranged": -0.05,
+        "stage.blocks": 0,
+        "stage.corridor": -0.07,
+        "stage.factory": 0.05,
+        "stage.open": 0.02,
+        "treads": 0.01
       },
       "dealt": 503,
-      "taken": 545,
+      "taken": 546,
       "hitRate": 0.78,
-      "koWin": 0.35,
+      "koWin": 0.34,
       "byTag": {
-        "armor": 0,
-        "device": 0.02,
-        "evasive": -0.09,
-        "frame.L": -0.02,
-        "frame.M": -0.03,
-        "frame.S": 0.07,
-        "guard": -0.01,
+        "armor": 0.01,
+        "device": 0.03,
+        "evasive": -0.1,
+        "frame.L": -0.01,
+        "frame.M": -0.02,
+        "frame.S": 0.06,
+        "guard": -0.02,
         "melee": 0.1,
-        "ranged": -0.03,
-        "stage.blocks": 0.03,
-        "stage.corridor": -0.06,
-        "stage.factory": 0.04,
-        "stage.open": -0.01,
-        "treads": -0.02
+        "ranged": -0.04,
+        "stage.blocks": 0.02,
+        "stage.corridor": -0.05,
+        "stage.factory": 0.03,
+        "stage.open": 0.01,
+        "treads": -0.01
       },
       "spec": {
         "hp": 620,
@@ -1871,9 +1871,9 @@
       },
       "strength": {
         "best": 58,
-        "mean": 51,
-        "bestChip": "always>strafe",
-        "spread": 19
+        "mean": 50,
+        "bestChip": "always>jump",
+        "spread": 20
       }
     },
     "legs.dash": {
@@ -1895,25 +1895,25 @@
         "stage.open": 0,
         "treads": 0
       },
-      "dealt": 449,
+      "dealt": 448,
       "taken": 367,
       "hitRate": 0.78,
       "koWin": 0.26,
       "byTag": {
         "armor": -0.05,
         "device": 0,
-        "evasive": 0.05,
-        "frame.L": -0.03,
+        "evasive": 0.06,
+        "frame.L": -0.04,
         "frame.M": -0.02,
-        "frame.S": 0.06,
+        "frame.S": 0.07,
         "guard": 0.01,
         "melee": -0.19,
         "ranged": 0.06,
-        "stage.blocks": -0.01,
+        "stage.blocks": 0,
         "stage.corridor": 0.03,
         "stage.factory": -0.01,
         "stage.open": -0.01,
-        "treads": -0.03
+        "treads": -0.04
       },
       "spec": {
         "hp": 400,
@@ -1924,41 +1924,41 @@
         "oRoom": 12
       },
       "strength": {
-        "best": 49,
+        "best": 48,
         "mean": 36,
         "bestChip": "always>strafe",
-        "spread": 19
+        "spread": 18
       },
       "host": true
     },
     "legs.treads": {
-      "win": 0.49,
-      "lift": 0.03,
+      "win": 0.48,
+      "lift": 0.02,
       "rawTag": {
-        "armor": 0.15,
-        "device": 0,
-        "evasive": -0.1,
+        "armor": 0.16,
+        "device": 0.01,
+        "evasive": -0.11,
         "frame.L": 0.19,
         "frame.M": -0.06,
-        "frame.S": -0.03,
+        "frame.S": -0.04,
         "guard": -0.06,
         "melee": 0.14,
         "ranged": -0.05,
-        "stage.blocks": 0.01,
+        "stage.blocks": 0,
         "stage.corridor": -0.02,
         "stage.factory": 0.02,
         "stage.open": 0,
         "treads": 0.19
       },
-      "dealt": 500,
+      "dealt": 499,
       "taken": 619,
       "hitRate": 0.75,
-      "koWin": 0.41,
+      "koWin": 0.4,
       "byTag": {
-        "armor": 0.1,
-        "device": 0,
+        "armor": 0.11,
+        "device": 0.01,
         "evasive": -0.05,
-        "frame.L": 0.16,
+        "frame.L": 0.15,
         "frame.M": -0.08,
         "frame.S": 0.03,
         "guard": -0.05,
@@ -1968,7 +1968,7 @@
         "stage.corridor": 0.01,
         "stage.factory": 0.01,
         "stage.open": -0.01,
-        "treads": 0.16
+        "treads": 0.15
       },
       "spec": {
         "hp": 740,
@@ -1979,34 +1979,34 @@
         "oRoom": 8
       },
       "strength": {
-        "best": 73,
-        "mean": 56,
+        "best": 76,
+        "mean": 55,
         "bestChip": "always>jump",
-        "spread": 27
+        "spread": 30
       }
     },
     "legs.hover": {
       "win": 0.39,
-      "lift": 0.03,
+      "lift": 0.02,
       "rawTag": {
         "armor": 0.03,
         "device": 0.02,
-        "evasive": -0.04,
-        "frame.L": 0.05,
+        "evasive": -0.05,
+        "frame.L": 0.06,
         "frame.M": -0.01,
         "frame.S": -0.02,
-        "guard": -0.01,
+        "guard": 0,
         "melee": 0.13,
         "ranged": -0.04,
         "stage.blocks": 0.04,
         "stage.corridor": -0.07,
         "stage.factory": 0.02,
         "stage.open": 0.01,
-        "treads": 0.05
+        "treads": 0.06
       },
       "dealt": 484,
       "taken": 546,
-      "hitRate": 0.8,
+      "hitRate": 0.79,
       "koWin": 0.36,
       "byTag": {
         "armor": -0.02,
@@ -2014,11 +2014,11 @@
         "evasive": 0.01,
         "frame.L": 0.02,
         "frame.M": -0.03,
-        "frame.S": 0.04,
-        "guard": 0,
+        "frame.S": 0.05,
+        "guard": 0.01,
         "melee": -0.06,
         "ranged": 0.02,
-        "stage.blocks": 0.03,
+        "stage.blocks": 0.04,
         "stage.corridor": -0.04,
         "stage.factory": 0.01,
         "stage.open": 0,
@@ -2033,49 +2033,49 @@
         "oRoom": 10
       },
       "strength": {
-        "best": 64,
-        "mean": 52,
+        "best": 66,
+        "mean": 51,
         "bestChip": "always>jump",
-        "spread": 23
+        "spread": 26
       }
     },
     "legs.booster": {
       "win": 0.51,
-      "lift": 0.21,
+      "lift": 0.22,
       "rawTag": {
-        "armor": 0.09,
+        "armor": 0.1,
         "device": -0.04,
-        "evasive": -0.03,
-        "frame.L": -0.04,
+        "evasive": -0.05,
+        "frame.L": -0.03,
         "frame.M": 0.14,
-        "frame.S": -0.27,
-        "guard": 0.01,
-        "melee": 0.55,
-        "ranged": -0.18,
-        "stage.blocks": -0.01,
-        "stage.corridor": -0.01,
+        "frame.S": -0.28,
+        "guard": 0.02,
+        "melee": 0.56,
+        "ranged": -0.19,
+        "stage.blocks": -0.02,
+        "stage.corridor": 0.02,
         "stage.factory": -0.01,
-        "stage.open": 0.03,
-        "treads": -0.04
+        "stage.open": 0.01,
+        "treads": -0.03
       },
-      "dealt": 506,
+      "dealt": 507,
       "taken": 311,
       "hitRate": 0.79,
       "koWin": 0.47,
       "byTag": {
-        "armor": 0.04,
+        "armor": 0.05,
         "device": -0.04,
-        "evasive": 0.02,
+        "evasive": 0.01,
         "frame.L": -0.07,
         "frame.M": 0.12,
         "frame.S": -0.21,
-        "guard": 0.02,
-        "melee": 0.36,
-        "ranged": -0.12,
+        "guard": 0.03,
+        "melee": 0.37,
+        "ranged": -0.13,
         "stage.blocks": -0.02,
-        "stage.corridor": 0.02,
+        "stage.corridor": 0.05,
         "stage.factory": -0.02,
-        "stage.open": 0.02,
+        "stage.open": 0,
         "treads": -0.07
       },
       "spec": {
@@ -2088,49 +2088,49 @@
       },
       "strength": {
         "best": 70,
-        "mean": 59,
+        "mean": 61,
         "bestChip": "always>strafe",
-        "spread": 17
+        "spread": 16
       }
     },
     "legs.blink": {
       "win": 0.36,
       "lift": -0.01,
       "rawTag": {
-        "armor": -0.03,
+        "armor": -0.02,
         "device": 0.03,
-        "evasive": -0.08,
+        "evasive": -0.09,
         "frame.L": -0.03,
         "frame.M": 0.01,
-        "frame.S": 0.01,
+        "frame.S": 0,
         "guard": 0.01,
-        "melee": 0.12,
+        "melee": 0.13,
         "ranged": -0.04,
-        "stage.blocks": 0.01,
+        "stage.blocks": 0,
         "stage.corridor": -0.06,
         "stage.factory": 0.03,
         "stage.open": 0.03,
         "treads": -0.03
       },
-      "dealt": 490,
+      "dealt": 489,
       "taken": 552,
       "hitRate": 0.78,
       "koWin": 0.33,
       "byTag": {
-        "armor": -0.08,
+        "armor": -0.07,
         "device": 0.03,
         "evasive": -0.03,
-        "frame.L": -0.06,
+        "frame.L": -0.07,
         "frame.M": -0.01,
         "frame.S": 0.07,
         "guard": 0.02,
-        "melee": -0.07,
+        "melee": -0.06,
         "ranged": 0.02,
         "stage.blocks": 0,
         "stage.corridor": -0.03,
         "stage.factory": 0.02,
         "stage.open": 0.02,
-        "treads": -0.06
+        "treads": -0.07
       },
       "spec": {
         "hp": 620,
@@ -2141,10 +2141,10 @@
         "oRoom": 4
       },
       "strength": {
-        "best": 56,
+        "best": 57,
         "mean": 48,
         "bestChip": "chain5>strafe",
-        "spread": 18
+        "spread": 20
       }
     },
     "defense.shield": {
@@ -2166,25 +2166,25 @@
         "stage.open": 0,
         "treads": 0
       },
-      "dealt": 482,
+      "dealt": 481,
       "taken": 551,
       "hitRate": 0.79,
       "koWin": 0.32,
       "byTag": {
         "armor": 0,
-        "device": 0.02,
-        "evasive": -0.05,
-        "frame.L": 0,
+        "device": 0.01,
+        "evasive": -0.04,
+        "frame.L": -0.01,
         "frame.M": 0,
-        "frame.S": 0,
-        "guard": 0,
-        "melee": 0.04,
+        "frame.S": 0.01,
+        "guard": -0.01,
+        "melee": 0.03,
         "ranged": -0.01,
         "stage.blocks": 0.02,
         "stage.corridor": 0.01,
         "stage.factory": -0.01,
-        "stage.open": -0.02,
-        "treads": 0
+        "stage.open": -0.01,
+        "treads": -0.01
       },
       "spec": {
         "hp": 620,
@@ -2195,15 +2195,15 @@
         "oRoom": 12
       },
       "strength": {
-        "best": 56,
+        "best": 59,
         "mean": 49,
-        "bestChip": "always>strafe",
-        "spread": 21
+        "bestChip": "always>jump",
+        "spread": 24
       },
       "host": true
     },
     "defense.reflector": {
-      "win": 0.26,
+      "win": 0.25,
       "lift": -0.03,
       "rawTag": {
         "armor": -0.05,
@@ -2215,31 +2215,31 @@
         "guard": 0,
         "melee": -0.1,
         "ranged": 0.03,
-        "stage.blocks": -0.01,
+        "stage.blocks": -0.02,
         "stage.corridor": 0.01,
-        "stage.factory": 0.02,
+        "stage.factory": 0.03,
         "stage.open": -0.02,
         "treads": -0.07
       },
       "dealt": 407,
-      "taken": 371,
+      "taken": 370,
       "hitRate": 0.82,
       "koWin": 0.23,
       "byTag": {
         "armor": -0.05,
-        "device": 0.01,
-        "evasive": 0.03,
-        "frame.L": -0.07,
+        "device": 0,
+        "evasive": 0.04,
+        "frame.L": -0.08,
         "frame.M": 0,
-        "frame.S": 0.05,
-        "guard": 0,
-        "melee": -0.06,
+        "frame.S": 0.06,
+        "guard": -0.01,
+        "melee": -0.07,
         "ranged": 0.02,
-        "stage.blocks": 0.01,
+        "stage.blocks": 0,
         "stage.corridor": 0.02,
-        "stage.factory": 0.01,
-        "stage.open": -0.04,
-        "treads": -0.07
+        "stage.factory": 0.02,
+        "stage.open": -0.03,
+        "treads": -0.08
       },
       "spec": {
         "hp": 400,
@@ -2257,41 +2257,41 @@
       }
     },
     "defense.armor": {
-      "win": 0.58,
+      "win": 0.57,
       "lift": 0.12,
       "rawTag": {
         "armor": 0.05,
-        "device": -0.04,
-        "evasive": 0.08,
-        "frame.L": 0.08,
-        "frame.M": -0.01,
-        "frame.S": -0.05,
-        "guard": 0,
-        "melee": -0.01,
+        "device": -0.03,
+        "evasive": 0.03,
+        "frame.L": 0.09,
+        "frame.M": 0.01,
+        "frame.S": -0.09,
+        "guard": 0.02,
+        "melee": 0,
         "ranged": 0,
-        "stage.blocks": -0.05,
-        "stage.corridor": -0.04,
-        "stage.factory": 0.02,
-        "stage.open": 0.07,
-        "treads": 0.08
+        "stage.blocks": -0.04,
+        "stage.corridor": -0.03,
+        "stage.factory": 0.01,
+        "stage.open": 0.06,
+        "treads": 0.09
       },
-      "dealt": 535,
-      "taken": 686,
+      "dealt": 534,
+      "taken": 687,
       "hitRate": 0.76,
-      "koWin": 0.48,
+      "koWin": 0.47,
       "byTag": {
         "armor": 0.05,
         "device": -0.02,
-        "evasive": 0.03,
+        "evasive": -0.01,
         "frame.L": 0.08,
-        "frame.M": -0.01,
-        "frame.S": -0.05,
-        "guard": 0,
+        "frame.M": 0.01,
+        "frame.S": -0.08,
+        "guard": 0.01,
         "melee": 0.03,
         "ranged": -0.01,
-        "stage.blocks": -0.03,
-        "stage.corridor": -0.03,
-        "stage.factory": 0.01,
+        "stage.blocks": -0.02,
+        "stage.corridor": -0.02,
+        "stage.factory": 0,
         "stage.open": 0.05,
         "treads": 0.08
       },
@@ -2304,10 +2304,10 @@
         "oRoom": 4
       },
       "strength": {
-        "best": 82,
-        "mean": 65,
+        "best": 84,
+        "mean": 63,
         "bestChip": "always>jump",
-        "spread": 26
+        "spread": 29
       }
     }
   }

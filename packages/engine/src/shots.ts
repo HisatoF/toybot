@@ -127,23 +127,24 @@ export function updateShots(ctx: World): void {
         return false;
       }
       let hitObs = false;
-      for (const [cx, cy, cr] of obs)
-        if (Math.hypot(p.x - cx, p.y - cy) < cr + p.size) {
-          if ((p.bounce ?? 0) > 0) {
-            p.bounce!--;
-            const nx = (p.x - cx) / (Math.hypot(p.x - cx, p.y - cy) || 1),
-              ny = (p.y - cy) / (Math.hypot(p.x - cx, p.y - cy) || 1),
-              dot = p.vx * nx + p.vy * ny;
-            p.vx -= 2 * dot * nx;
-            p.vy -= 2 * dot * ny;
-            p.x = cx + nx * (cr + p.size + 0.5);
-            p.y = cy + ny * (cr + p.size + 0.5);
-            if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
-            continue;
+      if (!p.lob)
+        for (const [cx, cy, cr] of obs)
+          if (Math.hypot(p.x - cx, p.y - cy) < cr + p.size) {
+            if ((p.bounce ?? 0) > 0) {
+              p.bounce!--;
+              const nx = (p.x - cx) / (Math.hypot(p.x - cx, p.y - cy) || 1),
+                ny = (p.y - cy) / (Math.hypot(p.x - cx, p.y - cy) || 1),
+                dot = p.vx * nx + p.vy * ny;
+              p.vx -= 2 * dot * nx;
+              p.vy -= 2 * dot * ny;
+              p.x = cx + nx * (cr + p.size + 0.5);
+              p.y = cy + ny * (cr + p.size + 0.5);
+              if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
+              continue;
+            }
+            hitObs = true;
+            break;
           }
-          hitObs = true;
-          break;
-        }
       if (hitObs) {
         if (p.splash) blast(ctx, p, p.x, p.y);
         else readOut(ctx, p);

@@ -4,6 +4,7 @@ import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
+import { losOK } from './queries';
 import { escapeWall, moveDir, steer } from './steer';
 import type { World } from './world';
 
@@ -47,11 +48,13 @@ export function thinkAndSteer(ctx: World): void {
           me.airT = J.air;
           me.airMax = J.air;
           me.launched = false;
-          me.jumpCd = J.cd;
+          // 届く距離の外から跳ぶときは跳び込み：遠くまで跳ぶが、次に跳べるまでが長い（ADR-144）
+          const far = !!ctx.leap && d >= J.dist + 40;
+          me.jumpCd = far ? J.cd * ctx.leap!.cd : J.cd;
           const L = Math.hypot(dx, dy) || 1;
           me.jx = dx / L;
           me.jy = dy / L;
-          me.jv = Math.min(d, J.dist) / J.air;
+          me.jv = Math.min(far ? d - en.s.r - me.s.r : d, J.dist * (far ? ctx.leap!.mul : 1)) / J.air;
         } else if (me.windAct === 'place') {
           placeDevice(ctx, me, ux, uy, d);
           me.evAtk = ctx.t;
@@ -116,6 +119,13 @@ export function thinkAndSteer(ctx: World): void {
           me.scd = sb.cd;
           me.uses++;
           spawn(ctx, me, en.x, en.y, sb, sb.dmg + sb.perChain * ch, 'finish', false, me.x, me.y);
+          // 見通しがないときは山なり：障害物を越えるが遅い（ADR-144）
+          if (ctx.lob && !losOK(ctx, me, en)) {
+            const q = ctx.shots[ctx.shots.length - 1];
+            q.lob = true;
+            q.vx *= ctx.lob.spd;
+            q.vy *= ctx.lob.spd;
+          }
           me.chainN = 0;
           if (rec) E.push({ f: ctx.fi, from: i, finish: true, n: ch, tx: me.x, ty: me.y });
         }
