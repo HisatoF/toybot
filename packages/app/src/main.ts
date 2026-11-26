@@ -40,7 +40,6 @@ import { sound } from './audio/player';
 import { guidePlayed } from './guide';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
-import { LocalPredict, payoutOf } from './predict-local';
 import { rngF } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 
@@ -255,8 +254,8 @@ const menus = new MenuScreens({
     } else show(d);
   },
   fight: (k) => startFight(garage.build, k),
-  // 勝敗予想: つないでいるときはプレイヤーどうしの予想（ADR-123）、つながないときはひとりで遊ぶ予想
-  predict: () => (online ? void predict?.open() : solo.open()),
+  // 勝敗予想はオンラインのときだけ（ADR-123）
+  predict: online ? () => void predict?.open() : null,
   watch: () => {
     watchFromMenu = true;
     watchMatch(false);
@@ -359,46 +358,8 @@ const predict = online
       },
     })
   : null;
-/**
- * ひとりで遊ぶ予想（つながないとき）: NPC どうしの試合に賭けて観戦する。賭けた額は先に引き、当たれば倍率ぶん戻す
- */
-const solo = new LocalPredict({
-  money: () => wallet.money,
-  deal: () => {
-    const lg = LEAGUES[progress.league];
-    // 今のリーグの相手どうし（リーグの相手を見る目が、次の自分の試合にも役立つ）。制覇後は全員から
-    const pool = lg ? lg.npcs.map(npc).filter((x): x is Build => !!x) : [];
-    const from = pool.length >= 2 ? pool : [...NPCS];
-    const a = pick(from);
-    let b = pick(from);
-    while (b.name === a.name) b = pick(from);
-    return { a, b, stage: randomStage() };
-  },
-  go: (card, side, stake) => {
-    saveWallet((wallet = { ...wallet, money: wallet.money - stake }));
-    backTo = 'watch';
-    watchFromMenu = false;
-    battle.start({
-      a: card.a,
-      b: card.b,
-      stage: card.stage,
-      seed: randomSeed(),
-      mood: progress.league,
-      onResult: (win) => {
-        const back = win === side ? payoutOf(stake, card.odds[side]) : win === -1 ? stake : 0;
-        if (back) saveWallet((wallet = { ...wallet, money: wallet.money + back }));
-        return win === side
-          ? `${t('lpHit')} +${back - stake} ${t('coins')}`
-          : win === -1
-            ? undefined
-            : `${t('lpMiss')} -${stake} ${t('coins')}`;
-      },
-    });
-    show('battle');
-  },
-});
 /** 開いている窓（予想が上） */
-const modal = () => (predict?.isOpen ? predict : solo.isOpen ? solo : panel);
+const modal = () => (predict?.isOpen ? predict : panel);
 // ボタンを押したときの軽い音（どの画面のボタンでも）
 document.addEventListener('click', (e) => {
   if ((e.target as Element | null)?.closest?.('button')) sound.play('click');
