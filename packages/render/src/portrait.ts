@@ -71,7 +71,7 @@ export class PortraitMaker {
     rig.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(rig.turret);
     const size = box.getSize(new THREE.Vector3());
-    const k = 104 / Math.max(size.x, size.z, size.y * 1.6);
+    const k = 92 / Math.max(size.x, size.z, size.y * 1.6);
     rig.root.scale.setScalar(k);
     rig.root.updateMatrixWorld(true);
     const c = new THREE.Box3().setFromObject(rig.turret).getCenter(new THREE.Vector3());

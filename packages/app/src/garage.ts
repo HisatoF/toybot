@@ -17,6 +17,7 @@ import { renderHead } from './nav';
 import type { NextMatch } from './menu-panels';
 export type { NextMatch } from './menu-panels';
 import { paintPanel } from './garage-paint';
+import { artOf } from './shop-tiles';
 import { PartPicker } from './picker';
 import { statLabel, type StatIcon } from './stat-icons';
 import { actionName, chassisName, frameName, leagueName, npcName, t, type UiKey } from './i18n';
@@ -310,7 +311,20 @@ export class GarageScreen {
     const tab = this.dest === 'shop' ? this.shopTab : this.tab;
     const d = tab === 'chassis' || tab === 'arms' ? this.picker.sheet() : null;
     this.detailEl.hidden = !d;
-    this.detailEl.replaceChildren(...(d ? [d.el] : []));
+    // 店ではモーダルの専用画面にする: 左に品の大きな絵、右に詳しくの札。外側を押すと閉じる
+    const modal = !!d && this.dest === 'shop';
+    this.detailEl.classList.toggle('modal', modal);
+    if (modal) {
+      const box = h('div', 'smodal');
+      box.append(artOf(d.entry, this.build), d.el);
+      this.detailEl.replaceChildren(box);
+      this.detailEl.onclick = (ev) => {
+        if (ev.target === this.detailEl && this.picker.closeDetail()) this.render();
+      };
+    } else {
+      this.detailEl.onclick = null;
+      this.detailEl.replaceChildren(...(d ? [d.el] : []));
+    }
     if (d) this.preview(d.patch);
   }
 

@@ -64,53 +64,6 @@ function leagueIndex(lg: League | null): number {
   return lg ? LEAGUES.findIndex((l) => l.key === lg.key) : LEAGUES.length;
 }
 
-/**
- * 対戦の左: リーグのトーナメント表（勝ち抜き。下の自分から1人ずつ倒して上の優勝へ登る、ADR-096）。
- * 相手の順はリーグの並びどおり。倒した所まで道を色で塗り、次の相手を光らせる。
- */
-export function bracket(next: NextMatch, me: Build): HTMLElement {
-  const box = h('div', 'bracket');
-  const lg = next.league;
-  if (!lg) {
-    box.append(h('div', 'lclear', t('allClear')));
-    return box;
-  }
-  const top = h('div', 'bktop');
-  top.append(h('span', 'crown', '👑'), h('b', '', leagueName(lg.key, lg.name)), h('span', '', t('bkChamp')));
-  box.append(top);
-  // 上（決勝）から下（1戦目）へ並べ、いちばん下に自分
-  [...lg.npcs].reverse().forEach((name, ri) => {
-    const i = lg.npcs.length - 1 - ri;
-    const st = i < next.beaten ? 'done' : i === next.beaten ? 'now' : 'later';
-    const b = NPCS.find((n) => n.name === name);
-    const row = h('div', 'bkrow ' + st);
-    const card = h('div', 'bkcard');
-    const pic = portrait(b, 1, 'lpic');
-    pic.append(h('span', 'lmark', st === 'done' ? '✓' : String(i + 1)));
-    const tx = h('span', 'bktx');
-    tx.append(
-      h('b', '', npcName(name)),
-      h('span', 'lsub', b ? frameName(b.frame, GAME_DATA.frames[b.frame].name) : ''),
-    );
-    card.append(
-      pic,
-      tx,
-      h('span', 'lst', t(st === 'done' ? 'ladderBeat' : st === 'now' ? 'ladderNext' : 'ladderLater')),
-    );
-    if (st === 'now' && next.retry) card.append(h('span', 'retry', t('lostLast')));
-    row.append(h('span', 'bkline'), card);
-    box.append(row);
-  });
-  const mine = h('div', 'bkrow me');
-  const card = h('div', 'bkcard');
-  const tx = h('span', 'bktx');
-  tx.append(h('b', '', me.name), h('span', 'lsub', frameName(me.frame, GAME_DATA.frames[me.frame].name)));
-  card.append(portrait(me, 0, 'lpic'), tx);
-  mine.append(h('span', 'bkline'), card);
-  box.append(mine);
-  return box;
-}
-
 /** 対戦の右下: リーグの並び（制覇・挑戦中・まだ、2周目は印） */
 export function leagueRow(next: NextMatch): HTMLElement[] {
   const cur = leagueIndex(next.league);

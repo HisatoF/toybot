@@ -98,10 +98,10 @@ export class PartPicker {
   }
 
   /** 詳しくの札（一覧を描いた後に呼ぶ）。開いていなければ null */
-  sheet(): { el: HTMLElement; patch: Partial<Build> } | null {
+  sheet(): { el: HTMLElement; patch: Partial<Build>; entry: Entry } | null {
     const e = this.openEntry;
     if (!e) return null;
-    return { el: detailSheet(this.g, e, () => this.toggle(null)), patch: e.patch };
+    return { el: detailSheet(this.g, e, () => this.toggle(null)), patch: e.patch, entry: e };
   }
 
   chassis(cur: string | undefined): HTMLElement[] {

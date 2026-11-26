@@ -23,8 +23,8 @@ export interface TileHost {
   preview(patch: Partial<Build> | null): void;
 }
 
-/** 品の絵（パーツが主役） */
-function artOf(e: Entry, build: Build): HTMLElement {
+/** 品の絵（パーツが主役）。店の詳しくの画面でも大きく使う */
+export function artOf(e: Entry, build: Build): HTMLElement {
   const b = { ...build, ...e.patch };
   if (e.id.startsWith('chassis.')) return portrait(b, 0, 'sart', 240);
   const box = h('span', 'sart');

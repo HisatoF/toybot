@@ -9,7 +9,8 @@ import type { Build } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
-import { bracket, leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
+import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
+import { bracket } from './bracket';
 import { frameName, leagueName, npcName, t } from './i18n';
 
 export type MenuPlace = 'home' | 'versus' | 'watch';
@@ -128,7 +129,7 @@ export class MenuScreens {
     const side = (b: Build, s: 0 | 1, who: string) => {
       const c = h('div', 'vsside s' + s);
       c.append(
-        portrait(b, s, 'vspic', 320),
+        portrait(b, s, 'vspic', 240),
         h('b', '', who),
         h('span', '', frameName(b.frame, GAME_DATA.frames[b.frame].name)),
       );
@@ -169,12 +170,17 @@ export class MenuScreens {
     if (free) free.title = t('freeNote');
     for (const b of act.querySelectorAll<HTMLButtonElement>('.vsfree, .primary')) b.disabled = !ok;
 
-    // 左にトーナメント表、右に次の相手（自分と向かい合わせ）と挑戦
-    const main = h('div', 'vsmain');
-    main.append(head, stage, act);
-    if (!ok) main.append(h('span', 'why', t('overO')));
-    main.append(...leagueRow(n));
-    $('versusBody').replaceChildren(bracket(n, me), main);
+    // 上にリーグの並び、真ん中にトーナメント表の全体、下の帯に次の試合（自分と相手）と挑戦
+    const bar = h('div', 'vsbar');
+    const info = h('div', 'vsinfo');
+    info.append(head, stage);
+    const right = h('div', 'vsright');
+    right.append(act);
+    if (!ok) right.append(h('span', 'why', t('overO')));
+    bar.append(info, right);
+    const top = h('div', 'vstop');
+    top.append(...leagueRow(n));
+    $('versusBody').replaceChildren(top, bracket(n, me), bar);
   }
 
   private watch(): void {

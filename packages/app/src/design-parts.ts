@@ -10,6 +10,7 @@ import type { ShopAccess } from './shop-access';
 import { shopTabs } from './shop-screen';
 import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
+import { bracket } from './bracket';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -102,6 +103,7 @@ function demoNav(): void {
     watch: () => {},
   }).render('home');
   renderHead($('dsHead'), 'shop', () => {});
+  $('dsBracket').replaceChildren(bracket({ opp, league: lg, beaten: 1, retry: false }, DEFAULT_BUILD));
 }
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');
