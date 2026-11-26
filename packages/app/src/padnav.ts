@@ -4,14 +4,15 @@
  * 決まり（Steam Deck・Xbox の並び）:
  * - どの画面でも: 十字キー/左スティック=焦点の移動、A=決定、Y=設定、B=戻る
  * - タイトル: Start=はじめる
- * - ガレージ: LB/RB=タブ、Start=挑戦
+ * - ホーム・対戦・予想と観戦: 焦点を動かして行き先やボタンを選ぶ。Start=対戦へ／挑戦、B=1つ上へ（ADR-137）
+ * - ガレージ・店: LB/RB=タブ（見出しの下の段）、Start=挑戦
  * - 試合: A/Start=再生・停止、左右=1秒戻す/進める、RB=速さ、B=次へ（結果が出たら焦点の移動と決定）
  * 試合中はキーボードの操作（battle.ts の key）と同じ動きになるよう、キーの押下として渡す。
  */
 import { t, type UiKey } from './i18n';
 import { focusEl, focusables, moveFocus, pressFocused, type Dir, type PadButton } from './pad';
 
-export type PadScreen = 'title' | 'garage' | 'battle';
+export type PadScreen = 'title' | 'home' | 'versus' | 'watch' | 'garage' | 'battle';
 
 export interface PadContext {
   screen: () => PadScreen;
@@ -22,6 +23,8 @@ export interface PadContext {
   start: () => void;
   back: () => void;
   cycleTab: (d: 1 | -1) => void;
+  /** ホーム・対戦・予想と観戦で最初に焦点を当てる物 */
+  first: () => HTMLElement | null;
   /** 武装タブの差し込み口を切り替える（武装タブでなければ何もしない） */
   cycleSlot: (d: 1 | -1) => void;
   fight: () => void;
@@ -74,11 +77,15 @@ export function routePad(bs: PadButton[], c: PadContext): void {
       } else if (b === 'start') c.fight();
       else if (b === 'b') c.back();
       else navigate(b, $('garageScr'), garageFirst());
+    } else if (s !== 'battle') {
+      if (b === 'start') c.fight();
+      else if (b === 'b') c.back();
+      else navigate(b, $(`${s}Scr`), c.first());
     } else {
       const banner = $('banner');
       if (!banner.hidden) {
         if (b === 'b') key('Escape');
-        else navigate(b, banner, banner.querySelector<HTMLElement>('.rnext'));
+        else navigate(b, banner, banner.querySelector<HTMLElement>('.rbtns .primary'));
       } else if (b === 'a' || b === 'start') key('Space');
       else if (b === 'left') key('ArrowLeft');
       else if (b === 'right') key('ArrowRight');
@@ -99,12 +106,15 @@ function hintsFor(c: PadContext): Hint[] {
   if (s === 'garage')
     return [
       A,
-      ['lbrb', 'padTabs'],
+      ...(document.getElementById('gtabs')?.hidden ? [] : [['lbrb', 'padTabs'] as Hint]),
       ...(document.querySelector('#glist .slots') ? [['ltrt', 'padSlots'] as Hint] : []),
-      ['start', 'padFight'],
+      ...(document.querySelector<HTMLElement>('#garageScr .gfoot')?.hidden ? [] : [['start', 'padFight'] as Hint]),
       ['b', 'padBack'],
       ['y', 'padSettings'],
     ];
+  if (s === 'home' || s === 'versus')
+    return [A, ['start', s === 'home' ? 'navVersus' : 'padFight'], ['b', 'padBack'], ['y', 'padSettings']];
+  if (s === 'watch') return [A, ['b', 'padBack'], ['y', 'padSettings']];
   if (!$('banner').hidden) return [A, ['b', 'padNext']];
   return [
     ['a', 'padPlay'],

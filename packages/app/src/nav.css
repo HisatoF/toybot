@@ -1,0 +1,406 @@
+/* ---------- 見出しとタブ（nav.ts、ADR-137） ---------- */
+
+/* 見出しの帯: 左に「戻る＋画面の絵と名前」、右にコインと⚙。ガレージ・店・対戦・予想と観戦で同じ形 */
+.scrhead,
+#garageScr .ghead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--surface-sunk);
+}
+.sleft {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sback {
+  font: inherit;
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px 7px 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sback:hover {
+  background: var(--fill-3);
+  color: var(--paper);
+}
+.stitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  white-space: nowrap;
+}
+.stitle svg {
+  color: var(--a);
+}
+
+/* 見出しの下の段: その画面の中のタブ（押す札の形）。幅いっぱいに等分して位置を揃える */
+.gsub {
+  padding: 10px 14px 4px;
+}
+.gsub .tabs {
+  display: flex;
+  width: 100%;
+}
+.gsub .tabs button {
+  flex: 1 1 0;
+  justify-content: center;
+  font-size: var(--fs-md);
+  padding: 7px 8px;
+}
+
+/* 対戦: リーグのトーナメント表（下の自分から上の優勝へ登る）。左の線が自分の道で、倒した所まで塗る */
+.bracket {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.bktop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 44px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--fill-4);
+  font-size: var(--fs-lg);
+}
+.bktop .crown {
+  font-size: var(--fs-2xl);
+}
+.bktop span:last-child {
+  margin-left: auto;
+  color: var(--glow);
+  font-weight: 900;
+}
+.bkrow {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  min-height: 84px;
+}
+/* 道: 縦の線の上半分（この試合から上の試合へ）と下半分（下から来る道）、相手へ伸びる横の線 */
+.bkline {
+  --arm: var(--fill-3);
+  position: relative;
+  align-self: stretch;
+  background: linear-gradient(var(--arm), var(--arm)) 20px 50% / calc(100% - 20px) 4px no-repeat;
+}
+.bkline::before,
+.bkline::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  width: 4px;
+  background: var(--fill-3);
+}
+.bkline::before {
+  top: 0;
+  bottom: 50%;
+}
+.bkline::after {
+  top: 50%;
+  bottom: 0;
+}
+.bkrow.done .bkline {
+  --arm: var(--a);
+}
+.bkrow.done .bkline::before,
+.bkrow.done .bkline::after,
+.bkrow.now .bkline::after,
+.bkrow.me .bkline::before {
+  background: var(--a);
+}
+.bkrow.now .bkline {
+  --arm: var(--glow);
+}
+.bkrow.me .bkline {
+  --arm: var(--a);
+}
+.bkrow.me .bkline::after {
+  display: none;
+}
+.bkcard {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  margin: 6px 0;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+}
+.bktx {
+  display: grid;
+  min-width: 0;
+}
+.bktx b {
+  font-size: var(--fs-lg);
+}
+.bkcard .lsub {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.bkcard .lst {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+.bkcard .retry {
+  grid-column: 2 / -1;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--b);
+}
+.bkcard .lpic {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+}
+.bkcard .lpic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bkcard .lmark {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  border-radius: var(--r-pill);
+  background: var(--surface-sunk);
+  color: var(--muted);
+  border: 1px solid var(--edge);
+}
+.bkrow.done .bkcard {
+  opacity: 0.6;
+}
+.bkrow.done .lpic img {
+  filter: grayscale(1);
+}
+.bkrow.done .lmark {
+  background: var(--good);
+  color: var(--ink);
+}
+.bkrow.now .bkcard {
+  border-color: var(--glow);
+  background: var(--fill-2);
+  box-shadow: 0 0 0 3px rgba(255, 200, 69, 0.18);
+}
+.bkrow.now .lmark {
+  background: var(--glow);
+  color: var(--ink);
+}
+.bkrow.now .lst {
+  color: var(--glow);
+}
+.bkrow.me .bkcard {
+  border-color: var(--a);
+}
+.bkrow.me .bktx b {
+  color: var(--a);
+}
+.lclear {
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  color: var(--glow);
+  padding: 12px 0;
+}
+
+/* 対戦: リーグの並び（制覇・挑戦中・まだ） */
+.lgrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.lgchip {
+  display: grid;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+}
+.lgchip b {
+  font-size: var(--fs-sm);
+}
+.lgchip small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.lgchip.done small {
+  color: var(--good);
+}
+.lgchip.now {
+  border-color: var(--a);
+}
+.lgchip.now small {
+  color: var(--glow);
+}
+.lgchip.locked {
+  opacity: 0.45;
+}
+
+/* 予想・観戦: 札ごとに大きな絵（2台）・名前・1文・ボタン1つ */
+.mcard {
+  display: grid;
+  grid-template-columns: 172px 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: var(--r-lg);
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+}
+.mcard:first-child {
+  margin-top: 14px;
+}
+.mart {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  border-radius: var(--r-md);
+  background: radial-gradient(circle at 50% 60%, var(--bg-lit), var(--bg));
+  overflow: hidden;
+}
+.mpic {
+  width: 84px;
+  height: 84px;
+}
+.mpic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mpic:last-child img {
+  transform: scaleX(-1);
+}
+.mmark {
+  flex: none;
+  font-size: var(--fs-lg);
+  font-weight: 900;
+  color: var(--glow);
+  margin: 0 -10px;
+  z-index: 1;
+  text-shadow: 0 2px 0 var(--ink);
+}
+.mmark.coinmark {
+  display: grid;
+  place-items: center;
+}
+.mmark.coinmark svg {
+  width: 32px;
+  height: 32px;
+}
+.mbody {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.mcard b {
+  font-size: var(--fs-xl);
+}
+.mcard p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.mact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.mcard .buy {
+  font: inherit;
+  font-weight: 900;
+  font-size: var(--fs-base);
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 9px 18px;
+  cursor: pointer;
+}
+.mcard .buy:disabled {
+  background: var(--fill-3);
+  color: var(--muted);
+  cursor: default;
+}
+.mcard .why {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+.mcard.off .mart {
+  filter: saturate(0.5);
+}
+
+/* 結果カード: 大きなボタン以外は「もう一度見る」と同じ控えめな形 */
+.rbtns .rnext:not(.primary),
+.rbtns .ragain:not(.primary) {
+  font: inherit;
+  font-weight: 800;
+  font-size: var(--fs-base);
+  color: var(--paper);
+  background: var(--fill-2);
+  border: 1px solid var(--fill-4);
+  border-radius: var(--r-lg);
+  padding: 12px 18px;
+  cursor: pointer;
+}
+.rbtns .primary {
+  min-width: 180px;
+}
+.rbtns .rreplay,
+.rbtns .rnext:not(.primary),
+.rbtns .ragain:not(.primary) {
+  flex: none;
+}
+.rbtns button {
+  white-space: nowrap;
+}
+
+/* タイトル: 初めての起動で言語を聞く */
+.tlang {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.tlang[hidden] {
+  display: none;
+}
+.tlang p {
+  flex-basis: 100%;
+  text-align: center;
+  margin: 0;
+  font-weight: 800;
+}

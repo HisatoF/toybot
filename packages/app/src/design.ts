@@ -2,7 +2,7 @@
  * デザインの見本ページ（design.html、開発用）。値の一覧は tokens.css の :root から読むので、
  * tokens.css を直せばここもそのまま変わる（名前の一覧を二重に持たない）。
  */
-import { partIcon, type PartKind } from './part-icons';
+import './design-parts';
 
 /** tokens.css の :root にある名前と値 */
 function tokens(): [string, string][] {
@@ -58,77 +58,3 @@ for (const [n, v] of pick(/^--sp-/)) {
   r.append(el('code', '', `${n} ${v}`), bar);
   $('space').append(r);
 }
-
-// 札（picker.ts と同じ組み立て）
-const card = (o: {
-  icon: PartKind;
-  name: string;
-  on?: boolean;
-  nums: [string, string, string?][];
-  tag?: string;
-  warn?: string;
-}) => {
-  const c = el('button', 'opt pcard' + (o.on ? ' on' : ''));
-  const ic = el('span', 'picon');
-  ic.innerHTML = partIcon(o.icon);
-  const body = el('span', 'pbody');
-  const top = el('span', 'top');
-  top.append(el('b', '', o.name));
-  if (o.tag) top.append(el('span', 'ptag price', o.tag));
-  top.append(el('span', 'fit hit', 'M向き'));
-  const row = el('span', 'pstats');
-  for (const [k, v, d] of o.nums) {
-    const s = el('span', 'st' + (d ? ` ${d}` : ''));
-    s.append(el('i', '', k), v);
-    row.append(s);
-  }
-  const cost = el('span', 'pcost');
-  for (const [k, v] of [
-    ['重量', '14'],
-    ['出力', '16'],
-  ]) {
-    const s = el('span', 'st');
-    s.append(el('i', '', k), v);
-    cost.append(s);
-  }
-  row.append(cost);
-  body.append(top, row);
-  if (o.warn) {
-    c.classList.add('bad');
-    body.append(el('small', 'pwarn', o.warn));
-  }
-  c.append(ic, body);
-  return c;
-};
-$('cards').append(
-  card({
-    icon: 'gun',
-    name: 'ポップブラスター',
-    on: true,
-    nums: [
-      ['威力', '9×3'],
-      ['射程', '260'],
-      ['間隔', '0.9秒'],
-    ],
-  }),
-  card({
-    icon: 'rifle',
-    name: 'ロングライフル',
-    tag: '200 コイン',
-    nums: [
-      ['威力', '30', 'up'],
-      ['射程', '380', 'up'],
-      ['間隔', '1.4秒', 'down'],
-    ],
-  }),
-  card({
-    icon: 'cannon',
-    name: 'ドカンキャノン',
-    nums: [
-      ['威力', '55', 'up'],
-      ['射程', '330', 'up'],
-      ['間隔', '2.4秒', 'down'],
-    ],
-    warn: '付けると出力オーバー（出られない）',
-  }),
-);

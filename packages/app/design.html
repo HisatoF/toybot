@@ -12,6 +12,9 @@
     <link rel="stylesheet" href="./src/polish.css" />
     <link rel="stylesheet" href="./src/hud.css" />
     <link rel="stylesheet" href="./src/parts.css" />
+    <link rel="stylesheet" href="./src/plist.css" />
+    <link rel="stylesheet" href="./src/nav.css" />
+    <link rel="stylesheet" href="./src/menu.css" />
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/design.css" />
   </head>
@@ -109,9 +112,71 @@
       </section>
 
       <section>
-        <h2>札</h2>
-        <p class="lead">左に絵、右に名前と数値。今より良い数値は緑▲、悪い数値は赤▼。選んでいる札は青緑の縁と印。</p>
-        <div class="cards narrow" id="cards"></div>
+        <h2>パーツの一覧</h2>
+        <p class="lead">
+          ガレージの一覧は持ち物だけ（買う物は混ぜず、店の画面へ）。持ち物の中は「癖なし」「癖あり」に分け、札で種類ごとに出す・隠す（点線で薄い札は隠している種類）。
+          1行は
+          絵・名前・小さな札・数値（太い数字と棒）・重量・出力だけ。数値の見出しは区切りの行に1回だけ出して列を揃え、重量と出力は印（分銅・稲妻）付きで、展示台の数値と同じく縦に2段。見出しを押すと並べ替え（良い順
+          → 逆順 → 元の順）、行の横の★でお気に入り（どの並べ方でも上に出る）。
+          棒はその一覧で一番良い値が満タン、今より良い数値は緑▲、悪い数値は赤▼。選んでいる行は青緑の縁と印。
+          持ち物は行を押すと付く。説明・エンチャントも行の横の「i」で開く札へ。 下は本番の PartPicker
+          を見本の持ち物で描いたもの（札も押せる）。一番下の「店で買える品 →」から店の画面へ。
+        </p>
+        <div class="ds-panel narrow" id="dsList"></div>
+      </section>
+
+      <section>
+        <h2>ホーム（入り口）と見出し</h2>
+        <p class="lead">
+          入り口は独立した画面（ADR-137
+          を更新）。タイトルの次に出し、行き先を大きな札で選ぶ。絵は札いっぱいに大きく。対戦の札がいちばん大きく、自分（左下）と次の相手（右上）を斜めに向かい合わせる。対戦の画面は真ん中にリーグのトーナメント表の全体（左右から勝ち上がって中央の決勝で当たる普通のトーナメントの見た目。当たる順は内部でリーグの順に決まっていて、その相手が各回戦で隣の山から上がってくるように並べる。空いた枠はリーグ外の
+          NPC、回戦の数・札の大きさ・列の幅はリーグの人数から計算し、少ないほど札が大きい（2つ目の見本は3人）。5回戦を超える分（7人のリーグの最初の2人）は上の「予選」に出す、ADR-141、倒した所まで道を青緑、次の試合を黄色。SVG
+          で枠に合わせて縮む）、上にリーグの並び、下の帯に次の試合と挑戦（ADR-140）。
+          ほかはガレージ（自分の機体の絵）・店（カートの絵と NEW の数）・予想と観戦（2台の絵）。右上にコインと⚙。
+          行き先の画面の見出しは「戻る＋画面の絵と名前」で、どの画面でも同じ位置。画面の中のタブ（ガレージなら車体・武装・作戦・塗り、店なら棚）は見出しの下の段に、押す札の形で幅いっぱいに等分。
+          ガレージと店は展示台を左に出し、対戦と予想・観戦は全面を使う。Esc・パッドの B で1つ上へ（行き先 → ホーム →
+          タイトル）。言語は設定の中だけ（初めての起動で1度聞く）。
+        </p>
+        <div class="ds-panel ds-home">
+          <div id="homeScr" class="mscreen">
+            <header class="scrhead">
+              <div id="homeLeft" class="sleft"></div>
+              <div id="homeMoney"></div>
+            </header>
+            <div id="homeBody" class="sbody"></div>
+          </div>
+        </div>
+        <div class="ds-panel ds-bracket" id="dsBracket"></div>
+        <div class="ds-panel ds-bracket" id="dsBracketS" title="人数が少ないリーグ（3人）の見本"></div>
+        <div class="ds-panel">
+          <header class="scrhead"><div id="dsHead" class="sleft"></div></header>
+        </div>
+      </section>
+
+      <section>
+        <h2>店の画面</h2>
+        <p class="lead">
+          買う物はガレージの外の店の画面に出す（ADR-135）。ホームの「店」で開き、見出しの下の段で車体・武装・作戦の条件の棚を切り替える。下の挑戦ボタンは隠し、右の枠を広げる。
+          品はパーツの絵が主役の札（パネル）で並べる（ADR-139）。主武器は砲塔と砲身だけを大きく、車体はその車体の機体、サブ・装置は形の絵。札の下は名前・NEW・値段・今より良い／悪い数値だけ。
+          札を押すとモーダルの専用画面（左に品の大きな絵、右に詳しくの札、外側を押すか Esc
+          で閉じる）が開き、そこで確かめて買って付ける（ADR-140）。「並んでいる品」と畳んだ「これから並ぶ品」に分ける。
+        </p>
+        <div class="ds-panel" id="dsShop"></div>
+      </section>
+
+      <section>
+        <h2>詳しくの札・癖の欄</h2>
+        <p class="lead">
+          札の大きさは中身で変えない（癖のあり・なしやエンチャントの開閉で揺れない）。中身は札の中で流し、次の一手のボタンは下に固定。
+          癖は1つを名前と簡潔な1文（いつ、何が何倍）の札で見せ、倍率だけ太字（色は効き目の種類:
+          攻め=黄、速さ=緑、守り=紫）。
+          倍率は組・強化を入れた後の値。化ける組が揃うと2枚に「組で2倍」と組の帯、エンチャントで足した癖・強化した癖には印。
+          癖なしの品は同じ場所に点線の空き札。重量・出力の印は一覧・札・展示台の数値で同じ絵。
+        </p>
+        <div class="row ds-sheets">
+          <div class="ds-sheet" id="dsSheetQuirk"></div>
+          <div class="ds-sheet" id="dsSheetPlain"></div>
+        </div>
       </section>
 
       <section>
