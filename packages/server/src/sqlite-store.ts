@@ -56,7 +56,7 @@ create table if not exists battles (
 );
 create index if not exists battles_engine on battles(engine, mode, at);
 create index if not exists battles_owner on battles(owner_a);
--- 解析用のビュー（ADR-135）。Datasette などで写しを開いたとき、絞り込みだけで集計できる形
+-- 解析用のビュー（ADR-136）。Datasette などで写しを開いたとき、絞り込みだけで集計できる形
 -- battle_sides: 試合 × 左右で1行（won = その側が勝ったか、npc = NPC の側か）
 create view if not exists battle_sides as
   select b.id, b.at, b.mode, b.offline, b.engine, b.stage, b.league, 0 as side,
@@ -307,7 +307,7 @@ export class SqliteStore implements Store {
     });
   }
 
-  /** 動かしたまま、その時点の写しをファイルに書く（解析用、ADR-135）。path に同名のファイルがあると失敗する */
+  /** 動かしたまま、その時点の写しをファイルに書く（解析用、ADR-136）。path に同名のファイルがあると失敗する */
   snapshot(path: string): void {
     this.db.prepare('vacuum into ?').run(path);
   }

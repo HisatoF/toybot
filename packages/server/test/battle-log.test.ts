@@ -128,7 +128,7 @@ describe('戦績の記録（ADR-133）', () => {
   });
 });
 
-describe('解析用のビューと写し（ADR-135）', () => {
+describe('解析用のビューと写し（ADR-136）', () => {
   it('写しを開くと、パーツごとの勝率がビューから引ける', async () => {
     const { mkdtempSync, rmSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');

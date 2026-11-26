@@ -1,5 +1,5 @@
 // 手元で動かす: npm run server（PORT・SCHEDULE_MS・DB・SNAPSHOT_DIR で変えられる。DB はファイルの場所、既定 data/toybot.db、:memory: でメモリ）
-// SNAPSHOT_DIR（既定 data/snapshots）には1日1回 DB の写しを置く（解析用、ADR-135。開き方は packages/server/README.md）
+// SNAPSHOT_DIR（既定 data/snapshots）には1日1回 DB の写しを置く（解析用、ADR-136。開き方は packages/server/README.md）
 import { randomBytes, randomInt } from 'node:crypto';
 import { startHttp } from './http';
 import { scheduleMatch, settleDue } from './matches';
@@ -33,7 +33,7 @@ setInterval(() => {
     // ゴーストが2台そろうまで待つ
   }
 }, every);
-// 1日に1回: 古い戦績を片づけ（ADR-133: 今と直前の版、最低90日は残す）、解析用の写しを置く（ADR-135、新しい7日分を残す）
+// 1日に1回: 古い戦績を片づけ（ADR-133: 今と直前の版、最低90日は残す）、解析用の写しを置く（ADR-136、新しい7日分を残す）
 const snapDir = process.env.SNAPSHOT_DIR ?? 'data/snapshots';
 const SNAP_KEEP = 7;
 function daily() {
