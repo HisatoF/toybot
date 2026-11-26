@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
 import { ROOM, buildArena, buildLights } from './arena';
+import { Crowd } from './crowd';
 import { Effects } from './fx';
 import { drawEffects, type FxEvent } from './fx-director';
 import { SIDE, setupRenderer, yaw } from './look';
@@ -103,6 +104,7 @@ export class BattleView {
   private world = new THREE.Group();
   private props = new Props();
   private fx = new Effects();
+  private crowd = new Crowd();
   /** 画面の揺れ（0〜1）。大きな命中・爆発・KO で揺らす */
   private shake = 0;
   /** 揺れの強さの倍率（設定で 0 にすると揺れない） */
@@ -144,6 +146,8 @@ export class BattleView {
     this.world.add(this.props.group);
     this.fx = new Effects();
     this.world.add(this.fx.group);
+    this.crowd = new Crowd();
+    this.world.add(this.crowd.group);
     this.rigs = match.builds.map((b, k) => {
       const rig = buildVehicle(b, match.radii[k], SIDE[k]);
       this.world.add(rig.root);
@@ -312,6 +316,7 @@ export class BattleView {
     P.endFrame();
 
     this.drawFx(i, pos, snaps, post);
+    this.crowd.update(t, 0);
     this.aimCamera(snaps[0], snaps[1], post, intro, pos + post * FPS, i);
     this.renderer.render(this.scene, this.camera);
   }
