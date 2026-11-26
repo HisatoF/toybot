@@ -303,7 +303,8 @@ function flowers(stage: Stage): THREE.InstancedMesh {
  */
 export function buildLights(): THREE.Group {
   const g = new THREE.Group();
-  g.add(new THREE.HemisphereLight('#FFF6E8', '#6A7F6E', 1.2));
+  const hemi = new THREE.HemisphereLight('#FFF6E8', '#6A7F6E', 1.2);
+  g.add(hemi);
   const sun = new THREE.DirectionalLight('#FFF1DA', 2.4);
   sun.position.set(-180, 420, 220);
   sun.castShadow = true;
@@ -322,5 +323,81 @@ export function buildLights(): THREE.Group {
   const fill = new THREE.DirectionalLight('#C4DAFF', 0.55);
   fill.position.set(260, 190, -220);
   g.add(fill);
+  g.userData.lights = { hemi, sun, fill };
   return g;
+}
+
+/**
+ * 机の上の時間帯（リーグが進むと変わる。進んだ実感を景色で返す）。
+ * 明かりの色・強さ・向き、部屋の映り込みと全体の明るさ、部屋の奥の色を変える。
+ * 0 昼下がり（今までの絵）、1 夕方（低い橙の日差しと紫の影）、2 夜（スタンドの明かりだけ。まわりは暗く、影は青い）、
+ * 3 決勝の舞台（白い照明に桃色の照り返し。まわりを落として場を浮かせる）。足すときはここに1行
+ */
+export const MOODS: {
+  room: string;
+  hemi: [string, string, number];
+  sun: [string, number, [number, number, number]];
+  fill: [string, number];
+  /** 部屋の映り込みの強さと、全体の明るさ */
+  env: number;
+  exposure: number;
+}[] = [
+  {
+    room: ROOM,
+    hemi: ['#FFF6E8', '#6A7F6E', 1.2],
+    sun: ['#FFF1DA', 2.4, [-180, 420, 220]],
+    fill: ['#C4DAFF', 0.55],
+    env: 0.35,
+    exposure: 1,
+  },
+  {
+    room: '#D99A6C',
+    hemi: ['#FFC28F', '#5E4458', 0.62],
+    sun: ['#FF8A3D', 3.1, [-340, 210, 120]],
+    fill: ['#8E7CFF', 0.7],
+    env: 0.2,
+    exposure: 0.98,
+  },
+  {
+    room: '#1A2033',
+    hemi: ['#5F78C4', '#141826', 0.3],
+    sun: ['#FFD08A', 2.5, [-60, 440, 110]],
+    fill: ['#4E6FE0', 0.5],
+    env: 0.1,
+    exposure: 0.9,
+  },
+  {
+    room: '#2B2440',
+    hemi: ['#FFFFFF', '#5A5F78', 0.85],
+    sun: ['#FFFFFF', 2.9, [-140, 440, 190]],
+    fill: ['#FF8FCB', 1.0],
+    env: 0.3,
+    exposure: 1.04,
+  },
+];
+const moodOf = (mood = 0) => MOODS[((mood % MOODS.length) + MOODS.length) % MOODS.length];
+
+/**
+ * 時間帯を明かり（buildLights の返り値）と背景に当てる。mood は MOODS の番号（範囲の外は割った余り）。
+ * 返り値は全体の明るさ（描画の toneMappingExposure に入れる）
+ */
+export function applyMood(lights: THREE.Group, scene: THREE.Scene, mood = 0): number {
+  const m = moodOf(mood);
+  const { hemi, sun, fill } = lights.userData.lights as {
+    hemi: THREE.HemisphereLight;
+    sun: THREE.DirectionalLight;
+    fill: THREE.DirectionalLight;
+  };
+  hemi.color.set(m.hemi[0]);
+  hemi.groundColor.set(m.hemi[1]);
+  hemi.intensity = m.hemi[2];
+  sun.color.set(m.sun[0]);
+  sun.intensity = m.sun[1];
+  sun.position.set(...m.sun[2]);
+  fill.color.set(m.fill[0]);
+  fill.intensity = m.fill[1];
+  scene.environmentIntensity = m.env;
+  (scene.background as THREE.Color).set(m.room);
+  (scene.fog as THREE.Fog).color.set(m.room);
+  return m.exposure;
 }

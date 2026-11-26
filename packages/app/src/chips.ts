@@ -53,6 +53,8 @@ export function renderChips(
   onChips: (c: ChipSet) => void,
   shop: ShopAccess,
   refresh: () => void,
+  /** この作戦で練習試合をする（賞金・進みなし）。渡したときだけボタンを出す */
+  onTry?: () => void,
 ): HTMLElement[] {
   const D = GAME_DATA;
   const s = stats(D, b);
@@ -81,6 +83,14 @@ export function renderChips(
     const what = `${condName(readKey, D.conditions[readKey].name)} → ${actionName(act, D.actions[act]?.name ?? act)}`;
     tip.append(h('span', '', t('readTry')), h('b', '', what), add);
     out.push(tip);
+  }
+
+  // 組んだらすぐ確かめる: 次の相手と練習試合（出られない構成のときは押せない）
+  if (onTry) {
+    const tryBtn = h('button', 'ghost trybtn', t('practiceBtn')) as HTMLButtonElement;
+    tryBtn.disabled = !s.valid;
+    tryBtn.onclick = onTry;
+    out.push(tryBtn);
   }
 
   // よく使う道を先に（ADR-102）: 見本を選ぶのが先、自分で組むのは開いてから

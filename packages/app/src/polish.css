@@ -349,6 +349,57 @@ strong {
   font-weight: 800;
   animation: fadeUp 0.4s 0.25s var(--ease-out) both;
 }
+/* 昇格・制覇: リボンの見出しと紙吹雪 */
+.rcard.promo {
+  position: relative;
+  overflow: hidden auto;
+}
+.rpromo {
+  display: inline-block;
+  margin-bottom: var(--sp-2);
+  padding: var(--sp-1) var(--sp-5);
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--glow-deep);
+  animation: vsIn 0.5s 0.2s var(--ease-spring) both;
+}
+.rconf {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rconf i {
+  position: absolute;
+  top: -12px;
+  left: calc(var(--k) * 5.6%);
+  width: 8px;
+  height: 14px;
+  border-radius: var(--r-xs);
+  background: var(--a);
+  animation: confFall calc(1.6s + var(--k) * 0.07s) calc(var(--k) * 0.05s) ease-in both;
+}
+.rconf i:nth-child(3n) {
+  background: var(--b);
+}
+.rconf i:nth-child(3n + 1) {
+  background: var(--glow);
+}
+.rconf i:nth-child(4n) {
+  background: var(--read);
+}
+@keyframes confFall {
+  from {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(420px) rotate(540deg);
+    opacity: 0;
+  }
+}
 /* 振り返り（何に削られたか・作戦の働き）。たためる */
 .rview {
   margin-top: var(--sp-3);
@@ -457,8 +508,13 @@ strong {
 .rreplay:hover {
   background: var(--fill-3);
 }
-.rnext {
-  min-width: 180px;
+/* ボタン3つが札の幅に収まるよう、大きなボタンが残りの幅を取り、ほかは中身の幅 */
+.rbtns button {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+.rbtns .primary {
+  flex: 1 1 auto;
 }
 
 /* 下の操作の帯 */

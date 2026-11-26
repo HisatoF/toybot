@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
-import { ROOM, buildArena, buildLights, type Arena } from './arena';
+import { ROOM, applyMood, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
 import { Effects } from './fx';
 import { drawEffects, type FxEvent, type FxScene } from './fx-director';
@@ -24,6 +24,8 @@ export interface Match {
   stage: Stage;
   /** ステージの種類（見た目の切り替えに使う。open=プレイマット、blocks=庭） */
   stageKey?: string;
+  /** 机の上の時間帯（arena.ts の MOODS の番号。リーグが進むと変わる） */
+  mood?: number;
   frames: FrameRecord[];
   events: BattleEvent[];
   win: Winner;
@@ -137,6 +139,7 @@ export class BattleView {
   private tmp = new THREE.Vector3();
   /** 中継のカメラ: 2台の真ん中を見て、離れるほど引く。急に動かないようになめらかに追う */
   private camLook = new THREE.Vector3(0, 0, 40);
+  private lights = buildLights();
   private camDist = 1;
   private camSnap = true;
   private fit = 1;
@@ -149,7 +152,7 @@ export class BattleView {
     setupRenderer(this.renderer, this.scene);
     this.scene.background = new THREE.Color(ROOM);
     this.scene.fog = new THREE.Fog(ROOM, 900, 2200);
-    this.scene.add(buildLights());
+    this.scene.add(this.lights);
     this.scene.add(this.flare);
     this.scene.add(this.world);
     this.resize(16, 9);
@@ -157,6 +160,7 @@ export class BattleView {
 
   load(match: Match): void {
     this.match = match;
+    this.renderer.toneMappingExposure = applyMood(this.lights, this.scene, match.mood);
     // 前の試合の物を片付ける（GPU のメモリが試合ごとに溜まらないように）
     disposeTree(this.world, this.trash);
     this.world.clear();

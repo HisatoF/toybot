@@ -821,3 +821,6 @@ details.own .role {
   cursor: pointer;
   box-shadow: 0 3px 0 var(--glow-deep);
 }
+.trybtn {
+  align-self: flex-start;
+}

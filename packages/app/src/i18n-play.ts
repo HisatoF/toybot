@@ -47,6 +47,17 @@ export const PLAY = {
     en: "You own a read chip. Add this one to answer the rival's big moves.",
   },
   readAdd: { ja: '足す', en: 'Add' },
+  // 机の上の時間帯（リーグが進むと変わる）
+  mood0: { ja: '昼下がり', en: 'Afternoon' },
+  mood1: { ja: '夕方', en: 'Sunset' },
+  mood2: { ja: '夜のあかり', en: 'Lamplight' },
+  mood3: { ja: '決勝の舞台', en: 'Showtime' },
+  // 練習試合（賞金・進みなし。作戦をすぐ確かめる）
+  practiceBtn: { ja: 'この作戦を試す（練習試合）', en: 'Try these tactics (practice)' },
+  practiceNote: {
+    ja: '練習試合です。賞金とリーグの進みは変わりません',
+    en: 'Practice match: no prize, no league progress',
+  },
   // 相手の下見
   scoutBtn: { ja: '相手を見る', en: 'Scout' },
   scoutRange: { ja: '得意な距離', en: 'Best range' },

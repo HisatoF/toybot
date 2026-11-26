@@ -45,8 +45,13 @@ export interface MatchSetup {
   seed: number;
   /** 自分のマシンが A のとき true（結果を「あなたの勝ち」で出す） */
   mine?: boolean;
-  /** 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す */
-  onResult?: (win: Winner, rec: BattleRecord) => string | undefined;
+  /** 机の上の時間帯（リーグの番号。描画の MOODS。なければ昼下がり） */
+  mood?: number;
+  /**
+   * 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す。
+   * promo は昇格・制覇の見出し（結果の札の上に大きく出す）
+   */
+  onResult?: (win: Winner, rec: BattleRecord) => string | { note?: string; promo?: string } | undefined;
 }
 
 export class BattleScreen {
@@ -74,6 +79,9 @@ export class BattleScreen {
   private clock = $('clock');
   private canvas = $<HTMLCanvasElement>('view');
   private banner = $('banner');
+  /** 机の上の時間帯と、昇格・制覇の見出し */
+  private mood = 0;
+  private promo: string | undefined;
   /** 自分の試合の振り返り（結果の札に出す） */
   private review: Review | null = null;
   private introEl: HTMLElement;
@@ -177,6 +185,7 @@ export class BattleScreen {
     const { a, b, stage, seed } = m;
     this.mine = !!m.mine;
     this.replaying = false;
+    this.mood = m.mood ?? 0;
     const r = sim(GAME_DATA, a, b, stage, seed, true);
     const rec = createRecord(
       { engineVersion: ENGINE_VERSION, a, b, stage, seed },
@@ -196,7 +205,9 @@ export class BattleScreen {
     this.load(rec, [r.M[0].s.hp, r.M[1].s.hp], stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
     this.review = m.mine ? reviewOf(r.F, r.E, a, 0) : null;
-    this.note = m.onResult?.(r.win, rec);
+    const out = m.onResult?.(r.win, rec);
+    this.note = typeof out === 'string' ? out : out?.note;
+    this.promo = typeof out === 'object' ? out.promo : undefined;
   }
 
   /**
@@ -206,6 +217,7 @@ export class BattleScreen {
   startReplay(r: Replay, note?: string): void {
     this.mine = false;
     this.replaying = true;
+    this.mood = 0;
     const rec = createRecord(
       { engineVersion: ENGINE_VERSION, a: r.builds[0], b: r.builds[1], stage: r.stage, seed: 0 },
       { win: r.win, t: r.t, ko: r.ko },
@@ -230,6 +242,7 @@ export class BattleScreen {
       radii: [fr[a.frame].r, fr[b.frame].r],
       stage: GAME_DATA.stages[stage],
       stageKey: stage,
+      mood: this.mood,
       frames: F,
       events: E,
       win: rec.result.win,
@@ -288,7 +301,9 @@ export class BattleScreen {
     const st = document.createElement('div');
     st.className = 'istage';
     const sk = rec.input.stage;
-    st.textContent = stageName(sk, GAME_DATA.stages[sk]?.name ?? sk);
+    // ステージの名前と、机の上の時間帯（リーグが進むと変わる）
+    const mood = (['mood0', 'mood1', 'mood2', 'mood3'] as const)[((this.mood % 4) + 4) % 4];
+    st.textContent = `${stageName(sk, GAME_DATA.stages[sk]?.name ?? sk)} · ${t(mood)}`;
     const go = document.createElement('div');
     go.className = 'igo';
     go.textContent = t('start');
@@ -328,6 +343,7 @@ export class BattleScreen {
         names: this.names(),
         stats: this.stats,
         note: this.note,
+        promo: this.promo,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
       },
       () => this.onNext(),

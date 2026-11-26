@@ -150,23 +150,37 @@ function nextMatch(): NextMatch {
   const league = name ? LEAGUES[progress.league] : null;
   return { opp, league, beaten: progress.beaten, retry: !!name && progress.lostTo === name };
 }
-type Kind = 'league' | 'free';
+/** practice は練習試合（賞金・進みなし。作戦をすぐ確かめる） */
+type Kind = 'league' | 'free' | 'practice';
 type Ticket = NonNullable<ReturnType<Online['take']>>;
 /** 勝敗で賞金・ドロップ・進みを更新し、結果の下に出す一言を返す。計算は economy の settleSolo（サーバーと同じ、ADR-127） */
-function onResult(win: Winner, kind: Kind, ticket: Ticket | null, rec: BattleRecord): string | undefined {
+function onResult(
+  win: Winner,
+  kind: Kind,
+  ticket: Ticket | null,
+  rec: BattleRecord,
+): string | { note?: string; promo?: string } | undefined {
+  guidePlayed();
+  if (kind === 'practice') return t('practiceNote');
   // オンラインでは試合券がないと賞金なし（つながると補充される）
   if (online?.ready && !ticket) return t('noTicket');
   const before = progress;
   const rand = ticket ? rngF(ticket.dropSeed) : Math.random;
   const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, rand);
-  guidePlayed();
   if (online && ticket) online.addMatch(ticket, kind, rec);
   saveWallet((wallet = x.state.wallet));
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
   const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
   const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
   const note = x.outcome ? leagueNote(win, before.league, x.outcome, x.rewards) : undefined;
-  return [got, drop, note].filter(Boolean).join(' · ') || undefined;
+  // 昇格・制覇は結果の札の上に大きく出す
+  const o = x.outcome;
+  const promo = o?.champion
+    ? t('champion')
+    : o?.promotedTo
+      ? leagueName(o.promotedTo.key, o.promotedTo.name) + t('promoted')
+      : undefined;
+  return { note: [got, drop, note].filter(Boolean).join(' · ') || undefined, promo };
 }
 /** フリー対戦の相手: 今のリーグの誰か（制覇後は全員から） */
 function freeOpponent(): Build {
@@ -206,16 +220,19 @@ const battle = new BattleScreen(
 );
 /** 自分の試合を始める。制覇後は大きいボタンもフリー対戦 */
 function startFight(me: Build, kind: Kind): void {
-  const k: Kind = kind === 'free' || nextOpponent(progress, LEAGUES) === null ? 'free' : 'league';
+  const k: Kind =
+    kind === 'practice' ? kind : kind === 'free' || nextOpponent(progress, LEAGUES) === null ? 'free' : 'league';
   lastKind = kind;
   backTo = 'garage';
-  const ticket = online?.ready ? online.take() : null;
+  // 練習試合は試合券を使わない（賞金も進みも変わらない）。相手は次の相手
+  const ticket = k !== 'practice' && online?.ready ? online.take() : null;
   battle.start({
     a: me,
-    b: k === 'league' ? nextMatch().opp : freeOpponent(),
+    b: k === 'free' ? freeOpponent() : nextMatch().opp,
     stage: randomStage(),
     seed: ticket?.seed ?? randomSeed(),
     mine: true,
+    mood: progress.league,
     onResult: (win, rec) => onResult(win, k, ticket, rec),
   });
   show('battle');
@@ -267,7 +284,7 @@ function watchMatch(first: boolean): void {
   while (b.name === a.name && !(first && q.get('b'))) b = pick(NPCS);
   const stage = (first && q.get('stage')) || randomStage();
   const seed = (first && Number(q.get('seed'))) || randomSeed();
-  battle.start({ a, b, stage, seed });
+  battle.start({ a, b, stage, seed, mood: Number(q.get('mood')) || progress.league });
   show('battle');
 }
 

@@ -85,7 +85,7 @@ export class GarageScreen {
     next: NextMatch,
     readonly shop: ShopAccess,
     /** league: リーグの次の相手に挑む。free: フリー対戦（ADR-106） */
-    private onFight: (me: Build, kind: 'league' | 'free') => void,
+    private onFight: (me: Build, kind: 'league' | 'free' | 'practice') => void,
     /** 見出しの「ホーム」 */
     private onHome: () => void,
   ) {
@@ -197,6 +197,7 @@ export class GarageScreen {
           (chips) => this.set({ chips }),
           this.shop,
           () => this.render(),
+          () => this.onFight(this.build, 'practice'),
         ),
       );
     else this.list.replaceChildren(...paintPanel(b, (p) => this.set(p)));

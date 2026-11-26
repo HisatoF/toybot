@@ -24,6 +24,8 @@ export interface ResultInfo {
   stats: [SideStats, SideStats];
   /** 賞金・昇格などの一言（なければ出さない） */
   note?: string;
+  /** 昇格・制覇の見出し（札の上に大きく出して、紙吹雪を降らせる）。なければ出さない */
+  promo?: string;
   /** 自分の試合の振り返り（何に削られたか・作戦の働き）。なければ出さない */
   review?: ReviewView;
 }
@@ -52,6 +54,17 @@ export function renderResult(
   const big =
     r.win === -1 ? t('draw') : r.mine ? t(r.win === 0 ? 'youWin' : 'youLose') : `${r.names[r.win]}${t('win')}`;
   const card = h('div', 'rcard');
+  if (r.promo) {
+    // 昇格・制覇: リボンの見出しと紙吹雪（ふつうの1勝と見分けが付く節目のごほうび）
+    const bits = h('div', 'rconf');
+    for (let k = 0; k < 18; k++) {
+      const bit = h('i');
+      bit.style.setProperty('--k', String(k));
+      bits.append(bit);
+    }
+    card.append(bits, h('div', 'rpromo', r.promo));
+    card.classList.add('promo');
+  }
   card.append(h('div', 'rbig', big), h('div', 'rhow', r.ko ? t('ko') : t('timeUp')));
 
   // 2台の成績を左右に並べる（左が A、右が B）。勝っている方の数字を明るくする
