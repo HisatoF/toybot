@@ -346,6 +346,13 @@ export interface Rules {
    * useOutput = 付いた分が出力を使うか（使うなら能力・癖の強化は1枠 o、癖の追加はその癖の出力）。重量は増えない
    */
   ench?: { plus: number; o: number; useOutput: boolean };
+  /**
+   * 回避ダッシュの無敵でもかわせない弾（ADR-143）。net = 網、hack = ハッキング弾、splash = 爆風（爆発の範囲に入れば当たる）。
+   * 網や妨害で回避を読み返す手を作るため。無しなら回避は何でもかわす
+   */
+  dodgeThrough?: ('net' | 'hack' | 'splash')[];
+  /** 網やワイヤーで鈍っている間は回避ダッシュを出せない（ADR-143）。無しなら出せる */
+  slowNoDodge?: boolean;
 }
 
 /** 動き方の数値（ADR-115）。慣性・間合いの遊び幅・向きの切り返し・ノックバックの滑り */
@@ -379,6 +386,8 @@ export interface MotionRules {
     maxMul: number;
     kind: Record<string, number>;
     charge?: number;
+    /** 押されない相手（履帯）を近接で叩いたとき、押す力のこの割合が叩いた側へはね返る（無しならはね返らない。ADR-143） */
+    recoil?: number;
   };
   /** 積んだ重さによる加速の倍率：重さ 0 で light、上限で heavy（ADR-129） */
   loadAcc?: { light: number; heavy: number };
@@ -386,6 +395,12 @@ export interface MotionRules {
   hideCreep?: number;
   /** 押されて壁に当たったとき、押しの勢いを壁沿い（中央へ向く側）に逃がす割合（無しなら止まる。ADR-129） */
   kbSlide?: number;
+  /** 「敵が射程外」「敵が近い」の境目の遊び幅（px）。一度成り立ったら、この幅だけ内側（外側）へ入るまで成り立ち続ける。境目で詰める・回るを行き来して震えないように（無しなら境目ちょうどで切り替わる。ADR-142） */
+  condBand?: number;
+  /** 射程を保つで下がるとき、後ろの壁までがこの距離（px）より近いと下がるのを弱めて横へ流れる（隅へ下がり続けて固まらないように。無しなら弱めない。ADR-142） */
+  keepRoom?: number;
+  /** ベルトコンベアの流れる向きの端で押しを弱める幅（px）。端で押し出し・戻りを繰り返して震えないように（無しなら端まで同じ強さ。ADR-142） */
+  beltEdge?: number;
 }
 
 /** ゲームのデータ一式。engine はこれだけを受け取って計算する */
@@ -430,3 +445,6 @@ export interface BattleEvent {
   from: number;
   [k: string]: unknown;
 }
+
+// パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）
+export * from './analysis';

@@ -1,5 +1,5 @@
 // フェーズ1：判断と移動の向き
-import { pick, setRule } from './chips';
+import { pick, setRule, updateRangeConds } from './chips';
 import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
 import { qmul } from './quirks';
@@ -59,6 +59,7 @@ export function thinkAndSteer(ctx: World): void {
         me.windAct = null;
       }
     }
+    updateRangeConds(ctx, me, d);
     const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0;
     if (!locked) {
       // 防御 → 攻撃 → 移動 の順に、それぞれの役割の中で上から1枚選ぶ（役割どうしは同時に効く）

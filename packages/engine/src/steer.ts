@@ -60,9 +60,11 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
   } else if (mv === 'keep') {
     // 遊び幅の内側では前後に動かず、横へゆっくり流れる（止まって撃ち合わない・前後に震えない）
     const e = d - w.range * 0.85,
-      over = Math.max(0, Math.abs(e) - MO.keepBand),
-      k = clamp((Math.sign(e) * over) / 40, -1, 1),
-      side = MO.keepDrift * (1 - Math.abs(k));
+      over = Math.max(0, Math.abs(e) - MO.keepBand);
+    let k = clamp((Math.sign(e) * over) / 40, -1, 1);
+    // 下がる先に壁が迫っていたら下がるのを弱め、そのぶん横へ流れる（隅へ下がり続けて固まらない。ADR-142）
+    if (k < 0 && MO.keepRoom) k *= clamp(roomBehind(me, ux, uy) / MO.keepRoom, 0, 1);
+    const side = MO.keepDrift * (1 - Math.abs(k));
     vx = ux * k - uy * me.dir * side;
     vy = uy * k + ux * me.dir * side;
   } else if (mv === 'hide') {
@@ -123,6 +125,14 @@ export function detour(ctx: World, me: Machine, en: Machine, ux: number, uy: num
     vy = uy * (1 - w) + ty * w,
     n = Math.hypot(vx, vy) || 1;
   return [vx / n, vy / n];
+}
+
+/** 相手から真後ろへ下がったとき、壁に当たるまでの距離 */
+function roomBehind(me: Machine, ux: number, uy: number): number {
+  const R = me.s.r,
+    tx = ux > 1e-6 ? (me.x - R) / ux : ux < -1e-6 ? (600 - R - me.x) / -ux : 1e9,
+    ty = uy > 1e-6 ? (me.y - R) / uy : uy < -1e-6 ? (600 - R - me.y) / -uy : 1e9;
+  return Math.min(tx, ty);
 }
 
 /** 離れる・保つで壁に追い詰められたら、壁沿いに逃げる向きに直す */

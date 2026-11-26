@@ -29,6 +29,10 @@ export interface World {
   motion: MotionRules;
   /** 弾の先読みの度合い（rules.lead） */
   lead: number;
+  /** 回避の無敵でもかわせない弾（rules.dodgeThrough、ADR-143） */
+  dodgeThrough: { net: boolean; hack: boolean; splash: boolean };
+  /** 鈍っている間は回避を出せない（rules.slowNoDodge、ADR-143） */
+  slowNoDodge: boolean;
   defaultAction: Record<Role, ActionKey | null>;
   mines: Mine[];
   turrets: Turret[];

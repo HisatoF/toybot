@@ -107,6 +107,12 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     guardMax: data.rules.guardMax,
     motion: data.rules.motion,
     lead: data.rules.lead ?? 0,
+    slowNoDodge: !!data.rules.slowNoDodge,
+    dodgeThrough: {
+      net: !!data.rules.dodgeThrough?.includes('net'),
+      hack: !!data.rules.dodgeThrough?.includes('hack'),
+      splash: !!data.rules.dodgeThrough?.includes('splash'),
+    },
     defaultAction: data.rules.defaultAction,
     mines: [],
     turrets: [],
