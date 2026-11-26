@@ -3,7 +3,8 @@
  * 毎フレーム作り直さず、種類ごとに使い回す（Deck で60fps を保つため、ADR-095）。
  */
 import * as THREE from 'three';
-import { GLOW, INK, METAL, SIDE, box, cyl, mat } from './look';
+import { GLOW, INK, METAL, SIDE, bake, box, chrome, cyl, mat, rbox } from './look';
+import { reticleTex } from './tex';
 
 /** 同じ形の物体を使い回す入れ物。begin → take を必要な数だけ → end で余りを隠す */
 export class Pool {
@@ -37,15 +38,29 @@ const fade = (color: string, opacity: number) =>
   new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
 
 /** 弾の形（エンジンの shape）ごとの作り方。大きさは当たり判定の半径に合わせて後で拡大する */
-const SHOT_MAKERS: Record<string, () => THREE.Mesh> = {
+/** 向きを持つ形（ロケット・砲弾）は入れ物に入れて返す（shot が入れ物の向きを毎フレーム決めるため） */
+const lying = (m: THREE.Mesh): THREE.Group => {
+  m.rotation.z = -Math.PI / 2;
+  return bake(new THREE.Group().add(m), [], 0.4);
+};
+const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
   dot: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), sideMats[0]),
   pellet: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat('#FFE08A', { emissive: '#5A4A10' })),
   needle: () => box(6, 0.5, 0.5, mat('#FFF6C8', { emissive: '#8A7A30' })),
   ball: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat('#2A2F42')),
   rocket: () => {
+    // ロケット: 白い胴・赤い頭・後ろの羽（+x が進む向き）
     const m = cyl(0.5, 0.6, 2.6, 6, mat('#E8E4DA'));
-    m.rotation.z = Math.PI / 2;
-    return m;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.9, 6), mat('#E05A4F'));
+    nose.position.y = 1.75;
+    m.add(nose);
+    for (const a of [0, Math.PI / 2]) {
+      const fin = box(0.12, 0.8, 1.7, mat('#E05A4F'));
+      fin.position.y = -1.1;
+      fin.rotation.y = a;
+      m.add(fin);
+    }
+    return lying(m);
   },
   net: () => box(2, 0.2, 2, mat('#F3F1EA')),
   cluster: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat(METAL)),
@@ -54,9 +69,11 @@ const SHOT_MAKERS: Record<string, () => THREE.Mesh> = {
   hook: () => box(2, 0.4, 1.2, mat('#F3F1EA')),
   aa: () => box(3, 0.4, 0.4, mat('#B8F0FF', { emissive: '#2A6A80' })),
   shell: () => {
-    const m = cyl(0.6, 0.6, 2.4, 6, mat(METAL));
-    m.rotation.z = Math.PI / 2;
-    return m;
+    const m = cyl(0.6, 0.6, 2.2, 8, chrome(METAL, 0.35));
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.8, 8), chrome());
+    nose.position.y = 1.5;
+    m.add(nose);
+    return lying(m);
   },
   reflect: () => new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mat('#8FD3E8', { emissive: '#2A6A80' })),
   // 癖パーツ（ADR-108）
@@ -85,63 +102,95 @@ export class Props {
   constructor() {
     const g = this.group;
     this.mines = new Pool(g, () => {
+      // 地雷: 黒い円盤に陣営の色の輪、真ん中に点滅する灯
       const o = new THREE.Group();
-      o.add(cyl(7, 8, 4, 8, mat(INK)));
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(7.5, 1.2, 4, 10), sideMats[0]);
+      o.add(cyl(7, 8.4, 4, 10, mat(INK)));
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(7.5, 1.2, 4, 12), sideMats[0]);
       rim.rotation.x = Math.PI / 2;
-      rim.position.y = 2;
+      rim.position.y = 2.2;
       rim.name = 'rim';
       o.add(rim);
+      const lamp = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(2, 1),
+        new THREE.MeshBasicMaterial({ color: '#FFFFFF' }),
+      );
+      lamp.position.y = 4.6;
+      lamp.name = 'lamp';
+      o.add(lamp);
       return o;
     });
     this.turrets = new Pool(g, () => {
+      // 置き砲台: 陣営の色の台・金属の首・短い砲身
       const o = new THREE.Group();
-      const base = box(16, 8, 16, sideMats[0]);
-      base.position.y = 4;
+      const base = rbox(17, 7, 17, sideMats[0], 2.2);
+      base.position.y = 3.5;
       base.name = 'base';
       o.add(base);
-      const gun = box(12, 3, 3, mat(INK));
-      gun.position.set(6, 10, 0);
+      const neck = cyl(5, 6, 4, 8, chrome(METAL, 0.4));
+      neck.position.y = 9;
+      o.add(neck);
+      const head = rbox(9, 5, 8, mat(INK, { rough: 0.5 }), 1.4);
+      head.position.set(1, 12, 0);
+      o.add(head);
+      const gun = cyl(1.5, 1.5, 11, 6, chrome());
+      gun.rotation.z = -Math.PI / 2;
+      gun.position.set(9, 12, 0);
       o.add(gun);
       return o;
     });
+    // 爆発の範囲の印（的）: 縁の外周が当たりの半径。爆発が近づくと濃くなる
     this.zones = new Pool(g, () => {
-      const m = new THREE.Mesh(new THREE.CircleGeometry(1, 24), fade(SIDE[0], 0.25));
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        new THREE.MeshBasicMaterial({ map: reticleTex(), color: SIDE[0], transparent: true, depthWrite: false }),
+      );
       m.rotation.x = -Math.PI / 2;
       m.position.y = 0.8;
       return m;
     });
     this.skyMarks = new Pool(g, () => {
-      const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 24), fade('#FF5A5A', 0.9));
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 32), fade('#FF5A5A', 0.9));
       m.rotation.x = -Math.PI / 2;
       m.position.y = 1;
       return m;
     });
     this.chaffs = new Pool(g, () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade('#C9CDD9', 0.32)));
     this.magnets = new Pool(g, () => {
+      // 磁石: U 字の磁石（金属の腕と白い先）と、引き寄せる範囲の輪
       const o = new THREE.Group();
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 32), fade(SIDE[0], 0.45));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 40), fade(SIDE[0], 0.45));
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 1;
       ring.name = 'ring';
       o.add(ring);
-      const core = box(14, 8, 10, mat('#E8E4DA'));
-      core.position.y = 4;
-      o.add(core);
+      const red = mat('#D9473B', { rough: 0.35 });
+      const bridge = rbox(14, 5, 5, red, 1.5);
+      bridge.position.y = 3;
+      o.add(bridge);
+      for (const sx of [-1, 1]) {
+        const arm = rbox(4.6, 9, 5, red, 1.4);
+        arm.position.set(sx * 4.7, 8, 0);
+        o.add(arm);
+        const tip = rbox(4.8, 3.4, 5.2, mat('#F3F1EA'), 1);
+        tip.position.set(sx * 4.7, 13.4, 0);
+        o.add(tip);
+      }
       return o;
     });
-    this.booms = new Pool(g, () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade(GLOW, 0.8)));
-    this.beams = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FFE0E0', 0.9)));
+    this.booms = new Pool(g, () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade(GLOW, 0.5)));
+    // 光線: 赤い光の帯（白い芯は fx-director が重ねる）
+    this.beams = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FF4D4D', 0.9)));
     this.lines = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FF5A5A', 0.7)));
-    // おとり人形：持ち主の色の小さな人形
+    // おとり人形：持ち主の色の小さな木の人形（観客の人形と同じ作り）
     this.decoys = new Pool(g, () => {
       const o = new THREE.Group();
-      const body = box(10, 14, 10, sideMats[0]);
-      body.position.y = 7;
+      const body = cyl(4.4, 7, 15, 8, sideMats[0]);
+      body.position.y = 7.5;
       body.name = 'body';
       o.add(body);
-      const head = new THREE.Mesh(new THREE.IcosahedronGeometry(5, 0), mat('#F3F1EA'));
-      head.position.y = 18;
+      const head = new THREE.Mesh(new THREE.IcosahedronGeometry(5.4, 1), mat('#EBCB95', { rough: 0.55 }));
+      head.position.y = 19;
+      head.castShadow = true;
       o.add(head);
       return o;
     });
@@ -192,17 +241,23 @@ export class Props {
 
   /** 弾 [x, y, 陣営, 大きさ, 形, 向き] */
   shot([x, y, o, size, shape, a]: Tuple): void {
-    const m = this.shotPool(shape as string).take() as THREE.Mesh;
+    const m = this.shotPool(shape as string).take();
     m.position.set((x as number) - 300, 10, (y as number) - 300);
     m.rotation.set(0, -(a as number), 0);
     const s = Math.max(2, size as number);
     m.scale.setScalar(s);
-    if (shape === 'dot') m.material = sideMats[o as number];
+    if (shape === 'dot') (m as THREE.Mesh).material = sideMats[o as number];
   }
-  mine([x, y, o]: Tuple): void {
+  /** 地雷 [x, y, 陣営]。f はフレーム（灯の点滅に使う） */
+  mine([x, y, o]: Tuple, f = 0): void {
     const g = this.mines.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
     (g.getObjectByName('rim') as THREE.Mesh).material = sideMats[o as number];
+    const lamp = g.getObjectByName('lamp') as THREE.Mesh;
+    // 場所ごとに少しずらして点滅（全部が同時に光らないように）
+    const on = (f + Math.floor((x as number) * 0.7 + (y as number) * 0.3)) % 24 < 5;
+    (lamp.material as THREE.MeshBasicMaterial).color.set(on ? SIDE[o as number] : INK);
+    lamp.scale.setScalar(on ? 1.25 : 1);
   }
   turret([x, y, o]: Tuple, aim: number): void {
     const g = this.turrets.take() as THREE.Group;
@@ -210,8 +265,8 @@ export class Props {
     g.rotation.y = -aim;
     (g.getObjectByName('base') as THREE.Mesh).material = sideMats[o as number];
   }
-  /** ボム [x, y, 陣営, 経過, 半径, 空から, 追う] */
-  bomb([x, y, o, t, rad, sky]: Tuple): void {
+  /** ボム [x, y, 陣営, 残り秒数, 半径, 空から, 追う]。f はフレーム（的の回転に使う） */
+  bomb([x, y, o, t, rad, sky]: Tuple, f = 0): void {
     const px = (x as number) - 300,
       pz = (y as number) - 300;
     if (sky) {
@@ -219,12 +274,15 @@ export class Props {
       r.position.set(px, 1, pz);
       r.scale.setScalar(rad as number);
     }
+    // 爆発が近づくほど濃く、速く脈打つ
+    const near = Math.max(0.1, 1 - (t as number) / (sky ? 1.3 : 0.7));
     const z = this.zones.take() as THREE.Mesh;
     z.position.set(px, 0.8, pz);
-    z.scale.setScalar(rad as number);
+    z.scale.setScalar((rad as number) * (1 + 0.03 * Math.sin(f * (0.3 + near * 0.6))));
+    z.rotation.z = f * 0.02;
     const m = z.material as THREE.MeshBasicMaterial;
     m.color.set(sky ? '#FF5A5A' : SIDE[o as number]);
-    m.opacity = 0.3 * Math.max(0.1, 1 - (t as number) / (sky ? 1.3 : 0.7));
+    m.opacity = 0.35 + 0.65 * near;
   }
   chaff([x, y, , life, rad]: Tuple, f: number): void {
     for (let k = 0; k < 5; k++) {
@@ -266,7 +324,7 @@ export class Props {
   /** 光線（レーザー）。from から to まで、age 0〜1 で消える */
   beam(sx: number, sy: number, ex: number, ey: number, age: number): void {
     const b = this.beams.take() as THREE.Mesh;
-    this.stretch(b, sx, sy, ex, ey, 12, 3 * (1 - age) + 0.6);
+    this.stretch(b, sx, sy, ex, ey, 12, 5 * (1 - age) + 0.6);
     (b.material as THREE.MeshBasicMaterial).opacity = 1 - age;
   }
   /** 照準のレーザー・網の綱 */

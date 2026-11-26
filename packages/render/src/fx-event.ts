@@ -1,3 +1,9 @@
+import type { Camera } from 'three';
+import type { Build, FrameRecord } from '@toybot/types';
+import type { MachineSnapshot } from '@toybot/record';
+import type { Effects } from './fx';
+import type { VehicleRig } from './vehicle';
+
 /** 演出（fx-director・fx-quirks）が読む出来事の項目。記録の BattleEvent のうち、絵に使う物だけ */
 export type FxEvent = {
   f: number;
@@ -24,3 +30,29 @@ export type FxEvent = {
   ty: number;
   rad: number;
 };
+
+/** 演出に渡すもの（view.ts が持っている再生の状態） */
+export interface FxScene {
+  fx: Effects;
+  frames: FrameRecord[];
+  builds: [Build, Build];
+  win: number;
+  rigs: VehicleRig[];
+  /** 各フレームの向き（エンジンの角度） */
+  head: number[][];
+  /** f フレーム目の出来事 */
+  evAt: FxEvent[][];
+  snaps: MachineSnapshot[];
+  i: number;
+  pos: number;
+  post: number;
+  /** 再生の時刻（秒）。ゆらぎや点滅に使う */
+  t: number;
+  camera: Camera;
+}
+
+/** 演出が返すもの: 画面の揺れと、観客の盛り上がり（どちらも 0〜1） */
+export interface FxOut {
+  shake: number;
+  cheer: number;
+}

@@ -1,155 +1,187 @@
 /**
- * 手応えの演出（火花・衝撃波・発射の光・砂ぼこり・KO の煙）。
+ * 手応えの演出（火花・命中の星・衝撃の輪・光のにじみ・砂ぼこり・焦げ跡）。飛び散る物は fx-toy.ts。
  *
  * 決まりごと:
  * - 記録（フレームと出来事）と再生位置だけから毎フレーム描き直す。粒の状態を持たないので、
  *   巻き戻し・早送り・スローでも同じ位置なら同じ絵になる（乱れは出来事の位置から作る決まった値）
- * - 粒は InstancedMesh で1回にまとめて描く（Deck で 60fps、ADR-095）。消え方は縮めて表す
+ * - 粒は InstancedMesh で1回にまとめて描く（Deck で 60fps、ADR-095）。消え方は縮めるか、光を弱めて表す
+ * - 重い後処理（にじみのフィルタ）は使わない。光のにじみは、ぼかした丸を加算で重ねて作る
  * - 色は陣営の色・溜めの黄・白だけを使う（ADR-055 の色の決まりを崩さない）
  */
 import * as THREE from 'three';
+import { ToyBits } from './fx-toy';
 import { GLOW } from './look';
 import { Pool } from './props';
+import { glowTex, hash01, ringTex, sootTex } from './tex';
 
-/** 決まった乱れ（0〜1）。同じ種なら同じ値 */
-export function hash01(n: number): number {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return s - Math.floor(s);
-}
+export { hash01 } from './tex';
 
 const SPARKS = 260;
 const PUFFS = 140;
 const STREAKS = 160;
-const CHUNKS = 64;
+const GLOWS = 96;
+const STARS = 40;
 const SCORCH = 24;
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
+const tmpQ2 = new THREE.Quaternion();
 const tmpS = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
+const tmpV = new THREE.Vector3();
 const tmpE = new THREE.Euler();
 const tmpC = new THREE.Color();
+const AXIS_X = new THREE.Vector3(1, 0, 0);
+const AXIS_Z = new THREE.Vector3(0, 0, 1);
+/** 床に寝かせる向き */
+const FLAT = new THREE.Quaternion().setFromAxisAngle(AXIS_X, -Math.PI / 2);
+
+/** 命中の星の形（とがりが 8 つ、長短を交互に。漫画の「バン！」の形） */
+function burstGeo(): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2,
+      r = k % 2 ? 0.44 : k % 4 ? 0.82 : 1;
+    if (k) s.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    else s.moveTo(r, 0);
+  }
+  s.closePath();
+  return new THREE.ShapeGeometry(s);
+}
+
+/** そのフレームでいちばん強い光（発射・命中・爆発の照り返し。view.ts が点の光に移す） */
+export interface FxLight {
+  pos: THREE.Vector3;
+  color: THREE.Color;
+  power: number;
+}
 
 export class Effects {
   readonly group = new THREE.Group();
+  readonly light: FxLight = { pos: new THREE.Vector3(), color: new THREE.Color(), power: 0 };
   private sparks: THREE.InstancedMesh;
   private puffs: THREE.InstancedMesh;
-  private nSpark = 0;
-  private nPuff = 0;
-  private rings: Pool;
-  private flashes: Pool;
-  /** 細長い光（弾の尾・命中の星・溜めの集まり・回避の線）。加算で光らせる */
+  /** 細長い光（弾の尾・溜めの集まり・回避の線）。加算で光らせる */
   private streaks: THREE.InstancedMesh;
-  /** 破片（大きな命中・KO）。塗りの色で、跳ねて転がる */
-  private chunks: THREE.InstancedMesh;
+  /** 光のにじみ（ぼかした丸。カメラを向くか、床に寝かせる）。加算 */
+  private glows: THREE.InstancedMesh;
+  /** 命中の星（カメラを向く） */
+  private stars: THREE.InstancedMesh;
   /** 爆発の焦げ跡（しばらく床に残る） */
   private scorch: THREE.InstancedMesh;
-  private nStreak = 0;
-  private nChunk = 0;
-  private nScorch = 0;
+  private bits = new ToyBits();
+  private rings: Pool;
+  private n = { spark: 0, puff: 0, streak: 0, glow: 0, star: 0, scorch: 0 };
+  /** カメラの向き（カメラを向く絵に使う） */
+  private camQ = new THREE.Quaternion();
 
   constructor() {
-    this.sparks = new THREE.InstancedMesh(
-      new THREE.TetrahedronGeometry(1, 0),
-      new THREE.MeshBasicMaterial({ color: '#FFFFFF', toneMapped: false }),
-      SPARKS,
-    );
-    this.sparks.frustumCulled = false;
-    this.sparks.setColorAt(0, new THREE.Color('#FFFFFF'));
+    const basic = (o: THREE.MeshBasicMaterialParameters) =>
+      new THREE.MeshBasicMaterial({ color: '#FFFFFF', toneMapped: false, ...o });
+    const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
+    this.sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), basic({}), SPARKS);
     this.puffs = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(1, 0),
+      new THREE.IcosahedronGeometry(1, 1),
       new THREE.MeshStandardMaterial({
         color: '#FFFFFF',
         flatShading: true,
         roughness: 1,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.86,
       }),
       PUFFS,
     );
-    this.puffs.frustumCulled = false;
-    this.puffs.setColorAt(0, new THREE.Color('#FFFFFF'));
-    this.streaks = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshBasicMaterial({
-        color: '#FFFFFF',
-        transparent: true,
-        opacity: 0.9,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-      STREAKS,
-    );
-    this.chunks = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshStandardMaterial({ color: '#FFFFFF', flatShading: true, roughness: 0.45 }),
-      CHUNKS,
-    );
-    this.chunks.castShadow = true;
-    const sg = new THREE.CircleGeometry(1, 18);
-    sg.rotateX(-Math.PI / 2);
+    this.streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), basic({ ...add, opacity: 0.9 }), STREAKS);
+    this.glows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), basic({ ...add, map: glowTex() }), GLOWS);
+    this.stars = new THREE.InstancedMesh(burstGeo(), basic({ side: THREE.DoubleSide }), STARS);
     this.scorch = new THREE.InstancedMesh(
-      sg,
-      new THREE.MeshBasicMaterial({ color: '#2B2620', transparent: true, opacity: 0.2, depthWrite: false }),
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.MeshBasicMaterial({ map: sootTex(), transparent: true, depthWrite: false }),
       SCORCH,
     );
     this.scorch.renderOrder = -1;
-    for (const im of [this.streaks, this.chunks, this.scorch]) {
+    this.glows.renderOrder = 3;
+    this.stars.renderOrder = 4;
+    for (const im of this.layers()) {
       im.frustumCulled = false;
       im.setColorAt(0, new THREE.Color('#FFFFFF'));
+      im.count = 0;
     }
-    this.group.add(this.scorch, this.sparks, this.puffs, this.chunks, this.streaks);
+    this.group.add(this.scorch, this.sparks, this.puffs, this.bits.group, this.streaks, this.glows, this.stars);
     this.rings = new Pool(this.group, () => {
       const m = new THREE.Mesh(
-        new THREE.RingGeometry(0.82, 1, 40),
-        new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, depthWrite: false, toneMapped: false }),
+        new THREE.PlaneGeometry(2, 2),
+        basic({ map: ringTex(), transparent: true, depthWrite: false }),
       );
       m.rotation.x = -Math.PI / 2;
       return m;
     });
-    this.flashes = new Pool(this.group, () => {
-      const m = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(1, 2),
-        new THREE.MeshBasicMaterial({
-          color: '#FFF6C8',
-          transparent: true,
-          depthWrite: false,
-          toneMapped: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      );
-      return m;
-    });
   }
 
-  begin(): void {
-    this.nSpark = 0;
-    this.nPuff = 0;
-    this.nStreak = 0;
-    this.nChunk = 0;
-    this.nScorch = 0;
+  private layers(): THREE.InstancedMesh[] {
+    return [this.sparks, this.puffs, this.streaks, this.glows, this.stars, this.scorch];
+  }
+
+  /** camera を渡すと、光のにじみと星がそのカメラを向く */
+  begin(camera?: THREE.Camera): void {
+    if (camera) this.camQ.copy(camera.quaternion);
+    this.n.spark = this.n.puff = this.n.streak = this.n.glow = this.n.star = this.n.scorch = 0;
+    this.light.power = 0;
+    this.bits.begin();
     this.rings.begin();
-    this.flashes.begin();
   }
 
   end(): void {
-    this.sparks.count = this.nSpark;
-    this.puffs.count = this.nPuff;
-    this.sparks.instanceMatrix.needsUpdate = true;
-    this.puffs.instanceMatrix.needsUpdate = true;
-    if (this.sparks.instanceColor) this.sparks.instanceColor.needsUpdate = true;
-    if (this.puffs.instanceColor) this.puffs.instanceColor.needsUpdate = true;
-    for (const [im, n] of [
-      [this.streaks, this.nStreak],
-      [this.chunks, this.nChunk],
-      [this.scorch, this.nScorch],
-    ] as const) {
-      im.count = n;
+    const counts = [this.n.spark, this.n.puff, this.n.streak, this.n.glow, this.n.star, this.n.scorch];
+    this.layers().forEach((im, k) => {
+      im.count = counts[k];
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    }
+    });
+    this.bits.end();
     this.rings.end();
-    this.flashes.end();
+  }
+
+  /** 照り返しの光を申し出る（そのフレームでいちばん強い物だけが点の光になる） */
+  flare(x: number, y: number, h: number, color: string, power: number): void {
+    if (power <= this.light.power) return;
+    this.light.power = power;
+    this.light.pos.set(x - 300, h, y - 300);
+    this.light.color.set(color);
+  }
+
+  /**
+   * 光のにじみを1つ。k は明るさ（0〜1。加算なので暗くすると消える）。
+   * flat を付けると床に寝かせる（爆発が床を照らす光）
+   */
+  glow(x: number, y: number, h: number, size: number, color: string, k = 1, flat = false): void {
+    if (this.n.glow >= GLOWS || k <= 0.01 || size <= 0.1) return;
+    tmpM.compose(tmpP.set(x - 300, h, y - 300), flat ? FLAT : this.camQ, tmpS.set(size, size, 1));
+    this.glows.setMatrixAt(this.n.glow, tmpM);
+    this.glows.setColorAt(this.n.glow, tmpC.set(color).multiplyScalar(Math.min(1, k)));
+    this.n.glow++;
+  }
+
+  /**
+   * 命中の星（漫画の「バン！」）。ぽんと開いて、すぐ縮む。色の星の上に白い星を重ねる。age 0〜1
+   */
+  star(x: number, y: number, h: number, size: number, age: number, seed: number, color: string): void {
+    if (age >= 1 || age < 0) return;
+    // 開くときに少し行きすぎてから戻る
+    const a = Math.min(1, age * 3.2);
+    const pop = 1 + 2.4 * (a - 1) ** 3 + 1.4 * (a - 1) ** 2;
+    const s = size * pop * (age > 0.55 ? (1 - age) / 0.45 : 1);
+    const rot = hash01(seed) * 6.28 + age * 0.7;
+    for (let k = 0; k < 2 && this.n.star < STARS; k++) {
+      tmpQ2.setFromAxisAngle(AXIS_Z, rot + k * 0.39);
+      tmpQ.copy(this.camQ).multiply(tmpQ2);
+      const sk = s * (k ? 0.56 : 1);
+      // 白い星は少しカメラ寄りに置いて、色の星に埋もれないように
+      tmpV.set(0, 0, k * 0.6).applyQuaternion(this.camQ);
+      tmpM.compose(tmpP.set(x - 300, h, y - 300).add(tmpV), tmpQ, tmpS.set(sk, sk, 1));
+      this.stars.setMatrixAt(this.n.star, tmpM);
+      this.stars.setColorAt(this.n.star, tmpC.set(k ? '#FFFFFF' : color));
+      this.n.star++;
+    }
   }
 
   /**
@@ -157,7 +189,7 @@ export class Effects {
    * up を付けると縦に立てる（浮かせたときの光の柱）
    */
   streak(x: number, y: number, h: number, ang: number, len: number, w: number, color: string, up = false): void {
-    if (this.nStreak >= STREAKS || len <= 0.2 || w <= 0.05) return;
+    if (this.n.streak >= STREAKS || len <= 0.2 || w <= 0.05) return;
     if (up) {
       tmpP.set(x - 300, h + len / 2, y - 300);
       tmpQ.identity();
@@ -169,14 +201,12 @@ export class Effects {
       tmpS.set(len, w * 0.6, w);
     }
     tmpM.compose(tmpP, tmpQ, tmpS);
-    this.streaks.setMatrixAt(this.nStreak, tmpM);
-    this.streaks.setColorAt(this.nStreak, tmpC.set(color));
-    this.nStreak++;
+    this.streaks.setMatrixAt(this.n.streak, tmpM);
+    this.streaks.setColorAt(this.n.streak, tmpC.set(color));
+    this.n.streak++;
   }
 
-  /**
-   * 破片を飛ばす。床で1回跳ねて転がり、最後は縮んで消える。age 0〜1、life は飛ぶ秒数のめやす
-   */
+  /** 塗りの破片（fx-toy.ts） */
   debris(
     x: number,
     y: number,
@@ -188,55 +218,53 @@ export class Effects {
     size: number,
     power = 1,
   ): void {
-    if (age >= 1) return;
-    for (let k = 0; k < n && this.nChunk < CHUNKS; k++) {
-      const r1 = hash01(seed + k * 2.7),
-        r2 = hash01(seed + k * 5.1),
-        r3 = hash01(seed + k * 9.3);
-      const a = r1 * Math.PI * 2;
-      const sp = (50 + r2 * 90) * power;
-      const vy = (90 + r3 * 110) * power;
-      const T = age * 1.1;
-      // 1回目の着地までは放物線、その後は小さく跳ねて止まる
-      const tLand = (2 * vy) / 420 + h / vy;
-      let yy: number, dist: number;
-      if (T < tLand) {
-        yy = h + vy * T - 210 * T * T;
-        dist = sp * T;
-      } else {
-        const t2 = T - tLand,
-          v2 = vy * 0.3;
-        yy = Math.max(0, v2 * t2 - 210 * t2 * t2);
-        dist = sp * tLand + sp * 0.35 * Math.min(t2, 0.5);
-      }
-      tmpP.set(x - 300 + Math.cos(a) * dist, Math.max(size * 0.4, yy + size * 0.4), y - 300 + Math.sin(a) * dist);
-      const spin = T < tLand ? T * (8 + r2 * 10) : tLand * (8 + r2 * 10);
-      tmpE.set(r1 * 6 + spin, r2 * 6 + spin * 0.7, r3 * 6);
-      tmpQ.setFromEuler(tmpE);
-      const s = size * (0.6 + r3 * 0.8) * (age > 0.8 ? (1 - age) / 0.2 : 1);
-      tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * 0.7, s));
-      this.chunks.setMatrixAt(this.nChunk, tmpM);
-      this.chunks.setColorAt(this.nChunk, tmpC.set(colors[k % colors.length]));
-      this.nChunk++;
-    }
+    this.bits.debris(x, y, h, age, seed, n, colors, size, power);
+  }
+  /** 歯車とばね（fx-toy.ts）。t は秒 */
+  parts(
+    x: number,
+    y: number,
+    h: number,
+    t: number,
+    life: number,
+    seed: number,
+    n: number,
+    size: number,
+    power = 1,
+  ): void {
+    this.bits.parts(x, y, h, t, life, seed, n, size, power);
+  }
+  /** 紙吹雪（fx-toy.ts）。t は秒 */
+  confetti(
+    x: number,
+    y: number,
+    h: number,
+    t: number,
+    life: number,
+    seed: number,
+    n: number,
+    colors: string[],
+    spread = 1,
+  ): void {
+    this.bits.confetti(x, y, h, t, life, seed, n, colors, spread);
   }
 
   /** 爆発の焦げ跡。age 0〜1 で、最後の3割で縮んで消える */
   scorchMark(x: number, y: number, r: number, age: number, seed: number): void {
-    if (age >= 1 || this.nScorch >= SCORCH) return;
-    const s = r * (age < 0.05 ? age / 0.05 : 1) * (age > 0.7 ? (1 - age) / 0.3 : 1);
-    tmpP.set(x - 300, 0.35 + (this.nScorch % 8) * 0.02, y - 300);
-    tmpE.set(0, hash01(seed) * 6, 0);
-    tmpQ.setFromEuler(tmpE);
-    tmpM.compose(tmpP, tmpQ, tmpS.set(s, 1, s * (0.8 + hash01(seed + 1) * 0.3)));
-    this.scorch.setMatrixAt(this.nScorch, tmpM);
-    this.scorch.setColorAt(this.nScorch, tmpC.set('#FFFFFF'));
-    this.nScorch++;
+    if (age >= 1 || this.n.scorch >= SCORCH) return;
+    const s = r * 1.35 * (age < 0.05 ? age / 0.05 : 1) * (age > 0.7 ? (1 - age) / 0.3 : 1);
+    tmpP.set(x - 300, 0.35 + (this.n.scorch % 8) * 0.02, y - 300);
+    tmpQ2.setFromAxisAngle(AXIS_Z, hash01(seed) * 6.28);
+    tmpQ.copy(FLAT).multiply(tmpQ2);
+    tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * (0.8 + hash01(seed + 1) * 0.3), 1));
+    this.scorch.setMatrixAt(this.n.scorch, tmpM);
+    this.scorch.setColorAt(this.n.scorch, tmpC.set('#FFFFFF'));
+    this.n.scorch++;
   }
 
   /**
    * 火花を飛ばす。x, y は場の座標、h は高さ。dx, dy は飛ぶ向き（0 なら全方向）。
-   * age は 0〜1 の経過、seed は出来事ごとの種、n は粒の数
+   * age は 0〜1 の経過、seed は出来事ごとの種、n は粒の数。粒は飛ぶ向きへ細長くのびる
    */
   sparkBurst(
     x: number,
@@ -252,27 +280,30 @@ export class Effects {
     if (age >= 1) return;
     const base = Math.atan2(dy, dx),
       spread = dx || dy ? 1.5 : Math.PI;
-    tmpC.set(color);
-    for (let k = 0; k < n && this.nSpark < SPARKS; k++) {
+    for (let k = 0; k < n && this.n.spark < SPARKS; k++) {
       const r1 = hash01(seed + k * 3.1),
         r2 = hash01(seed + k * 7.7),
         r3 = hash01(seed + k * 1.3);
       const a = base + (r1 - 0.5) * 2 * spread;
-      const sp = 70 + r2 * 110;
+      const sp = 70 + r2 * 110,
+        vy = 60 + r3 * 90;
       const t = age * 0.45;
-      tmpP.set(x - 300 + Math.cos(a) * sp * t, h + (60 + r3 * 90) * t - 260 * t * t, y - 300 + Math.sin(a) * sp * t);
-      if (tmpP.y < 0.5) tmpP.y = 0.5;
-      const s = (3.2 + r3 * 3) * (1 - age * 0.8);
-      tmpE.set(r1 * 6 + age * 9, r2 * 6, r3 * 6);
-      tmpQ.setFromEuler(tmpE);
-      tmpM.compose(tmpP, tmpQ, tmpS.set(s, s, s));
-      this.sparks.setMatrixAt(this.nSpark, tmpM);
-      this.sparks.setColorAt(this.nSpark, k % 3 === 0 ? tmpC.set('#FFFFFF') : tmpC.set(color));
-      this.nSpark++;
+      tmpP.set(x - 300 + Math.cos(a) * sp * t, h + vy * t - 260 * t * t, y - 300 + Math.sin(a) * sp * t);
+      tmpV.set(Math.cos(a) * sp, vy - 520 * t, Math.sin(a) * sp);
+      if (tmpP.y < 0.6) {
+        tmpP.y = 0.6;
+        tmpV.y = 0;
+      }
+      tmpQ.setFromUnitVectors(AXIS_X, tmpV.normalize());
+      const s = (2.6 + r3 * 2.6) * (1 - age * 0.85);
+      tmpM.compose(tmpP, tmpQ, tmpS.set(s * 2.4, s * 0.5, s * 0.5));
+      this.sparks.setMatrixAt(this.n.spark, tmpM);
+      this.sparks.setColorAt(this.n.spark, k % 3 === 0 ? tmpC.set('#FFFFFF') : tmpC.set(color));
+      this.n.spark++;
     }
   }
 
-  /** 床に広がる輪（衝撃波・読み勝ち）。r は広がりきった半径 */
+  /** 床に広がる輪（衝撃波・読み勝ち）。r は広がりきった半径。縁はくっきり、内側は尾を引く */
   ring(x: number, y: number, r: number, age: number, color: string, h = 1.2): void {
     if (age >= 1) return;
     const m = this.rings.take() as THREE.Mesh;
@@ -281,24 +312,21 @@ export class Effects {
     m.scale.setScalar(Math.max(0.01, r * (0.25 + 0.75 * e)));
     const mt = m.material as THREE.MeshBasicMaterial;
     mt.color.set(color);
-    mt.opacity = 0.75 * (1 - age);
+    mt.opacity = 0.85 * (1 - age);
   }
 
-  /** 発射の光（砲口の位置で一瞬ふくらむ） */
+  /** 光の玉（発射・命中・爆発の芯）。白い芯と、まわりへにじむ色の光を重ねる */
   flash(p: THREE.Vector3, size: number, age: number, color = '#FFF6C8'): void {
     if (age >= 1 || age < 0) return;
-    const m = this.flashes.take() as THREE.Mesh;
-    m.position.copy(p);
-    m.scale.setScalar(size * (0.6 + age * 0.8));
-    m.rotation.set(age * 3, age * 5, 0);
-    const mt = m.material as THREE.MeshBasicMaterial;
-    mt.color.set(color);
-    mt.opacity = 0.95 * (1 - age);
+    const k = 1 - age,
+      s = size * (0.8 + age * 0.9);
+    this.glow(p.x + 300, p.z + 300, p.y, s * 5.2, color, k * 0.85);
+    this.glow(p.x + 300, p.z + 300, p.y, s * 2.2, '#FFFFFF', k);
   }
 
   /** ふわっと上がる煙・砂ぼこり。age 0〜1 */
   puff(x: number, y: number, h: number, size: number, age: number, seed: number, color: string, rise = 18): void {
-    if (age >= 1 || this.nPuff >= PUFFS) return;
+    if (age >= 1 || this.n.puff >= PUFFS) return;
     const r1 = hash01(seed),
       r2 = hash01(seed + 5.3);
     tmpP.set(x - 300 + (r1 - 0.5) * 6 * age * 4, h + rise * age, y - 300 + (r2 - 0.5) * 6 * age * 4);
@@ -306,9 +334,9 @@ export class Effects {
     tmpE.set(r1 * 3, r2 * 3 + age, 0);
     tmpQ.setFromEuler(tmpE);
     tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * 0.8, s));
-    this.puffs.setMatrixAt(this.nPuff, tmpM);
-    this.puffs.setColorAt(this.nPuff, tmpC.set(color));
-    this.nPuff++;
+    this.puffs.setMatrixAt(this.n.puff, tmpM);
+    this.puffs.setColorAt(this.n.puff, tmpC.set(color));
+    this.n.puff++;
   }
 }
 
