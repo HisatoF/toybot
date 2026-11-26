@@ -7,7 +7,8 @@
  * - マットのまわりに机の上の小物（room.ts）。場のまわりは薄い陰で少し暗くして、目を場へ集める
  */
 import * as THREE from 'three';
-import type { Belt, Stage } from '@toybot/types';
+import type { Stage } from '@toybot/types';
+import { buildBelt } from './belt';
 import { ARENA, bake, cyl, mat, rbox } from './look';
 import { THEMES, matTex } from './mat-print';
 import { DESK_Y, buildRoom } from './room';
@@ -18,7 +19,13 @@ export const ROOM = '#E8DCC6';
 /** 柵の積み木の色（陣営の青緑・赤橙と、溜めの黄は避ける） */
 const BLOCKS = ['#E05A4F', '#3C7BD9', '#F1EDE2', '#7A5CC9', '#3BA55C'];
 
-export function buildArena(stage: Stage, key = 'open'): THREE.Group {
+/** 対戦場。tick は再生の時刻（秒）で動く物（動く床の帯）を進める */
+export interface Arena {
+  group: THREE.Group;
+  tick: (t: number) => void;
+}
+
+export function buildArena(stage: Stage, key = 'open'): Arena {
   const g = new THREE.Group();
   const half = ARENA / 2;
   const th = THEMES[key] ?? THEMES.open;
@@ -60,19 +67,54 @@ export function buildArena(stage: Stage, key = 'open'): THREE.Group {
   print.receiveShadow = true;
   g.add(print);
 
-  for (const b of stage.belts ?? []) g.add(belt(b));
+  const belts = (stage.belts ?? []).map(buildBelt);
+  for (const b of belts) g.add(b.group);
   g.add(th.garden ? picketFence() : blockFence());
+  g.add(cornerPosts(th.garden));
   if (th.garden) g.add(flowers(stage));
   for (const [x, y, r] of stage.obs) g.add(th.garden ? bush(x - half, y - half, r) : woodBlock(x - half, y - half, r));
   g.add(buildRoom());
-  return bake(g);
+  return { group: bake(g), tick: (t) => belts.forEach((b) => b.tick(t)) };
 }
 
-/** 柵: 色とりどりの積み木を並べる（1回で描く） */
+/** 柵の位置（場の端から少し外）と、四隅の柱の太さ。辺の柵は柱の間だけに並べて、四隅で重ならないようにする */
+const EDGE = ARENA / 2 + 8;
+const POST = 16;
+
+/** 四隅の柱: 積み木を立てた塔（色は柵の積み木と同じ並び）。庭は白い角柱 */
+function cornerPosts(garden: boolean): THREE.Group {
+  const g = new THREE.Group();
+  [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].forEach(([sx, sz], k) => {
+    if (garden) {
+      const post = rbox(8, 30, 8, mat('#F6F1E4', { rough: 0.5 }), 1.6);
+      post.position.set(sx * EDGE, 9, sz * EDGE);
+      g.add(post);
+      const cap = cyl(0.1, 6.4, 5, 4, mat('#F6F1E4', { rough: 0.5 }));
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(sx * EDGE, 26.5, sz * EDGE);
+      g.add(cap);
+    } else {
+      const post = rbox(POST, 24, POST, mat(BLOCKS[(k * 2 + 1) % BLOCKS.length], { rough: 0.4 }), 2.8);
+      post.position.set(sx * EDGE, 6, sz * EDGE);
+      g.add(post);
+      const cap = cyl(0.1, POST * 0.62, 10, 4, mat(BLOCKS[(k * 2 + 3) % BLOCKS.length], { rough: 0.4 }));
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(sx * EDGE, 23, sz * EDGE);
+      g.add(cap);
+    }
+  });
+  return g;
+}
+
+/** 柵: 色とりどりの積み木を、四隅の柱の間に並べる（1回で描く） */
 function blockFence(): THREE.InstancedMesh {
-  const half = ARENA / 2;
   const unit = 40;
-  const n = Math.ceil((ARENA + 24) / unit);
+  const n = Math.floor((EDGE * 2 - POST) / unit);
   const blockGeo = rbox(unit - 2, 16, 12, mat('#FFFFFF'), 2.5).geometry;
   const fence = new THREE.InstancedMesh(blockGeo, mat('#FFFFFF', { rough: 0.4 }), n * 4);
   fence.castShadow = true;
@@ -83,8 +125,7 @@ function blockFence(): THREE.InstancedMesh {
   for (let side = 0; side < 4; side++)
     for (let i = 0; i < n; i++) {
       const t = -((n - 1) * unit) / 2 + i * unit;
-      const edge = half + 8;
-      o.position.set(side < 2 ? t : (side === 2 ? -1 : 1) * edge, 2, side < 2 ? (side === 0 ? -1 : 1) * edge : t);
+      o.position.set(side < 2 ? t : (side === 2 ? -1 : 1) * EDGE, 2, side < 2 ? (side === 0 ? -1 : 1) * EDGE : t);
       o.rotation.y = side < 2 ? 0 : Math.PI / 2;
       o.updateMatrix();
       fence.setMatrixAt(k, o.matrix);
@@ -150,31 +191,29 @@ function bush(x: number, z: number, r: number): THREE.Group {
   return g;
 }
 
-/** 柵（庭）: 白い板の柵（1回で描く） */
+/** 柵（庭）: 白い板の柵を、四隅の柱の間に並べる（1回で描く）。横木は柱から柱まで */
 function picketFence(): THREE.InstancedMesh {
-  const half = ARENA / 2;
   const gap = 16;
-  const n = Math.ceil((ARENA + 24) / gap);
+  const n = Math.floor((EDGE * 2 - 12) / gap);
   const geo = rbox(9, 22, 3, mat('#FFFFFF'), 1.2).geometry;
-  const fence = new THREE.InstancedMesh(geo, mat('#F6F1E4', { rough: 0.5 }), n * 4 + 8);
+  const fence = new THREE.InstancedMesh(geo, mat('#F6F1E4', { rough: 0.5 }), n * 4 + 4);
   fence.castShadow = true;
   const o = new THREE.Object3D();
   let k = 0;
   for (let side = 0; side < 4; side++)
     for (let i = 0; i < n; i++) {
       const t = -((n - 1) * gap) / 2 + i * gap;
-      const edge = half + 8;
-      o.position.set(side < 2 ? t : (side === 2 ? -1 : 1) * edge, 5, side < 2 ? (side === 0 ? -1 : 1) * edge : t);
+      o.position.set(side < 2 ? t : (side === 2 ? -1 : 1) * EDGE, 5, side < 2 ? (side === 0 ? -1 : 1) * EDGE : t);
       o.rotation.y = side < 2 ? 0 : Math.PI / 2;
       o.updateMatrix();
       fence.setMatrixAt(k++, o.matrix);
     }
-  // 横木（各辺に1本ずつ、細長い板を置く）
+  // 横木（各辺に1本ずつ。両端は四隅の柱の中で止まる）
   for (let side = 0; side < 4; side++) {
-    const edge = half + 9.5;
-    o.position.set(side < 2 ? 0 : (side === 2 ? -1 : 1) * edge, 8, side < 2 ? (side === 0 ? -1 : 1) * edge : 0);
+    const at = EDGE + 1.5;
+    o.position.set(side < 2 ? 0 : (side === 2 ? -1 : 1) * at, 8, side < 2 ? (side === 0 ? -1 : 1) * at : 0);
     o.rotation.y = side < 2 ? 0 : Math.PI / 2;
-    o.scale.set((ARENA + 24) / 9, 0.18, 0.6);
+    o.scale.set((EDGE * 2 - 4) / 9, 0.18, 0.6);
     o.updateMatrix();
     fence.setMatrixAt(k++, o.matrix);
     o.scale.set(1, 1, 1);
@@ -235,40 +274,5 @@ export function buildLights(): THREE.Group {
   const fill = new THREE.DirectionalLight('#C4DAFF', 0.55);
   fill.position.set(260, 190, -220);
   g.add(fill);
-  return g;
-}
-
-/** ベルトコンベア（ADR-112）: 黒いゴムの帯と、運ぶ向きの黄色い矢印。両端にローラー */
-function belt([x, y, w, h, vx, vy]: Belt): THREE.Group {
-  const half = ARENA / 2;
-  const g = new THREE.Group();
-  g.position.set(x + w / 2 - half, 0, y + h / 2 - half);
-  const band = rbox(w, 2, h, mat('#2E323C', { rough: 0.85 }), 0.8);
-  band.position.y = 0.6;
-  band.receiveShadow = true;
-  g.add(band);
-  const along = Math.abs(vx) >= Math.abs(vy);
-  const len = along ? w : h,
-    span = along ? h : w;
-  const ang = Math.atan2(vy, vx);
-  const arrow = mat('#FFC845', { rough: 0.5 });
-  for (let t = -len / 2 + 30; t <= len / 2 - 30; t += 48) {
-    const c = new THREE.Group();
-    c.position.set(along ? t : 0, 1.9, along ? 0 : t);
-    c.rotation.y = -ang;
-    for (const s of [-1, 1]) {
-      const bar = rbox(span * 0.32, 0.6, 5, arrow, 0.2);
-      bar.position.set(-span * 0.08, 0, s * span * 0.12);
-      bar.rotation.y = s * 0.6;
-      c.add(bar);
-    }
-    g.add(c);
-  }
-  for (const s of [-1, 1]) {
-    const r = cyl(4, 4, span, 10, mat('#C9CDD9', { rough: 0.4 }));
-    r.rotation[along ? 'x' : 'z'] = Math.PI / 2;
-    r.position.set(along ? (s * len) / 2 : 0, 2, along ? 0 : (s * len) / 2);
-    g.add(r);
-  }
   return g;
 }

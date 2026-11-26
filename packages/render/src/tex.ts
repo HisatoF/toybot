@@ -231,3 +231,53 @@ export const spotTex = (): THREE.Texture =>
       [1, 0],
     ]),
   );
+
+/** 動く床の帯のひとこま（横 96・縦 72 の分。横にくり返して貼り、横へ流す） */
+export const BELT_TILE = 96;
+/**
+ * 動く床（ベルトコンベア）の帯: ゴムの地に桟（さん）と、運ぶ向き（絵の右）を指す黄色の山形。
+ * 山形は濃い物の後ろに薄い物を重ねて、止めた絵でも向きが分かるようにする
+ */
+export const beltTex = (): THREE.Texture =>
+  once('belt', () => {
+    const W = 256,
+      H = 192;
+    const t = paint(W, H, (c) => {
+      c.fillStyle = '#2A2E39';
+      c.fillRect(0, 0, W, H);
+      // 桟: 細い縦のすじ（流れると動きが見える）
+      for (let x = 0; x < W; x += 16) {
+        c.fillStyle = 'rgba(0,0,0,0.3)';
+        c.fillRect(x, 0, 3, H);
+        c.fillStyle = 'rgba(255,255,255,0.06)';
+        c.fillRect(x + 3, 0, 1.5, H);
+      }
+      // 両端の縁
+      for (const y of [0, H - 14]) {
+        c.fillStyle = '#3A4050';
+        c.fillRect(0, y, W, 14);
+      }
+      c.fillStyle = 'rgba(255,200,69,0.7)';
+      c.fillRect(0, 13, W, 3);
+      c.fillRect(0, H - 16, W, 3);
+      // 山形（ひとこまに2つ）
+      c.lineJoin = c.lineCap = 'round';
+      const chev = (cx: number, half: number, alpha: number, wid: number) => {
+        c.strokeStyle = `rgba(255,200,69,${alpha})`;
+        c.lineWidth = wid;
+        c.beginPath();
+        c.moveTo(cx - half * 0.45, H / 2 - half);
+        c.lineTo(cx + half * 0.45, H / 2);
+        c.lineTo(cx - half * 0.45, H / 2 + half);
+        c.stroke();
+      };
+      for (const cx of [64, 192]) {
+        chev(cx - 44, 40, 0.22, 13);
+        chev(cx - 22, 46, 0.5, 16);
+        chev(cx + 4, 52, 1, 20);
+      }
+    });
+    t.wrapS = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+  });

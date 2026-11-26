@@ -190,7 +190,7 @@ export function buildRoom(): THREE.Group {
   sh.push([394, -396, 60, 56], [452, -328, 34, 32], [468, -418, 46, 34]);
 
   // 左: 定規（目盛りつき）・消しゴム・手札・コインの山
-  const ruler = put(g, rbox(36, 2.6, 440, mat('#DCC48C', { rough: 0.35 }), 1), -374, 1.3, 10, 0.035);
+  const ruler = put(g, rbox(36, 2.6, 440, mat('#DCC48C', { rough: 0.35 }), 1), -388, 1.3, 10, 0.035);
   ruler.castShadow = false;
   for (let k = 0; k <= 21; k++) {
     const long = k % 5 === 0;
@@ -199,7 +199,7 @@ export function buildRoom(): THREE.Group {
     t.position.set(11 - (long ? 7 : 4), 1.5, -210 + k * 20);
     ruler.add(t);
   }
-  sh.push([-374, 10, 30, 232]);
+  sh.push([-388, 10, 30, 232]);
   put(g, rbox(70, 26, 40, mat(PAPER, { rough: 0.8 }), 6), -452, 13, -250, 0.5);
   put(g, rbox(44, 27, 41, mat('#3C7BD9', { rough: 0.6 }), 4), -446, 13.5, -253.5, 0.5);
   sh.push([-450, -250, 52, 40]);

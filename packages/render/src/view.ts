@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
-import { ROOM, buildArena, buildLights } from './arena';
+import { ROOM, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
 import { Effects } from './fx';
 import { drawEffects, type FxEvent } from './fx-director';
@@ -107,6 +107,7 @@ export class BattleView {
   private props = new Props();
   private fx = new Effects();
   private crowd = new Crowd();
+  private arena: Arena | null = null;
   /** 発射・命中・爆発の照り返し（点の光1つを使い回す。影は落とさない） */
   private flare = new THREE.PointLight('#FFFFFF', 0, 330, 1.6);
   /** 画面の揺れ（0〜1）。大きな命中・爆発・KO で揺らす */
@@ -146,7 +147,8 @@ export class BattleView {
   load(match: Match): void {
     this.match = match;
     this.world.clear();
-    this.world.add(buildArena(match.stage, match.stageKey));
+    this.arena = buildArena(match.stage, match.stageKey);
+    this.world.add(this.arena.group);
     this.props = new Props();
     this.world.add(this.props.group);
     this.fx = new Effects();
@@ -303,6 +305,7 @@ export class BattleView {
     }
 
     // 小物
+    this.arena?.tick(t);
     const f = F[i];
     const P = this.props;
     P.beginFrame();
