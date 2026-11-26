@@ -56,6 +56,36 @@ create table if not exists battles (
 );
 create index if not exists battles_engine on battles(engine, mode, at);
 create index if not exists battles_owner on battles(owner_a);
+-- 解析用のビュー（ADR-135）。Datasette などで写しを開いたとき、絞り込みだけで集計できる形
+-- battle_sides: 試合 × 左右で1行（won = その側が勝ったか、npc = NPC の側か）
+create view if not exists battle_sides as
+  select b.id, b.at, b.mode, b.offline, b.engine, b.stage, b.league, 0 as side,
+    b.build_a as build, b.owner_a as owner, b.owner_a like 'npc:%' as npc,
+    b.build_b as opp_build, b.owner_b as opp_owner,
+    b.win = 0 as won, b.win = -1 as draw, b.ko, b.t,
+    json_extract(b.sides, '$[0].dealt') as dealt, json_extract(b.sides, '$[0].taken') as taken,
+    json_extract(b.sides, '$[0].shots') as shots, json_extract(b.sides, '$[0].hits') as hits,
+    json_extract(b.sides, '$[0].reads') as reads
+  from battles b
+  union all
+  select b.id, b.at, b.mode, b.offline, b.engine, b.stage, b.league, 1 as side,
+    b.build_b as build, b.owner_b as owner, b.owner_b like 'npc:%' as npc,
+    b.build_a as opp_build, b.owner_a as opp_owner,
+    b.win = 1 as won, b.win = -1 as draw, b.ko, b.t,
+    json_extract(b.sides, '$[1].dealt') as dealt, json_extract(b.sides, '$[1].taken') as taken,
+    json_extract(b.sides, '$[1].shots') as shots, json_extract(b.sides, '$[1].hits') as hits,
+    json_extract(b.sides, '$[1].reads') as reads
+  from battles b;
+-- battle_parts: 試合 × 左右 × 構成の索引（パーツ・大きさ・チップ・癖・エンチャント）で1行
+create view if not exists battle_parts as
+  select s.*, k.kind, k.key from battle_sides s join build_keys k on k.hash = s.build;
+-- part_stats: プレイヤー側（NPC を除く）の、版 × 遊び方 × オフラインか × 索引ごとの試合数と勝率
+create view if not exists part_stats as
+  select engine, mode, offline, kind, key, count(*) as games, sum(won) as wins,
+    round(1.0 * sum(won) / count(*), 3) as win_rate, count(distinct owner) as players,
+    round(avg(dealt), 1) as avg_dealt, round(avg(taken), 1) as avg_taken,
+    round(1.0 * sum(won and ko) / max(sum(won), 1), 3) as ko_win_rate
+  from battle_parts where not npc group by engine, mode, offline, kind, key;
 `;
 
 type Row = Record<string, unknown>;
@@ -275,5 +305,10 @@ export class SqliteStore implements Store {
       this.run(`delete from builds where hash not in (select build_a from battles union select build_b from battles)`);
       return n;
     });
+  }
+
+  /** 動かしたまま、その時点の写しをファイルに書く（解析用、ADR-135）。path に同名のファイルがあると失敗する */
+  snapshot(path: string): void {
+    this.db.prepare('vacuum into ?').run(path);
   }
 }

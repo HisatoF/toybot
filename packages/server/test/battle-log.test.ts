@@ -127,3 +127,37 @@ describe('戦績の記録（ADR-133）', () => {
     expect(store.battles()[0]).toMatchObject({ at: 9, mode: 'free', offline: true, lagMs: 3_600_000 });
   });
 });
+
+describe('解析用のビューと写し（ADR-135）', () => {
+  it('写しを開くと、パーツごとの勝率がビューから引ける', async () => {
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { DatabaseSync } = await import('node:sqlite');
+    const dir = mkdtempSync(join(tmpdir(), 'toybot-snap-'));
+    try {
+      const store = new SqliteStore(':memory:');
+      const { rec } = playFirst(store);
+      const file = join(dir, 'snap.db');
+      store.snapshot(file);
+      const db = new DatabaseSync(file, { readOnly: true });
+      const sides = db.prepare('select side, npc, won from battle_sides order by side').all();
+      expect(sides).toEqual([
+        { side: 0, npc: 0, won: rec.result.win === 0 ? 1 : 0 },
+        { side: 1, npc: 1, won: rec.result.win === 1 ? 1 : 0 },
+      ]);
+      const row = db
+        .prepare("select games, wins, players from part_stats where kind = 'part' and key = 'main.blaster'")
+        .get();
+      expect(row).toEqual({ games: 1, wins: rec.result.win === 0 ? 1 : 0, players: 1 });
+      // NPC の側は数えない
+      const npcKeys = db.prepare('select count(*) as n from part_stats where key = ?').get(`main.${opp.main}`) as {
+        n: number;
+      };
+      expect(npcKeys.n).toBe(opp.main === DEFAULT_BUILD.main ? 1 : 0);
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

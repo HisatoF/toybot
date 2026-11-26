@@ -1,11 +1,12 @@
-// 手元で動かす: npm run server（PORT・SCHEDULE_MS・DB で変えられる。DB はファイルの場所、既定 data/toybot.db、:memory: でメモリ）
+// 手元で動かす: npm run server（PORT・SCHEDULE_MS・DB・SNAPSHOT_DIR で変えられる。DB はファイルの場所、既定 data/toybot.db、:memory: でメモリ）
+// SNAPSHOT_DIR（既定 data/snapshots）には1日1回 DB の写しを置く（解析用、ADR-135。開き方は packages/server/README.md）
 import { randomBytes, randomInt } from 'node:crypto';
 import { startHttp } from './http';
 import { scheduleMatch, settleDue } from './matches';
 import { pruneBattleLog } from './battle-log';
 import { ENGINE_VERSION } from '@toybot/engine';
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { SqliteStore } from './sqlite-store';
 
 const port = Number(process.env.PORT ?? 8787);
@@ -32,8 +33,21 @@ setInterval(() => {
     // ゴーストが2台そろうまで待つ
   }
 }, every);
-// 古い戦績を1日に1回片づける（ADR-133: 今と直前の版、最低90日は残す）
-const prune = () => store.transaction(() => pruneBattleLog(store, Date.now(), ENGINE_VERSION));
-prune();
-setInterval(prune, 86_400_000);
+// 1日に1回: 古い戦績を片づけ（ADR-133: 今と直前の版、最低90日は残す）、解析用の写しを置く（ADR-135、新しい7日分を残す）
+const snapDir = process.env.SNAPSHOT_DIR ?? 'data/snapshots';
+const SNAP_KEEP = 7;
+function daily() {
+  store.transaction(() => pruneBattleLog(store, Date.now(), ENGINE_VERSION));
+  if (db === ':memory:') return;
+  mkdirSync(snapDir, { recursive: true });
+  const file = join(snapDir, `toybot-${new Date().toISOString().slice(0, 10)}.db`);
+  if (!existsSync(file)) store.snapshot(file);
+  const old = readdirSync(snapDir)
+    .filter((f) => /^toybot-\d{4}-\d{2}-\d{2}\.db$/.test(f))
+    .sort()
+    .slice(0, -SNAP_KEEP);
+  for (const f of old) rmSync(join(snapDir, f));
+}
+daily();
+setInterval(daily, 86_400_000);
 console.log(`toybot server http://localhost:${port}（試合は ${every / 1000} 秒ごと、保存先 ${db}）`);
