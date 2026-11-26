@@ -5,13 +5,15 @@
 import * as THREE from 'three';
 import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
-import { ROOM, buildArena, buildLights } from './arena';
+import { ROOM, buildArena, buildLights, type Arena } from './arena';
+import { Crowd } from './crowd';
 import { Effects } from './fx';
 import { drawEffects, type FxEvent } from './fx-director';
 import { SIDE, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { poses, type Pose } from './pose';
 import { Props } from './props';
+import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
 
 /** 再生に渡すもの */
@@ -35,6 +37,8 @@ export interface ViewOptions {
 
 /** 記録のフレームの速さ（エンジンの 1 フレーム = 1/30 秒） */
 export const FPS = 30;
+/** 照り返しの光の強さ（演出の 1 がこの明るさ） */
+const FLARE = 5200;
 
 /** 描画が読む出来事の項目（エンジンの出来事の形） */
 type Ev = BattleEvent & {
@@ -103,6 +107,11 @@ export class BattleView {
   private world = new THREE.Group();
   private props = new Props();
   private fx = new Effects();
+  private crowd = new Crowd();
+  private arena: Arena | null = null;
+  private sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
+  /** 発射・命中・爆発の照り返し（点の光1つを使い回す。影は落とさない） */
+  private flare = new THREE.PointLight('#FFFFFF', 0, 330, 1.6);
   /** 画面の揺れ（0〜1）。大きな命中・爆発・KO で揺らす */
   private shake = 0;
   /** 揺れの強さの倍率（設定で 0 にすると揺れない） */
@@ -132,6 +141,7 @@ export class BattleView {
     this.scene.background = new THREE.Color(ROOM);
     this.scene.fog = new THREE.Fog(ROOM, 900, 2200);
     this.scene.add(buildLights());
+    this.scene.add(this.flare);
     this.scene.add(this.world);
     this.resize(16, 9);
   }
@@ -139,11 +149,14 @@ export class BattleView {
   load(match: Match): void {
     this.match = match;
     this.world.clear();
-    this.world.add(buildArena(match.stage, match.stageKey));
+    this.arena = buildArena(match.stage, match.stageKey);
+    this.world.add(this.arena.group);
     this.props = new Props();
     this.world.add(this.props.group);
     this.fx = new Effects();
     this.world.add(this.fx.group);
+    this.crowd = new Crowd();
+    this.world.add(this.crowd.group);
     this.rigs = match.builds.map((b, k) => {
       const rig = buildVehicle(b, match.radii[k], SIDE[k]);
       this.world.add(rig.root);
@@ -228,6 +241,8 @@ export class BattleView {
       const won = post > 0 && m.win === k,
         lost = post > 0 && m.win === 1 - k;
       let bounce = speed > 5 ? Math.abs(Math.sin(t * 28)) * 0.6 : Math.sin(t * 4) * 0.3 + 0.3;
+      // ホバーは車輪のがたつきの代わりに、浮いてゆっくり上下する
+      if (rig.hover) bounce = R * 0.1 + Math.sin(t * 2.7 + k * 1.3) * R * 0.05;
       if (won) {
         head += Math.min(1, post / 1.2) * Math.PI * 2;
         bounce += Math.abs(Math.sin(post * 6)) * R * 0.5;
@@ -242,12 +257,29 @@ export class BattleView {
       rig.body.scale.set(1 + 0.07 * sq, 1 - 0.16 * sq, 1 + 0.07 * sq);
       // 向き → 前後の傾き（z）→ 左右の傾き（x）の順に、車体から見た軸で回す
       rig.body.rotation.order = 'YZX';
-      rig.body.rotation.set(lost ? Math.min(0.35, post * 0.4) : lean, yaw(head), pitch);
+      // ホバーは横すべりするので、曲がりで大きく傾き、止まっていてもゆらゆら揺れる
+      const sway = rig.hover && !lost ? Math.sin(t * 1.9 + k) * 0.03 : 0;
+      rig.body.rotation.set(
+        lost ? Math.min(0.35, post * 0.4) : lean * (rig.hover ? 1.8 : 1) + sway,
+        yaw(head),
+        pitch * (rig.hover ? 1.4 : 1),
+      );
       // 突進は前に傾け、回避は横に揺らす
       if (s.lunging) rig.body.rotation.z = pitch - 0.18;
       else if (s.dodging) rig.body.rotation.x = 0.3 * Math.sin(t * 20);
       const rollV = this.roll[k][i] + (this.roll[k][j] - this.roll[k][i]) * u;
       for (const w of rig.wheels) w.rotation.y = -rollV / (R * 0.3);
+      // ホバーの送風機: いつも回り、進むと速く回る（負けると止まる）
+      for (const fan of rig.fans) fan.rotation.x = (lost ? pos / FPS : t) * 21 + rollV / (R * 0.16);
+      // 履帯の爪は走った分だけ前へ流す（間隔ごとにくり返す）
+      for (const tr of rig.treads) tr.cleats.position.x = tr.x + (((rollV % tr.pitch) + tr.pitch) % tr.pitch);
+      // ぜんまいの鍵: 走った分とゆっくりした時計の動きで回り、溜めの間は速く巻く。負けた方は止まる
+      rig.key.rotation.x = rollV / (R * 0.6) + (lost ? pos / FPS : t) * 1.6 + (s.windingUp && !post ? t * 34 : 0);
+      // アンテナ: 少し前の姿勢の逆へしなる（遅れて付いてくる揺れ）
+      if (rig.antenna) {
+        const lag = this.pose[k][Math.max(0, i - 3)];
+        rig.antenna.rotation.set(-lag.roll * 2.4, 0, -lag.pitch * 2.4 + (speed > 5 ? Math.sin(t * 17) * 0.04 : 0));
+      }
       // 砲塔は相手を向く（照準レーザー中は狙い先）
       const ax = s.aim ? s.aim[0] : o.x,
         ay = s.aim ? s.aim[1] : o.y;
@@ -256,7 +288,7 @@ export class BattleView {
       let recoil = 0,
         flash = 0;
       this.recent(i, 6, (e, age) => {
-        if (e.from === k && e.fire) recoil = Math.max(recoil, 1 - age);
+        if (e.from === k && e.fire && (e.kind === 'main' || !e.kind)) recoil = Math.max(recoil, 1 - age);
         if (e.hit && e.from === 1 - k) flash = Math.max(flash, 1 - age);
       });
       rig.barrel.position.x = -recoil * R * 0.3;
@@ -284,42 +316,51 @@ export class BattleView {
       rig.ring.position.y = 0.6;
     }
 
-    // 小物
+    // 小物（弾・照準・光線は車体の今の姿勢を使うので、先に位置を確定する）
+    for (const rig of this.rigs) rig.root.updateMatrixWorld(true);
+    this.arena?.tick(t);
     const f = F[i];
     const P = this.props;
     P.beginFrame();
-    for (const q of f.pr) P.shot(q as unknown[]);
-    for (const q of f.m) P.mine(q as unknown[]);
+    for (const q of f.pr) {
+      const v = shotView(q as unknown[], snaps, this.rigs, this.sv);
+      if (v) P.shot(q as unknown[], v);
+    }
+    for (const q of f.m) P.mine(q as unknown[], i);
     for (const q of f.tu) {
       const tu = q as number[];
       const tgt = tu[2] === 0 ? snaps[1] : snaps[0];
       P.turret(tu, Math.atan2(tgt.y - tu[1], tgt.x - tu[0]));
     }
-    for (const q of f.bo) P.bomb(q as unknown[]);
+    for (const q of f.bo) P.bomb(q as unknown[], i);
     for (const q of f.cf) P.chaff(q as unknown[], i);
     for (const q of f.mg) P.magnet(q as unknown[], i);
     for (const q of f.dc ?? []) P.decoy(q as unknown[], i);
     for (let k = 0; k < 2; k++) {
       const s = snaps[k],
         o = snaps[1 - k];
-      if (s.aim) P.line(s.x, s.y, s.aim[0], s.aim[1], '#FF5A5A');
+      if (s.aim)
+        P.aim(muzzleAt(this.rigs[k], 0, this.tmp), s.aim[0], s.aim[1], bodyHeight(this.rigs[1 - k], o), '#FF5A5A');
       if (s.pulled) P.line(o.x, o.y, s.x, s.y, '#F3F1EA');
     }
     this.recent(i, 8, (e, age) => {
-      if (e.beam) P.beam(e.sx, e.sy, e.ex, e.ey, age);
+      if (e.beam && (e.from === 0 || e.from === 1)) {
+        const foe = 1 - e.from;
+        P.beam(muzzleAt(this.rigs[e.from], 0, this.tmp), e.ex, e.ey, bodyHeight(this.rigs[foe], snaps[foe]), age);
+      }
       if (e.boom) P.boom(e.tx, e.ty, e.rad, age);
     });
     P.endFrame();
 
-    this.drawFx(i, pos, snaps, post);
+    this.drawFx(i, pos, snaps, post, t);
     this.aimCamera(snaps[0], snaps[1], post, intro, pos + post * FPS, i);
     this.renderer.render(this.scene, this.camera);
   }
 
   /** 手応えの演出（fx-director.ts）。記録と再生位置だけから描くので、巻き戻しても同じ絵になる */
-  private drawFx(i: number, pos: number, snaps: MachineSnapshot[], post: number): void {
+  private drawFx(i: number, pos: number, snaps: MachineSnapshot[], post: number, t: number): void {
     const m = this.match!;
-    this.shake = drawEffects({
+    const out = drawEffects({
       fx: this.fx,
       frames: m.frames,
       builds: m.builds,
@@ -331,7 +372,18 @@ export class BattleView {
       i,
       pos,
       post,
+      t,
+      camera: this.camera,
     });
+    this.shake = out.shake;
+    this.crowd.update(t, out.cheer);
+    // 照り返し: そのフレームでいちばん強い光を、点の光1つに移す
+    const L = this.fx.light;
+    this.flare.intensity = L.power * FLARE;
+    if (L.power > 0) {
+      this.flare.position.copy(L.pos);
+      this.flare.color.copy(L.color);
+    }
   }
 
   private aimCamera(a: MachineSnapshot, b: MachineSnapshot, post: number, intro: number, pos: number, i: number): void {

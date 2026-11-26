@@ -108,6 +108,8 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     motion: data.rules.motion,
     lead: data.rules.lead ?? 0,
     slowNoDodge: !!data.rules.slowNoDodge,
+    leap: data.rules.leap ?? null,
+    lob: data.rules.lob ?? null,
     dodgeThrough: {
       net: !!data.rules.dodgeThrough?.includes('net'),
       hack: !!data.rules.dodgeThrough?.includes('hack'),

@@ -1,90 +1,120 @@
 /**
  * 対戦場（床・壁・障害物）と光。子ども部屋の木の机に広げたプレイマットの上で遊んでいる見た目にする。
- * 場の外の机・柵は動かないので、同じ形はまとめて1回で描く（描画回数を抑える、ADR-095）。
+ * 机・マット・柵・障害物・机の上の小物は動かないので、まとめて焼き込む（描画回数を抑える、ADR-095）。
+ *
+ * 見た目の作り:
+ * - 机は木目の絵（tex.ts）、マットはステージごとの柄の印刷（mat-print.ts）。どちらも起動時に描く
+ * - マットのまわりに机の上の小物（room.ts）。場のまわりは薄い陰で少し暗くして、目を場へ集める
  */
 import * as THREE from 'three';
-import type { Belt, Stage } from '@toybot/types';
-import { ARENA, cyl, mat, mergeStatic, rbox } from './look';
+import type { Stage } from '@toybot/types';
+import { buildBelt } from './belt';
+import { ARENA, bake, cyl, mat, rbox } from './look';
+import { THEMES, matTex } from './mat-print';
+import { DESK_Y, buildRoom } from './room';
+import { shadeTex, woodTex } from './tex';
 
 /** 部屋の空気の色（背景と霧）。机の端は霧に溶かして見せない */
 export const ROOM = '#E8DCC6';
 /** 柵の積み木の色（陣営の青緑・赤橙と、溜めの黄は避ける） */
 const BLOCKS = ['#E05A4F', '#3C7BD9', '#F1EDE2', '#7A5CC9', '#3BA55C'];
 
-/** ステージごとの見た目。広場=プレイマットと積み木、庭=芝のマットと植え込み・白い柵、通路=青いマットと積み木の列 */
-interface Theme {
-  mat: string;
-  print: string;
-  garden: boolean;
+/** 対戦場。tick は再生の時刻（秒）で動く物（動く床の帯）を進める */
+export interface Arena {
+  group: THREE.Group;
+  tick: (t: number) => void;
 }
-const THEMES: Record<string, Theme> = {
-  open: { mat: '#4E9E7E', print: '#F4EEDC', garden: false },
-  blocks: { mat: '#6FAE5C', print: '#E9F2D8', garden: true },
-  corridor: { mat: '#4F7FB8', print: '#EEF2FA', garden: false },
-  factory: { mat: '#8C939E', print: '#F4EEDC', garden: false },
-};
 
-export function buildArena(stage: Stage, key = 'open'): THREE.Group {
+export function buildArena(stage: Stage, key = 'open'): Arena {
   const g = new THREE.Group();
   const half = ARENA / 2;
   const th = THEMES[key] ?? THEMES.open;
 
-  // 木の机（板の継ぎ目つき）
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(ARENA * 5, ARENA * 5), mat('#C9A27C', { rough: 0.7 }));
+  // 木の机（板を並べた天板）
+  const wood = woodTex().clone();
+  wood.needsUpdate = true;
+  wood.repeat.set((ARENA * 5) / 960, (ARENA * 5) / 960);
+  const table = new THREE.Mesh(
+    new THREE.PlaneGeometry(ARENA * 5, ARENA * 5),
+    new THREE.MeshStandardMaterial({ map: wood, roughness: 0.62, metalness: 0 }),
+  );
   table.rotation.x = -Math.PI / 2;
-  table.position.y = -6;
+  table.position.y = DESK_Y;
   table.receiveShadow = true;
   g.add(table);
-  const seams: number[] = [];
-  for (let z = -ARENA * 2.5; z <= ARENA * 2.5; z += 90) seams.push(-ARENA * 2.5, -5.8, z, ARENA * 2.5, -5.8, z);
-  const sg = new THREE.BufferGeometry();
-  sg.setAttribute('position', new THREE.Float32BufferAttribute(seams, 3));
-  g.add(
-    new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: '#8A6444', transparent: true, opacity: 0.45 })),
+  // 場のまわりの陰
+  const shade = new THREE.Mesh(
+    new THREE.PlaneGeometry(ARENA * 5, ARENA * 5),
+    new THREE.MeshBasicMaterial({ map: shadeTex(), transparent: true, depthWrite: false }),
   );
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.y = DESK_Y + 0.15;
+  shade.renderOrder = -2;
+  g.add(shade);
 
-  // プレイマット（少し厚みのある布）
-  const mat0 = rbox(ARENA + 40, 4, ARENA + 40, mat(th.mat, { rough: 0.9 }), 1.5);
-  mat0.position.y = -4;
-  mat0.castShadow = false;
-  mat0.receiveShadow = true;
-  g.add(mat0);
+  // プレイマット（少し厚みのある布）と、上の面の印刷
+  const cloth = rbox(ARENA + 40, 4, ARENA + 40, mat(th.deep, { rough: 0.9 }), 1.5);
+  cloth.position.y = -3;
+  cloth.castShadow = false;
+  cloth.receiveShadow = true;
+  g.add(cloth);
+  const print = new THREE.Mesh(
+    new THREE.PlaneGeometry(ARENA + 38, ARENA + 38),
+    new THREE.MeshStandardMaterial({ map: matTex(key, stage), roughness: 0.92, metalness: 0 }),
+  );
+  print.rotation.x = -Math.PI / 2;
+  print.position.y = -0.4;
+  print.receiveShadow = true;
+  g.add(print);
 
-  // マットの印刷: マス目・外枠・真ん中の円
-  const lines: number[] = [];
-  const seg = (x1: number, z1: number, x2: number, z2: number) => lines.push(x1, 0.2, z1, x2, 0.2, z2);
-  for (let v = 60; v < ARENA; v += 60) {
-    seg(v - half, -half, v - half, half);
-    seg(-half, v - half, half, v - half);
-  }
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
-  g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.1 })));
-  const ink = new THREE.MeshBasicMaterial({ color: th.print, transparent: true, opacity: 0.55 });
-  const frame = new THREE.Mesh(new THREE.RingGeometry(half * 1.385, half * 1.41, 4, 1, Math.PI / 4), ink);
-  frame.rotation.x = -Math.PI / 2;
-  frame.position.y = 0.25;
-  g.add(frame);
-  // 真ん中の円は、真ん中に障害物があるステージでは描かない
-  if (!stage.obs.some(([x, y, r]) => Math.hypot(x - half, y - half) < r + 60)) {
-    const circle = new THREE.Mesh(new THREE.RingGeometry(52, 58, 40), ink);
-    circle.rotation.x = -Math.PI / 2;
-    circle.position.y = 0.25;
-    g.add(circle);
-  }
-
-  for (const b of stage.belts ?? []) g.add(belt(b));
+  const belts = (stage.belts ?? []).map(buildBelt);
+  for (const b of belts) g.add(b.group);
   g.add(th.garden ? picketFence() : blockFence());
+  g.add(cornerPosts(th.garden));
   if (th.garden) g.add(flowers(stage));
   for (const [x, y, r] of stage.obs) g.add(th.garden ? bush(x - half, y - half, r) : woodBlock(x - half, y - half, r));
-  return mergeStatic(g);
+  g.add(buildRoom());
+  return { group: bake(g), tick: (t) => belts.forEach((b) => b.tick(t)) };
 }
 
-/** 柵: 色とりどりの積み木を並べる（1回で描く） */
+/** 柵の位置（場の端から少し外）と、四隅の柱の太さ。辺の柵は柱の間だけに並べて、四隅で重ならないようにする */
+const EDGE = ARENA / 2 + 8;
+const POST = 16;
+
+/** 四隅の柱: 積み木を立てた塔（色は柵の積み木と同じ並び）。庭は白い角柱 */
+function cornerPosts(garden: boolean): THREE.Group {
+  const g = new THREE.Group();
+  [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].forEach(([sx, sz], k) => {
+    if (garden) {
+      const post = rbox(8, 30, 8, mat('#F6F1E4', { rough: 0.5 }), 1.6);
+      post.position.set(sx * EDGE, 9, sz * EDGE);
+      g.add(post);
+      const cap = cyl(0.1, 6.4, 5, 4, mat('#F6F1E4', { rough: 0.5 }));
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(sx * EDGE, 26.5, sz * EDGE);
+      g.add(cap);
+    } else {
+      const post = rbox(POST, 24, POST, mat(BLOCKS[(k * 2 + 1) % BLOCKS.length], { rough: 0.4 }), 2.8);
+      post.position.set(sx * EDGE, 6, sz * EDGE);
+      g.add(post);
+      const cap = cyl(0.1, POST * 0.62, 10, 4, mat(BLOCKS[(k * 2 + 3) % BLOCKS.length], { rough: 0.4 }));
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(sx * EDGE, 23, sz * EDGE);
+      g.add(cap);
+    }
+  });
+  return g;
+}
+
+/** 柵: 色とりどりの積み木を、四隅の柱の間に並べる（1回で描く） */
 function blockFence(): THREE.InstancedMesh {
-  const half = ARENA / 2;
   const unit = 40;
-  const n = Math.ceil((ARENA + 24) / unit);
+  const n = Math.floor((EDGE * 2 - POST) / unit);
   const blockGeo = rbox(unit - 2, 16, 12, mat('#FFFFFF'), 2.5).geometry;
   const fence = new THREE.InstancedMesh(blockGeo, mat('#FFFFFF', { rough: 0.4 }), n * 4);
   fence.castShadow = true;
@@ -95,8 +125,7 @@ function blockFence(): THREE.InstancedMesh {
   for (let side = 0; side < 4; side++)
     for (let i = 0; i < n; i++) {
       const t = -((n - 1) * unit) / 2 + i * unit;
-      const edge = half + 8;
-      o.position.set(side < 2 ? t : (side === 2 ? -1 : 1) * edge, 2, side < 2 ? (side === 0 ? -1 : 1) * edge : t);
+      o.position.set(side < 2 ? t : (side === 2 ? -1 : 1) * EDGE, 2, side < 2 ? (side === 0 ? -1 : 1) * EDGE : t);
       o.rotation.y = side < 2 ? 0 : Math.PI / 2;
       o.updateMatrix();
       fence.setMatrixAt(k, o.matrix);
@@ -123,6 +152,13 @@ function woodBlock(x: number, z: number, r: number): THREE.Group {
   band.position.y = h * 0.55;
   band.castShadow = false;
   g.add(band);
+  // 上の面の年輪（木の積み木らしさ。高さはほぼないので車体を隠さない）
+  for (const k of [0.62, 0.3]) {
+    const ringTop = cyl(r * k, r * k, 0.5, 14, mat(k > 0.5 ? '#DDB57C' : '#EBCB95', { rough: 0.6 }));
+    ringTop.position.y = h + 0.2 + (k > 0.5 ? 0 : 0.3);
+    ringTop.castShadow = false;
+    g.add(ringTop);
+  }
   return g;
 }
 
@@ -155,31 +191,29 @@ function bush(x: number, z: number, r: number): THREE.Group {
   return g;
 }
 
-/** 柵（庭）: 白い板の柵（1回で描く） */
+/** 柵（庭）: 白い板の柵を、四隅の柱の間に並べる（1回で描く）。横木は柱から柱まで */
 function picketFence(): THREE.InstancedMesh {
-  const half = ARENA / 2;
   const gap = 16;
-  const n = Math.ceil((ARENA + 24) / gap);
+  const n = Math.floor((EDGE * 2 - 12) / gap);
   const geo = rbox(9, 22, 3, mat('#FFFFFF'), 1.2).geometry;
-  const fence = new THREE.InstancedMesh(geo, mat('#F6F1E4', { rough: 0.5 }), n * 4 + 8);
+  const fence = new THREE.InstancedMesh(geo, mat('#F6F1E4', { rough: 0.5 }), n * 4 + 4);
   fence.castShadow = true;
   const o = new THREE.Object3D();
   let k = 0;
   for (let side = 0; side < 4; side++)
     for (let i = 0; i < n; i++) {
       const t = -((n - 1) * gap) / 2 + i * gap;
-      const edge = half + 8;
-      o.position.set(side < 2 ? t : (side === 2 ? -1 : 1) * edge, 5, side < 2 ? (side === 0 ? -1 : 1) * edge : t);
+      o.position.set(side < 2 ? t : (side === 2 ? -1 : 1) * EDGE, 5, side < 2 ? (side === 0 ? -1 : 1) * EDGE : t);
       o.rotation.y = side < 2 ? 0 : Math.PI / 2;
       o.updateMatrix();
       fence.setMatrixAt(k++, o.matrix);
     }
-  // 横木（各辺に1本ずつ、細長い板を置く）
+  // 横木（各辺に1本ずつ。両端は四隅の柱の中で止まる）
   for (let side = 0; side < 4; side++) {
-    const edge = half + 9.5;
-    o.position.set(side < 2 ? 0 : (side === 2 ? -1 : 1) * edge, 8, side < 2 ? (side === 0 ? -1 : 1) * edge : 0);
+    const at = EDGE + 1.5;
+    o.position.set(side < 2 ? 0 : (side === 2 ? -1 : 1) * at, 8, side < 2 ? (side === 0 ? -1 : 1) * at : 0);
     o.rotation.y = side < 2 ? 0 : Math.PI / 2;
-    o.scale.set((ARENA + 24) / 9, 0.18, 0.6);
+    o.scale.set((EDGE * 2 - 4) / 9, 0.18, 0.6);
     o.updateMatrix();
     fence.setMatrixAt(k++, o.matrix);
     o.scale.set(1, 1, 1);
@@ -215,10 +249,13 @@ function flowers(stage: Stage): THREE.InstancedMesh {
   return m;
 }
 
-/** 光: 空の明るさ＋上から斜めの日差し1つ（影はこれだけ。Deck の負荷を抑える） */
+/**
+ * 光: 空の明るさ＋上から斜めの日差し1つ（影はこれだけ。Deck の負荷を抑える）。
+ * 日差しの反対側から窓の青白い光を弱く当てて、影の側の面にも形が出るようにする（影は落とさない）
+ */
 export function buildLights(): THREE.Group {
   const g = new THREE.Group();
-  g.add(new THREE.HemisphereLight('#FFF6E8', '#6A7F6E', 1.35));
+  g.add(new THREE.HemisphereLight('#FFF6E8', '#6A7F6E', 1.2));
   const sun = new THREE.DirectionalLight('#FFF1DA', 2.4);
   sun.position.set(-180, 420, 220);
   sun.castShadow = true;
@@ -234,40 +271,8 @@ export function buildLights(): THREE.Group {
   sun.shadow.bias = -0.002;
   sun.shadow.normalBias = 0.6;
   g.add(sun);
-  return g;
-}
-
-/** ベルトコンベア（ADR-112）: 黒いゴムの帯と、運ぶ向きの黄色い矢印。両端にローラー */
-function belt([x, y, w, h, vx, vy]: Belt): THREE.Group {
-  const half = ARENA / 2;
-  const g = new THREE.Group();
-  g.position.set(x + w / 2 - half, 0, y + h / 2 - half);
-  const band = rbox(w, 2, h, mat('#2E323C', { rough: 0.85 }), 0.8);
-  band.position.y = 0.6;
-  band.receiveShadow = true;
-  g.add(band);
-  const along = Math.abs(vx) >= Math.abs(vy);
-  const len = along ? w : h,
-    span = along ? h : w;
-  const ang = Math.atan2(vy, vx);
-  const arrow = mat('#FFC845', { rough: 0.5 });
-  for (let t = -len / 2 + 30; t <= len / 2 - 30; t += 48) {
-    const c = new THREE.Group();
-    c.position.set(along ? t : 0, 1.9, along ? 0 : t);
-    c.rotation.y = -ang;
-    for (const s of [-1, 1]) {
-      const bar = rbox(span * 0.32, 0.6, 5, arrow, 0.2);
-      bar.position.set(-span * 0.08, 0, s * span * 0.12);
-      bar.rotation.y = s * 0.6;
-      c.add(bar);
-    }
-    g.add(c);
-  }
-  for (const s of [-1, 1]) {
-    const r = cyl(4, 4, span, 10, mat('#C9CDD9', { rough: 0.4 }));
-    r.rotation[along ? 'x' : 'z'] = Math.PI / 2;
-    r.position.set(along ? (s * len) / 2 : 0, 2, along ? 0 : (s * len) / 2);
-    g.add(r);
-  }
+  const fill = new THREE.DirectionalLight('#C4DAFF', 0.55);
+  fill.position.set(260, 190, -220);
+  g.add(fill);
   return g;
 }

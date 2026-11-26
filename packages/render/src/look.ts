@@ -2,11 +2,20 @@
  * 見た目の決まりごと（ADR-054〜058、ADR-090）。色・材質・座標の変換をここに集める。
  * ローポリのおもちゃ: 単色の面（フラットシェーディング）＋軽いつや。
  *
+ * 世界観: 子ども部屋の机の上で、ぜんまいで動くおもちゃのマシンが勝負する（Toybot Gambit）。
+ * 机にはプレイマットが広がり、まわりに文房具と積み木、賭けのコインとサイコロ、観客の木の人形が並ぶ。
+ * 壊れても火や血は出ず、歯車とばねが飛び出して紙吹雪が舞う。
+ *
  * 見た目の基準（段階2「見た目の基準づくり」）:
  * - 角は小さく面取りする（おもちゃの成形品の角）。箱は rbox、輪郭は chamfer で作る
- * - つやはプラスチック（roughness 0.4 前後）。部屋の映り込みを薄く入れて立体感を出す
+ * - 材質は3つ: つやのあるプラスチック（塗り）、銀の金属（砲身・ねじ・ぜんまいの鍵。chrome）、つや消しのゴム（タイヤ・履帯）。
+ *   部屋の映り込みを薄く入れて立体感を出す
  * - 明るい子ども部屋の机の上。背景は暖かい色で、遠くは霧でぼかす
- * - 描画の重い後処理は使わない（Deck で 60fps、ADR-095）。接地の影は板1枚で足す
+ * - 絵は画像ファイルを持たず、起動時に canvas へ描く（tex.ts・mat-print.ts）
+ * - 場の中は試合が主役: マットの柄は地の色に近い濃さ、机の小物は柵の外だけ、手前は低い物だけ
+ * - 色の役目は変えない: 陣営の色は輪・弾・設置物、溜めは黄（GLOW）、読みと防御は紫。飾りの金属は銀にして黄とまぎれさせない
+ * - 描画の重い後処理は使わない（Deck で 60fps、ADR-095）。光のにじみは加算のぼかし丸、接地の影は板1枚で足す
+ * - 動かない形は bake で1つにまとめる（細部を足しても描画回数を増やさない）
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -20,6 +29,8 @@ export const INK = '#1B1F2E';
 /** 溜め（予備動作）の光。塗りには使わない色（ADR-055） */
 export const GLOW = '#FFC845';
 export const METAL = '#596080';
+/** 金属の部品の色（明るい銀） */
+export const CHROME = '#C9CEDB';
 export const GLASS = '#BFE6F2';
 export const LAMP = '#FFF6C8';
 export const DEFAULT_PAINT: Paint = { c1: '#3C7BD9', c2: '#F1EDE2', pat: 'stripe', em: 'star' };
@@ -35,26 +46,51 @@ export function toWorld(x: number, y: number, out = new THREE.Vector3()): THREE.
 export const yaw = (a: number): number => -a;
 
 const cache = new Map<string, THREE.MeshStandardMaterial>();
-/** 同じ色の材質は使い回す（描画の負荷を抑える） */
-export function mat(color: string, opts: { emissive?: string; rough?: number } = {}): THREE.MeshStandardMaterial {
-  const key = `${color}|${opts.emissive ?? ''}|${opts.rough ?? ''}`;
+/**
+ * 同じ色の材質は使い回す（描画の負荷を抑える）。
+ * metal を付けると金属（ダイキャストやブリキの部品。部屋の映り込みで光る）。
+ * 光らない単色の物は bake でまとめるとき、頂点の色に移して1回で描く（userData.vc がその印）
+ */
+export function mat(
+  color: string,
+  opts: { emissive?: string; rough?: number; metal?: number } = {},
+): THREE.MeshStandardMaterial {
+  const key = `${color}|${opts.emissive ?? ''}|${opts.rough ?? ''}|${opts.metal ?? ''}`;
   let m = cache.get(key);
   if (!m) {
     m = new THREE.MeshStandardMaterial({
       color,
       flatShading: true,
       roughness: opts.rough ?? 0.42,
-      metalness: 0,
+      metalness: opts.metal ?? 0,
       emissive: opts.emissive ?? '#000000',
     });
+    if (opts.metal) m.envMapIntensity = 2.4;
+    else if (!opts.emissive) m.userData.vc = m.roughness;
     cache.set(key, m);
+  }
+  return m;
+}
+/** 金属の部品（砲身・ねじ・ぜんまいの鍵）。明るい銀で、溜めの黄（GLOW）とまぎれない色 */
+export const chrome = (color = CHROME, rough = 0.3): THREE.MeshStandardMaterial => mat(color, { rough, metal: 0.85 });
+
+const vcMats = new Map<number, THREE.MeshStandardMaterial>();
+/** 頂点の色で塗り分ける単色プラスチック（つやの段ごとに1つ） */
+function vcMat(rough: number): THREE.MeshStandardMaterial {
+  let m = vcMats.get(rough);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: rough, metalness: 0 });
+    vcMats.set(rough, m);
   }
   return m;
 }
 
 /** 1台ごとに光らせ方が変わる材質（被弾の白・溜めの黄）は使い回さない */
 export function ownMat(color: string): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.38, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.3, metalness: 0 });
+  // つやのある塗り（部屋の映り込みを強めに拾う）
+  m.envMapIntensity = 1.8;
+  return m;
 }
 
 export function box(w: number, h: number, d: number, m: THREE.Material): THREE.Mesh {
@@ -92,8 +128,8 @@ export function chamfer(shape: THREE.Shape, depth: number, m: THREE.Material, be
 }
 
 let blob: THREE.DataTexture | null = null;
-/** 接地の影（ぼかした丸）。影の地図より軽く、おもちゃが床に置かれている感じを出す */
-export function contactShadow(radius: number, opacity = 0.42): THREE.Mesh {
+/** ぼかした丸の絵（接地の影・小物の影） */
+export function blobTex(): THREE.DataTexture {
   if (!blob) {
     const n = 64;
     const data = new Uint8Array(n * n * 4);
@@ -104,11 +140,17 @@ export function contactShadow(radius: number, opacity = 0.42): THREE.Mesh {
         data.set([0, 0, 0, Math.round(a * 255)], (y * n + x) * 4);
       }
     blob = new THREE.DataTexture(data, n, n);
+    blob.magFilter = THREE.LinearFilter;
+    blob.minFilter = THREE.LinearFilter;
     blob.needsUpdate = true;
   }
+  return blob;
+}
+/** 接地の影（ぼかした丸）。影の地図より軽く、おもちゃが床に置かれている感じを出す */
+export function contactShadow(radius: number, opacity = 0.42): THREE.Mesh {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(radius * 2, radius * 2),
-    new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity, depthWrite: false }),
   );
   m.rotation.x = -Math.PI / 2;
   m.renderOrder = -1;
@@ -127,40 +169,53 @@ export function setupRenderer(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
 }
 
 /**
- * 動かない物（場の机・マット・障害物）を材質ごとに1つの形にまとめる（描画回数を減らす、ADR-095）。
- * InstancedMesh・線・透明な物はそのまま残す。
+ * 動かない形を1つにまとめる（描画回数を減らす、ADR-095）。group の中の形を group から見た位置に焼き込む。
+ * - 光らない単色の物は、色を頂点に移して1回で描く（色がいくつあっても1回）
+ * - 金属・光る物・塗り（1台ごとの材質）は材質ごとに1つ
+ * - keep に入れた物とその中身（動かす部品）、InstancedMesh・線・透明な物・絵を貼った物はそのまま残す
+ * - つやは「つやあり・つや消し」の2段に寄せる。oneRough を渡すと単色の物をそのつや1つにまとめる（車輪など小さな部品）
  */
-export function mergeStatic(group: THREE.Group): THREE.Group {
+export function bake(group: THREE.Group, keep: readonly THREE.Object3D[] = [], oneRough?: number): THREE.Group {
   group.updateMatrixWorld(true);
-  const byMat = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; cast: boolean; receive: boolean }>();
-  const keep: THREE.Object3D[] = [];
-  group.traverse((o) => {
-    if (o instanceof THREE.Group) return;
-    const plain = o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh);
-    if (!plain || Array.isArray(o.material) || (o.material as THREE.Material).transparent) {
-      keep.push(o);
-      return;
-    }
-    const m = o.material as THREE.Material;
-    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+  const inv = group.matrixWorld.clone().invert();
+  const rel = new THREE.Matrix4();
+  const tint = new THREE.Color();
+  const buckets = new Map<string, { geos: THREE.BufferGeometry[]; m: THREE.Material; cast: boolean; recv: boolean }>();
+  const gone: THREE.Mesh[] = [];
+  const walk = (o: THREE.Object3D): void => {
+    if (keep.includes(o)) return;
+    for (const c of o.children) walk(c);
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || o === (group as THREE.Object3D)) return;
+    const m = o.material as THREE.MeshStandardMaterial;
+    if (Array.isArray(o.material) || m.transparent || m.map || o.userData.keep) return;
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(
+      rel.multiplyMatrices(inv, o.matrixWorld),
+    );
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-    const e = byMat.get(m) ?? { geos: [], cast: false, receive: false };
-    e.geos.push(g);
-    e.cast ||= o.castShadow;
-    e.receive ||= o.receiveShadow;
-    byMat.set(m, e);
-  });
-  const out = new THREE.Group();
-  for (const o of keep) {
-    o.updateMatrixWorld(true);
-    o.matrixWorld.decompose(o.position, o.quaternion, o.scale);
-    out.add(o);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const raw = m.userData.vc as number | undefined;
+    const vc = raw === undefined ? undefined : (oneRough ?? (raw < 0.55 ? 0.4 : 0.85));
+    if (vc !== undefined) {
+      const n = g.attributes.position.count;
+      const col = new Float32Array(n * 3);
+      tint.copy(m.color);
+      for (let i = 0; i < n; i++) col.set([tint.r, tint.g, tint.b], i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    const cast = oneRough !== undefined || o.castShadow;
+    const key = `${vc !== undefined ? `vc${vc}` : m.uuid}|${cast ? 1 : 0}|${o.receiveShadow ? 1 : 0}`;
+    let b = buckets.get(key);
+    if (!b) buckets.set(key, (b = { geos: [], m: vc !== undefined ? vcMat(vc) : m, cast, recv: o.receiveShadow }));
+    b.geos.push(g);
+    gone.push(o);
+  };
+  walk(group);
+  for (const o of gone) o.removeFromParent();
+  for (const b of buckets.values()) {
+    const mesh = new THREE.Mesh(mergeGeometries(b.geos), b.m);
+    mesh.castShadow = b.cast;
+    mesh.receiveShadow = b.recv;
+    group.add(mesh);
   }
-  for (const [m, e] of byMat) {
-    const mesh = new THREE.Mesh(mergeGeometries(e.geos), m);
-    mesh.castShadow = e.cast;
-    mesh.receiveShadow = e.receive;
-    out.add(mesh);
-  }
-  return out;
+  return group;
 }

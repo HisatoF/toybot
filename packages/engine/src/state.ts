@@ -131,6 +131,8 @@ export interface Shot extends Placed {
   /** 癖パーツ：当たると位置の入れ替え／チップを止める秒数 */
   swap?: boolean;
   hack?: number;
+  /** 山なりの弾（物陰越しの締め）。障害物を越える */
+  lob?: boolean;
   /** クラスターが割れる距離 */
   split?: number;
 }

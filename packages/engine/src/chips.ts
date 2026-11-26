@@ -19,8 +19,11 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
     return me.placeCd <= 0 && n < dv.max + qadd(me, 'place');
   }
   if (act === 'hide') return ctx.obs.length > 0;
-  if (act === 'finish') return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && losOK(ctx, me, ctx.M[1 - me.i]);
-  if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && d < me.s.jump.dist + 40;
+  // 物陰越しの締め：見通しがなくても山なりに撃てる（rules.lob、ADR-144）
+  if (act === 'finish')
+    return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && (!!ctx.lob || losOK(ctx, me, ctx.M[1 - me.i]));
+  // 跳び込み：敵が射程外なら届く距離の外からでも跳べる（rules.leap、ADR-144）
+  if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && (d < me.s.jump.dist + 40 || (!!ctx.leap && !!me.farOn));
   return true;
 }
 export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: number): boolean {

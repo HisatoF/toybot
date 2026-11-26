@@ -51,6 +51,8 @@
   "lead": 0.6,
   "dodgeThrough": ["net", "hack", "splash"],
   "slowNoDodge": true,
+  "leap": { "mul": 1.6, "cd": 1.5 },
+  "lob": { "spd": 0.6 },
   "ench": {
     "plus": 1.5,
     "o": 1,
