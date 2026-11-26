@@ -7,7 +7,7 @@
 1. [decisions.md](decisions.md): 何を作っているか、決まっていることと、その考え方
 2. [working-agreements.md](working-agreements.md): hisato の好みと開発のルール（判断に迷ったらここ）
 3. [status.md](status.md): 今動いている作業と残っている宿題
-4. [adr-index.md](adr-index.md): 決定（ADR-001〜141）の目次
+4. [adr-index.md](adr-index.md): 決定（ADR-001〜143）の目次
 5. リポジトリの [README.md](../../README.md)（パッケージ構成と使い方）と [CLAUDE.md](../../CLAUDE.md)（コードを直すときの決まり）
 
 ## 一言でいうと
