@@ -267,14 +267,15 @@
 .bkpicbg {
   fill: var(--fill-2);
 }
+/* 表は枠に合わせて縮む（1280×800 で 0.7 倍ほど）。縮んでも 12px を下回らない大きさで描く */
 .bkname {
   fill: var(--fg);
-  font-size: var(--fs-md);
+  font-size: var(--fs-xl);
   font-weight: 800;
 }
 .bkround {
   fill: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xl);
   font-weight: 800;
 }
 .bkround.now {
@@ -343,7 +344,7 @@
 }
 .bksub {
   fill: var(--muted);
-  font-size: var(--fs-md);
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 .bkmark {
@@ -352,7 +353,7 @@
 }
 .bkmarkt {
   fill: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xl);
   font-weight: 900;
 }
 .bkc.done {
@@ -688,4 +689,111 @@
 .ds-bracket {
   height: 420px;
   display: flex;
+}
+
+/* 相手の下見の札（対戦の帯・ガレージの下の帯の上に出す紙の札） */
+.vsbar,
+#gopp {
+  position: relative;
+}
+.scout {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--sp-2));
+  z-index: 3;
+  width: min(340px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  animation: fadeUp 0.2s var(--ease-out) both;
+}
+#gopp .scout {
+  left: 0;
+  right: auto;
+}
+.schead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.scpic img {
+  display: block;
+  width: 84px;
+  height: 84px;
+}
+.scname {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.scname b {
+  font-size: var(--fs-xl);
+}
+.scname span {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.scname em {
+  font-style: normal;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--b-fg);
+}
+.scnums {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: var(--sp-4);
+  font-size: var(--fs-lg);
+}
+.scnum {
+  display: flex;
+  flex-direction: column;
+}
+.scnum span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.scgear {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.scpart {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.scpart .picon {
+  flex: none;
+  display: grid;
+  opacity: 0.7;
+}
+.scacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.vscout,
+.gscout {
+  flex: none;
+}
+.vscout.on,
+.gscout.on {
+  background: var(--fg);
+  color: var(--on-fg);
+}
+.gscout {
+  margin-top: var(--sp-1);
+  justify-self: start;
+  align-self: flex-start;
 }

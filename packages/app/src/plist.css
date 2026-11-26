@@ -193,7 +193,8 @@
 .pcard .ptags .ptag,
 .pcard .ptags .fit {
   margin-left: 0;
-  font-size: var(--fs-glyph);
+  /* 札の文字も下限の 12px（0.62em では 10px を切っていた） */
+  font-size: var(--fs-xs);
   padding: 1px 6px;
   max-width: 100%;
   overflow: hidden;
@@ -646,7 +647,7 @@
   font-weight: 900;
 }
 .qmark {
-  font-size: var(--fs-glyph);
+  font-size: var(--fs-xs);
   font-weight: 900;
   padding: 1px 6px;
   border-radius: var(--r-pill);

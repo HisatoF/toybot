@@ -10,6 +10,7 @@ import { GAME_DATA } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
+import { scoutCard } from './scout';
 import { bracket } from './bracket';
 import { frameName, leagueName, npcName, t } from './i18n';
 
@@ -119,6 +120,9 @@ export class MenuScreens {
     );
   }
 
+  /** 相手の下見の札を開いているか */
+  private scout = false;
+
   private versus(): void {
     renderHead($('versusLeft'), 'versus', () => this.hk.go('home'));
     const n = this.hk.next();
@@ -137,6 +141,14 @@ export class MenuScreens {
     };
     const stage = h('div', 'vsstage');
     stage.append(side(me, 0, me.name), h('span', 'mmark', 'VS'), side(n.opp, 1, npcName(n.opp.name)));
+    // 相手の下見: 押すと、装備・得意な距離・使える行動の札が帯の上に出る
+    const scout = h('button', 'ghost vscout' + (this.scout ? ' on' : ''), t('scoutBtn')) as HTMLButtonElement;
+    scout.setAttribute('aria-expanded', String(this.scout));
+    scout.onclick = () => {
+      this.scout = !this.scout;
+      this.versus();
+    };
+    stage.append(scout);
 
     const head = h('div', 'vshead');
     head.append(h('b', '', t(lg ? 'nextOpp' : 'freeFight')));
@@ -178,6 +190,13 @@ export class MenuScreens {
     right.append(act);
     if (!ok) right.append(h('span', 'why', t('overO')));
     bar.append(info, right);
+    if (this.scout)
+      bar.append(
+        scoutCard(n.opp, () => {
+          this.scout = false;
+          this.versus();
+        }),
+      );
     const top = h('div', 'vstop');
     top.append(...leagueRow(n));
     $('versusBody').replaceChildren(top, bracket(n, me), bar);

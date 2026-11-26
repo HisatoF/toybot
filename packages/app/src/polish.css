@@ -349,6 +349,94 @@ strong {
   font-weight: 800;
   animation: fadeUp 0.4s 0.25s var(--ease-out) both;
 }
+/* 振り返り（何に削られたか・作戦の働き）。たためる */
+.rview {
+  margin-top: var(--sp-3);
+  text-align: left;
+  border-top: 1px solid var(--edge);
+  padding-top: var(--sp-2);
+}
+.rview summary {
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--muted);
+}
+.rvcols {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: var(--sp-4);
+  margin-top: var(--sp-2);
+}
+.rvcol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.rvcol > b {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.rvrole {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+.rvrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.rvname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.rvnum {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.rvbar {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 5px;
+  border-radius: var(--r-xs);
+  background: linear-gradient(90deg, var(--a-fg) calc(var(--w) * 100%), var(--fill-2) 0);
+}
+.rvrow.hurt .rvbar {
+  background: linear-gradient(90deg, var(--b-fg) calc(var(--w) * 100%), var(--fill-2) 0);
+}
+.rvrow.idle {
+  opacity: 0.6;
+}
+.rvrow.idle .rvnum {
+  color: var(--b-fg);
+}
+.rvnone {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+#banner.result:has(.rview[open]) {
+  width: min(640px, calc(100% - 32px));
+}
+.rcard {
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+}
+/* 振り返りが長くても、次の一手のボタンは札の下に残す */
+.rcard .rbtns {
+  position: sticky;
+  bottom: -20px;
+  margin: var(--sp-3) -26px -20px;
+  padding: var(--sp-3) 26px 20px;
+  background: var(--surface);
+  border-top: 1px solid var(--edge);
+}
 .rbtns {
   display: flex;
   justify-content: flex-end;

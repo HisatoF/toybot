@@ -13,6 +13,7 @@ import { BattleView, FPS } from '@toybot/render';
 import { Hud } from './hud';
 import { frameName, getLang, npcName, stageName, t, type Lang } from './i18n';
 import { renderResult, type SideStats } from './result';
+import { reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced } from './settings';
 import { pickCues, type CueEvent } from './audio/cues';
@@ -73,6 +74,8 @@ export class BattleScreen {
   private clock = $('clock');
   private canvas = $<HTMLCanvasElement>('view');
   private banner = $('banner');
+  /** 自分の試合の振り返り（結果の札に出す） */
+  private review: Review | null = null;
   private introEl: HTMLElement;
   /** 画面全体の光（KO の白い閃光・読み勝ちの紫のふち） */
   private flashEl: HTMLElement;
@@ -191,6 +194,8 @@ export class BattleScreen {
       reads: reads[k],
     })) as [SideStats, SideStats];
     this.load(rec, [r.M[0].s.hp, r.M[1].s.hp], stats);
+    // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
+    this.review = m.mine ? reviewOf(r.F, r.E, a, 0) : null;
     this.note = m.onResult?.(r.win, rec);
   }
 
@@ -207,6 +212,7 @@ export class BattleScreen {
       { frames: r.frames, events: r.events },
     );
     this.load(rec, r.maxHp, r.stats);
+    this.review = null;
     this.note = note;
   }
 
@@ -270,7 +276,9 @@ export class BattleScreen {
       const n = document.createElement('b');
       n.textContent = name;
       const s = document.createElement('span');
-      s.textContent = frameName(b.frame, GAME_DATA.frames[b.frame].name);
+      // 大きさと、相手の型の一言（どう戦ってくるか。日本語のデータだけなので、英語では出さない）
+      const tip = b.tip && getLang() !== 'en' ? ` · ${b.tip}` : '';
+      s.textContent = frameName(b.frame, GAME_DATA.frames[b.frame].name) + tip;
       d.append(n, s);
       return d;
     };
@@ -313,7 +321,15 @@ export class BattleScreen {
     if (!rec || !this.stats) return;
     const next = renderResult(
       this.banner,
-      { win: rec.result.win, ko: this.ko, mine: this.mine, names: this.names(), stats: this.stats, note: this.note },
+      {
+        win: rec.result.win,
+        ko: this.ko,
+        mine: this.mine,
+        names: this.names(),
+        stats: this.stats,
+        note: this.note,
+        review: this.review ? reviewView(this.review, rec.input.b) : undefined,
+      },
       () => this.onNext(),
       () => this.replay(),
       this.mine && !this.replaying && this.onAgain ? () => this.onAgain!() : undefined,

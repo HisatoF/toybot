@@ -4,6 +4,7 @@
  */
 import type { Winner } from '@toybot/types';
 import { t } from './i18n';
+import type { ReviewView } from './review';
 
 /** 1台ぶんの成績（エンジンの結果から作る） */
 export interface SideStats {
@@ -23,6 +24,8 @@ export interface ResultInfo {
   stats: [SideStats, SideStats];
   /** 賞金・昇格などの一言（なければ出さない） */
   note?: string;
+  /** 自分の試合の振り返り（何に削られたか・作戦の働き）。なければ出さない */
+  review?: ReviewView;
 }
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -75,6 +78,7 @@ export function renderResult(
   }
   card.append(table);
   if (r.note) card.append(h('div', 'rnote', r.note));
+  if (r.review) card.append(reviewBox(r.review, outcome !== 'win'));
 
   const btns = h('div', 'rbtns');
   const replay = h('button', 'rreplay', t('replay')) as HTMLButtonElement;
@@ -93,4 +97,40 @@ export function renderResult(
   card.append(btns);
   root.replaceChildren(card);
   return main;
+}
+
+/**
+ * 振り返りの欄（たたんでおける。負け・引き分けのときは開いて出す）:
+ * 左に「何に削られたか」の棒、右に「作戦の働き」（チップごとの選ばれていた時間。0 のチップは印を付ける）
+ */
+function reviewBox(v: ReviewView, open: boolean): HTMLElement {
+  const box = document.createElement('details');
+  box.className = 'rview';
+  box.open = open;
+  box.append(h('summary', '', t('rvTitle')));
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const bar = (cls: string, label: string, share: number, note = '') => {
+    const row = h('div', 'rvrow ' + cls);
+    const b = h('i', 'rvbar');
+    b.style.setProperty('--w', String(Math.max(0.02, Math.min(1, share))));
+    row.append(h('span', 'rvname', label), b, h('span', 'rvnum', note || pct(share)));
+    return row;
+  };
+  const cols = h('div', 'rvcols');
+  const hurt = h('div', 'rvcol');
+  hurt.append(h('b', '', t('rvHurt')));
+  if (v.hurt.length) for (const x of v.hurt) hurt.append(bar('hurt', x.name, x.share));
+  else hurt.append(h('p', 'rvnone', t('rvNoHurt')));
+  const chips = h('div', 'rvcol');
+  chips.append(h('b', '', t('rvChips')));
+  if (!v.chips.length) chips.append(h('p', 'rvnone', t('rvNoChips')));
+  let role = '';
+  for (const c of v.chips) {
+    if (c.role !== role) chips.append(h('span', 'rvrole', (role = c.role)));
+    const idle = c.share < 0.005;
+    chips.append(bar(idle ? 'chip idle' : 'chip', c.text, c.share, idle ? t('rvIdle') : ''));
+  }
+  cols.append(hurt, chips);
+  box.append(cols);
+  return box;
 }

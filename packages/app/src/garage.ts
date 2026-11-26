@@ -19,6 +19,7 @@ export type { NextMatch } from './menu-panels';
 import { paintPanel } from './garage-paint';
 import { artOf } from './shop-tiles';
 import { PartPicker } from './picker';
+import { scoutCard } from './scout';
 import { statLabel, type StatIcon } from './stat-icons';
 import { actionHelp, actionName, chassisName, frameName, leagueName, npcName, partName, t, type UiKey } from './i18n';
 
@@ -55,6 +56,8 @@ export class GarageScreen {
   private detailEl = document.getElementById('gdetail')!;
   private tabs = document.getElementById('gtabs')!;
   private statsEl = document.getElementById('gstats')!;
+  /** 相手の下見の札を開いているか */
+  private scoutOpen = false;
   /** 説明を開いている行動（数値の札の「使える行動」） */
   private actOpen: string | null = null;
   private nameEl = document.getElementById('gname')!;
@@ -361,6 +364,21 @@ export class GarageScreen {
       h('span', 'sub', `${frameName(o.frame, GAME_DATA.frames[o.frame].name)}${lg ? '' : ' · ' + t('freeFight')}`),
     );
     if (retry) this.oppEl.append(h('span', 'retry', t('lostLast')));
+    // 相手の下見: 組みながら相手の装備と得意な距離を確かめられる（札は右の板の下の帯の上に出す）
+    const scout = h('button', 'ghost gscout' + (this.scoutOpen ? ' on' : ''), t('scoutBtn')) as HTMLButtonElement;
+    scout.onclick = () => {
+      this.scoutOpen = !this.scoutOpen;
+      this.render();
+    };
+    this.oppEl.append(scout);
+    this.oppEl.querySelector('.scout')?.remove();
+    if (this.scoutOpen)
+      this.oppEl.append(
+        scoutCard(o, () => {
+          this.scoutOpen = false;
+          this.render();
+        }),
+      );
     this.fightBtn.textContent = t(retry ? 'retry' : lg ? 'fight' : 'freeFight');
     // フリー対戦（小さいボタン）: いつでも選べて、勝てばコイン。リーグの進みには数えない。制覇後は大きいボタンが同じ役目
     this.freeBtn.hidden = !lg;
