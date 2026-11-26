@@ -3,7 +3,7 @@
 財布と進みの確かめ・賭け試合・ゴーストのサーバー（ADR-124〜127）。手元では `npm run server` で動く。
 環境変数は `src/main.ts` の先頭を参照。
 
-## 戦績を見る（ADR-133・135）
+## 戦績を見る（ADR-133・136）
 
 サーバーは確かめ終わった試合を SQLite に記録し（入力＋結果の要約だけ、ADR-133）、1日に1回その写しを
 `SNAPSHOT_DIR`（既定 `packages/server/data/snapshots/toybot-YYYY-MM-DD.db`、新しい7日分）に置く。写しを手元に持ってきて
