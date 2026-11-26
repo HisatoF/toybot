@@ -37,6 +37,7 @@
 | 防御           | `parts.defense`         | `vehicle-arms.ts` の `DEFENSE_LOOKS` | 仲間（なし・構える板・追加装甲）        |
 | 塗りの模様     | `Build.paint.pat`       | `livery.ts` の `PATTERNS`          | 展開図への描き方                          |
 | エンブレム     | `Build.paint.em`        | `livery.ts` の `EMBLEMS`           | 印の形（大きさ 1 の道）                   |
+| 机の時間帯     | 試合の `mood`（リーグの番号） | `arena.ts` の `MOODS`        | 明かりの色・強さ・向き、映り込み、明るさ、部屋の奥の色 |
 
 表にない名前でも落ちない（主武器は短い筒、足回りは車輪、背負い物・防御はなし）。ただしテストが止める。
 
@@ -65,6 +66,12 @@
 - 足回り: `LEG_LOOKS` に1行。新しい土台が要るときは `vehicle-legs.ts`（ホバーは `vehicle-hover.ts`）に形を足す
 - 防御: `DEFENSE_LOOKS` に1行。構える板の形は `guardPlate`、追加装甲は `vehicle.ts`
 - 車体の大きさ: `BODY` に寸法、`hullOf` に形、`details.ts` に大きさごとの飾り。エンブレムを貼る面も決める
+
+### 机の時間帯を足す
+
+- `arena.ts` の `MOODS` に1行足す（昼下がり・夕方・夜のあかり・決勝の舞台の次）。変えるのは明かりと背景だけで、形と演出は同じ
+- 名前は `app/src/i18n-play.ts` の `mood0`〜。リーグの番号をそのまま渡すので、足りない分は割った余りで回る
+- 弾や溜めの光（黄）・陣営の輪が、暗い時間帯でも読めるかを対戦で見る
 
 ### 塗りの模様を足す
 
