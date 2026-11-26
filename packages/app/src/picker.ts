@@ -15,6 +15,7 @@ import type { ShopAccess } from './shop-access';
 import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
 import { statLabel } from './stat-icons';
+import { arrange, cycleSort, isFav, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
 import { detailSheet, type Entry, type Num } from './part-detail';
 import { armNums, cell, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
 import {
@@ -61,28 +62,8 @@ const CHASSIS_COLS: UiKey[] = ['hp', 'spd', 'wcapS', 'ocapS'];
 /** 「これから並ぶ」を開いたままにするか（描き直しても閉じない） */
 let laterOpen = false;
 
-/** 武装の「癖なし」「癖あり」を出すか（遊ぶ人ごとの好み。保存できなくても動く） */
-type Cats = { plain: boolean; quirk: boolean };
-const CATS_KEY = 'toybot.garage.cats';
-function loadCats(): Cats {
-  try {
-    const x = JSON.parse(localStorage.getItem(CATS_KEY) ?? 'null');
-    if (x && typeof x.plain === 'boolean' && typeof x.quirk === 'boolean') return x;
-  } catch {
-    /* 既定に戻す */
-  }
-  return { plain: true, quirk: true };
-}
-let cats = loadCats();
 /** 持ち物を見るか、ショップを見るか（描き直しても、タブを替えても保つ） */
 let view: 'own' | 'shop' = 'own';
-function saveCats(): void {
-  try {
-    localStorage.setItem(CATS_KEY, JSON.stringify(cats));
-  } catch {
-    /* 保存できなくても遊べる */
-  }
-}
 
 export class PartPicker {
   /** 武装タブで選んでいる差し込み口 */
@@ -153,13 +134,13 @@ export class PartPicker {
     scaleBars(es, CHASSIS_COLS);
     this.pickOpen(es);
     const own = es.filter((e) => e.state === 'owned');
-    const sale = es.filter((e) => e.state === 'sale');
-    const later = es.filter((e) => e.state === 'locked');
+    const sale = arrange(es.filter((e) => e.state === 'sale'));
+    const later = arrange(es.filter((e) => e.state === 'locked'));
     const out: HTMLElement[] = [this.viewBar(own.length, sale.length + later.length)];
     // 持ち物は大きさ（S・M・L）ごとに区切る。ショップは並んでいる物とこれから並ぶ物
     if (view === 'own') {
       for (const z of new Set(all.filter(([, e]) => e.state === 'owned').map(([n]) => n))) {
-        const g = all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e);
+        const g = arrange(all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e));
         out.push(this.head(z, g.length, CHASSIS_COLS, false), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
       }
     } else out.push(...this.shopList(sale, later, CHASSIS_COLS, false));
@@ -192,8 +173,8 @@ export class PartPicker {
             k === 'none'
               ? []
               : [
-                  { k: 'weight', txt: String(part.w) },
-                  { k: 'output', txt: String(part.o) },
+                  { k: 'weight', txt: String(part.w), v: part.w },
+                  { k: 'output', txt: String(part.o), v: part.o },
                 ],
           lines,
           fit: part.fit ? { text: `${part.fit}${t('fit')}`, hit: part.fit === b.frame } : undefined,
@@ -210,27 +191,27 @@ export class PartPicker {
 
     scaleBars([...items, ...quirky], cols);
     this.pickOpen([...items, ...quirky]);
-    const plain = items.filter((e) => e.state === 'owned');
-    const sale = items.filter((e) => e.state === 'sale');
-    const later = items.filter((e) => e.state === 'locked');
+    const plain = arrange(items.filter((e) => e.state === 'owned'));
+    const sale = arrange(items.filter((e) => e.state === 'sale'));
+    const later = arrange(items.filter((e) => e.state === 'locked'));
 
     const out: HTMLElement[] = [this.slotBar(), this.viewBar(plain.length + quirky.length, sale.length + later.length)];
     if (view === 'shop') return [...out, ...this.shopList(sale, later, cols, true)];
     // 持ち物: 癖なし・癖ありを分け、それぞれ出す・隠すを切り替える
     out.push(this.catBar(plain.length, quirky.length));
-    if (cats.plain) {
+    if (prefs.cats.plain) {
       out.push(this.head(t('catPlain'), plain.length, cols, true));
       out.push(...plain.map((e) => this.row(e, cols, true)));
     }
-    if (cats.quirk && quirky.length) {
+    if (prefs.cats.quirk && quirky.length) {
       const head = this.head(t('catQuirk'), quirky.length, cols, true);
       const extra = h('span', 'pbadges');
       extra.append(shardBadge(this.g.shop.shards()));
       if (this.g.shop.locks()) extra.append(lockBadge(this.g.shop.locks()));
       head.querySelector('.pname')!.append(extra);
-      out.push(head, ...quirky.map((e) => this.row(e, cols, true)));
+      out.push(head, ...arrange(quirky).map((e) => this.row(e, cols, true)));
     }
-    if (!cats.plain && !(cats.quirk && quirky.length)) out.push(h('p', 'pempty', t('catNone')));
+    if (!prefs.cats.plain && !(prefs.cats.quirk && quirky.length)) out.push(h('p', 'pempty', t('catNone')));
     return out;
   }
 
@@ -289,6 +270,7 @@ export class PartPicker {
 
   /** 「癖なし」「癖あり」を出す・隠すの札（押すたびに切り替え、数は中身の数） */
   private catBar(nPlain: number, nQuirk: number): HTMLElement {
+    const cats = prefs.cats;
     const bar = h('div', 'pcats');
     const chip = (k: keyof Cats, label: UiKey, n: number, mark: string) => {
       const c = h('button', 'pcat k-' + k + (cats[k] ? ' on' : '')) as HTMLButtonElement;
@@ -296,8 +278,8 @@ export class PartPicker {
       c.append(h('i', 'mk', mark), h('span', '', t(label)), h('span', 'n', String(n)));
       c.title = t(cats[k] ? 'catHide' : 'catShow');
       c.onclick = () => {
-        cats = { ...cats, [k]: !cats[k] };
-        saveCats();
+        prefs.cats = { ...cats, [k]: !cats[k] };
+        savePrefs();
         this.g.render();
       };
       return c;
@@ -336,8 +318,8 @@ export class PartPicker {
       title: partName(l.part, part.name),
       nums: compare(armNums(slot, s.p[slot]), curNums),
       cost: [
-        { k: 'weight', txt: String(part.w) },
-        { k: 'output', txt: String(out) },
+        { k: 'weight', txt: String(part.w), v: part.w },
+        { k: 'output', txt: String(out), v: out },
       ],
       lines: [descText(part.d)],
       arm: true,
@@ -401,19 +383,29 @@ export class PartPicker {
     const nm = h('span', 'pname');
     nm.append(h('b', '', name), h('span', 'count', String(n)));
     e.append(nm);
-    for (const k of cols) {
-      const c = h('span', 'pcol');
+    // 見出しを押すと並べ替え（良い順 → 逆順 → 元の順）。今の並べ方に▼▲
+    const sortBtn = (k: string, label: HTMLElement | string, cls = 'pcol') => {
+      const c = h(
+        'button',
+        cls + (prefs.sort?.k === k ? ' sorted' + (prefs.sort.rev ? ' rev' : '') : ''),
+      ) as HTMLButtonElement;
+      c.append(label);
+      c.title = t('sortBy');
+      c.onclick = () => {
+        cycleSort(k);
+        this.g.render();
+      };
+      return c;
+    };
+    for (const k of cols)
       // 車体の重量・出力の上限は、武装と同じ印に「上限」
-      if (k === 'wcapS' || k === 'ocapS') c.append(statLabel(k === 'wcapS' ? 'weight' : 'output', t('capS')));
-      else c.textContent = t(k);
-      e.append(c);
-    }
+      e.append(
+        sortBtn(k, k === 'wcapS' || k === 'ocapS' ? statLabel(k === 'wcapS' ? 'weight' : 'output', t('capS')) : t(k)),
+      );
     if (cost) {
-      const w = h('span', 'pcol c'),
-        o = h('span', 'pcol c');
-      w.append(statLabel('weight', t('weight'), true));
-      o.append(statLabel('output', t('output'), true));
-      e.append(w, o);
+      const both = h('span', 'pcoststack');
+      both.append(statLabel('weight', t('weight'), true, 13), statLabel('output', t('output'), true, 13));
+      e.append(sortBtn('cost', both, 'pcol c'));
     }
     e.classList.toggle('nocost', !cost);
     return e;
@@ -446,7 +438,7 @@ export class PartPicker {
     }
     c.append(ic, nm);
     for (const k of cols) c.append(cell(e.nums.find((x) => x.k === k)));
-    if (cost) for (const x of e.cost.length ? e.cost : [undefined, undefined]) c.append(costCell(x, !!e.warn));
+    if (cost) c.append(costCell(e.cost, !!e.warn));
     if (e.warn) c.title = e.warn;
     c.onmouseenter = c.onfocus = () => this.g.preview(e.patch);
     c.onmouseleave = c.onblur = () => this.g.preview(this.openEntry?.patch ?? null);
@@ -454,7 +446,17 @@ export class PartPicker {
     const info = h('button', 'pinfo' + (this.detail === e.id ? ' on' : ''), 'i') as HTMLButtonElement;
     info.title = info.ariaLabel = t('details');
     info.onclick = () => this.toggle(e.id);
-    wrap.append(c, info);
+    const fav = isFav(e.id);
+    const star = h('button', 'pfav' + (fav ? ' on' : ''), fav ? '★' : '☆') as HTMLButtonElement;
+    star.title = star.ariaLabel = t(fav ? 'favOff' : 'favOn');
+    star.setAttribute('aria-pressed', String(fav));
+    star.onclick = () => {
+      toggleFav(e.id);
+      this.g.render();
+    };
+    const side = h('div', 'pside');
+    side.append(star, info);
+    wrap.append(c, side);
     return wrap;
   }
 

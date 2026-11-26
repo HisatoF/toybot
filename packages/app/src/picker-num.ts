@@ -4,6 +4,7 @@
 import type { MachineStats } from '@toybot/engine';
 import type { Entry, Num } from './part-detail';
 import { t, type UiKey } from './i18n';
+import { statLabel } from './stat-icons';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -64,7 +65,12 @@ export function cell(x: Num | undefined): HTMLElement {
   return c;
 }
 
-/** 重量・出力の升（数字だけ。付けると上限を超える行は赤） */
-export function costCell(x: Num | undefined, bad: boolean): HTMLElement {
-  return h('span', 'pcost' + (bad ? ' bad' : ''), x?.txt ?? '');
+/** 重量・出力の升。展示台の数値と同じく縦に2段（印＋数字）。付けると上限を超える行は赤 */
+export function costCell(cost: Num[], bad: boolean): HTMLElement {
+  const c = h('span', 'pcost' + (bad ? ' bad' : ''));
+  for (const x of cost) {
+    const r = statLabel(x.k === 'weight' ? 'weight' : 'output', x.txt, false, 12);
+    c.append(r);
+  }
+  return c;
 }
