@@ -27,9 +27,9 @@ import {
   ownMat,
   rbox,
 } from './look';
-import { backPack, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
+import { DEFENSE_LOOKS, backPack, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
 import { buildHover } from './vehicle-hover';
-import { buildLegs, type Tread } from './vehicle-legs';
+import { buildLegs, legLook, type Tread } from './vehicle-legs';
 import { PATTERNS, emblem, printLivery } from './livery';
 import { windKey } from './vehicle-trim';
 
@@ -68,7 +68,11 @@ export interface VehicleRig {
   R: number;
 }
 
-const BODY: Record<FrameSize, { len: number; wid: number; hgt: number; lift: number }> = {
+/**
+ * 車体の大きさの表（data の frames と同じ名前）。長さ・幅・高さ・床からの高さ（R に対する割合）。
+ * 形そのものは hullOf、大きさごとの飾りは details.ts
+ */
+export const BODY: Record<FrameSize, { len: number; wid: number; hgt: number; lift: number }> = {
   S: { len: 2.5, wid: 1.24, hgt: 0.45, lift: 0.35 },
   M: { len: 2.4, wid: 1.7, hgt: 0.7, lift: 0.32 },
   L: { len: 1.85, wid: 1.64, hgt: 0.8, lift: 0.3 },
@@ -142,9 +146,20 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     nose = x0 + L / 2;
 
   // 足回り
-  const tracked = b.legs === 'treads' || (b.frame === 'L' && b.legs !== 'hover');
-  const legs = buildLegs(body, b.legs, b.frame, tracked, R, rear, spec.lift);
-  const hover = b.legs === 'hover';
+  const leg = legLook(b.legs);
+  const hover = leg.base === 'hover';
+  // 重機は重いので、車輪の足回りでも履帯で描く
+  const tracked = leg.base === 'tracks' || (b.frame === 'L' && !hover);
+  const legs = buildLegs(
+    body,
+    hover ? 'hover' : tracked ? 'tracks' : 'wheels',
+    !!leg.booster,
+    b.frame,
+    R,
+    rear,
+    spec.lift,
+  );
+  const defense = DEFENSE_LOOKS[b.defense] ?? 'none';
   const fans = hover ? buildHover(body, R, L, W, x0, top, rear, p.c2) : [];
 
   // 車体（塗り）と、下の台（車体と足回りの間を埋める黒い板）。模様は車体の塗りに刷る（livery.ts）
@@ -154,7 +169,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   if (!plain)
     printLivery(hull as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, p.pat, p.c1, p.c2, L, W);
   if (!hover) add(rbox(L * 0.9, y0 * 0.7, W * 0.8, mat(INK, { rough: 0.7 }), 0.04 * R), x0, y0 * 0.68, 0);
-  if (b.defense === 'armor')
+  if (defense === 'armor')
     for (const s of [-1, 1]) {
       // 追加装甲: 鋲を打った板
       add(
@@ -288,7 +303,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
 
   // 構えの盾・反射板（構えると前に出る）
   let guardPart: THREE.Group | null = null;
-  if (b.defense === 'shield' || b.defense === 'reflector') {
+  if (defense === 'guard') {
     guardPart = guardPlate(b.defense, R);
     // 構えていない間は横に畳んでおく（構えると前に出る。view.ts）
     guardPart.position.set(0.1 * R, y0 + H * 0.6, 0.85 * R);

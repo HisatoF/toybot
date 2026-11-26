@@ -132,24 +132,41 @@ function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs): void
   }
 }
 
+/** 足回りの土台: 車輪・履帯・ホバー */
+export type LegBase = 'wheels' | 'tracks' | 'hover';
+
 /**
- * 足回りを body に付ける。tracked なら履帯。rearX は車体の後ろの端、topY は車体の下の面の高さ
+ * 足回りの見た目の表（data の parts.json の legs と同じ名前）。足すときはここに1行足す。
+ * base が土台、booster は後ろの噴射口。重機（L）は車輪の足回りでも履帯で描く（vehicle.ts）
+ */
+export const LEG_LOOKS: Record<string, { base: LegBase; booster?: boolean }> = {
+  dash: { base: 'wheels' },
+  treads: { base: 'tracks' },
+  hover: { base: 'hover' },
+  booster: { base: 'wheels', booster: true },
+  blink: { base: 'wheels' },
+};
+/** 表にない足回り（データだけ先に足したとき）の仮の形: 車輪 */
+export const legLook = (kind: string): { base: LegBase; booster?: boolean } => LEG_LOOKS[kind] ?? { base: 'wheels' };
+
+/**
+ * 足回りを body に付ける。base は土台（重機の履帯への読み替えは呼ぶ側で済ませる）。
+ * rearX は車体の後ろの端、lift は車体の下の面の高さ（R に対する割合）
  */
 export function buildLegs(
   body: THREE.Group,
-  kind: string,
+  base: LegBase,
+  booster: boolean,
   frame: FrameSize,
-  tracked: boolean,
   R: number,
   rearX: number,
   lift: number,
 ): Legs {
   const legs: Legs = { wheels: [], treads: [] };
-  if (kind === 'hover') {
-    // ホバーは vehicle-hover.ts（車体の寸法が要るので、vehicle.ts から付ける）
-  } else if (tracked) trackSet(body, frame, R, legs);
-  else wheelSet(body, frame, R, legs.wheels);
-  if (kind === 'booster')
+  // ホバーは vehicle-hover.ts（車体の寸法が要るので、vehicle.ts から付ける）
+  if (base === 'tracks') trackSet(body, frame, R, legs);
+  else if (base === 'wheels') wheelSet(body, frame, R, legs.wheels);
+  if (booster)
     // ブースター: 後ろの噴射口（金属の筒と、奥の赤い光）
     for (const z of [-0.35, 0.35]) {
       const t = cyl(0.19 * R, 0.13 * R, 0.42 * R, 8, chrome(METAL, 0.35));

@@ -136,3 +136,66 @@ body.ds {
   display: flex;
   align-items: flex-end;
 }
+
+/* 見た目の型の見本ページ（looks.html）の並べ方 */
+.lk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--sp-3);
+}
+.lk-rows {
+  display: grid;
+  gap: var(--sp-3);
+}
+.lk-row {
+  display: grid;
+  grid-template-columns: 240px repeat(3, 200px);
+  align-items: center;
+  gap: var(--sp-3);
+}
+.lk-row img,
+.lk-card {
+  margin: 0;
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+}
+.lk-row img,
+.lk-card img {
+  display: block;
+  width: 200px;
+  height: 200px;
+}
+.lk-card {
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+}
+.lk-card canvas {
+  display: block;
+}
+.lk-card figcaption {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.lk-card small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.lk-stickers {
+  display: flex;
+}
+.lk-stickers canvas {
+  width: 64px;
+  height: 64px;
+}
+.lk-missing {
+  padding: var(--sp-3);
+  color: var(--ink);
+  background: var(--b);
+  border-radius: var(--r-md);
+  font-weight: 800;
+}

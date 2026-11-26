@@ -9,4 +9,5 @@ export { PortraitMaker } from './portrait';
 export { buildVehicle } from './vehicle';
 export type { VehicleRig } from './vehicle';
 export { SIDE } from './look';
-export { EMBLEMS, PATTERNS, drawEmblem, drawPattern } from './livery';
+export { drawEmblem, drawPattern } from './livery';
+export { BODY, DEFENSE_LOOKS, EMBLEMS, LEG_LOOKS, LOOK_KEYS, MAIN_LOOKS, PACK_LOOKS, PATTERNS } from './looks';

@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { GAME_DATA, NPCS } from '@toybot/data';
+import { LOOK_KEYS, MAIN_LOOKS } from '@toybot/render';
+import { EMBLEM_KEYS, PATTERN_KEYS } from './i18n';
+
+/**
+ * 見た目の型の点検: データの名前に、見た目の表（render）が1つずつ付いているか。
+ * render はデータを知らないので、ここ（app）で突き合わせる。パーツ・模様・エンブレムを足して
+ * 表に足し忘れると、ここで止まる（足し方は packages/render/README.md）
+ */
+describe('見た目の型', () => {
+  const parts = GAME_DATA.parts;
+  const named = (slot: keyof typeof parts) => Object.keys(parts[slot]).filter((k) => k !== 'none');
+
+  it('車体の大きさ: frames と BODY が同じ', () => {
+    expect([...LOOK_KEYS.frame].sort()).toEqual(Object.keys(GAME_DATA.frames).sort());
+  });
+  it('主武器: どれにも形と砲口がある（MAIN_LOOKS）', () => {
+    expect([...LOOK_KEYS.main].sort()).toEqual(named('main').sort());
+    // 砲口は付け根より前。口が複数ある武器は左右に並ぶ
+    for (const [k, look] of Object.entries(MAIN_LOOKS)) expect([k, look.muzzle.x > 0.5]).toEqual([k, true]);
+  });
+  it('サブ武器・装置: どれにも背負い物がある（PACK_LOOKS）', () => {
+    expect([...LOOK_KEYS.pack].sort()).toEqual([...named('sub'), ...named('device')].sort());
+  });
+  it('足回り・防御: どれにも見た目がある（LEG_LOOKS・DEFENSE_LOOKS）', () => {
+    expect([...LOOK_KEYS.legs].sort()).toEqual(Object.keys(parts.legs).sort());
+    expect([...LOOK_KEYS.defense].sort()).toEqual(Object.keys(parts.defense).sort());
+  });
+  it('模様・エンブレム: 選べる名前（i18n）と描き方の表（PATTERNS・EMBLEMS）が同じ', () => {
+    expect([...LOOK_KEYS.pattern].sort()).toEqual([...PATTERN_KEYS].sort());
+    expect([...LOOK_KEYS.emblem, 'none'].sort()).toEqual([...EMBLEM_KEYS].sort());
+  });
+  it('NPC の塗りは、どれも表にある模様とエンブレムを使う', () => {
+    for (const n of NPCS) {
+      if (!n.paint) continue;
+      expect([n.name, (LOOK_KEYS.pattern as readonly string[]).includes(n.paint.pat)]).toEqual([n.name, true]);
+      expect([n.name, n.paint.em === 'none' || (LOOK_KEYS.emblem as readonly string[]).includes(n.paint.em)]).toEqual([
+        n.name,
+        true,
+      ]);
+    }
+  });
+});
