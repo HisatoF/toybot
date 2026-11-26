@@ -162,6 +162,7 @@ const md: string[] = [
   '',
   `> 生成物。手で直さない（\`npm run parts:profile\`）。相手 ${meta.opponents} 体 × ステージ ${meta.stages.length} × シード ${meta.seeds}。`,
   '> 伸び＝同じ大きさの標準の構成との勝率の差（ポイント）。得意・苦手＝物差しごとの伸び − 全体の伸び。',
+  '> 要件との差: **違反** は見立て（要件）の得意・苦手と逆に出ているもの＝数値・挙動を直す宿題。要件にない は大きな傾向（±12以上）で、要件に足すか直すかを hisato が決める。',
   '> 標準の構成に入っているパーツ（※印）は、同じ枠のほかのパーツに替えたときの平均の裏返し。',
   `> 相手の顔ぶれが同じ物差し（どちらかの見立てで足りる）: ${aliasNote || 'なし'}。`,
   `> 相手が ${meta.minOpponents} 体より少ない物差しは測っていない: ${
@@ -171,7 +172,7 @@ const md: string[] = [
       .join('、') || 'なし'
   }。`,
   '',
-  '| パーツ | 勝率 | 伸び | 与ダメ | 被ダメ | 命中 | 得意（測定） | 苦手（測定） | 見立てとの食い違い |',
+  '| パーツ | 勝率 | 伸び | 与ダメ | 被ダメ | 命中 | 得意（測定） | 苦手（測定） | 要件との差（調整の宿題） |',
   '|---|---:|---:|---:|---:|---:|---|---|---|',
 ];
 let gaps = 0;
@@ -181,10 +182,10 @@ for (const [key, e] of Object.entries(evidence)) {
   const top = sorted.filter(([, v]) => v >= GAP).slice(0, 3);
   const low = sorted.filter(([, v]) => v <= -GAP).slice(-3).reverse();
   const off: string[] = [];
-  for (const g of pr.goodVs) if ((e.byTag[g] ?? 0) <= -GAP) off.push(`得意 ${g} が ${pct(e.byTag[g])}`);
-  for (const g of pr.badVs) if ((e.byTag[g] ?? 0) >= GAP) off.push(`苦手 ${g} が ${pct(e.byTag[g])}`);
+  for (const g of pr.goodVs) if ((e.byTag[g] ?? 0) <= -GAP) off.push(`**違反** 得意 ${g} が ${pct(e.byTag[g])}`);
+  for (const g of pr.badVs) if ((e.byTag[g] ?? 0) >= GAP) off.push(`**違反** 苦手 ${g} が ${pct(e.byTag[g])}`);
   const claimed = (g: MatchTag) => [g, ...(alias[g] ?? [])].some((x) => pr.goodVs.includes(x) || pr.badVs.includes(x));
-  for (const [g, v] of sorted) if (Math.abs(v) >= BIG && !claimed(g)) off.push(`見立てにない ${g} ${pct(v)}`);
+  for (const [g, v] of sorted) if (Math.abs(v) >= BIG && !claimed(g)) off.push(`要件にない ${g} ${pct(v)}`);
   gaps += off.length;
   const name = parts[key.split('.')[0] as Slot][key.split('.')[1]].name;
   md.push(
@@ -194,4 +195,4 @@ for (const [key, e] of Object.entries(evidence)) {
   );
 }
 writeFileSync(`${OUT}.md`, md.join('\n') + '\n');
-console.log(`書き出し: ${OUT}.json / .md（見立てとの食い違い ${gaps} 件）`);
+console.log(`書き出し: ${OUT}.json / .md（要件との差 ${gaps} 件）`);
