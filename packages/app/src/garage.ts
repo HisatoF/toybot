@@ -19,6 +19,7 @@ export type { NextMatch } from './menu-panels';
 import { paintPanel } from './garage-paint';
 import { artOf } from './shop-tiles';
 import { PartPicker } from './picker';
+import { guideScouted } from './guide';
 import { scoutCard } from './scout';
 import { statLabel, type StatIcon } from './stat-icons';
 import { actionHelp, actionName, chassisName, frameName, leagueName, npcName, partName, t, type UiKey } from './i18n';
@@ -368,6 +369,7 @@ export class GarageScreen {
     const scout = h('button', 'ghost gscout' + (this.scoutOpen ? ' on' : ''), t('scoutBtn')) as HTMLButtonElement;
     scout.onclick = () => {
       this.scoutOpen = !this.scoutOpen;
+      if (this.scoutOpen) guideScouted();
       this.render();
     };
     this.oppEl.append(scout);

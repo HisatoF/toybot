@@ -10,6 +10,7 @@ import { GAME_DATA } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
+import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
 import { scoutCard } from './scout';
 import { bracket } from './bracket';
 import { frameName, leagueName, npcName, t } from './i18n';
@@ -17,6 +18,8 @@ import { frameName, leagueName, npcName, t } from './i18n';
 export type MenuPlace = 'home' | 'versus' | 'watch';
 
 export interface MenuHooks {
+  /** 最初の持ち物より増えたか（店で買った。はじめての案内に使う） */
+  bought: () => boolean;
   build: () => Build;
   next: () => NextMatch;
   money: () => number;
@@ -98,7 +101,25 @@ export class MenuScreens {
     cart.innerHTML = navIcon('shop', 64);
     const newN = this.hk.newCount();
     const lg = n.league;
+    // はじめての案内: 次の一歩を1つだけ（guide.ts）
+    const step = nextStep(me, this.hk.bought());
+    const guide: HTMLElement[] = [];
+    if (step) {
+      const g = h('div', 'hguide');
+      const go = h('button', 'buy', t(GUIDE[step].go)) as HTMLButtonElement;
+      go.onclick = () => this.hk.go(GUIDE[step].to);
+      const off = h('button', 'ghost', '×') as HTMLButtonElement;
+      off.title = off.ariaLabel = t('gdOff');
+      off.onclick = () => {
+        guideOff();
+        this.home();
+      };
+      g.append(h('b', '', t('gdTitle')), h('span', '', t(GUIDE[step].text)), go, off);
+      guide.push(g);
+    }
+    $('homeBody').classList.toggle('guided', !!step);
     $('homeBody').replaceChildren(
+      ...guide,
       tile(
         'versus',
         art(portrait(me, 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(n.opp, 1, 'hpic', 320)),
@@ -146,6 +167,7 @@ export class MenuScreens {
     scout.setAttribute('aria-expanded', String(this.scout));
     scout.onclick = () => {
       this.scout = !this.scout;
+      if (this.scout) guideScouted();
       this.versus();
     };
     stage.append(scout);

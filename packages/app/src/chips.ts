@@ -9,6 +9,7 @@ import { ROLES } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS, PRESETS } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { actionName, condName, getLang, leagueName, presetText, t, type UiKey } from './i18n';
+import { usesRead } from './guide';
 import type { ShopAccess } from './shop-access';
 
 const ROLE_LABEL: Record<Role, UiKey> = { mv: 'roleMv', at: 'roleAt', df: 'roleDf' };
@@ -58,6 +59,29 @@ export function renderChips(
   const max = D.rules.maxChips;
   const n = total(b.chips);
   const out: HTMLElement[] = [];
+
+  // 読みチップの一押し: 持っている読みの条件を作戦で1枚も使っていなければ、いちばん素直な1枚を足せるようにする
+  // （相手の溜めを見て、盾があれば構える・回避があれば避ける・どちらも無ければ離れる）
+  const readKey = Object.keys(D.conditions).find(
+    (k) => D.conditions[k].g === '読む' && shop.state(`cond.${k}`) === 'owned',
+  );
+  if (readKey && !usesRead(b) && n < max) {
+    const [role, act]: [Role, string] = s.acts.includes('guard')
+      ? ['df', 'guard']
+      : s.acts.includes('dodge')
+        ? ['df', 'dodge']
+        : ['mv', 'retreat'];
+    const tip = h('div', 'readtry');
+    const add = h('button', 'buy', t('readAdd')) as HTMLButtonElement;
+    add.onclick = () => {
+      const c = copy(b.chips);
+      c[role].unshift({ if: readKey, do: act });
+      onChips(c);
+    };
+    const what = `${condName(readKey, D.conditions[readKey].name)} → ${actionName(act, D.actions[act]?.name ?? act)}`;
+    tip.append(h('span', '', t('readTry')), h('b', '', what), add);
+    out.push(tip);
+  }
 
   // よく使う道を先に（ADR-102）: 見本を選ぶのが先、自分で組むのは開いてから
   const same = (a: ChipSet, b2: ChipSet) => JSON.stringify(a) === JSON.stringify(b2);

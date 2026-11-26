@@ -64,6 +64,45 @@
   grid-template-areas: 'v g s' 'v w w';
   gap: 16px;
 }
+/* はじめての案内（次の一歩）があるときは、いちばん上に1段足す */
+#homeBody.guided {
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'n n n' 'v g s' 'v w w';
+}
+.hguide {
+  grid-area: n;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--fill-2);
+  border: 1px dashed var(--fill-5);
+  font-size: var(--fs-base);
+}
+.hguide b {
+  flex: none;
+  color: var(--glow-fg);
+}
+.hguide span {
+  flex: 1;
+  min-width: 0;
+}
+.hguide .buy {
+  flex: none;
+  font: inherit;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 8px 16px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--glow-deep);
+}
+.hguide .ghost {
+  flex: none;
+}
 .htile {
   font: inherit;
   color: var(--fg);

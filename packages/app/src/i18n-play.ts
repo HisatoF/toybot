@@ -19,6 +19,34 @@ export const PLAY = {
   mTurn: { ja: '逆転！', en: 'Lead change!' },
   mChase: { ja: '追い上げ！', en: 'Closing in!' },
   mClutch: { ja: 'どちらもあとわずか！', en: 'Both on the brink!' },
+  // はじめての案内（ホームの上の「次の一歩」）
+  gdTitle: { ja: 'つぎの一歩', en: 'Next step' },
+  gdFight: {
+    ja: 'まずは1試合。マシンは作戦どおりに自分で動きます。挑戦して、動きを見てみましょう。',
+    en: 'Start with one match. Your machine acts on its own tactics. Challenge someone and watch.',
+  },
+  gdScout: {
+    ja: '次の相手を下見しましょう。対戦の画面の「相手を見る」で、得意な距離と装備が分かります。',
+    en: 'Scout your next rival. "Scout" on the Battle screen shows their best range and loadout.',
+  },
+  gdRead: {
+    ja: '読みチップを使ってみましょう。ガレージの「作戦」で、相手の溜めを見て構える1枚を足せます。',
+    en: 'Try a read chip. In Garage > Tactics you can add one that guards when the rival winds up.',
+  },
+  gdShop: {
+    ja: '賞金でパーツを買いましょう。店には今のリーグの品が並んでいます。',
+    en: 'Spend your winnings. The shop stocks parts for your current league.',
+  },
+  gdToVersus: { ja: '対戦へ', en: 'To Battle' },
+  gdToGarage: { ja: 'ガレージへ', en: 'To Garage' },
+  gdToShop: { ja: '店へ', en: 'To Shop' },
+  gdOff: { ja: '案内を閉じる', en: 'Hide tips' },
+  // 作戦タブ: 持っている読みチップを使っていないときの一押し
+  readTry: {
+    ja: '読みチップを持っています。この1枚を足すと、相手の大技を読んで受けられます。',
+    en: "You own a read chip. Add this one to answer the rival's big moves.",
+  },
+  readAdd: { ja: '足す', en: 'Add' },
   // 相手の下見
   scoutBtn: { ja: '相手を見る', en: 'Scout' },
   scoutRange: { ja: '得意な距離', en: 'Best range' },

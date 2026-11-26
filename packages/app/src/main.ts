@@ -28,6 +28,7 @@ import {
   prize,
   settleSolo,
   shardsOf,
+  startWallet,
   type Outcome,
 } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
@@ -36,6 +37,7 @@ import { renderPadHints, routePad, type PadContext } from './padnav';
 import { loadSettings, pixelRatioFor, settings, type Settings } from './settings';
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { sound } from './audio/player';
+import { guidePlayed } from './guide';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
 import { rngF } from '@toybot/engine';
@@ -157,6 +159,7 @@ function onResult(win: Winner, kind: Kind, ticket: Ticket | null, rec: BattleRec
   const before = progress;
   const rand = ticket ? rngF(ticket.dropSeed) : Math.random;
   const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, rand);
+  guidePlayed();
   if (online && ticket) online.addMatch(ticket, kind, rec);
   saveWallet((wallet = x.state.wallet));
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
@@ -220,6 +223,8 @@ function startFight(me: Build, kind: Kind): void {
 const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, startFight, () => show('home'));
 // ホーム・対戦・予想と観戦（menu-screens.ts）
 const menus = new MenuScreens({
+  // 最初の持ち物（値段 0 の品）より増えたか（店で買った）
+  bought: () => wallet.owned.length > startWallet(SHOP, []).owned.length,
   build: () => garage.build,
   next: () => garageNext(),
   money: () => wallet.money,

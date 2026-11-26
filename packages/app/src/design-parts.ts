@@ -92,6 +92,7 @@ function demoNav(): void {
   const lg = LEAGUES[0];
   const opp = NPCS.find((n) => n.name === lg.npcs[1]) ?? NPCS[0];
   new MenuScreens({
+    bought: () => false,
     build: () => DEFAULT_BUILD,
     next: () => ({ opp, league: lg, beaten: 1, retry: false }),
     money: () => 200,

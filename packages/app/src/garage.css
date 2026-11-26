@@ -791,3 +791,33 @@ details.own .role {
   opacity: 0.6;
   cursor: default;
 }
+
+/* 作戦タブ: 持っている読みチップを使っていないときの一押し */
+.readtry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: rgba(155, 140, 255, 0.14);
+  border: 1px dashed var(--read);
+  font-size: var(--fs-sm);
+}
+.readtry span {
+  grid-column: 1 / -1;
+}
+.readtry b {
+  color: var(--read-ink);
+}
+.readtry .buy {
+  font: inherit;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 6px 16px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--glow-deep);
+}
