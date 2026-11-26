@@ -1,15 +1,18 @@
 /**
  * パーツの見立て（マスクデータ）の根拠と、強さの分析を自動対戦で取り直す（ADR-121・132）。
- * 使い方: npm run parts:profile（4並列で十数分）。--report で測り直さず表だけ作り直す。
- *   N=6（得意苦手を測るシード）、CN=3（チップ1枚ずつを測るシード）、SN=2（強さスコアのシード）、WORKERS（並列の数）
+ *   npm run parts:profile -- curve hack   … 名前を挙げたパーツだけ測り、今の根拠に足す（パーツを足したとき。十数秒）
+ *   npm run parts:profile                 … パーツ全部（数分）。チップ1枚ずつの結果は前回のものを使う
+ *   npm run parts:profile -- --chips      … チップ1枚ずつも測り直す（条件や行動を足したとき・エンジンの版が上がったとき）
+ *   npm run parts:profile -- --report     … 測らず、見立てを直したあと表だけ作り直す
+ *   N=2（得意苦手のシード）、CN=1（チップのシード）、SN=1（強さスコアのシード）、WORKERS（並列の数）
  * 書き出し: packages/data/json/analysis/ の part-evidence.json・chip-evidence.json と、表の .md
  *
  * 1. AIチップ1枚ずつ（条件 × 行動）: 標準の構成のその役割の一番上に足し、足さないときとの差を測る（chip-jobs.ts）
  * 2. パーツの得意苦手: 標準の構成の1枠だけ差し替え（大きさは相性の大きさ）、同じ大きさの標準の構成との差を物差しごとに出す
- * 3. 強さスコア: 差し替えた構成に、1. で効いたチップを役割ごとに上位3枚ずつ、1枚ずつ足して勝率を測る（足さないときも含む）
+ * 3. 強さスコア: 差し替えた構成に、1. で効いたチップを役割ごとに上位2枚ずつ、1枚ずつ足して勝率を測る（足さないときも含む）
  * 4. マシンスペック: 差し替えた構成の耐久・速さ・机上の火力・射程・重さと出力の余り（対戦しない）
  */
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { profileKeys } from '@toybot/data/analysis';
 import { ENGINE_VERSION } from '@toybot/engine';
@@ -20,13 +23,13 @@ import { runJobs } from './pool';
 import { report } from './profile-report';
 import { type Job, diff, r2, spec, tagOpponents } from './strength';
 
-const N = Number(process.env.N ?? 6),
-  CN = Number(process.env.CN ?? 3),
-  SN = Number(process.env.SN ?? 2);
+const N = Number(process.env.N ?? 2),
+  CN = Number(process.env.CN ?? 1),
+  SN = Number(process.env.SN ?? 1);
 /** 相手がこれより少ない物差しは測らない（数体の癖で大きく振れるため） */
 const MIN_OPP = 4;
 /** 強さスコアに使うチップ: 役割ごとに効いた上位の枚数と、空振りとみなす発動率 */
-const PANEL = 3,
+const PANEL = 2,
   MIN_FIRE = 0.2;
 const DIR = 'packages/data/json/analysis';
 const parts = GAME_DATA.parts;
@@ -84,8 +87,7 @@ function panel(chips: Record<string, ChipEvidence>): Chip[] {
 }
 
 /** 2〜4. パーツ */
-async function measureParts(pan: Chip[]): Promise<Record<string, PartEvidence>> {
-  const keys = profileKeys(GAME_DATA);
+async function measureParts(pan: Chip[], keys: string[]): Promise<Record<string, PartEvidence>> {
   const frames: FrameSize[] = ['S', 'M', 'L'];
   const jobs: Job[] = frames.map((f) => ({ build: { ...(base as Build), frame: f }, seeds: N }));
   for (const key of keys) {
@@ -120,7 +122,12 @@ async function measureParts(pan: Chip[]): Promise<Record<string, PartEvidence>> 
       },
     };
   });
-  // 標準の構成に入っているパーツは差し替えても基準と同じになる。代わりに「同じ枠のほかのパーツの平均」の裏返しを入れる
+  return evidence;
+}
+
+/** 標準の構成に入っているパーツは差し替えても基準と同じになる。代わりに「同じ枠のほかのパーツの平均」の裏返しを入れる */
+function invertHosts(evidence: Record<string, PartEvidence>): void {
+  const keys = Object.keys(evidence);
   for (const key of keys) {
     const [slot, k] = key.split('.') as [Slot, string];
     const me = variant(slot, k);
@@ -132,13 +139,35 @@ async function measureParts(pan: Chip[]): Promise<Record<string, PartEvidence>> 
     e.lift = r2(-mean((x) => x.lift));
     for (const g of Object.keys(e.byTag)) e.byTag[g] = r2(-mean((x) => x.byTag[g] ?? 0));
   }
-  return evidence;
 }
 
-if (!process.argv.includes('--report')) {
-  const chips = await measureChips();
+const args = process.argv.slice(2);
+const want = args.filter((a) => !a.startsWith('--'));
+const read = <T>(f: string): T | null => (existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as T) : null);
+
+if (!args.includes('--report')) {
+  const all = profileKeys(GAME_DATA);
+  const keys = want.length ? all.filter((k) => want.includes(k) || want.includes(k.split('.')[1])) : all;
+  if (want.length && !keys.length) throw new Error(`パーツ ${want.join(' ')} がない`);
+  // チップ1枚ずつ: 前回の結果が今のエンジンのものなら使う
+  const oldChips = read<{ meta: { engine: string }; chips: Record<string, ChipEvidence> }>(`${DIR}/chip-evidence.json`);
+  const fresh = oldChips?.meta.engine === ENGINE_VERSION && Object.keys(oldChips.chips).length > 0;
+  const chips = args.includes('--chips') || !fresh ? await measureChips() : oldChips!.chips;
+  if (!fresh && !args.includes('--chips')) process.stderr.write('チップ1枚ずつの結果が古いので測り直した\n');
   const pan = panel(chips);
-  const evidence = await measureParts(pan);
+  // 名前を挙げたときは、同じエンジン・同じチップで測った前回の根拠に足す
+  const old = read<{ meta: { engine: string; strength?: { chips: string[] } }; parts: Record<string, PartEvidence> }>(
+    `${DIR}/part-evidence.json`,
+  );
+  const same =
+    old?.meta.engine === ENGINE_VERSION && old.meta.strength?.chips.join() === ['なし', ...pan.map(chipKey)].join();
+  if (want.length && !same) process.stderr.write('前回の根拠と条件が違うので、パーツ全部を測る\n');
+  const evidence = {
+    ...(want.length && same ? old!.parts : {}),
+    ...(await measureParts(pan, want.length && same ? keys : all)),
+  };
+  invertHosts(evidence);
+  const ordered = Object.fromEntries(all.filter((k) => evidence[k]).map((k) => [k, evidence[k]]));
   const meta = {
     engine: ENGINE_VERSION,
     seeds: N,
@@ -149,10 +178,10 @@ if (!process.argv.includes('--report')) {
     note: '標準の構成（default-build.json）の1枠だけ差し替え、相性の大きさで全 NPC と戦わせた数字。npm run parts:profile で作り直す',
     strength: { seeds: SN, chips: ['なし', ...pan.map(chipKey)] },
   };
-  writeFileSync(`${DIR}/part-evidence.json`, JSON.stringify({ meta, parts: evidence }, null, 2) + '\n');
+  writeFileSync(`${DIR}/part-evidence.json`, JSON.stringify({ meta, parts: ordered }, null, 2) + '\n');
   writeFileSync(
     `${DIR}/chip-evidence.json`,
-    JSON.stringify({ meta: { engine: ENGINE_VERSION, seeds: CN, minFire: MIN_FIRE }, chips }, null, 2) + '\n',
+    JSON.stringify({ meta: { engine: ENGINE_VERSION, seeds: fresh && !args.includes('--chips') ? (oldChips!.meta as { seeds?: number }).seeds ?? CN : CN, minFire: MIN_FIRE }, chips }, null, 2) + '\n',
   );
 }
 console.log(report());

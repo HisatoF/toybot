@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { PART_PROFILES, matchTags } from '@toybot/data/analysis';
 import type { ChipEvidence, MatchTag, PartEvidence, Slot } from '@toybot/types';
+import { SIM_HEAD, TOO_CLOSE, simRow, tooClose } from './similar';
 
 const DIR = 'packages/data/json/analysis';
 /** 要件と逆に出ているとみなす差と、要件にない大きな傾向とみなす差 */
@@ -114,6 +115,15 @@ function partReport(f: PartFile): number {
       '|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|',
       ...sc,
     );
+  const close = tooClose(f.parts);
+  md.push(
+    '',
+    '## 似たもの',
+    '',
+    `> 同じ枠で総合 ${TOO_CLOSE} 以上の組。要件＝得意・苦手の重なり、仕組み＝持っている仕組みの項目と弾の形の重なり、数値＝parts.json の数値の近さ、戦い方＝物差しごとの得意苦手の向きの近さ（0〜1）。役割がかぶっていないかを見る（\`npm run parts:similar -- <パーツ>\` で1つずつ）。`,
+    '',
+    ...(close.length ? [...SIM_HEAD, ...close.map(simRow)] : ['なし']),
+  );
   writeFileSync(`${DIR}/part-evidence.md`, md.join('\n') + '\n');
   return gaps;
 }

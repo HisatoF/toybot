@@ -16,7 +16,8 @@
 
 ## パーツのコンセプトを受けたとき（ADR-121・132）
 - コンセプトは hisato が伝え、分析から先（分析 → 要件化 → パラメータ化 → 調整）は Claude が落とし込む。手順は packages/data/json/analysis/README.md の「運用の流れ」。
-- 言葉のまま packages/data/json/analysis/concepts.md に記録し、要件（part-profiles.json の goodVs・badVs・score）に落とす。分析は `npm run parts:profile`（マシンスペック・AIチップ1枚ずつ・強さスコア）。
+- 言葉のまま packages/data/json/analysis/concepts.md に記録し、要件（part-profiles.json の goodVs・badVs・score）に落とす。分析は `npm run parts:profile`（マシンスペック・AIチップ1枚ずつ・強さスコア、全部で2〜3分）。
+- 新しいパーツはスキル「パーツ生産」の手順で作る。似たものチェック（`npm run parts:similar`）で既存パーツと役割がかぶらないかを見て、足したパーツだけ測る（`npm run parts:profile -- <パーツ>`、10秒前後）。
 - 要件と数字が食い違っても、見立てを数字に合わせて消さない。直すのは数値・挙動の側。狙いを変えるのは hisato の決定（決定カード）。
 - 見立てと根拠は画面に出さないマスクデータ。使ってよいのは tools だけ。
 
