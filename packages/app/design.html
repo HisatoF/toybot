@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="./src/polish.css" />
     <link rel="stylesheet" href="./src/hud.css" />
     <link rel="stylesheet" href="./src/parts.css" />
+    <link rel="stylesheet" href="./src/plist.css" />
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/design.css" />
   </head>
@@ -109,9 +110,30 @@
       </section>
 
       <section>
-        <h2>札</h2>
-        <p class="lead">左に絵、右に名前と数値。今より良い数値は緑▲、悪い数値は赤▼。選んでいる札は青緑の縁と印。</p>
-        <div class="cards narrow" id="cards"></div>
+        <h2>パーツの一覧</h2>
+        <p class="lead">
+          1行は
+          絵・名前・小さな札・数値（太い数字と棒）・重量・出力だけ。数値の見出しは区切りの行に1回だけ出して列を揃える。
+          棒はその一覧で一番良い値が満タン、今より良い数値は緑▲、悪い数値は赤▼。選んでいる行は青緑の縁と印。
+          武装は「癖なし」「癖あり」の札で種類ごとに出す・隠す（点線で薄い札は隠している種類）。
+          説明・購入・エンチャントは行の横の「i」で開く詳しくの札へ。持っている物は行を押すだけで付く。 下は本番の
+          PartPicker を見本の持ち物で描いたもの。
+        </p>
+        <div class="ds-panel narrow" id="dsList"></div>
+      </section>
+
+      <section>
+        <h2>詳しくの札・癖の欄</h2>
+        <p class="lead">
+          札の大きさは中身で変えない（癖のあり・なしやエンチャントの開閉で揺れない）。中身は札の中で流し、次の一手のボタンは下に固定。
+          癖は1つを「いつ → 何が ×倍率」の札で見せる（色は効き目の種類: 攻め=黄、速さ=緑、守り=紫）。
+          化ける組が揃うと2枚に「×2」と組の帯、エンチャントで足した癖・強化した癖には印。倍率は組・強化を入れた後の値。
+          癖なしの品は同じ場所に点線の空き札。
+        </p>
+        <div class="row ds-sheets">
+          <div class="ds-sheet" id="dsSheetQuirk"></div>
+          <div class="ds-sheet" id="dsSheetPlain"></div>
+        </div>
       </section>
 
       <section>

@@ -100,6 +100,11 @@ export class PartPicker {
     this.detail = null;
   }
 
+  /** 詳しくの札を開いた状態にする（描き直しは呼ぶ側。デザインの見本ページでも使う） */
+  openDetail(id: string): void {
+    this.detail = id;
+  }
+
   /** 詳しくの札を閉じる（Esc・パッドの B・タブの切り替え）。開いていたら true */
   closeDetail(): boolean {
     if (!this.detail) return false;
@@ -186,6 +191,7 @@ export class PartPicker {
               ],
         lines,
         fit: part.fit ? { text: `${part.fit}${t('fit')}`, hit: part.fit === b.frame } : undefined,
+        arm: true,
         warn: on ? null : warnOf(s),
         patch,
       });
@@ -268,10 +274,16 @@ export class PartPicker {
     const s = stats(GAME_DATA, { ...b, ...patch });
     const qs = [...l.opts, ...addedQuirks(l)];
     const combo = comboOf(GAME_DATA, qs);
-    const tags = () => {
-      const out: HTMLElement[] = l.opts.map((q) => h('span', 'ptag quirk', quirkText(q)[0]));
-      for (const e of l.ench ?? []) out.push(enchTag(e));
-      if (combo) out.push(h('span', 'ptag combo', `${t('comboTag')}${comboName(combo.name)}`));
+    // 詳しくの札では癖・組は癖の欄に出すので、札には能力の強化だけ
+    const tags = (sheet?: boolean) => {
+      if (sheet) return (l.ench ?? []).filter((e) => e.k === 'stat').map(enchTag);
+      // 一覧では癖1つに札1つ（足した癖は＋、強化した癖は▲を名前に付ける）、組は✦、能力の強化はその印と割合
+      const plused = (l.ench ?? []).flatMap((e) => (e.k === 'plus' ? [e.q] : []));
+      const out: HTMLElement[] = qs.map((q) =>
+        h('span', 'ptag quirk', `${l.opts.includes(q) ? '' : '+'}${quirkText(q)[0]}${plused.includes(q) ? '▲' : ''}`),
+      );
+      if (combo) out.push(h('span', 'ptag combo', `✦${comboName(combo.name)}`));
+      for (const e of l.ench ?? []) if (e.k === 'stat') out.push(enchTag(e));
       return out;
     };
     const out = part.o + l.opts.reduce((n, q) => n + (GAME_DATA.quirks?.[q]?.o ?? 0), 0) + enchOutput(l);
@@ -286,7 +298,8 @@ export class PartPicker {
         { k: 'weight', txt: String(part.w) },
         { k: 'output', txt: String(out) },
       ],
-      lines: [...qs.map((q) => quirkText(q).join(': ')), combo ? t('comboEff') : '', descText(part.d)],
+      lines: [descText(part.d)],
+      arm: true,
       tags,
       warn: on ? null : warnOf(s),
       patch,

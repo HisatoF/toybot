@@ -9,6 +9,7 @@ import type { Build } from '@toybot/types';
 import type { Loot } from '@toybot/economy';
 import { enchantRows, type EnchantHost } from './enchant-ui';
 import { partIcon, type PartKind } from './part-icons';
+import { quirkPanel } from './quirk-view';
 import { t, type UiKey } from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -41,10 +42,13 @@ export interface Entry {
   /** 詳しくにだけ出す文 */
   lines: string[];
   fit?: { text: string; hit: boolean };
-  tags: () => HTMLElement[];
+  /** sheet: 詳しくの札に出すとき（癖の欄と重なる札は省く） */
+  tags: (sheet?: boolean) => HTMLElement[];
   warn: string | null;
   patch: Partial<Build>;
   loot?: Loot;
+  /** 武装の品か（癖の欄を出す。癖なしの品も同じ大きさの空きの欄にして札の大きさを揃える） */
+  arm?: boolean;
   /** 一覧の行を押したとき */
   onRow: () => void;
 }
@@ -59,7 +63,7 @@ export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLEl
   ic.innerHTML = partIcon(e.icon, 36);
   const nm = h('div', 'sname');
   nm.append(h('b', '', e.title));
-  const tags = e.tags();
+  const tags = e.tags(true);
   if (e.on) tags.unshift(h('span', 'ptag worn', `✓ ${t('equipped')}`));
   if (tags.length) {
     const tg = h('div', 'ptags');
@@ -72,16 +76,21 @@ export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLEl
   head.append(ic, nm, x);
   box.append(head);
 
+  // 中身は札の中で流す（札の大きさは中身で変えない）
+  const body = h('div', 'sbody');
   // 数値: 大きな数字と棒
   const grid = h('div', 'sgrid');
   for (const n of e.nums) grid.append(tile(n));
   for (const n of e.cost) grid.append(tile(n, e.warn ? 'bad' : 'cost'));
-  if (grid.childElementCount) box.append(grid);
+  if (grid.childElementCount) body.append(grid);
+  if (e.arm) body.append(quirkPanel(e.loot, g.build));
 
-  if (e.warn) box.append(h('p', 'swarn', `⚠ ${e.warn}`));
+  if (e.warn) body.append(h('p', 'swarn', `⚠ ${e.warn}`));
   const text = h('div', 'stext');
   for (const l of e.lines) if (l) text.append(h('p', '', l));
-  if (text.childElementCount) box.append(text);
+  if (text.childElementCount) body.append(text);
+  if (e.loot) body.append(...enchantRows(g, e.loot));
+  box.append(body);
 
   // 次の一手
   const act = h('div', 'sact');
@@ -102,8 +111,8 @@ export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLEl
     main = null;
   }
   if (main) act.append(main);
-  if (act.childElementCount) box.append(act);
-  if (e.loot) box.append(...enchantRows(g, e.loot));
+  if (!act.childElementCount && e.on) act.append(h('span', 'sworn', `✓ ${t('equipped')}`));
+  box.append(act);
   // 焦点を移す先が無ければ閉じるボタンにする
   if (!box.querySelector('.pmain:not(:disabled)')) x.classList.add('pmain');
   return box;
