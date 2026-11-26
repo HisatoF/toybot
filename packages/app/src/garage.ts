@@ -13,7 +13,7 @@ import { closeChipPicker, condShelf, renderChips } from './chips';
 import { isSeen } from './list-prefs';
 import { leaveShop, newCount, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
 import { renderNav, stepDest, type Dest } from './nav';
-import { versusPanel, watchPanel, type NextMatch, type WatchHooks } from './menu-panels';
+import { rivals, versusPanel, watchPanel, type NextMatch, type WatchHooks } from './menu-panels';
 export type { NextMatch } from './menu-panels';
 import { paintPanel } from './garage-paint';
 import { PartPicker } from './picker';
@@ -77,7 +77,7 @@ export class GarageScreen {
     /** league: リーグの次の相手に挑む。free: フリー対戦（ADR-106） */
     private onFight: (me: Build, kind: 'league' | 'free') => void,
     /** 予想・観戦の枠から開くもの */
-    private watchHooks: WatchHooks,
+    private watchHooks: Omit<WatchHooks, 'pair'>,
   ) {
     this.next = next;
     this.picker = new PartPicker(this);
@@ -144,7 +144,8 @@ export class GarageScreen {
     this.tabs.hidden = this.dest === 'versus' || this.dest === 'watch';
     if (this.dest === 'shop') this.renderShop(chKey);
     else if (this.dest === 'versus') this.list.replaceChildren(...versusPanel(this.next, this.shop.freePrize()));
-    else if (this.dest === 'watch') this.list.replaceChildren(...watchPanel(this.watchHooks));
+    else if (this.dest === 'watch')
+      this.list.replaceChildren(...watchPanel({ ...this.watchHooks, pair: rivals(this.next) }));
     else this.renderTabs(b, chKey);
     this.renderDetail();
 

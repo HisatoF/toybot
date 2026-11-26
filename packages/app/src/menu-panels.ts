@@ -5,6 +5,7 @@
  */
 import type { Build, League } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
+import { PortraitMaker, SIDE } from '@toybot/render';
 import { frameName, leagueName, npcName, t } from './i18n';
 
 /** ガレージの下に出す次の試合（リーグの何人目か、制覇後はフリー対戦） */
@@ -25,6 +26,34 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
   return e;
 }
 
+/** マシンの絵（文字より絵、ADR-102・130）。WebGL が使えなければ絵なしで続ける */
+let maker: PortraitMaker | null | undefined;
+function portrait(b: Build | undefined, side: 0 | 1, cls: string): HTMLElement {
+  const box = h('span', cls);
+  if (!b) return box;
+  try {
+    maker ??= new PortraitMaker(160, 2);
+  } catch {
+    maker = null;
+  }
+  if (maker) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = maker.draw(b, GAME_DATA.frames[b.frame].r, SIDE[side]);
+    box.append(img);
+  }
+  return box;
+}
+
+/** 予想・観戦の絵に使う2台: 次の相手と、同じリーグのもう1人 */
+export function rivals(next: NextMatch): [Build, Build] {
+  const names = next.league?.npcs ?? [];
+  const other = NPCS.find(
+    (n) => n.name === names[(next.beaten + 1) % Math.max(1, names.length)] && n.name !== next.opp.name,
+  );
+  return [next.opp, other ?? NPCS.find((n) => n.name !== next.opp.name) ?? next.opp];
+}
+
 /** 今いるリーグの番号（全制覇の後は全部の数） */
 function leagueIndex(lg: League | null): number {
   return lg ? LEAGUES.findIndex((l) => l.key === lg.key) : LEAGUES.length;
@@ -41,8 +70,10 @@ export function versusPanel(next: NextMatch, freePrize: number): HTMLElement[] {
       const st = i < next.beaten ? 'done' : i === next.beaten ? 'now' : 'later';
       const row = h('li', 'lrow ' + st);
       const b = NPCS.find((n) => n.name === name);
+      const pic = portrait(b, 1, 'lpic');
+      pic.append(h('span', 'lmark', st === 'done' ? '✓' : String(i + 1)));
       row.append(
-        h('span', 'lmark', st === 'done' ? '✓' : String(i + 1)),
+        pic,
         h('b', '', npcName(name)),
         h('span', 'lsub', b ? frameName(b.frame, GAME_DATA.frames[b.frame].name) : ''),
         h('span', 'lst', t(st === 'done' ? 'ladderBeat' : st === 'now' ? 'ladderNext' : 'ladderLater')),
@@ -82,22 +113,41 @@ export interface WatchHooks {
   predict: (() => void) | null;
   /** NPC どうしの観戦を始める */
   watch: () => void;
+  /** 絵に使う2台（今のリーグの相手など） */
+  pair: [Build, Build];
 }
 
-/** 予想・観戦の枠: 札を2枚（予想・観戦）。次の一手は札ごとのボタン1つ */
+const BIG_ICON = {
+  predict:
+    '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M9 6v6M7 8h4"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/></svg>',
+};
+
+/** 予想・観戦の枠: 札ごとに大きな絵・名前・1文・ボタン1つ */
 export function watchPanel(hooks: WatchHooks): HTMLElement[] {
-  const card = (title: string, note: string, btn: string, go: (() => void) | null, why?: string) => {
+  const card = (art: HTMLElement, title: string, note: string, btn: string, go: (() => void) | null, why?: string) => {
     const c = h('div', 'mcard' + (go ? '' : ' off'));
-    c.append(h('b', '', title), h('p', '', note));
+    const body = h('div', 'mbody');
+    body.append(h('b', '', title), h('p', '', note));
     const b = h('button', 'buy', btn) as HTMLButtonElement;
     b.disabled = !go;
     if (go) b.onclick = go;
-    c.append(b);
-    if (!go && why) c.append(h('span', 'why', why));
+    const act = h('div', 'mact');
+    act.append(b);
+    if (!go && why) act.append(h('span', 'why', why));
+    body.append(act);
+    c.append(art, body);
     return c;
   };
+  // 予想: 2台の絵とコイン。観戦: 2台の絵と VS
+  const pairArt = (mark: HTMLElement) => {
+    const a = h('div', 'mart');
+    a.append(portrait(hooks.pair[0], 0, 'mpic'), mark, portrait(hooks.pair[1], 1, 'mpic'));
+    return a;
+  };
+  const coin = h('span', 'mmark coinmark');
+  coin.innerHTML = BIG_ICON.predict;
   return [
-    card(t('predictCard'), t('predictNote'), t('predictOpen'), hooks.predict, t('predictOff')),
-    card(t('watchNpc'), t('watchNpcNote'), t('watchGo'), hooks.watch),
+    card(pairArt(coin), t('predictCard'), t('predictNote'), t('predictOpen'), hooks.predict, t('predictOff')),
+    card(pairArt(h('span', 'mmark', 'VS')), t('watchNpc'), t('watchNpcNote'), t('watchGo'), hooks.watch),
   ];
 }
