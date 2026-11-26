@@ -3,6 +3,7 @@
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { ENGINE_VERSION, rngF, sim } from '@toybot/engine';
 import { addCoins, ServerError } from './accounts';
+import { logBattle } from './battle-log';
 import { ghostCard, type GhostCard } from './ghosts';
 import type { Match, Store } from './store';
 
@@ -130,6 +131,18 @@ export function settleMatch(store: Store, matchId: string, now: number, take = G
   for (const [id, n] of Object.entries(pay)) addCoins(store, id, n);
   m.payouts = pay;
   store.putMatch(m);
+  // 戦績の記録（ADR-133）。賭け試合はゴースト同士なので、両側をプレイヤーの構成として数える（NPC は持ち主で見分ける）
+  logBattle(store, {
+    id: m.id,
+    at: now,
+    mode: 'bet',
+    engineVersion: m.engineVersion,
+    stage: m.stage,
+    seed: m.seed,
+    builds: m.builds,
+    owners: m.owners,
+    run: x,
+  });
   if (x.win !== -1) {
     m.owners.forEach((o, k) => {
       const g = store.ghost(o);

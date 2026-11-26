@@ -3,6 +3,7 @@ import type { SoloState } from '@toybot/economy';
 
 export type { SoloState };
 import type { Build, StageKey, Winner } from '@toybot/types';
+import { buildKeys, type BattleLog, type BuildKey } from '@toybot/record';
 
 export interface Account {
   id: string;
@@ -55,6 +56,29 @@ export interface Match {
   payouts?: Record<string, number>;
 }
 
+/** 日ごとの集計の1行（ADR-133）。鍵は day・engineVersion・mode・offline・league・kind・key、残りは足し込む数 */
+export interface DailyRow {
+  day: string;
+  engineVersion: string;
+  mode: string;
+  offline: boolean;
+  /** 一人遊び以外は -1 */
+  league: number;
+  kind: string;
+  key: string;
+  games: number;
+  wins: number;
+  draws: number;
+  koWins: number;
+  dealt: number;
+  taken: number;
+  /** 試合時間の合計（秒） */
+  time: number;
+}
+
+export const dailyKey = (r: DailyRow) =>
+  [r.day, r.engineVersion, r.mode, r.offline ? 1 : 0, r.league, r.kind, r.key].join('\u0000');
+
 export interface Store {
   /** まとめて書く（途中で失敗したら全部なかったことにする）。1つの要求・1回の片づけを1つにまとめる */
   transaction<T>(fn: () => T): T;
@@ -71,6 +95,17 @@ export interface Store {
   putMatch(m: Match): void;
   match(id: string): Match | undefined;
   matches(): Match[];
+  /** 戦績の記録（ADR-133）。構成はハッシュで1回だけ保存し、索引（パーツ・チップなど）も付ける */
+  putBuild(hash: string, b: Build): void;
+  build(hash: string): Build | undefined;
+  buildKeys(hash: string): BuildKey[];
+  /** 新しく書けたら true（同じ id がすでにあれば何もしない） */
+  putBattle(log: BattleLog): boolean;
+  /** 日ごとの集計に足し込む（同じ鍵の行は数を足す）。消さずに持ち続ける */
+  addDaily(rows: DailyRow[]): void;
+  daily(): DailyRow[];
+  /** 記録した順。version を渡すとその版だけ */
+  battles(version?: string): BattleLog[];
 }
 
 /** すべてメモリに置く保存先（再起動で消える） */
@@ -80,6 +115,9 @@ export class MemoryStore implements Store {
   private gh = new Map<string, Ghost>();
   private ms = new Map<string, Match>();
   private tk = new Map<string, Ticket>();
+  private bd = new Map<string, Build>();
+  private bt = new Map<string, BattleLog>();
+  private dl = new Map<string, DailyRow>();
   private seq = 0;
   transaction<T>(fn: () => T): T {
     // メモリでは巻き戻さない（テストと手元用）
@@ -132,5 +170,37 @@ export class MemoryStore implements Store {
   }
   matches() {
     return [...this.ms.values()].map((m) => structuredClone(m));
+  }
+  putBuild(hash: string, b: Build) {
+    if (!this.bd.has(hash)) this.bd.set(hash, structuredClone(b));
+  }
+  build(hash: string) {
+    const b = this.bd.get(hash);
+    return b && structuredClone(b);
+  }
+  buildKeys(hash: string) {
+    const b = this.bd.get(hash);
+    return b ? buildKeys(b) : [];
+  }
+  putBattle(log: BattleLog) {
+    if (this.bt.has(log.id)) return false;
+    this.bt.set(log.id, structuredClone(log));
+    return true;
+  }
+  addDaily(rows: DailyRow[]) {
+    for (const r of rows) {
+      const k = dailyKey(r);
+      const o = this.dl.get(k);
+      if (!o) this.dl.set(k, { ...r });
+      else for (const f of ['games', 'wins', 'draws', 'koWins', 'dealt', 'taken', 'time'] as const) o[f] += r[f];
+    }
+  }
+  daily() {
+    return [...this.dl.values()].map((r) => ({ ...r }));
+  }
+  battles(version?: string) {
+    return [...this.bt.values()]
+      .filter((x) => version === undefined || x.engineVersion === version)
+      .map((x) => structuredClone(x));
   }
 }
