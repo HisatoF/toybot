@@ -1,5 +1,5 @@
 // フェーズ4：弾の移動と当たり
-import { blast, hurt, readOut } from './combat';
+import { blast, hurt, piercesDodge, readOut } from './combat';
 import { clamp } from './geometry';
 import { qmul } from './quirks';
 import type { Machine } from './state';
@@ -150,7 +150,8 @@ export function updateShots(ctx: World): void {
         return false;
       }
       if ((!(tg.airT > 0) || p.aa) && Math.hypot(tg.x - p.x, tg.y - p.y) < tg.s.r + p.size) {
-        if (tg.dodgeT > 0) {
+        const through = piercesDodge(ctx, p);
+        if (tg.dodgeT > 0 && !through) {
           if (!p.dodged) {
             p.dodged = true;
             hurt(ctx, M[p.o], tg, 0, p.kind, 0, p.tele);
@@ -167,6 +168,7 @@ export function updateShots(ctx: World): void {
             p.kind === 'reflect' ? 'reflected' : p.kind,
             0,
             p.tele,
+            through,
           );
           if (p.kind === 'net') tg.slowT = p.slow * (M[p.o].q ? qmul(ctx, M[p.o], 'slow') : 1);
           if (p.swap) swapPlaces(ctx, M[p.o], tg);

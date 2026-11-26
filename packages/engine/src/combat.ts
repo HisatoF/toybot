@@ -69,7 +69,7 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
   const tg = ctx.M[1 - p.o],
     src = ctx.M[p.o];
   if (!(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
-    hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele);
+    hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash);
   if (ctx.rec)
     ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
 }
@@ -87,10 +87,24 @@ export function launchUp(ctx: World, src: Machine, en: Machine, t: number) {
   en.guard = false;
   if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, launch: true, tx: en.x, ty: en.y });
 }
-export function hurt(ctx: World, src: Machine, tgt: Machine, dmg: number, kind: string, kb?: number, tele?: boolean) {
+/** 回避の無敵でもかわせない弾か（rules.dodgeThrough、ADR-143） */
+export function piercesDodge(ctx: World, p: Shot): boolean {
+  const D = ctx.dodgeThrough;
+  return (D.net && p.kind === 'net') || (D.hack && !!p.hack) || (D.splash && !!p.splash);
+}
+export function hurt(
+  ctx: World,
+  src: Machine,
+  tgt: Machine,
+  dmg: number,
+  kind: string,
+  kb?: number,
+  tele?: boolean,
+  through?: boolean,
+) {
   // 読み勝ち：溜めのある攻撃（狙い撃ち・踏み込み）を回避か盾で受けたとき
   const telegraphed = !!tele || (kind === 'main' && src.lungeT > 0);
-  if (tgt.dodgeT > 0) {
+  if (tgt.dodgeT > 0 && !through) {
     if (telegraphed) {
       tgt.reads++;
       if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tgt.i, read: true, tx: tgt.x, ty: tgt.y });
@@ -158,6 +172,15 @@ export function hurt(ctx: World, src: Machine, tgt: Machine, dmg: number, kind: 
     src.chainN = ctx.t - src.lastHit <= 1.5 ? src.chainN + 1 : 1;
     src.lastHit = ctx.t;
     src.maxChain = Math.max(src.maxChain || 0, src.chainN);
+  }
+  // 押されない相手（履帯）を近接で叩いたときは、押す力が叩いた側へはね返る（ADR-143）
+  if (kb && tgt.s.noKB && KN?.recoil && kind === 'main' && src.s.p.main.melee) {
+    const ddx = src.x - tgt.x,
+      ddy = src.y - tgt.y,
+      d = Math.hypot(ddx, ddy) || 1,
+      v = (kb * KN.recoil * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
+    src.kbx += (ddx / d) * v;
+    src.kby += (ddy / d) * v;
   }
   if (kb && !tgt.s.noKB) {
     const ddx = tgt.x - src.x,
