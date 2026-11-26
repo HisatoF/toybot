@@ -9,7 +9,7 @@ import type { World } from './world';
 export function usable(ctx: World, me: Machine, act: ActionKey, d: number): boolean {
   const p = me.s.p;
   if (act === 'guard') return !!p.defense.guard && me.guardCd <= 0;
-  if (act === 'dodge') return !!p.legs.dodgeCd && me.dodgeCd <= 0;
+  if (act === 'dodge') return !!p.legs.dodgeCd && me.dodgeCd <= 0 && !(ctx.slowNoDodge && me.slowT > 0);
   if (act === 'lunge') return !!p.main.melee && me.lungeCd <= 0 && d < 200;
   if (act === 'focus') return me.focusCd <= 0;
   if (act === 'place') {

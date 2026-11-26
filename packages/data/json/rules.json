@@ -32,6 +32,7 @@
     "knock": {
       "perDmg": 0.5,
       "charge": 0.3,
+      "recoil": 3,
       "refWeight": 45,
       "minMul": 0.4,
       "maxMul": 2.5,
@@ -48,6 +49,8 @@
     }
   },
   "lead": 0.6,
+  "dodgeThrough": ["net", "hack", "splash"],
+  "slowNoDodge": true,
   "ench": {
     "plus": 1.5,
     "o": 1,

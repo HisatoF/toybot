@@ -346,6 +346,13 @@ export interface Rules {
    * useOutput = 付いた分が出力を使うか（使うなら能力・癖の強化は1枠 o、癖の追加はその癖の出力）。重量は増えない
    */
   ench?: { plus: number; o: number; useOutput: boolean };
+  /**
+   * 回避ダッシュの無敵でもかわせない弾（ADR-143）。net = 網、hack = ハッキング弾、splash = 爆風（爆発の範囲に入れば当たる）。
+   * 網や妨害で回避を読み返す手を作るため。無しなら回避は何でもかわす
+   */
+  dodgeThrough?: ('net' | 'hack' | 'splash')[];
+  /** 網やワイヤーで鈍っている間は回避ダッシュを出せない（ADR-143）。無しなら出せる */
+  slowNoDodge?: boolean;
 }
 
 /** 動き方の数値（ADR-115）。慣性・間合いの遊び幅・向きの切り返し・ノックバックの滑り */
@@ -379,6 +386,8 @@ export interface MotionRules {
     maxMul: number;
     kind: Record<string, number>;
     charge?: number;
+    /** 押されない相手（履帯）を近接で叩いたとき、押す力のこの割合が叩いた側へはね返る（無しならはね返らない。ADR-143） */
+    recoil?: number;
   };
   /** 積んだ重さによる加速の倍率：重さ 0 で light、上限で heavy（ADR-129） */
   loadAcc?: { light: number; heavy: number };
