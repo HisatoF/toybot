@@ -151,6 +151,12 @@ export class GarageScreen {
     );
     // 下の挑戦ボタンは組むときだけ（買う間は隠す、1画面1目的）
     this.foot.hidden = this.dest === 'shop';
+    // 店は品の札を並べるので右の枠を広げる（展示台は小さくなっても付けた姿は見える）
+    const scr = document.getElementById('garageScr')!;
+    if (scr.classList.contains('shopping') !== (this.dest === 'shop')) {
+      scr.classList.toggle('shopping', this.dest === 'shop');
+      requestAnimationFrame(() => this.resize());
+    }
     if (this.dest === 'shop') this.renderShop(chKey);
     else this.renderTabs(b, chKey);
     this.renderDetail();

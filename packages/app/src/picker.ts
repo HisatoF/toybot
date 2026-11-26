@@ -17,6 +17,7 @@ import { partIcon, partKind } from './part-icons';
 import { statLabel } from './stat-icons';
 import { arrange, cycleSort, isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
 import { detailSheet, type Entry, type Num } from './part-detail';
+import { shopTiles } from './shop-tiles';
 import { armNums, cell, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
 import {
   actionName,
@@ -218,10 +219,17 @@ export class PartPicker {
 
   /** ショップ: 今並んでいる物と、これから並ぶ物（たたむ） */
   private shopList(sale: Entry[], later: Entry[], cols: UiKey[], cost: boolean): HTMLElement[] {
-    const out: HTMLElement[] = [this.head(t('onSale'), sale.length, cols, cost)];
-    if (sale.length) out.push(...sale.map((e) => this.row(e, cols, cost)));
+    const head = h('div', 'phead stilehead');
+    head.append(h('b', '', t('onSale')), h('span', 'count', String(sale.length)));
+    const out: HTMLElement[] = [head];
+    if (sale.length) out.push(this.tiles(sale));
     else out.push(h('p', 'pempty', t('noSale')));
     return [...out, ...this.later(later, cols, cost)];
+  }
+
+  /** 店は品の絵が主役の札（パネル）で並べる（shop-tiles.ts） */
+  private tiles(es: Entry[]): HTMLElement {
+    return shopTiles(es, this.g, this.detail, this.openEntry?.patch ?? null);
   }
 
   /** 持ち物の下に、店で買える品の数と店へのボタン（店は別の画面） */
@@ -476,7 +484,7 @@ export class PartPicker {
     box.ontoggle = () => (laterOpen = box.open);
     const sum = h('summary');
     sum.append(h('b', '', t('laterGroup')), h('span', 'count', String(items.length)));
-    box.append(sum, ...items.map((e) => this.row(e, cols, cost)));
+    box.append(sum, ...(this.shopMode ? [this.tiles(items)] : items.map((e) => this.row(e, cols, cost))));
     return [box];
   }
 }

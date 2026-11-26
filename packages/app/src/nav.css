@@ -1,7 +1,7 @@
 /* ---------- 見出しとタブ（nav.ts、ADR-137） ---------- */
 
 /* 見出しの帯: 左に「戻る＋画面の絵と名前」、右にコインと⚙。ガレージ・店・対戦・予想と観戦で同じ形 */
-.shead,
+.scrhead,
 #garageScr .ghead {
   display: flex;
   align-items: center;
@@ -64,42 +64,123 @@
   padding: 7px 8px;
 }
 
-/* 対戦: リーグの表 */
-.ladder {
-  list-style: none;
-  margin: 0 0 8px;
-  padding: 0;
-  display: grid;
-  gap: 6px;
+/* 対戦: リーグのトーナメント表（下の自分から上の優勝へ登る）。左の線が自分の道で、倒した所まで塗る */
+.bracket {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
-.lrow {
-  display: grid;
-  grid-template-columns: 56px 1fr auto;
-  grid-template-areas: 'mark name st' 'mark sub st';
+.bktop {
+  display: flex;
   align-items: center;
-  column-gap: 10px;
+  gap: 8px;
+  margin-left: 44px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--fill-4);
+  font-size: var(--fs-lg);
+}
+.bktop .crown {
+  font-size: var(--fs-2xl);
+}
+.bktop span:last-child {
+  margin-left: auto;
+  color: var(--glow);
+  font-weight: 900;
+}
+.bkrow {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  min-height: 84px;
+}
+/* 道: 縦の線の上半分（この試合から上の試合へ）と下半分（下から来る道）、相手へ伸びる横の線 */
+.bkline {
+  --arm: var(--fill-3);
+  position: relative;
+  align-self: stretch;
+  background: linear-gradient(var(--arm), var(--arm)) 20px 50% / calc(100% - 20px) 4px no-repeat;
+}
+.bkline::before,
+.bkline::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  width: 4px;
+  background: var(--fill-3);
+}
+.bkline::before {
+  top: 0;
+  bottom: 50%;
+}
+.bkline::after {
+  top: 50%;
+  bottom: 0;
+}
+.bkrow.done .bkline {
+  --arm: var(--a);
+}
+.bkrow.done .bkline::before,
+.bkrow.done .bkline::after,
+.bkrow.now .bkline::after,
+.bkrow.me .bkline::before {
+  background: var(--a);
+}
+.bkrow.now .bkline {
+  --arm: var(--glow);
+}
+.bkrow.me .bkline {
+  --arm: var(--a);
+}
+.bkrow.me .bkline::after {
+  display: none;
+}
+.bkcard {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  margin: 6px 0;
   padding: 8px 12px;
   border-radius: var(--r-md);
   background: var(--fill-1);
   border: 1px solid var(--edge);
 }
-.lrow .lpic {
-  grid-area: mark;
+.bktx {
+  display: grid;
+  min-width: 0;
+}
+.bktx b {
+  font-size: var(--fs-lg);
+}
+.bkcard .lsub {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.bkcard .lst {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+.bkcard .retry {
+  grid-column: 2 / -1;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--b);
+}
+.bkcard .lpic {
   position: relative;
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
   border-radius: var(--r-md);
   background: var(--fill-2);
 }
-.lrow .lpic img {
+.bkcard .lpic img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.lrow.done .lpic img {
-  filter: grayscale(1);
-}
-.lrow .lmark {
+.bkcard .lmark {
   position: absolute;
   left: -6px;
   top: -6px;
@@ -108,50 +189,39 @@
   width: 22px;
   height: 22px;
   font-size: var(--fs-xs);
-  border-radius: var(--r-pill);
   font-weight: 900;
+  border-radius: var(--r-pill);
   background: var(--surface-sunk);
   color: var(--muted);
   border: 1px solid var(--edge);
 }
-.lrow b {
-  grid-area: name;
-  font-size: var(--fs-lg);
-}
-.lrow .lsub {
-  grid-area: sub;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-.lrow .lst {
-  grid-area: st;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  color: var(--muted);
-}
-.lrow .retry {
-  grid-column: 2 / -1;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  color: var(--b);
-}
-.lrow.done {
+.bkrow.done .bkcard {
   opacity: 0.6;
 }
-.lrow.done .lmark {
+.bkrow.done .lpic img {
+  filter: grayscale(1);
+}
+.bkrow.done .lmark {
   background: var(--good);
   color: var(--ink);
 }
-.lrow.now {
-  border-color: var(--a);
+.bkrow.now .bkcard {
+  border-color: var(--glow);
   background: var(--fill-2);
+  box-shadow: 0 0 0 3px rgba(255, 200, 69, 0.18);
 }
-.lrow.now .lmark {
+.bkrow.now .lmark {
   background: var(--glow);
   color: var(--ink);
 }
-.lrow.now .lst {
+.bkrow.now .lst {
   color: var(--glow);
+}
+.bkrow.me .bkcard {
+  border-color: var(--a);
+}
+.bkrow.me .bktx b {
+  color: var(--a);
 }
 .lclear {
   font-size: var(--fs-xl);

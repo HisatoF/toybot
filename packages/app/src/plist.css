@@ -447,7 +447,9 @@
   font-weight: 900;
 }
 .psheet .ptag,
-.psheet .fit {
+.stile .ptag,
+.psheet .fit,
+.stile .fit {
   margin-left: 0;
   font-size: var(--fs-xs);
   font-weight: 800;
@@ -456,18 +458,25 @@
   white-space: nowrap;
 }
 .psheet .ptag.price,
+.stile .ptag.price,
 .psheet .ptag.combo,
-.psheet .ptag.ench {
+.stile .ptag.combo,
+.psheet .ptag.ench,
+.stile .ptag.ench {
   background: rgba(255, 200, 69, 0.16);
   color: var(--glow);
 }
-.psheet .ptag.lock {
+.psheet .ptag.lock,
+.stile .ptag.lock {
   background: var(--fill-2);
   color: var(--muted);
 }
 .psheet .ptag.lock.reward,
+.stile .ptag.lock.reward,
 .psheet .ptag.quirk,
-.psheet .ptag.worn {
+.stile .ptag.quirk,
+.psheet .ptag.worn,
+.stile .ptag.worn {
   background: rgba(127, 224, 176, 0.14);
   color: var(--good);
 }

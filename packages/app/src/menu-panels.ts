@@ -1,6 +1,6 @@
 /**
  * 上の段の「対戦」と「予想・観戦」の右の枠（ADR-137）。展示台（左）と下の挑戦ボタンはガレージと同じ物を使う。
- * - 対戦: リーグの表（今のリーグの相手を倒した・次・この後で並べ、リーグの並びと2周目も見せる）
+ * - 対戦: リーグのトーナメント表（倒した・次・この後）と、リーグの並び（2周目の印）
  * - 予想・観戦: 勝敗予想（オンラインのときだけ、ADR-123）と NPC どうしの観戦
  */
 import type { Build, League } from '@toybot/types';
@@ -26,16 +26,21 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
   return e;
 }
 
-/** マシンの絵（文字より絵、ADR-102・130）。WebGL が使えなければ絵なしで続ける */
-let maker: PortraitMaker | null | undefined;
-export function portrait(b: Build | undefined, side: 0 | 1, cls: string): HTMLElement {
+/** マシンの絵（文字より絵、ADR-102・130）。px は絵の一辺（大きく出す所は大きく描く）。WebGL が使えなければ絵なしで続ける */
+const makers = new Map<number, PortraitMaker | null>();
+export function makerOf(px: number): PortraitMaker | null {
+  if (!makers.has(px))
+    try {
+      makers.set(px, new PortraitMaker(px, 2));
+    } catch {
+      makers.set(px, null);
+    }
+  return makers.get(px) ?? null;
+}
+export function portrait(b: Build | undefined, side: 0 | 1, cls: string, px = 160): HTMLElement {
   const box = h('span', cls);
   if (!b) return box;
-  try {
-    maker ??= new PortraitMaker(160, 2);
-  } catch {
-    maker = null;
-  }
+  const maker = makerOf(px);
   if (maker) {
     const img = document.createElement('img');
     img.alt = '';
@@ -59,34 +64,56 @@ function leagueIndex(lg: League | null): number {
   return lg ? LEAGUES.findIndex((l) => l.key === lg.key) : LEAGUES.length;
 }
 
-/** 対戦の枠: リーグの表と、リーグの並び */
-export function versusPanel(next: NextMatch): HTMLElement[] {
-  const out: HTMLElement[] = [];
+/**
+ * 対戦の左: リーグのトーナメント表（勝ち抜き。下の自分から1人ずつ倒して上の優勝へ登る、ADR-096）。
+ * 相手の順はリーグの並びどおり。倒した所まで道を色で塗り、次の相手を光らせる。
+ */
+export function bracket(next: NextMatch, me: Build): HTMLElement {
+  const box = h('div', 'bracket');
   const lg = next.league;
-  if (lg) {
-    out.push(h('div', 'group', `${t('ladder')} · ${leagueName(lg.key, lg.name)}`));
-    const list = h('ol', 'ladder');
-    lg.npcs.forEach((name, i) => {
-      const st = i < next.beaten ? 'done' : i === next.beaten ? 'now' : 'later';
-      const row = h('li', 'lrow ' + st);
-      const b = NPCS.find((n) => n.name === name);
-      const pic = portrait(b, 1, 'lpic');
-      pic.append(h('span', 'lmark', st === 'done' ? '✓' : String(i + 1)));
-      row.append(
-        pic,
-        h('b', '', npcName(name)),
-        h('span', 'lsub', b ? frameName(b.frame, GAME_DATA.frames[b.frame].name) : ''),
-        h('span', 'lst', t(st === 'done' ? 'ladderBeat' : st === 'now' ? 'ladderNext' : 'ladderLater')),
-      );
-      if (st === 'now' && next.retry) row.append(h('span', 'retry', t('lostLast')));
-      list.append(row);
-    });
-    out.push(list);
-  } else out.push(h('div', 'lclear', t('allClear')));
+  if (!lg) {
+    box.append(h('div', 'lclear', t('allClear')));
+    return box;
+  }
+  const top = h('div', 'bktop');
+  top.append(h('span', 'crown', '👑'), h('b', '', leagueName(lg.key, lg.name)), h('span', '', t('bkChamp')));
+  box.append(top);
+  // 上（決勝）から下（1戦目）へ並べ、いちばん下に自分
+  [...lg.npcs].reverse().forEach((name, ri) => {
+    const i = lg.npcs.length - 1 - ri;
+    const st = i < next.beaten ? 'done' : i === next.beaten ? 'now' : 'later';
+    const b = NPCS.find((n) => n.name === name);
+    const row = h('div', 'bkrow ' + st);
+    const card = h('div', 'bkcard');
+    const pic = portrait(b, 1, 'lpic');
+    pic.append(h('span', 'lmark', st === 'done' ? '✓' : String(i + 1)));
+    const tx = h('span', 'bktx');
+    tx.append(
+      h('b', '', npcName(name)),
+      h('span', 'lsub', b ? frameName(b.frame, GAME_DATA.frames[b.frame].name) : ''),
+    );
+    card.append(
+      pic,
+      tx,
+      h('span', 'lst', t(st === 'done' ? 'ladderBeat' : st === 'now' ? 'ladderNext' : 'ladderLater')),
+    );
+    if (st === 'now' && next.retry) card.append(h('span', 'retry', t('lostLast')));
+    row.append(h('span', 'bkline'), card);
+    box.append(row);
+  });
+  const mine = h('div', 'bkrow me');
+  const card = h('div', 'bkcard');
+  const tx = h('span', 'bktx');
+  tx.append(h('b', '', me.name), h('span', 'lsub', frameName(me.frame, GAME_DATA.frames[me.frame].name)));
+  card.append(portrait(me, 0, 'lpic'), tx);
+  mine.append(h('span', 'bkline'), card);
+  box.append(mine);
+  return box;
+}
 
-  // リーグの並び: 制覇・挑戦中・まだ（2周目は印を付ける）
-  out.push(h('div', 'group', t('leagues')));
-  const cur = leagueIndex(lg);
+/** 対戦の右下: リーグの並び（制覇・挑戦中・まだ、2周目は印） */
+export function leagueRow(next: NextMatch): HTMLElement[] {
+  const cur = leagueIndex(next.league);
   const row = h('div', 'lgrow');
   LEAGUES.forEach((l, i) => {
     const st = i < cur ? 'done' : i === cur ? 'now' : 'locked';
@@ -101,9 +128,7 @@ export function versusPanel(next: NextMatch): HTMLElement[] {
     );
     row.append(c);
   });
-  out.push(row);
-
-  return out;
+  return [h('div', 'group', t('leagues')), row];
 }
 
 export interface WatchHooks {

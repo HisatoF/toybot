@@ -54,6 +54,36 @@ export class PortraitMaker {
     return url;
   }
 
+  /**
+   * 主武器だけの絵（店の札でパーツを主役に見せる）。同じ形の砲塔と砲身だけを残し、札いっぱいに寄せて描く
+   */
+  drawMain(b: Build, R: number, side: string): string {
+    const key = JSON.stringify(['main', b.main, b.paint ?? null, side, R]);
+    const hit = this.cache.get(key);
+    if (hit) return hit;
+    const rig = buildVehicle(b, R, side);
+    rig.ring.visible = false;
+    for (const c of rig.root.children) c.visible = c === rig.body;
+    for (const c of rig.body.children) c.visible = c === rig.turret;
+    rig.root.rotation.y = -0.65;
+    rig.turret.rotation.y = 0.35;
+    // 砲塔と砲身が札いっぱいに収まるよう、大きさと位置を合わせる
+    rig.root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(rig.turret);
+    const size = box.getSize(new THREE.Vector3());
+    const k = 104 / Math.max(size.x, size.z, size.y * 1.6);
+    rig.root.scale.setScalar(k);
+    rig.root.updateMatrixWorld(true);
+    const c = new THREE.Box3().setFromObject(rig.turret).getCenter(new THREE.Vector3());
+    rig.root.position.set(-c.x, 6 - c.y, -c.z);
+    this.scene.add(rig.root);
+    this.renderer.render(this.scene, this.camera);
+    const url = this.renderer.domElement.toDataURL('image/png');
+    this.scene.remove(rig.root);
+    this.cache.set(key, url);
+    return url;
+  }
+
   get px(): number {
     return this.size;
   }

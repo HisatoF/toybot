@@ -12,6 +12,8 @@ export const MENU = {
   navVersus: { ja: '対戦', en: 'Battle' },
   navWatch: { ja: '予想・観戦', en: 'Watch' },
   ladder: { ja: 'リーグの表', en: 'League table' },
+  bkChamp: { ja: '優勝', en: 'Champion' },
+  nextOpp: { ja: '次の相手', en: 'Next opponent' },
   ladderBeat: { ja: '倒した', en: 'Beaten' },
   ladderNext: { ja: '次の相手', en: 'Next' },
   ladderLater: { ja: 'この後', en: 'Later' },
