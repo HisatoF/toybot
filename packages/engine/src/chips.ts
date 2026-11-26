@@ -38,9 +38,9 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
     case 'emelee':
       return !!en.s.p.main.melee;
     case 'far':
-      return d > me.s.p.main.range;
+      return me.farOn ?? d > me.s.p.main.range;
     case 'near':
-      return d < 120;
+      return me.nearOn ?? d < 120;
     case 'wall':
       return me.x < 60 || me.x > 540 || me.y < 60 || me.y > 540;
     case 'nolos':
@@ -65,6 +65,16 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return me.chainN >= 5 && ctx.t - me.lastHit <= 1.5;
   }
   return false;
+}
+/**
+ * 距離の条件の判定をフレームの頭で1回だけ進める。遊び幅（rules.motion.condBand）があれば、
+ * 一度成り立ったら幅の分だけ戻るまで成り立ち続ける（境目で行き来しない。ADR-142）
+ */
+export function updateRangeConds(ctx: World, me: Machine, d: number): void {
+  const B = ctx.motion.condBand ?? 0,
+    R = me.s.p.main.range;
+  me.farOn = me.farOn && B ? d > R - B : d > R;
+  me.nearOn = me.nearOn && B ? d < 120 + B : d < 120;
 }
 export function pick(ctx: World, me: Machine, en: Machine, d: number, role: Role): [ActionKey | null, number] {
   const list = me.b.chips[role];
