@@ -4,7 +4,8 @@
  */
 export { handle, type ApiEnv, type Req, type Res } from './api';
 export { addCoins, devLogin, ServerError, startSave } from './accounts';
-export { buyItem, issueTickets, MAX_TICKETS, submitSolo } from './solo';
+export { buyItem, enchantLoot, issueTickets, scrapLoot, MAX_TICKETS, submitSolo, type SubmitMeta } from './solo';
+export { dailyRows, logBattle, summarize } from './battle-log';
 export { ghostCard, registerGhost, type GhostCard } from './ghosts';
 export {
   matchView,
@@ -21,11 +22,12 @@ export {
   MemoryStore,
   type Account,
   type Bet,
+  type DailyRow,
   type Ghost,
   type Match,
   type SoloState,
   type Store,
   type Ticket,
 } from './store';
-export { verifyRecord, type VerifyResult } from './verify';
+export { verifyRecord, verifyRun, type VerifyResult } from './verify';
 export { replayOf, type Replay } from './replay';

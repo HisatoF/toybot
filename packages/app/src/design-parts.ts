@@ -1,0 +1,115 @@
+/**
+ * デザインの見本ページの「パーツの一覧・詳しくの札・癖の欄」。
+ * 本番と同じ PartPicker・detailSheet をそのまま見本のお店（固定の持ち物と拾い物）で描くので、
+ * 一覧や札を直せばここも同じに変わる（見本用の組み立てを二重に持たない）。
+ */
+import { DEFAULT_BUILD, LEAGUES, NPCS } from '@toybot/data';
+import type { ItemState, Loot } from '@toybot/economy';
+import { PartPicker, type PickerHost } from './picker';
+import type { ShopAccess } from './shop-access';
+import { shopTabs } from './shop-screen';
+import { renderHead } from './nav';
+import { MenuScreens } from './menu-screens';
+import { bracket } from './bracket';
+
+const $ = (id: string) => document.getElementById(id)!;
+
+/** 見本の拾い物: 化ける組が揃った物（エンチャント付き）、癖1つの物、癖2つの物 */
+const LOOT: Loot[] = [
+  {
+    id: 1,
+    slot: 'main',
+    part: 'scatter',
+    opts: ['taikuu', 'renda'],
+    ench: [
+      { k: 'stat', stat: 'dmg', v: 0.12 },
+      { k: 'plus', q: 'taikuu' },
+    ],
+  },
+  { id: 2, slot: 'main', part: 'rifle', opts: ['mikiri'] },
+  { id: 3, slot: 'main', part: 'hammer', opts: ['gyakujo', 'kokoroe'] },
+];
+const STATE: Record<string, ItemState> = { 'main.blaster': 'owned', 'main.none': 'owned', 'main.scatter': 'buy' };
+
+const shop: ShopAccess = {
+  money: () => 120,
+  pending: () => 0,
+  state: (k) => STATE[k] ?? (k.startsWith('main.') ? 'locked' : 'owned'),
+  price: () => 150,
+  league: () => 2,
+  buy: () => false,
+  freePrize: () => 60,
+  loot: () => LOOT,
+  shards: () => 5,
+  enchSlots: () => 2,
+  locks: () => 1,
+  scrap: () => false,
+  enchant: async () => null,
+};
+
+/** 一覧（listId があれば）と、詳しくの札を1枚（open の行を開いた状態） */
+function demo(listId: string | null, sheetId: string, open: string): void {
+  const host: PickerHost = {
+    build: { ...DEFAULT_BUILD },
+    shop,
+    set: () => draw(),
+    render: () => draw(),
+    preview: () => {},
+  };
+  const picker = new PartPicker(host);
+  picker.openDetail(open);
+  const draw = () => {
+    const list = picker.arms();
+    if (listId) $(listId).replaceChildren(...list);
+    const s = picker.sheet();
+    $(sheetId).replaceChildren(...(s ? [s.el] : []));
+  };
+  draw();
+}
+
+/** 店の画面: 上の段（行き先）と下の段（棚）、一覧は並んでいる品とこれから並ぶ品 */
+function demoShop(): void {
+  const host: PickerHost = {
+    build: { ...DEFAULT_BUILD },
+    shop,
+    set: () => draw(),
+    render: () => draw(),
+    preview: () => {},
+  };
+  const picker = new PartPicker(host);
+  picker.shopMode = true;
+  const draw = () => {
+    const bar = document.createElement('div');
+    bar.className = 'tabs';
+    bar.append(...shopTabs('arms', () => {}));
+    $('dsShop').replaceChildren(bar, ...picker.arms());
+  };
+  draw();
+}
+
+/** ホーム（本番の MenuScreens を見本の進みで描く）と、行き先の画面の見出し */
+function demoNav(): void {
+  const lg = LEAGUES[0];
+  const opp = NPCS.find((n) => n.name === lg.npcs[1]) ?? NPCS[0];
+  new MenuScreens({
+    build: () => DEFAULT_BUILD,
+    next: () => ({ opp, league: lg, beaten: 1, retry: false }),
+    money: () => 200,
+    newCount: () => 3,
+    freePrize: () => 60,
+    go: () => {},
+    fight: () => {},
+    predict: null,
+    watch: () => {},
+  }).render('home');
+  renderHead($('dsHead'), 'shop', () => {});
+  $('dsBracket').replaceChildren(bracket({ opp, league: lg, beaten: 1, retry: false }, DEFAULT_BUILD));
+  // 人数が少ないリーグ: 回戦が減り、札が大きくなる（人数から大きさを計算、ADR-141）
+  const small = { ...lg, npcs: lg.npcs.slice(0, 3) };
+  $('dsBracketS').replaceChildren(bracket({ opp, league: small, beaten: 1, retry: false }, DEFAULT_BUILD));
+}
+
+demo('dsList', 'dsSheetQuirk', 'loot:1');
+demoShop();
+demoNav();
+demo(null, 'dsSheetPlain', 'main.scatter');

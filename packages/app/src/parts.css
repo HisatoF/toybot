@@ -1,96 +1,7 @@
 /*
- * 車体・武装の札（picker.ts）。polish.css の後に読む。
- * 札は「左に絵、右に名前と数値」。数値は小さな見出し＋太い数字で、横に並べて読み比べやすくする。
+ * 武装の差し込み口・これから並ぶ・作戦の選び窓・エンチャント。polish.css の後に読む。
+ * 車体・武装の一覧の行と「詳しく」の札は plist.css。
  */
-
-/* ---------- 札 ---------- */
-.opt.pcard {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
-}
-.pcard .picon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: var(--r-md);
-  background: var(--fill-2);
-  color: var(--paper);
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.pcard.on .picon {
-  background: var(--a);
-  color: var(--ink);
-}
-.pcard.locked .picon {
-  opacity: 0.45;
-}
-.pcard .pbody {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-}
-/* 選んでいる印は絵の角に小さく（左の余白を取らない） */
-.opt.pcard.on {
-  padding-left: 12px;
-}
-.opt.pcard.on::before {
-  left: 42px;
-  top: 6px;
-  width: 16px;
-  height: 16px;
-  background-size: 10px;
-  box-shadow: 0 0 0 2px var(--surface);
-  z-index: 1;
-}
-
-/* 数値の並び: 左に性能、右に重量と出力 */
-.pstats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  font-size: var(--fs-md);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.pstats .st {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
-}
-.pstats i {
-  font-style: normal;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  opacity: 0.55;
-}
-.pcost {
-  display: inline-flex;
-  gap: 10px;
-  margin-left: auto;
-  color: var(--muted);
-}
-.pcard.locked .pstats {
-  opacity: 0.55;
-}
-/* 付けると上限を超える札 */
-.pcard .pwarn {
-  color: var(--b);
-  opacity: 1;
-  font-weight: 800;
-}
-.pcard.bad .pcost {
-  color: var(--b);
-}
 
 /* ---------- 武装の差し込み口 ---------- */
 .slots {
@@ -182,26 +93,8 @@ details.later > summary .count {
   border-radius: var(--r-pill);
   background: var(--fill-3);
 }
-details.later > .opt,
-details.later > .buyrow {
-  width: 100%;
+details.later > .prow {
   margin-bottom: 8px;
-}
-
-/* 今付けている物と比べて良い数値は緑、悪い数値は赤（色だけに頼らないよう矢印も付ける） */
-.pstats .st.up {
-  color: var(--good);
-}
-.pstats .st.down {
-  color: var(--worse);
-}
-.pstats .st.up::after {
-  content: '▲';
-  font-size: var(--fs-glyph);
-}
-.pstats .st.down::after {
-  content: '▼';
-  font-size: var(--fs-glyph);
 }
 
 /* ---------- 作戦の選ぶボタンと選び窓（プルダウンの代わり） ---------- */
@@ -331,4 +224,215 @@ details.later > .buyrow {
 .opt.loot .top {
   flex-wrap: wrap;
   gap: 4px;
+}
+
+/* エンチャント（ADR-131）: 拾い物の札の下の行と、枠の札 */
+.group .shards,
+.group .locks {
+  margin-left: 8px;
+}
+.shards,
+.locks,
+.ecost span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 900;
+}
+.shards i,
+.locks i,
+.ecost i {
+  font-style: normal;
+}
+.shards i,
+.ecost .cs i {
+  color: var(--good);
+}
+.ecost .cc i {
+  color: var(--coin-deep);
+}
+.ecost {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: 6px;
+}
+.ecost .bad {
+  color: var(--b);
+}
+.opt .ptag.ench {
+  margin-left: 0;
+  background: rgba(255, 200, 69, 0.16);
+  color: var(--glow);
+}
+.lootrow {
+  display: flex;
+  gap: 8px;
+  margin: -4px 0 10px;
+  padding: 0 4px;
+}
+.lootrow button {
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: inherit;
+  background: var(--fill-2);
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 5px 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lootrow .ebtn.on {
+  background: var(--glow);
+  color: var(--ink);
+}
+.lootrow .sbtn.armed {
+  background: var(--b);
+  color: var(--ink);
+}
+.lootrow button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.enchant {
+  margin: -4px 0 12px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  animation: fadeUp 0.2s var(--ease-out) both;
+}
+.eslots {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.eslots.n3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.eslot {
+  position: relative;
+  min-height: 92px;
+  background: var(--fill-2);
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  padding: 10px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+.eslot .icon {
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+.eslot .big {
+  font-size: var(--fs-xl);
+  font-weight: 900;
+}
+.eslot small {
+  font-size: var(--fs-xs);
+  opacity: 0.7;
+}
+.eslot.k-stat .big {
+  color: var(--glow);
+}
+.eslot.k-quirk b,
+.eslot.k-plus b {
+  color: var(--good);
+}
+.eslot.empty {
+  border-style: dashed;
+  border-color: var(--fill-3);
+  opacity: 0.6;
+}
+.eslot.closed {
+  border-style: dashed;
+  border-color: var(--fill-3);
+  opacity: 0.5;
+}
+.eslot.closed .lg {
+  font-size: var(--fs-xs);
+  word-break: keep-all;
+}
+.eslot.locked {
+  border-color: var(--glow);
+}
+.eslot.new {
+  animation: enchPop 0.45s var(--ease-spring) both;
+}
+@keyframes enchPop {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.elock {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: var(--fs-xs);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 2px 4px;
+  cursor: pointer;
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.elock.on {
+  opacity: 1;
+  filter: none;
+  background: var(--glow-soft);
+}
+.elock:disabled {
+  opacity: 0.12;
+  cursor: default;
+}
+.ehead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 2px 0;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  opacity: 0.75;
+}
+.efoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.efoot .buy {
+  font: inherit;
+  font-weight: 900;
+  font-size: var(--fs-base);
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 9px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.efoot .buy:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.efoot .buy.busy {
+  opacity: 0.7;
+}
+.efoot .why {
+  color: var(--b);
+  font-size: var(--fs-xs);
+  font-weight: 800;
 }

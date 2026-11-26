@@ -1,0 +1,71 @@
+/**
+ * 店の品の札（パネル）。パーツの絵が主役で、押すと詳しくの札（part-detail.ts）が開き、そこで確かめて買う（ADR-135）。
+ * 絵: 主武器は砲塔と砲身だけを大きく、車体はその車体の機体、サブ・装置は形の絵（機体では小さな箱なので）。
+ * 札の下は名前・値段（NEW）・今より良い／悪い数値だけ。
+ */
+import type { Build } from '@toybot/types';
+import type { Entry } from './part-detail';
+import { GAME_DATA } from '@toybot/data';
+import { SIDE } from '@toybot/render';
+import { makerOf, portrait } from './menu-panels';
+import { partIcon } from './part-icons';
+import { t } from './i18n';
+
+function h(tag: string, cls = '', text = ''): HTMLElement {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+export interface TileHost {
+  readonly build: Build;
+  preview(patch: Partial<Build> | null): void;
+}
+
+/** 品の絵（パーツが主役）。店の詳しくの画面でも大きく使う */
+export function artOf(e: Entry, build: Build): HTMLElement {
+  const b = { ...build, ...e.patch };
+  if (e.id.startsWith('chassis.')) return portrait(b, 0, 'sart', 240);
+  const box = h('span', 'sart');
+  const m = e.id.startsWith('main.') ? makerOf(240) : null;
+  if (m) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = m.drawMain(b, GAME_DATA.frames[b.frame].r, SIDE[0]);
+    box.append(img);
+  } else {
+    box.classList.add('icon');
+    box.innerHTML = partIcon(e.icon, 72);
+  }
+  return box;
+}
+
+/** 品の札を並べた枠。open は詳しくを開いている品 */
+export function shopTiles(es: Entry[], g: TileHost, open: string | null, keep: Partial<Build> | null): HTMLElement {
+  const grid = h('div', 'stiles');
+  for (const e of es) {
+    const c = h(
+      'button',
+      'stile' + (e.state === 'locked' ? ' locked' : ' sale') + (e.warn ? ' bad' : '') + (open === e.id ? ' open' : ''),
+    ) as HTMLButtonElement;
+    c.dataset.id = e.id;
+    const art = artOf(e, g.build);
+    const name = h('b', 'stname', e.title);
+    const tags = h('span', 'ptags');
+    tags.append(...e.tags());
+    if (e.warn) tags.prepend(h('span', 'ptag warn', '⚠'));
+    // 今より良い・悪い数値だけ（同じなら出さない）
+    const nums = h('span', 'snums');
+    for (const x of e.nums)
+      if (x.vs)
+        nums.append(h('span', 'snum ' + (x.vs === 1 ? 'up' : 'down'), `${t(x.k)} ${x.txt}${x.vs === 1 ? '▲' : '▼'}`));
+    c.append(art, name, tags, nums);
+    if (e.warn) c.title = e.warn;
+    c.onmouseenter = c.onfocus = () => g.preview(e.patch);
+    c.onmouseleave = c.onblur = () => g.preview(keep);
+    c.onclick = e.onRow;
+    grid.append(c);
+  }
+  return grid;
+}

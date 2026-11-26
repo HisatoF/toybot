@@ -1,5 +1,6 @@
 // 店とお金への窓口の型。計算そのものは @toybot/economy（ADR-127）
 import type { ItemState, Loot } from '@toybot/economy';
+import type { Ench } from '@toybot/types';
 
 /** 店とお金への窓口（main.ts が持つ財布を読む・買う） */
 export interface ShopAccess {
@@ -16,4 +17,14 @@ export interface ShopAccess {
   freePrize(): number;
   /** 拾った癖付きのパーツ */
   loot(): readonly Loot[];
+  /** 拾い物を分解したかけら（ADR-131） */
+  shards(): number;
+  /** 今の進みで使えるエンチャントの枠の数 */
+  enchSlots(): number;
+  /** エンチャントで枠を固定する印 */
+  locks(): number;
+  /** 拾い物を分解する。できたら true */
+  scrap(loot: number): boolean;
+  /** エンチャントする（lock は固定する枠）。付いた中身、できなければ null（オンラインでは抽選をサーバーが決める） */
+  enchant(loot: number, lock: number[]): Promise<Ench[] | null>;
 }

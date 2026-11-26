@@ -33,14 +33,16 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
 }
 
 /**
- * 結果カードを root に描く。onNext は大きなボタン（ガレージへ／別の試合）、onReplay は「もう一度見る」。
- * 返り値の要素の大きなボタンに、出したときに焦点を当てる（Enter で次へ進める）
+ * 結果カードを root に描く。onNext は「ガレージへ（組み直す）／別の試合」、onReplay は「もう一度見る」。
+ * 自分の試合で onAgain があれば「次の試合」も出す。大きなボタンは勝てば次の試合、負けたら組み直す（ADR-137）。
+ * 返り値の要素の大きなボタンに、出したときに焦点を当てる（Enter で進める）
  */
 export function renderResult(
   root: HTMLElement,
   r: ResultInfo,
   onNext: () => void,
   onReplay: () => void,
+  onAgain?: () => void,
 ): HTMLButtonElement {
   const outcome = r.win === -1 ? 'draw' : r.mine ? (r.win === 0 ? 'win' : 'lose') : 'watch';
   root.className = `result ${outcome}`;
@@ -77,10 +79,18 @@ export function renderResult(
   const btns = h('div', 'rbtns');
   const replay = h('button', 'rreplay', t('replay')) as HTMLButtonElement;
   replay.onclick = onReplay;
-  const next = h('button', 'primary rnext', r.mine ? t('back') : t('next')) as HTMLButtonElement;
+  const next = h('button', 'rnext', r.mine ? t('rebuild') : t('next')) as HTMLButtonElement;
   next.onclick = onNext;
   btns.append(replay, next);
+  let main = next;
+  if (r.mine && onAgain) {
+    const again = h('button', 'ragain', t('nextMatch')) as HTMLButtonElement;
+    again.onclick = onAgain;
+    btns.append(again);
+    if (r.win === 0) main = again;
+  }
+  main.classList.add('primary');
   card.append(btns);
   root.replaceChildren(card);
-  return next;
+  return main;
 }

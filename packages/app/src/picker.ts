@@ -1,17 +1,24 @@
 /**
  * ガレージの「車体」「武装」タブの一覧（ADR-102: 文字より絵と数字、選ぶ前に結果が見える）。
  *
- * - 札は 絵・名前・数値（このマシンに付けたときの値）・重量と出力。説明は選んでいる札だけ
- * - 武装は差し込み口（主武器・サブ・装置）を上で選び、一覧はその口の物だけにする（長い一覧を読ませない）
- * - 付けると出力オーバーになる札には、その場で理由の札を出す
+ * - 一覧の1行は 絵・名前・数値の棒だけ。数値の見出しは区切りの行に1回だけ出す（行ごとに文字を読ませない）
+ * - 説明・行動・癖の説明・買う・エンチャントは「詳しく」の札（part-detail.ts）に分ける
+ * - 武装は差し込み口（主武器・サブ・装置）を上で選び、一覧はその口の物だけにする
+ * - 武装は「癖なし」（店の品）と「癖あり」（拾ったパーツ）に分け、上の札でそれぞれ出す・隠すを切り替える
  * - まだ並んでいない物は「これから並ぶ」にたたむ（触れると数値の増減は見える）
  */
-import type { Build, Slot } from '@toybot/types';
+import type { Build } from '@toybot/types';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { comboOf, stats, type MachineStats } from '@toybot/engine';
-import { equipLoot, equipPlain, wearing } from '@toybot/economy';
+import { equipLoot, equipPlain, wearing, type Loot } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
+import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
+import { statLabel } from './stat-icons';
+import { arrange, cycleSort, isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
+import { detailSheet, type Entry, type Num } from './part-detail';
+import { shopTiles } from './shop-tiles';
+import { armNums, cell, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
 import {
   actionName,
   chassisName,
@@ -38,27 +45,35 @@ export interface PickerHost {
   set(patch: Partial<Build>): void;
   render(): void;
   preview(patch: Partial<Build> | null): void;
+  /** 店の画面を開く（無ければ店へのボタンを出さない） */
+  openShop?(): void;
 }
 
-type ArmSlot = 'main' | 'sub' | 'device';
 const ARMS: [ArmSlot, UiKey][] = [
   ['main', 'slotMain'],
   ['sub', 'slotSub'],
   ['device', 'slotDevice'],
 ];
-
-/** 札に並べる数値1つ: 見出し・表示・比べる値・高いほど良いなら 1（低いほど良いなら -1） */
-type Stat = [UiKey, string, number?, (1 | -1)?];
-const r1 = (x: number) => (Math.round(x * 10) / 10).toString();
+/** 一覧の数値の列（区切りの行に見出しを1回だけ出す） */
+const ARM_COLS: Record<ArmSlot, UiKey[]> = {
+  main: ['dmgK', 'rangeK', 'cdK'],
+  sub: ['dmgK', 'rangeK', 'cdK'],
+  device: ['dmgK', 'cdK'],
+};
+const CHASSIS_COLS: UiKey[] = ['hp', 'spd', 'wcapS', 'ocapS'];
 
 /** 「これから並ぶ」を開いたままにするか（描き直しても閉じない） */
 let laterOpen = false;
 
 export class PartPicker {
+  /** 店の画面で描くか（ガレージは持ち物だけ、店は並んでいる品とこれから並ぶ品だけ） */
+  shopMode = false;
   /** 武装タブで選んでいる差し込み口 */
   slot: ArmSlot = 'main';
-  /** 買うかどうか選んでいる品物 */
-  forSale: string | null = null;
+  /** 「詳しく」の札を開いている行（車体・武装の品は 'chassis.x'・'main.x'、拾い物は 'loot:id'） */
+  private detail: string | null = null;
+  /** 今の一覧で詳しくを開いている行（描き直しのたびに作る） */
+  private openEntry: Entry | null = null;
 
   constructor(private g: PickerHost) {}
 
@@ -66,15 +81,35 @@ export class PartPicker {
   cycleSlot(d: 1 | -1): void {
     const i = ARMS.findIndex(([s]) => s === this.slot);
     this.slot = ARMS[(i + d + ARMS.length) % ARMS.length][0];
+    this.detail = null;
+  }
+
+  /** 詳しくの札を開いた状態にする（描き直しは呼ぶ側。デザインの見本ページでも使う） */
+  openDetail(id: string): void {
+    this.detail = id;
+  }
+
+  /** 詳しくの札を閉じる（Esc・パッドの B・タブの切り替え）。開いていたら true */
+  closeDetail(): boolean {
+    if (!this.detail) return false;
+    this.detail = null;
+    this.openEntry = null;
+    return true;
+  }
+
+  /** 詳しくの札（一覧を描いた後に呼ぶ）。開いていなければ null */
+  sheet(): { el: HTMLElement; patch: Partial<Build>; entry: Entry } | null {
+    const e = this.openEntry;
+    if (!e) return null;
+    return { el: detailSheet(this.g, e, () => this.toggle(null)), patch: e.patch, entry: e };
   }
 
   chassis(cur: string | undefined): HTMLElement[] {
     const b = this.g.build;
     const base = stats(GAME_DATA, b);
-    const out: HTMLElement[] = [];
-    const later: HTMLElement[] = [];
+    const baseNums = this.chassisNums(base);
+    const all: [string, Entry][] = [];
     for (const z of ['S', 'M', 'L'] as const) {
-      const group: HTMLElement[] = [];
       for (const [k, c] of Object.entries(GAME_DATA.chassis)) {
         if (c.frame !== z) continue;
         const patch = { frame: c.frame, legs: c.legs, defense: c.defense };
@@ -84,40 +119,131 @@ export class PartPicker {
         const acts = [lg.act, df.act]
           .filter((a): a is string => !!a)
           .map((a) => actionName(a, GAME_DATA.actions[a]?.name ?? a));
-        const on = k === cur;
-        const card = this.card({
-          on,
+        const e = this.shopEntry(`chassis.${k}`, {
+          on: k === cur,
           icon: partKind('legs', lg),
           title: chassisName(k, c.name),
-          nums: this.compare(
-            [
-              ['hp', String(s.hp), s.hp, 1],
-              ['spd', String(s.spd), s.spd, 1],
-            ],
-            [
-              ['hp', '', base.hp, 1],
-              ['spd', '', base.spd, 1],
-            ],
-          ),
-          cost: [
-            ['wcapK', String(s.wcap)],
-            ['ocapK', String(s.ocap)],
-          ],
-          lines: [on ? descText(c.d) : '', acts.length ? `${t('acts')}: ${acts.join('・')}` : ''],
-          warn: on ? null : this.warnOf(s),
+          nums: compare(this.chassisNums(s), baseNums),
+          cost: [],
+          lines: [descText(c.d), acts.length ? `${t('acts')}: ${acts.join('・')}` : ''],
+          warn: k === cur ? null : warnOf(s),
+          patch,
         });
-        const els = this.shopCard(card, `chassis.${k}`, patch);
-        (this.isLater(`chassis.${k}`) ? later : group).push(...els);
+        all.push([frameName(z, GAME_DATA.frames[z].name), e]);
       }
-      if (group.length) out.push(h('div', 'group', frameName(z, GAME_DATA.frames[z].name)), ...group);
     }
-    return [...out, ...this.later(later)];
+    const es = all.map(([, e]) => e);
+    scaleBars(es, CHASSIS_COLS);
+    this.pickOpen(es);
+    const sale = arrange(es.filter((e) => e.state === 'sale'));
+    const later = arrange(es.filter((e) => e.state === 'locked'));
+    // 店は並んでいる物とこれから並ぶ物。ガレージの持ち物は大きさ（S・M・L）ごとに区切る
+    if (this.shopMode) return this.shopList(sale, later, CHASSIS_COLS, false);
+    const out: HTMLElement[] = [];
+    {
+      for (const z of new Set(all.filter(([, e]) => e.state === 'owned').map(([n]) => n))) {
+        const g = arrange(all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e));
+        out.push(this.head(z, g.length, CHASSIS_COLS, false), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
+      }
+    }
+    return [...out, ...this.toShop(sale.length)];
   }
 
   arms(): HTMLElement[] {
     const b = this.g.build;
     const cur = stats(GAME_DATA, b);
-    // 差し込み口の札: 今付けている物を絵と名前で見せ、押すとその口の一覧に切り替える
+    const slot = this.slot;
+    const cols = ARM_COLS[slot];
+    const curNums = b[slot] === 'none' ? [] : armNums(slot, cur.p[slot]);
+
+    // 店の品（持っている・並んでいる・これから並ぶ）。どれも癖なし
+    const items: Entry[] = [];
+    const worn = !b.opts?.[slot]?.length;
+    for (const [k, part] of Object.entries(GAME_DATA.parts[slot])) {
+      const on = worn && b[slot] === k;
+      const patch = equipPlain(b, slot, k);
+      const s = on ? cur : stats(GAME_DATA, { ...b, ...patch });
+      const lines = [descText(part.d)];
+      if (part.act) lines.push(`${t('acts')}: ${actionName(part.act, GAME_DATA.actions[part.act]?.name ?? part.act)}`);
+      items.push(
+        this.shopEntry(`${slot}.${k}`, {
+          on,
+          icon: partKind(slot, part),
+          title: k === 'none' ? t('none') : partName(k, part.name),
+          nums: k === 'none' ? [] : compare(armNums(slot, s.p[slot]), curNums),
+          cost:
+            k === 'none'
+              ? []
+              : [
+                  { k: 'weight', txt: String(part.w), v: part.w },
+                  { k: 'output', txt: String(part.o), v: part.o },
+                ],
+          lines,
+          fit: part.fit ? { text: `${part.fit}${t('fit')}`, hit: part.fit === b.frame } : undefined,
+          arm: true,
+          warn: on ? null : warnOf(s),
+          patch,
+        }),
+      );
+    }
+    // 拾ったパーツ（ADR-119・120・131）。持ち物で、癖あり
+    const quirky = [...this.g.shop.loot().filter((l) => l.slot === slot)]
+      .reverse()
+      .map((l) => this.lootEntry(slot, l, curNums));
+
+    scaleBars([...items, ...quirky], cols);
+    this.pickOpen([...items, ...quirky]);
+    const plain = arrange(items.filter((e) => e.state === 'owned'));
+    const sale = arrange(items.filter((e) => e.state === 'sale'));
+    const later = arrange(items.filter((e) => e.state === 'locked'));
+
+    const out: HTMLElement[] = [this.slotBar()];
+    if (this.shopMode) return [...out, ...this.shopList(sale, later, cols, true)];
+    // 持ち物: 癖なし・癖ありを分け、それぞれ出す・隠すを切り替える
+    out.push(this.catBar(plain.length, quirky.length));
+    if (prefs.cats.plain) {
+      out.push(this.head(t('catPlain'), plain.length, cols, true));
+      out.push(...plain.map((e) => this.row(e, cols, true)));
+    }
+    if (prefs.cats.quirk && quirky.length) {
+      const head = this.head(t('catQuirk'), quirky.length, cols, true);
+      const extra = h('span', 'pbadges');
+      extra.append(shardBadge(this.g.shop.shards()));
+      if (this.g.shop.locks()) extra.append(lockBadge(this.g.shop.locks()));
+      head.querySelector('.pname')!.append(extra);
+      out.push(head, ...arrange(quirky).map((e) => this.row(e, cols, true)));
+    }
+    if (!prefs.cats.plain && !(prefs.cats.quirk && quirky.length)) out.push(h('p', 'pempty', t('catNone')));
+    return [...out, ...this.toShop(sale.length)];
+  }
+
+  /** ショップ: 今並んでいる物と、これから並ぶ物（たたむ） */
+  private shopList(sale: Entry[], later: Entry[], cols: UiKey[], cost: boolean): HTMLElement[] {
+    const head = h('div', 'phead stilehead');
+    head.append(h('b', '', t('onSale')), h('span', 'count', String(sale.length)));
+    const out: HTMLElement[] = [head];
+    if (sale.length) out.push(this.tiles(sale));
+    else out.push(h('p', 'pempty', t('noSale')));
+    return [...out, ...this.later(later, cols, cost)];
+  }
+
+  /** 店は品の絵が主役の札（パネル）で並べる（shop-tiles.ts） */
+  private tiles(es: Entry[]): HTMLElement {
+    return shopTiles(es, this.g, this.detail, this.openEntry?.patch ?? null);
+  }
+
+  /** 持ち物の下に、店で買える品の数と店へのボタン（店は別の画面） */
+  private toShop(n: number): HTMLElement[] {
+    if (!n || !this.g.openShop) return [];
+    const b = h('button', 'pgoshop') as HTMLButtonElement;
+    b.append(h('span', '', t('toShop')), h('span', 'n', String(n)), h('i', '', '→'));
+    b.onclick = () => this.g.openShop?.();
+    return [b];
+  }
+
+  /** 差し込み口の札: 今付けている物を絵と名前で見せ、押すとその口の一覧に切り替える */
+  private slotBar(): HTMLElement {
+    const b = this.g.build;
     const slots = h('div', 'slots');
     for (const [slot, label] of ARMS) {
       const key = b[slot];
@@ -131,106 +257,217 @@ export class PartPicker {
       btn.onclick = () => {
         if (this.slot === slot) return;
         this.slot = slot;
-        this.forSale = null;
+        this.detail = null;
         this.g.render();
       };
       slots.append(btn);
     }
-    const out: HTMLElement[] = [slots];
-    const later: HTMLElement[] = [];
-    const slot = this.slot;
-    const curNums = b[slot] === 'none' ? [] : this.armNums(slot, cur.p[slot]);
-    const plain = !b.opts?.[slot]?.length;
-    for (const [k, part] of Object.entries(GAME_DATA.parts[slot])) {
-      const on = plain && b[slot] === k;
-      const patch = equipPlain(b, slot, k);
-      const s = on ? cur : stats(GAME_DATA, { ...b, ...patch });
-      const p = s.p[slot];
-      const lines = [on ? descText(part.d) : ''];
-      if (part.act) lines.push(`${t('acts')}: ${actionName(part.act, GAME_DATA.actions[part.act]?.name ?? part.act)}`);
-      const card = this.card({
-        on,
-        icon: partKind(slot, part),
-        title: k === 'none' ? t('none') : partName(k, part.name),
-        nums: k === 'none' ? [] : this.compare(this.armNums(slot, p), curNums),
-        cost:
-          k === 'none'
-            ? []
-            : [
-                ['weight', String(part.w)],
-                ['output', String(part.o)],
-              ],
-        lines,
-        fit: part.fit ? { text: `${part.fit}${t('fit')}`, hit: part.fit === b.frame } : undefined,
-        warn: on ? null : this.warnOf(s),
-      });
-      const els = this.shopCard(card, `${slot}.${k}`, patch);
-      (this.isLater(`${slot}.${k}`) ? later : out).push(...els);
-    }
-    return [...out, ...this.lootCards(slot, curNums), ...this.later(later)];
+    return slots;
   }
 
-  /** 拾った癖付きのパーツ（ADR-119・120）。癖の説明と、化ける組が揃っていれば組の名前を出す */
-  private lootCards(slot: ArmSlot, curNums: Stat[]): HTMLElement[] {
-    const b = this.g.build;
-    const mine = this.g.shop.loot().filter((l) => l.slot === slot);
-    if (!mine.length) return [];
-    const out: HTMLElement[] = [h('div', 'group', t('lootGroup'))];
-    for (const l of [...mine].reverse()) {
-      const part = GAME_DATA.parts[slot][l.part];
-      const on = wearing(b, l);
-      const patch = equipLoot(b, l);
-      const s = stats(GAME_DATA, { ...b, ...patch });
-      const combo = comboOf(GAME_DATA, l.opts);
-      const card = this.card({
-        on,
-        icon: partKind(slot, part),
-        title: partName(l.part, part.name),
-        nums: this.compare(this.armNums(slot, s.p[slot]), curNums),
-        cost: [
-          ['weight', String(part.w)],
-          ['output', String(part.o + l.opts.reduce((n, q) => n + (GAME_DATA.quirks?.[q]?.o ?? 0), 0))],
-        ],
-        lines: [...l.opts.map((q) => quirkText(q).join(': ')), combo ? t('comboEff') : ''],
-        warn: on ? null : this.warnOf(s),
-      });
-      card.classList.add('loot');
-      const top = card.querySelector('.top')!;
-      for (const q of l.opts) top.append(h('span', 'ptag quirk', quirkText(q)[0]));
-      if (combo) top.append(h('span', 'ptag combo', `${t('comboTag')}${comboName(combo.name)}`));
-      card.onmouseenter = card.onfocus = () => this.g.preview(patch);
-      card.onmouseleave = card.onblur = () => this.g.preview(null);
-      card.onclick = () => {
-        this.forSale = null;
-        this.g.set(patch);
+  /** 「癖なし」「癖あり」を出す・隠すの札（押すたびに切り替え、数は中身の数） */
+  private catBar(nPlain: number, nQuirk: number): HTMLElement {
+    const cats = prefs.cats;
+    const bar = h('div', 'pcats');
+    const chip = (k: keyof Cats, label: UiKey, n: number, mark: string) => {
+      const c = h('button', 'pcat k-' + k + (cats[k] ? ' on' : '')) as HTMLButtonElement;
+      c.setAttribute('aria-pressed', String(cats[k]));
+      c.append(h('i', 'mk', mark), h('span', '', t(label)), h('span', 'n', String(n)));
+      c.title = t(cats[k] ? 'catHide' : 'catShow');
+      c.onclick = () => {
+        prefs.cats = { ...cats, [k]: !cats[k] };
+        savePrefs();
+        this.g.render();
       };
-      out.push(card);
+      return c;
+    };
+    bar.append(chip('plain', 'catPlain', nPlain, '●'), chip('quirk', 'catQuirk', nQuirk, '✦'));
+    return bar;
+  }
+
+  /** 拾った癖付きのパーツの行 */
+  private lootEntry(slot: ArmSlot, l: Loot, curNums: Num[]): Entry {
+    const b = this.g.build;
+    const part = GAME_DATA.parts[slot][l.part];
+    const on = wearing(b, l);
+    const patch = equipLoot(b, l);
+    const s = stats(GAME_DATA, { ...b, ...patch });
+    const qs = [...l.opts, ...addedQuirks(l)];
+    const combo = comboOf(GAME_DATA, qs);
+    // 詳しくの札では癖・組は癖の欄に出すので、札には能力の強化だけ
+    const tags = (sheet?: boolean) => {
+      if (sheet) return (l.ench ?? []).filter((e) => e.k === 'stat').map(enchTag);
+      // 一覧では癖1つに札1つ（足した癖は＋、強化した癖は▲を名前に付ける）、組は✦、能力の強化はその印と割合
+      const plused = (l.ench ?? []).flatMap((e) => (e.k === 'plus' ? [e.q] : []));
+      const out: HTMLElement[] = qs.map((q) =>
+        h('span', 'ptag quirk', `${l.opts.includes(q) ? '' : '+'}${quirkText(q)[0]}${plused.includes(q) ? '▲' : ''}`),
+      );
+      if (combo) out.push(h('span', 'ptag combo', `✦${comboName(combo.name)}`));
+      for (const e of l.ench ?? []) if (e.k === 'stat') out.push(enchTag(e));
+      return out;
+    };
+    const out = part.o + l.opts.reduce((n, q) => n + (GAME_DATA.quirks?.[q]?.o ?? 0), 0) + enchOutput(l);
+    return {
+      id: `loot:${l.id}`,
+      state: 'owned',
+      on,
+      icon: partKind(slot, part),
+      title: partName(l.part, part.name),
+      nums: compare(armNums(slot, s.p[slot]), curNums),
+      cost: [
+        { k: 'weight', txt: String(part.w), v: part.w },
+        { k: 'output', txt: String(out), v: out },
+      ],
+      lines: [descText(part.d)],
+      arm: true,
+      tags,
+      warn: on ? null : warnOf(s),
+      patch,
+      loot: l,
+      onRow: () => (on ? this.toggle(`loot:${l.id}`) : this.g.set(patch)),
+    };
+  }
+
+  /** 店の品の行。持っていれば押すと付ける。並んでいる・まだ並ばない物は押すと詳しく（買うのはそこで） */
+  private shopEntry(
+    id: string,
+    o: Omit<Entry, 'id' | 'state' | 'tags' | 'onRow'> & { fit?: { text: string; hit: boolean } },
+  ): Entry {
+    const { shop } = this.g;
+    const st = shop.state(id);
+    const state: Entry['state'] = st === 'owned' ? 'owned' : st === 'locked' || st === 'reward' ? 'locked' : 'sale';
+    const tags = () => {
+      const out: HTMLElement[] = [];
+      if (st === 'locked' || st === 'reward') {
+        const lg = LEAGUES[shop.league(id)];
+        out.push(
+          h(
+            'span',
+            st === 'reward' ? 'ptag lock reward' : 'ptag lock',
+            `${lg ? leagueName(lg.key, lg.name) : ''}${t(st === 'reward' ? 'rewardAt' : 'unlockAt')}`,
+          ),
+        );
+      } else if (st !== 'owned') {
+        if (!isSeen(id)) out.push(h('span', 'ptag new', 'NEW'));
+        out.push(h('span', 'ptag price', `${shop.price(id)} ${t('coins')}`));
+      }
+      if (o.fit) out.push(h('span', 'fit' + (o.fit.hit ? ' hit' : ''), o.fit.text));
+      return out;
+    };
+    const onRow = () => (state === 'owned' && !o.on ? this.g.set(o.patch) : this.toggle(id));
+    return { ...o, id, state, tags, onRow };
+  }
+
+  /** 詳しくの札を開く・閉じる */
+  private toggle(id: string | null): void {
+    this.detail = this.detail === id ? null : id;
+    if (!this.detail) this.openEntry = null;
+    this.g.render();
+    // 開いたら札の最初のボタンへ、閉じたら元の行の「詳しく」へ焦点を移す（パッド・キーボード用）
+    const focus = id
+      ? document.querySelector<HTMLElement>('.psheet .pmain:not(:disabled)')
+      : document.querySelector<HTMLElement>('#glist .prow.open .pinfo');
+    focus?.focus({ preventScroll: true });
+  }
+
+  /** 今の一覧から詳しくを開いている行を探す（拾い物を分解したなどで無くなっていたら閉じる） */
+  private pickOpen(all: Entry[]): void {
+    this.openEntry = all.find((e) => e.id === this.detail) ?? null;
+    if (!this.openEntry) this.detail = null;
+  }
+
+  /** 区切りの行: 種類の名前と数、数値の見出し（行ごとには出さない） */
+  private head(name: string, n: number, cols: UiKey[], cost: boolean): HTMLElement {
+    const e = h('div', 'phead');
+    e.style.setProperty('--n', String(cols.length));
+    const nm = h('span', 'pname');
+    nm.append(h('b', '', name), h('span', 'count', String(n)));
+    e.append(nm);
+    // 見出しを押すと並べ替え（良い順 → 逆順 → 元の順）。今の並べ方に▼▲
+    const sortBtn = (k: string, label: HTMLElement | string, cls = 'pcol') => {
+      const c = h(
+        'button',
+        cls + (prefs.sort?.k === k ? ' sorted' + (prefs.sort.rev ? ' rev' : '') : ''),
+      ) as HTMLButtonElement;
+      c.append(label);
+      c.title = t('sortBy');
+      c.onclick = () => {
+        cycleSort(k);
+        this.g.render();
+      };
+      return c;
+    };
+    for (const k of cols)
+      // 車体の重量・出力の上限は、武装と同じ印に「上限」
+      e.append(
+        sortBtn(k, k === 'wcapS' || k === 'ocapS' ? statLabel(k === 'wcapS' ? 'weight' : 'output', t('capS')) : t(k)),
+      );
+    if (cost) {
+      const both = h('span', 'pcoststack');
+      both.append(statLabel('weight', t('weight'), true, 13), statLabel('output', t('output'), true, 13));
+      e.append(sortBtn('cost', both, 'pcol c'));
     }
-    return out;
+    e.classList.toggle('nocost', !cost);
+    return e;
   }
 
-  /** 武装の数値: 威力（1回の当たり×発数）・射程・間隔。このマシンの大きさに合わせた値 */
-  private armNums(slot: Slot, p: MachineStats['p'][Slot]): Stat[] {
-    const n = (p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
-    const out: Stat[] = [];
-    if (p.dmg) out.push(['dmgK', n > 1 ? `${r1(p.dmg)}×${n}` : r1(p.dmg), p.dmg * n, 1]);
-    if (p.range && slot !== 'device') out.push(['rangeK', String(Math.round(p.range)), p.range, 1]);
-    if (p.cd) out.push(['cdK', `${r1(p.cd)}${t('sec')}`, p.cd, -1]);
-    return out;
+  /** 一覧の1行: 押す札（絵・名前・数値の棒）と、横の「詳しく」 */
+  private row(e: Entry, cols: UiKey[], cost: boolean): HTMLElement {
+    const wrap = h('div', 'prow' + (this.detail === e.id ? ' open' : ''));
+    wrap.dataset.id = e.id;
+    const c = h(
+      'button',
+      'opt pcard' +
+        (e.on ? ' on' : '') +
+        (e.warn ? ' bad' : '') +
+        (e.state === 'locked' ? ' locked' : e.state === 'sale' ? ' sale' : '') +
+        (e.loot ? ' loot' : '') +
+        (cost ? '' : ' nocost'),
+    ) as HTMLButtonElement;
+    c.style.setProperty('--n', String(cols.length));
+    const ic = h('span', 'picon');
+    ic.innerHTML = partIcon(e.icon);
+    const nm = h('span', 'pname');
+    nm.append(h('b', '', e.title));
+    const tags = e.tags();
+    if (e.warn) tags.unshift(h('span', 'ptag warn', '⚠'));
+    if (tags.length) {
+      const tg = h('span', 'ptags');
+      tg.append(...tags);
+      nm.append(tg);
+    }
+    c.append(ic, nm);
+    for (const k of cols) c.append(cell(e.nums.find((x) => x.k === k)));
+    if (cost) c.append(costCell(e.cost, !!e.warn));
+    if (e.warn) c.title = e.warn;
+    c.onmouseenter = c.onfocus = () => this.g.preview(e.patch);
+    c.onmouseleave = c.onblur = () => this.g.preview(this.openEntry?.patch ?? null);
+    c.onclick = e.onRow;
+    const info = h('button', 'pinfo' + (this.detail === e.id ? ' on' : ''), 'i') as HTMLButtonElement;
+    info.title = info.ariaLabel = t('details');
+    info.onclick = () => this.toggle(e.id);
+    const fav = isFav(e.id);
+    const star = h('button', 'pfav' + (fav ? ' on' : ''), fav ? '★' : '☆') as HTMLButtonElement;
+    star.title = star.ariaLabel = t(fav ? 'favOff' : 'favOn');
+    star.setAttribute('aria-pressed', String(fav));
+    star.onclick = () => {
+      toggleFav(e.id);
+      this.g.render();
+    };
+    const side = h('div', 'pside');
+    side.append(star, info);
+    wrap.append(c, side);
+    return wrap;
   }
 
-  /** 今付けている物より良い数値は緑、悪い数値は赤にする（同じ見出しどうしで比べる） */
-  private compare(nums: Stat[], base: Stat[]): Stat[] {
-    return nums.map(([k, txt, v, good]) => {
-      const b = base.find((x) => x[0] === k)?.[2];
-      if (v === undefined || b === undefined || !good || Math.abs(v - b) < 1e-6) return [k, txt];
-      return [k, txt, v, ((v > b ? 1 : -1) * good) as 1 | -1];
-    });
-  }
-
-  /** 付けたらどうなるか（出力オーバーは出られない、重量オーバーは遅くなる） */
-  private warnOf(s: MachineStats): string | null {
-    return !s.valid ? t('overOShort') : s.overW ? t('overWShort') : null;
+  /** 車体の数値: 耐久・速さ・積める重量・出力の上限 */
+  private chassisNums(s: MachineStats): Num[] {
+    return [
+      { k: 'hp', txt: String(s.hp), v: s.hp, dir: 1 },
+      { k: 'spd', txt: String(s.spd), v: s.spd, dir: 1 },
+      { k: 'wcapS', txt: String(s.wcap), v: s.wcap, dir: 1 },
+      { k: 'ocapS', txt: String(s.ocap), v: s.ocap, dir: 1 },
+    ];
   }
 
   /** 「これから並ぶ」に入れる物（まだ並ばない物と、勝ち抜くともらえる物） */
@@ -240,114 +477,14 @@ export class PartPicker {
   }
 
   /** まだ並んでいない物をたたむ */
-  private later(items: HTMLElement[]): HTMLElement[] {
+  private later(items: Entry[], cols: UiKey[], cost: boolean): HTMLElement[] {
     if (!items.length) return [];
     const box = h('details', 'later') as HTMLDetailsElement;
-    box.open = laterOpen;
+    box.open = laterOpen || items.some((e) => e.id === this.detail);
     box.ontoggle = () => (laterOpen = box.open);
     const sum = h('summary');
-    sum.append(
-      h('b', '', t('laterGroup')),
-      h('span', 'count', String(items.filter((e) => e.tagName === 'BUTTON').length)),
-    );
-    box.append(sum, ...items);
+    sum.append(h('b', '', t('laterGroup')), h('span', 'count', String(items.length)));
+    box.append(sum, ...(this.shopMode ? [this.tiles(items)] : items.map((e) => this.row(e, cols, cost))));
     return [box];
-  }
-
-  private card(o: {
-    on: boolean;
-    icon: ReturnType<typeof partKind>;
-    title: string;
-    nums: Stat[];
-    cost: Stat[];
-    lines: string[];
-    fit?: { text: string; hit: boolean };
-    warn: string | null;
-  }): HTMLButtonElement {
-    const c = h('button', 'opt pcard' + (o.on ? ' on' : '')) as HTMLButtonElement;
-    const ic = h('span', 'picon');
-    ic.innerHTML = partIcon(o.icon);
-    const body = h('span', 'pbody');
-    const top = h('span', 'top');
-    top.append(h('b', '', o.title));
-    if (o.fit) top.append(h('span', 'fit' + (o.fit.hit ? ' hit' : ''), o.fit.text));
-    body.append(top);
-    if (o.nums.length || o.cost.length) {
-      const row = h('span', 'pstats');
-      for (const [k, v, , better] of o.nums) {
-        const s = h('span', 'st' + (better === 1 ? ' up' : better === -1 ? ' down' : ''));
-        s.append(h('i', '', t(k)), v);
-        row.append(s);
-      }
-      const cost = h('span', 'pcost');
-      for (const [k, v] of o.cost) {
-        const s = h('span', 'st');
-        s.append(h('i', '', t(k)), v);
-        cost.append(s);
-      }
-      if (o.cost.length) row.append(cost);
-      body.append(row);
-    }
-    if (o.warn) {
-      c.classList.add('bad');
-      body.append(h('small', 'pwarn', o.warn));
-    }
-    for (const l of o.lines) if (l) body.append(h('small', '', l));
-    c.append(ic, body);
-    return c;
-  }
-
-  /**
-   * 品物の札に店の状態を足す。持っていれば付ける。並んでいれば値段を出し、押すと「買って付ける」を出す。
-   * まだ並んでいなければ、どのリーグで並ぶかを出す（触れると数値の増減は見える）。
-   */
-  private shopCard(card: HTMLButtonElement, key: string, patch: Partial<Build>): HTMLElement[] {
-    const { shop } = this.g;
-    card.onmouseenter = card.onfocus = () => this.g.preview(patch);
-    card.onmouseleave = card.onblur = () => this.g.preview(null);
-    const st = shop.state(key);
-    if (st === 'owned') {
-      card.onclick = () => {
-        this.forSale = null;
-        this.g.set(patch);
-      };
-      return [card];
-    }
-    const top = card.querySelector('.top')!;
-    // まだ並んでいない物と、リーグを勝ち抜くともらえる物（ご褒美）
-    if (st === 'locked' || st === 'reward') {
-      const lg = LEAGUES[shop.league(key)];
-      card.classList.add('locked');
-      top.insertBefore(
-        h(
-          'span',
-          st === 'reward' ? 'ptag lock reward' : 'ptag lock',
-          `${lg ? leagueName(lg.key, lg.name) : ''}${t(st === 'reward' ? 'rewardAt' : 'unlockAt')}`,
-        ),
-        top.querySelector('.fit'),
-      );
-      card.onclick = () => (this.forSale = null);
-      return [card];
-    }
-    const price = shop.price(key);
-    card.classList.add('sale');
-    top.insertBefore(h('span', 'ptag price', `${price} ${t('coins')}`), top.querySelector('.fit'));
-    card.onclick = () => {
-      this.forSale = this.forSale === key ? null : key;
-      this.g.render();
-    };
-    if (this.forSale !== key) return [card];
-    const row = h('div', 'buyrow');
-    const btn = h('button', 'buy', `${price} ${t('coins')}${t('buyEquip')}`) as HTMLButtonElement;
-    const short = price - shop.money();
-    btn.disabled = short > 0;
-    btn.onclick = () => {
-      if (!shop.buy(key)) return;
-      this.forSale = null;
-      this.g.set(patch);
-    };
-    row.append(btn);
-    if (short > 0) row.append(h('span', 'why', `${t('short')}${short} ${t('coins')}`));
-    return [card, row];
   }
 }

@@ -1,6 +1,7 @@
-// 追加オプションの癖（ADR-119・120）。きっかけ×効き目の倍率を、効いている癖ごとに掛け合わせる。
+// 追加オプションの癖（ADR-119・120）とエンチャントで足した・強めた癖（ADR-131）。きっかけ×効き目の倍率を、効いている癖ごとに掛け合わせる。
 // 癖を持たないマシンでは何もしない（今までと同じ結果・同じ乱数の順）
-import type { Build, GameData, Quirk, QuirkCombo, QuirkEff } from '@toybot/types';
+// 枠の癖を並べる順: 追加オプションの枠の順、そのあとエンチャントだけの枠
+import type { Build, GameData, Quirk, QuirkCombo, QuirkEff, Slot } from '@toybot/types';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -13,15 +14,34 @@ export function comboOf(data: GameData, list: readonly string[]): QuirkCombo | u
 /** 効き目を倍にする（倍率は 1 からの差を倍に、受ける傷は 2 乗、足し算は 2 倍） */
 const amp = (q: Quirk): Quirk => ({ ...q, v: q.eff === 'place' ? q.v * 2 : q.v >= 1 ? 1 + (q.v - 1) * 2 : q.v * q.v });
 
-/** 構成に付いた癖を全部並べる（枠の順）。化ける組が揃ったパーツの癖は効き目が倍 */
+/** 癖の強化（ADR-131）: 効き目の 1 からの差を f 倍（受ける傷は f 乗、置ける数は f 倍を丸める） */
+const plus = (q: Quirk, f: number): Quirk => ({
+  ...q,
+  v: q.eff === 'place' ? Math.round(q.v * f) : q.v >= 1 ? 1 + (q.v - 1) * f : q.v ** f,
+});
+
+/** 枠に付いた癖（追加オプション＋エンチャントで足した癖） */
+function slotQuirks(b: Build, s: Slot): string[] {
+  const added = (b.ench?.[s] ?? []).flatMap((e) => (e.k === 'quirk' ? [e.q] : []));
+  return [...(b.opts?.[s] ?? []), ...added];
+}
+
+/**
+ * 構成に付いた癖を全部並べる（枠の順）。化ける組が揃ったパーツの癖は効き目が倍。
+ * エンチャントの「癖の強化」が付いた癖はさらに rules.ench.plus 倍（ADR-131）
+ */
 export function quirkList(data: GameData, b: Build): Quirk[] {
   const out: Quirk[] = [];
-  for (const list of Object.values(b.opts ?? {})) {
-    if (!list) continue;
+  const slots = [...Object.keys(b.opts ?? {}), ...Object.keys(b.ench ?? {})] as Slot[];
+  for (const s of slots.filter((x, i) => slots.indexOf(x) === i)) {
+    const list = slotQuirks(b, s);
     const combo = comboOf(data, list);
+    const plused = (b.ench?.[s] ?? []).flatMap((e) => (e.k === 'plus' ? [e.q] : []));
     for (const k of list) {
       const q = data.quirks?.[k];
-      if (q) out.push(combo && (k === combo.a || k === combo.b) ? amp(q) : q);
+      if (!q) continue;
+      const c = combo && (k === combo.a || k === combo.b) ? amp(q) : q;
+      out.push(plused.includes(k) ? plus(c, data.rules.ench?.plus ?? 1.5) : c);
     }
   }
   return out;

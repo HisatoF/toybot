@@ -51,6 +51,7 @@ export function renderChips(
   onChips: (c: ChipSet) => void,
   shop: ShopAccess,
   refresh: () => void,
+  openShop?: () => void,
 ): HTMLElement[] {
   const D = GAME_DATA;
   const s = stats(D, b);
@@ -96,30 +97,13 @@ export function renderChips(
   own.append(sum, h('p', 'note', t('chipsNote')));
   out.push(own);
 
-  // 読む条件の棚: まだ持っていない読む条件を、値段・並ぶリーグつきで並べる（ADR-097）
-  const shelf = Object.entries(D.conditions).filter(([k, c]) => c.g === '読む' && shop.state(`cond.${k}`) !== 'owned');
-  if (shelf.length) {
-    const box = h('div', 'shelf');
-    box.append(h('div', 'group', t('readShelf')));
-    for (const [k, c] of shelf) {
-      const key = `cond.${k}`;
-      const row = h('div', 'shelfrow');
-      row.append(h('span', 'cname', condName(k, c.name)));
-      if (shop.state(key) === 'locked') {
-        const lg = LEAGUES[shop.league(key)];
-        row.append(h('span', 'ptag lock', `${lg ? leagueName(lg.key, lg.name) : ''}${t('unlockAt')}`));
-      } else {
-        const price = shop.price(key);
-        const btn = h('button', 'buy', `${price} ${t('coins')}${t('buyOnly')}`) as HTMLButtonElement;
-        const short = price - shop.money();
-        btn.disabled = short > 0;
-        btn.onclick = () => shop.buy(key) && refresh();
-        row.append(btn);
-        if (short > 0) row.append(h('span', 'why', `${t('short')}${short} ${t('coins')}`));
-      }
-      box.append(row);
-    }
-    out.push(box);
+  // 読む条件は店の画面で買う（ADR-097・店は別の画面）。まだ持っていない物があれば店へのボタン
+  const left = Object.entries(D.conditions).filter(([k, c]) => c.g === '読む' && shop.state(`cond.${k}`) === 'buy');
+  if (left.length && openShop) {
+    const go = h('button', 'pgoshop') as HTMLButtonElement;
+    go.append(h('span', '', t('toShopCond')), h('span', 'n', String(left.length)), h('i', '', '→'));
+    go.onclick = openShop;
+    out.push(go);
   }
 
   /**
@@ -269,4 +253,36 @@ export function renderChips(
     own.append(sec);
   }
   return out;
+}
+
+/**
+ * 店の画面の「作戦の条件」: まだ持っていない読む条件を、値段・並ぶリーグつきで並べる（ADR-097）。
+ * 見ていない並んでいる品には NEW の印。
+ */
+export function condShelf(shop: ShopAccess, refresh: () => void, isNew: (key: string) => boolean): HTMLElement[] {
+  const D = GAME_DATA;
+  const shelf = Object.entries(D.conditions).filter(([k, c]) => c.g === '読む' && shop.state(`cond.${k}`) !== 'owned');
+  const box = h('div', 'shelf');
+  box.append(h('div', 'group', t('readShelf')));
+  if (!shelf.length) box.append(h('p', 'pempty', t('noSale')));
+  for (const [k, c] of shelf) {
+    const key = `cond.${k}`;
+    const row = h('div', 'shelfrow');
+    row.append(h('span', 'cname', condName(k, c.name)));
+    if (shop.state(key) === 'locked') {
+      const lg = LEAGUES[shop.league(key)];
+      row.append(h('span', 'ptag lock', `${lg ? leagueName(lg.key, lg.name) : ''}${t('unlockAt')}`));
+    } else {
+      if (isNew(key)) row.append(h('span', 'ptag new', 'NEW'));
+      const price = shop.price(key);
+      const btn = h('button', 'buy', `${price} ${t('coins')}${t('buyOnly')}`) as HTMLButtonElement;
+      const short = price - shop.money();
+      btn.disabled = short > 0;
+      btn.onclick = () => shop.buy(key) && refresh();
+      row.append(btn);
+      if (short > 0) row.append(h('span', 'why', `${t('short')}${short} ${t('coins')}`));
+    }
+    box.append(row);
+  }
+  return [box];
 }

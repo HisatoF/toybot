@@ -3,6 +3,7 @@
  * 保存・ログイン・送信をまとめ、main.ts には「今の財布と進み」「確認待ちのコイン」「試合券」だけを見せる。
  */
 import type { MatchKind, SoloState } from '@toybot/economy';
+import type { Ench } from '@toybot/types';
 import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
 import { httpApi, sync, type Api } from './client';
@@ -73,10 +74,35 @@ export class Online {
   /** 遊んだ試合を送り待ちに足す（フレームは送らない） */
   addMatch(ticket: TicketView, kind: MatchKind, rec: BattleRecord): void {
     const record: BattleRecord = { format: rec.format, version: rec.version, input: rec.input, result: rec.result };
-    this.push({ type: 'match', ticket, kind, record });
+    // 遊んだ時刻は戦績の記録で「オフラインで遊んだか」を見分けるのに使う（ADR-133）
+    this.push({ type: 'match', ticket, kind, record, playedAt: Date.now() });
   }
   addBuy(key: string): void {
     this.push({ type: 'buy', key });
+  }
+  /** 分解（ADR-131）を送り待ちに足す */
+  addScrap(loot: number): void {
+    this.push({ type: 'scrap', loot });
+  }
+  /**
+   * エンチャント（ADR-131）。抽選はサーバーが決めるので、つながっているときだけできる。
+   * 先に送り待ちを送ってから頼み、受け取った確定に差し替える。できなければ null
+   */
+  async enchant(loot: number, lock: number[]): Promise<Ench[] | null> {
+    await this.flush();
+    if (!this.connected || this.saved.state.queue.length) return null;
+    try {
+      const r = await this.api.call('POST', '/enchant', { loot, lock });
+      if (r.status !== 200) return null;
+      const x = r.body as { save: SoloState; ench: Ench[] };
+      this.saved.state = { ...this.saved.state, confirmed: x.save };
+      this.save();
+      this.onChange();
+      return x.ench;
+    } catch {
+      this.connected = false;
+      return null;
+    }
   }
 
   /** ログインして（まだなら）送り待ちを送り、券を補う。重ねて呼ばれたら前のが終わるのを待つ */

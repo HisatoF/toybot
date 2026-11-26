@@ -1,5 +1,5 @@
 /**
- * 画面の入口（段階2の縦切り）。起動するとガレージに入り（ADR-098）、リーグの次の相手へ挑む（ADR-096）。
+ * 画面の入口。タイトルからホーム（行き先を選ぶ画面、ADR-137）に入り、ガレージで組み（ADR-098）、対戦でリーグの次の相手へ挑む（ADR-096）。
  *
  * URL で観戦もできる: ?a=ドスコイ&b=ピョンタ&stage=blocks&seed=42 （a・b を付けると NPC どうしの観戦）
  * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数を表示
@@ -9,10 +9,16 @@ import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import { BattleScreen } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
+import { MenuScreens, type MenuPlace } from './menu-screens';
+import { newCount } from './shop-screen';
 import { chassisName, getLang, leagueName, lootLabel, partName, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
 import {
   buy,
+  enchant,
+  scrap,
+  locksOf,
+  slotsAt,
   chassisOf as chassisOfData,
   grantRewards,
   itemState,
@@ -21,6 +27,7 @@ import {
   nextOpponent,
   prize,
   settleSolo,
+  shardsOf,
   type Outcome,
 } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
@@ -48,7 +55,8 @@ const randomSeed = () => Math.floor(Math.random() * 1e9);
 // 言語: URL > 保存 > 端末の言語
 setLang((q.get('lang') || loadLang() || (navigator.language.startsWith('ja') ? 'ja' : 'en')) as Lang);
 
-type Screen = 'title' | 'garage' | 'battle';
+type Screen = 'title' | MenuPlace | 'garage' | 'battle';
+const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'versus' || s === 'watch';
 let screen: Screen = 'title';
 const watching = q.has('a') || q.has('b');
 
@@ -74,7 +82,9 @@ function fromOnline(redraw: boolean): void {
   // 呼ばれるのは起動後の送信や買い物の後だけ（garage はもうある）
   if (redraw) {
     garage.render();
-    if (screen === 'garage') garage.setNext(nextMatch());
+    shownNext = null;
+    garage.setNext(garageNext());
+    if (isMenu(screen)) menus.render(screen);
   }
 }
 fromOnline(false);
@@ -107,6 +117,29 @@ const shop: ShopAccess = {
     if (online?.ready) online.addBuy(k);
     sound.play('buy');
     return true;
+  },
+  shards: () => shardsOf(wallet),
+  locks: () => locksOf(wallet),
+  enchSlots: () => slotsAt(SHOP, progress.league),
+  scrap: (id) => {
+    const w = scrap(wallet, SHOP, id);
+    if (!w) return false;
+    saveWallet((wallet = w));
+    if (online?.ready) online.addScrap(id);
+    return true;
+  },
+  // 抽選はオンラインならサーバーが決める（ADR-131）。サーバーがない版だけ手元で引く
+  enchant: async (id, lock) => {
+    if (online) {
+      const ench = await online.enchant(id, lock);
+      if (ench) sound.play('buy');
+      return ench;
+    }
+    const x = enchant(wallet, SHOP, GAME_DATA, id, lock, progress.league, Math.random);
+    if (!x) return null;
+    saveWallet((wallet = x.wallet));
+    sound.play('buy');
+    return x.ench;
   },
 };
 function nextMatch(): NextMatch {
@@ -152,13 +185,27 @@ function leagueNote(win: Winner, cleared: number, o: Outcome, rewards: string[])
   return `${t('toPromote')}${lg.npcs.length - progress.beaten}${t('people')}`;
 }
 
-const battle = new BattleScreen(pixelRatio, () => {
-  if (watching || watchFromTitle) watchMatch(false);
-  else show('garage');
-});
-const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, (me, kind) => {
-  // 制覇後は大きいボタンもフリー対戦
+/** 最後に自分で戦った試合の種類（結果カードの「次の試合」で同じ種類をもう一度） */
+let lastKind: Kind = 'league';
+/** 試合の「戻る」の行き先（自分の試合は組み直すのでガレージ、予想の窓から見た試合は予想・観戦） */
+let backTo: Screen = 'garage';
+const battle = new BattleScreen(
+  pixelRatio,
+  () => {
+    if (watching || watchFromMenu) watchMatch(false);
+    else show(backTo);
+  },
+  () => {
+    shownNext = null;
+    garage.setNext(garageNext());
+    startFight(garage.build, lastKind);
+  },
+);
+/** 自分の試合を始める。制覇後は大きいボタンもフリー対戦 */
+function startFight(me: Build, kind: Kind): void {
   const k: Kind = kind === 'free' || nextOpponent(progress, LEAGUES) === null ? 'free' : 'league';
+  lastKind = kind;
+  backTo = 'garage';
   const ticket = online?.ready ? online.take() : null;
   battle.start({
     a: me,
@@ -169,19 +216,45 @@ const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), 
     onResult: (win, rec) => onResult(win, k, ticket, rec),
   });
   show('battle');
-});
-
-// タイトル画面（起動して最初）。?a= の観戦や ?skip で直接入るときは出さない
-const title = new TitleScreen(
-  pixelRatio,
-  () => show('garage'),
-  () => {
-    watchFromTitle = true;
+}
+const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, startFight, () => show('home'));
+// ホーム・対戦・予想と観戦（menu-screens.ts）
+const menus = new MenuScreens({
+  build: () => garage.build,
+  next: () => garageNext(),
+  money: () => wallet.money,
+  newCount: () => newCount(shop),
+  freePrize: () => shop.freePrize(),
+  go: (d) => {
+    if (d === 'garage' || d === 'shop') {
+      garage.enter(d);
+      show('garage');
+    } else show(d);
+  },
+  fight: (k) => startFight(garage.build, k),
+  // 勝敗予想はオンラインのときだけ（ADR-123）
+  predict: online ? () => void predict?.open() : null,
+  watch: () => {
+    watchFromMenu = true;
     watchMatch(false);
   },
-);
-/** タイトルの「観戦」から入った（次へで別の試合、Esc でタイトルへ） */
-let watchFromTitle = false;
+});
+/** 今の次の試合（全制覇の後の相手が描くたびに変わらないよう、ガレージと同じ物を使う） */
+let shownNext: NextMatch | null = null;
+function garageNext(): NextMatch {
+  return (shownNext ??= nextMatch());
+}
+
+// タイトル画面（起動して最初）。?a= の観戦や ?skip で直接入るときは出さない
+const title = new TitleScreen(pixelRatio, () => show('home'));
+// 初めての起動では言語を1度だけ聞く（あとは設定の中で変える、ADR-137）
+if (!loadLang() && !q.get('lang'))
+  title.askLang((l) => {
+    saveLang(l);
+    labels();
+  });
+/** 「予想・観戦」から NPC どうしの観戦に入った（次へで別の試合、Esc・「予想・観戦へ」で戻る） */
+let watchFromMenu = false;
 
 function watchMatch(first: boolean): void {
   const a = (first && npc(q.get('a'))) || pick(NPCS);
@@ -194,13 +267,16 @@ function watchMatch(first: boolean): void {
 }
 
 function show(s: Screen): void {
-  if (screen === 'battle' && s === 'garage') garage.setNext(nextMatch());
+  if (screen === 'battle' && s !== 'battle') {
+    shownNext = null;
+    garage.setNext(garageNext());
+  }
+  if (screen === 'garage' && s !== 'garage') garage.leave();
   screen = s;
-  if (s !== 'battle') watchFromTitle = false;
-  $('homeBtn').hidden = !watchFromTitle;
-  $('titleScr').hidden = s !== 'title';
-  $('garageScr').hidden = s !== 'garage';
-  $('battleScr').hidden = s !== 'battle';
+  if (s !== 'battle') watchFromMenu = false;
+  $('homeBtn').hidden = !watchFromMenu;
+  for (const k of ['title', 'home', 'versus', 'watch', 'garage', 'battle'] as const) $(`${k}Scr`).hidden = s !== k;
+  if (isMenu(s)) menus.render(s);
   // 切り替えは短くふわっと出す（動きを減らす設定なら CSS 側で止める）
   const el = $(`${s}Scr`);
   el.classList.remove('enter');
@@ -220,21 +296,13 @@ function labels(): void {
     b.title = t('settings');
     b.setAttribute('aria-label', t('settings'));
   }
-  $('predictBtn').textContent = t('predictBtn');
-  $('homeBtn').textContent = t('toTitle');
-  $('homeBtn').onclick = () => show('title');
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn')) b.textContent = t('lang');
+  $('homeBtn').textContent = t('toWatch');
+  $('homeBtn').onclick = () => show('watch');
   battle.labels();
   garage.render();
+  if (isMenu(screen)) menus.render(screen);
   title.labels();
 }
-for (const b of document.querySelectorAll<HTMLButtonElement>('.langBtn'))
-  b.onclick = () => {
-    setLang(getLang() === 'ja' ? 'en' : 'ja');
-    saveLang(getLang());
-    labels();
-  };
-
 // 設定の窓（タイトルとガレージの歯車から）
 function applySettings(s: Settings): void {
   const pr = pixelRatioFor(s);
@@ -262,13 +330,12 @@ const predict = online
   ? new PredictPanel(online, {
       build: loadBuild,
       watch: (r, note) => {
+        backTo = 'watch';
         battle.startReplay(r, note);
         show('battle');
       },
     })
   : null;
-$('predictBtn').hidden = !predict;
-$('predictBtn').onclick = () => void predict?.open();
 /** 開いている窓（予想が上） */
 const modal = () => (predict?.isOpen ? predict : panel);
 // ボタンを押したときの軽い音（どの画面のボタンでも）
@@ -279,7 +346,7 @@ document.addEventListener('click', (e) => {
 function fit(): void {
   if (screen === 'garage') garage.resize();
   else if (screen === 'title') title.resize();
-  else battle.resize();
+  else if (screen === 'battle') battle.resize();
 }
 window.addEventListener('resize', fit);
 // キーボード: 試合ではスペース・矢印・Enter・Esc（battle.ts）、ガレージでは 1〜4 でタブ
@@ -287,13 +354,12 @@ window.addEventListener('keydown', (e) => {
   if (modal().isOpen) return modal().key(e);
   if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
   if (screen === 'battle') {
-    // タイトルの観戦は Esc でタイトルへ戻る
-    if (watchFromTitle && e.code === 'Escape') show('title');
+    // 予想・観戦からの観戦は Esc で予想・観戦へ戻る
+    if (watchFromMenu && e.code === 'Escape') show('watch');
     else battle.key(e);
   } else if (screen === 'title') title.key(e);
-  else if (e.code === 'Escape' && !(e.target instanceof HTMLInputElement)) {
-    if (!garage.closePopup()) show('title');
-  } else garage.key(e);
+  else if (e.code === 'Escape' && !(e.target instanceof HTMLInputElement)) back();
+  else if (screen === 'garage') garage.key(e);
 });
 
 // ゲームパッド: 毎フレーム読んで画面ごとの操作に振り分ける（padnav.ts）
@@ -303,19 +369,24 @@ const padCtx: PadContext = {
   settingsEl: () => modal().el,
   openSettings: () => panel.open(),
   closeSettings: () => modal().close(),
-  start: () => show('garage'),
-  back: () => {
-    if (!garage.closePopup()) show('title');
-  },
+  start: () => show('home'),
+  back,
   cycleTab: (d) => garage.cycleTab(d),
   cycleSlot: (d) => garage.cycleSlot(d),
-  fight: () => garage.fight(),
+  fight: () => (isMenu(screen) ? menus.start(screen) : garage.fight()),
+  first: () => (isMenu(screen) ? menus.first(screen) : null),
 };
 const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
 
 applySettings(settings());
 if (watching) watchMatch(true);
-else show(q.has('skip') ? 'garage' : 'title');
+else show(q.has('skip') ? 'home' : 'title');
+
+/** Esc・パッドの B: 開いている物を閉じ、無ければ1つ上へ（ガレージ・対戦・予想と観戦 → ホーム → タイトル） */
+function back(): void {
+  if (screen === 'garage' && garage.closePopup()) return;
+  show(screen === 'home' ? 'title' : 'home');
+}
 
 // 速さの計測（?dev=1 のときだけ表示）。起動から最初の描画までと、直近1秒の fps
 const devEl = $('dev');
@@ -338,12 +409,12 @@ function tick(now: number): void {
   renderPadHints(pad.active, padCtx);
   if (screen === 'garage') garage.tick(dt);
   else if (screen === 'title') title.tick(dt);
-  else battle.tick(dt);
+  else if (screen === 'battle') battle.tick(dt);
   if (!stats.startupMs) stats.startupMs = Math.round(now); // ページを開いてから最初の描画まで
   frames++;
   if (now - fpsAt >= 1000) {
     stats.fps = Math.round((frames * 1000) / (now - fpsAt));
-    const info = (screen === 'garage' ? garage.view : screen === 'title' ? title.view : battle.view).renderer.info
+    const info = (screen === 'garage' ? garage.view : screen === 'battle' ? battle.view : title.view).renderer.info
       .render;
     stats.drawCalls = Math.max(stats.drawCalls, info.calls);
     stats.triangles = Math.max(stats.triangles, info.triangles);

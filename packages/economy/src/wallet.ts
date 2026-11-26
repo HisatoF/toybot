@@ -11,6 +11,10 @@ export interface Wallet {
   owned: string[];
   /** 拾った癖付きのパーツ（ADR-119・120）。古い保存にはない */
   loot?: Loot[];
+  /** 拾い物を分解したかけら（ADR-131）。古い保存にはない */
+  shards?: number;
+  /** エンチャントで枠を固定する印（ADR-131、ランキングの報酬などで配る）。古い保存にはない */
+  locks?: number;
 }
 
 /** 構成が使っている店の品物（車体は車体の名前で数える。チップの条件も含む。店にない物は使う側で無視する） */
@@ -75,5 +79,10 @@ export function sanitizeWallet(x: unknown, shop: Shop, using: string[]): Wallet 
   if (!w || typeof w.money !== 'number' || !Array.isArray(w.owned)) return startWallet(shop, using);
   const owned = w.owned.filter((k): k is string => typeof k === 'string' && !!shop.items[k]);
   for (const k of startWallet(shop, using).owned) if (!owned.includes(k)) owned.push(k);
-  return { money: Math.max(0, Math.floor(w.money)), owned };
+  const count = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.floor(n) : 0);
+  const extra = {
+    ...(count(w.shards) ? { shards: count(w.shards) } : {}),
+    ...(count(w.locks) ? { locks: count(w.locks) } : {}),
+  };
+  return { money: Math.max(0, Math.floor(w.money)), owned, ...extra };
 }
