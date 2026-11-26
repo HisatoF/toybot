@@ -26,6 +26,9 @@
     },
     "hideCreep": 0.6,
     "kbSlide": 0.8,
+    "condBand": 30,
+    "keepRoom": 80,
+    "beltEdge": 24,
     "knock": {
       "perDmg": 0.5,
       "charge": 0.3,
