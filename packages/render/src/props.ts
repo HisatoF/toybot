@@ -3,7 +3,7 @@
  * 毎フレーム作り直さず、種類ごとに使い回す（Deck で60fps を保つため、ADR-095）。
  */
 import * as THREE from 'three';
-import { GLOW, INK, METAL, SIDE, bake, box, chrome, cyl, mat, rbox } from './look';
+import { GLOW, INK, METAL, SIDE, bake, box, chrome, cyl, hue, mat, rbox } from './look';
 import type { ShotView } from './shots';
 import { reticleTex } from './tex';
 
@@ -22,6 +22,8 @@ export class Pool {
     let o = this.items[this.used];
     if (!o) {
       o = this.make();
+      // 名前の付いた部品への手がかりを覚えておく（毎フレーム名前でたどらない）
+      for (const c of o.children) if (c.name) o.userData[c.name] = c;
       this.items.push(o);
       this.parent.add(o);
     }
@@ -266,18 +268,18 @@ export class Props {
   mine([x, y, o]: Tuple, f = 0): void {
     const g = this.mines.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
-    (g.getObjectByName('rim') as THREE.Mesh).material = sideMats[o as number];
-    const lamp = g.getObjectByName('lamp') as THREE.Mesh;
+    (g.userData.rim as THREE.Mesh).material = sideMats[o as number];
+    const lamp = g.userData.lamp as THREE.Mesh;
     // 場所ごとに少しずらして点滅（全部が同時に光らないように）
     const on = (f + Math.floor((x as number) * 0.7 + (y as number) * 0.3)) % 24 < 5;
-    (lamp.material as THREE.MeshBasicMaterial).color.set(on ? SIDE[o as number] : INK);
+    (lamp.material as THREE.MeshBasicMaterial).color.copy(hue(on ? SIDE[o as number] : INK));
     lamp.scale.setScalar(on ? 1.25 : 1);
   }
   turret([x, y, o]: Tuple, aim: number): void {
     const g = this.turrets.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
     g.rotation.y = -aim;
-    (g.getObjectByName('base') as THREE.Mesh).material = sideMats[o as number];
+    (g.userData.base as THREE.Mesh).material = sideMats[o as number];
   }
   /** ボム [x, y, 陣営, 残り秒数, 半径, 空から, 追う]。f はフレーム（的の回転に使う） */
   bomb([x, y, o, t, rad, sky]: Tuple, f = 0): void {
@@ -295,7 +297,7 @@ export class Props {
     z.scale.setScalar((rad as number) * (1 + 0.03 * Math.sin(f * (0.3 + near * 0.6))));
     z.rotation.z = f * 0.02;
     const m = z.material as THREE.MeshBasicMaterial;
-    m.color.set(sky ? '#FF5A5A' : SIDE[o as number]);
+    m.color.copy(hue(sky ? '#FF5A5A' : SIDE[o as number]));
     m.opacity = 0.35 + 0.65 * near;
   }
   chaff([x, y, , life, rad]: Tuple, f: number): void {
@@ -315,11 +317,11 @@ export class Props {
   magnet([x, y, o, , rad]: Tuple, f: number): void {
     const g = this.magnets.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
-    const ring = g.getObjectByName('ring') as THREE.Mesh;
+    const ring = g.userData.ring as THREE.Mesh;
     const ph = (f % 30) / 30;
     ring.scale.setScalar((rad as number) * (1 - ph * 0.6));
     const m = ring.material as THREE.MeshBasicMaterial;
-    m.color.set(SIDE[o as number]);
+    m.color.copy(hue(SIDE[o as number]));
     m.opacity = 0.5 * (1 - ph) + 0.15;
   }
   /** おとり人形 [x, y, 陣営, 残り秒数]。消える前は点滅する */
@@ -327,7 +329,7 @@ export class Props {
     const g = this.decoys.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
     g.visible = (life as number) > 0.6 || f % 6 < 3;
-    (g.getObjectByName('body') as THREE.Mesh).material = sideMats[o as number];
+    (g.userData.body as THREE.Mesh).material = sideMats[o as number];
   }
   boom(x: number, y: number, rad: number, age: number): void {
     const b = this.booms.take() as THREE.Mesh;
@@ -348,13 +350,13 @@ export class Props {
   aim(from: THREE.Vector3, ex: number, ey: number, eh: number, color: string): void {
     const b = this.lines.take() as THREE.Mesh;
     this.span(b, from, ex, ey, eh, 0.8);
-    (b.material as THREE.MeshBasicMaterial).color.set(color);
+    (b.material as THREE.MeshBasicMaterial).color.copy(hue(color));
   }
   /** 網の綱など、床と平行な線 */
   line(sx: number, sy: number, ex: number, ey: number, color: string): void {
     const b = this.lines.take() as THREE.Mesh;
     this.span(b, tmpA.set(sx - 300, 10, sy - 300), ex, ey, 10, 0.8);
-    (b.material as THREE.MeshBasicMaterial).color.set(color);
+    (b.material as THREE.MeshBasicMaterial).color.copy(hue(color));
   }
   /** 箱を from から (ex, ey, eh) まで伸ばす（高さの違う2点も結べる） */
   private span(m: THREE.Mesh, from: THREE.Vector3, ex: number, ey: number, eh: number, w: number): void {

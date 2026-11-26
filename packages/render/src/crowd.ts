@@ -32,9 +32,14 @@ export class Crowd {
   private heads: THREE.InstancedMesh;
   private spots = seats();
   private o = new THREE.Object3D();
+  /** 人形ごとの決まった乱れ（跳ね方・大きさ）。毎フレーム計算し直さない */
+  private r1: Float64Array;
+  private r2: Float64Array;
 
   constructor() {
     const n = this.spots.length;
+    this.r1 = Float64Array.from(this.spots, (_, i) => hash01(i * 3.1));
+    this.r2 = Float64Array.from(this.spots, (_, i) => hash01(i * 9.7));
     const body = new THREE.CylinderGeometry(4.6, 7.6, 17, 8);
     body.translate(0, 8.5, 0);
     this.bodies = new THREE.InstancedMesh(
@@ -63,8 +68,8 @@ export class Crowd {
   update(t: number, cheer: number): void {
     const o = this.o;
     this.spots.forEach(([x, y, z], i) => {
-      const r1 = hash01(i * 3.1),
-        r2 = hash01(i * 9.7);
+      const r1 = this.r1[i],
+        r2 = this.r2[i];
       // 盛り上がりが小さいうちは気の早い人形だけが跳ね、大きくなると全員が跳ねる
       const mine = Math.min(1, Math.max(0, cheer * 1.7 - r1 * 0.7));
       const hop = Math.abs(Math.sin(t * (8 + r2 * 3) + r1 * 6.28)) * mine;

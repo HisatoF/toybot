@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import type { Build } from '@toybot/types';
-import { setupRenderer } from './look';
+import { disposeTree, setupRenderer } from './look';
 import { buildVehicle } from './vehicle';
 
 export class PortraitMaker {
@@ -12,6 +12,8 @@ export class PortraitMaker {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(28, 1, 1, 1000);
   private cache = new Map<string, string>();
+  /** 1つ前に描いた車体の材質（次に描いたあとで捨てる。続けて描く間はシェーダーを作り直さない） */
+  private trash: THREE.Material[] = [];
 
   /** size は絵の一辺（CSS のピクセル）。pixelRatio で細かさを上げる */
   constructor(
@@ -50,6 +52,7 @@ export class PortraitMaker {
     this.renderer.render(this.scene, this.camera);
     const url = this.renderer.domElement.toDataURL('image/png');
     this.scene.remove(rig.root);
+    this.release(rig.root);
     this.cache.set(key, url);
     return url;
   }
@@ -80,8 +83,15 @@ export class PortraitMaker {
     this.renderer.render(this.scene, this.camera);
     const url = this.renderer.domElement.toDataURL('image/png');
     this.scene.remove(rig.root);
+    this.release(rig.root);
     this.cache.set(key, url);
     return url;
+  }
+
+  /** 描き終えた車体の GPU のメモリを返す（絵は画像にしてあるので、形はもう要らない） */
+  private release(root: THREE.Object3D): void {
+    for (const mt of this.trash) mt.dispose();
+    this.trash = disposeTree(root);
   }
 
   get px(): number {

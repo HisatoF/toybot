@@ -240,12 +240,11 @@ function motif(c: Ctx, key: string, stage: Stage, th: Theme): void {
   c.globalAlpha = 1;
 }
 
-const made = new Map<string, THREE.Texture>();
-
-/** ステージの柄を刷ったマットの絵（上が奥、エンジンの座標の向きのまま） */
+/**
+ * ステージの柄を刷ったマットの絵（上が奥、エンジンの座標の向きのまま）。
+ * 絵が大きい（2048 四方）ので、ここでは覚えない。覚えるのと捨てるのは arena.ts のひな形が受け持つ
+ */
 export function matTex(key: string, stage: Stage): THREE.Texture {
-  const hit = made.get(key);
-  if (hit) return hit;
   const th = THEMES[key] ?? THEMES.open;
   const tex = paint(PX, PX, (c) => {
     c.scale(S, S);
@@ -323,6 +322,5 @@ export function matTex(key: string, stage: Stage): THREE.Texture {
     weave(c);
   });
   tex.anisotropy = 8;
-  made.set(key, tex);
   return tex;
 }

@@ -8,8 +8,8 @@ import { readMachine, type MachineSnapshot } from '@toybot/record';
 import { ROOM, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
 import { Effects } from './fx';
-import { drawEffects, type FxEvent } from './fx-director';
-import { SIDE, setupRenderer, yaw } from './look';
+import { drawEffects, type FxEvent, type FxScene } from './fx-director';
+import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { poses, type Pose } from './pose';
 import { Props } from './props';
@@ -110,6 +110,15 @@ export class BattleView {
   private crowd = new Crowd();
   private arena: Arena | null = null;
   private sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
+  /** 全フレームの車体の記録（読み済み。毎フレーム読み直さない） */
+  private snapAt: MachineSnapshot[][] = [[], []];
+  /** 今のフレームと次のフレームの車体（入れ物を使い回す） */
+  private cur: MachineSnapshot[] = [];
+  private nxt: MachineSnapshot[] = [];
+  /** 演出に渡す再生の状態（入れ物を使い回す） */
+  private fxScene: FxScene | null = null;
+  /** 前の試合の材質（次の描画のあとで捨てる） */
+  private trash: THREE.Material[] = [];
   /** 発射・命中・爆発の照り返し（点の光1つを使い回す。影は落とさない） */
   private flare = new THREE.PointLight('#FFFFFF', 0, 330, 1.6);
   /** 画面の揺れ（0〜1）。大きな命中・爆発・KO で揺らす */
@@ -148,12 +157,15 @@ export class BattleView {
 
   load(match: Match): void {
     this.match = match;
+    // 前の試合の物を片付ける（GPU のメモリが試合ごとに溜まらないように）
+    disposeTree(this.world, this.trash);
     this.world.clear();
     this.arena = buildArena(match.stage, match.stageKey);
     this.world.add(this.arena.group);
     this.props = new Props();
     this.world.add(this.props.group);
     this.fx = new Effects();
+    this.fxScene = null;
     this.world.add(this.fx.group);
     this.crowd = new Crowd();
     this.world.add(this.crowd.group);
@@ -163,6 +175,7 @@ export class BattleView {
       return rig;
     });
     const F = match.frames;
+    this.snapAt = [F.map((f) => readMachine(f.a as unknown[])), F.map((f) => readMachine(f.b as unknown[]))];
     const a0 = F[0].a as number[],
       b0 = F[0].b as number[];
     const toB = Math.atan2(b0[1] - a0[1], b0[0] - a0[0]);
@@ -222,8 +235,12 @@ export class BattleView {
       j = Math.min(last, i + 1),
       u = pos - i;
     const t = pos / FPS + post;
-    const snaps: MachineSnapshot[] = [readMachine(F[i].a as unknown[]), readMachine(F[i].b as unknown[])];
-    const nexts: MachineSnapshot[] = [readMachine(F[j].a as unknown[]), readMachine(F[j].b as unknown[])];
+    const snaps = this.cur,
+      nexts = this.nxt;
+    for (let k = 0; k < 2; k++) {
+      snaps[k] = this.snapAt[k][i];
+      nexts[k] = this.snapAt[k][j];
+    }
 
     for (let k = 0; k < 2; k++) {
       const rig = this.rigs[k],
@@ -355,12 +372,16 @@ export class BattleView {
     this.drawFx(i, pos, snaps, post, t);
     this.aimCamera(snaps[0], snaps[1], post, intro, pos + post * FPS, i);
     this.renderer.render(this.scene, this.camera);
+    if (this.trash.length) {
+      for (const mt of this.trash) mt.dispose();
+      this.trash.length = 0;
+    }
   }
 
   /** 手応えの演出（fx-director.ts）。記録と再生位置だけから描くので、巻き戻しても同じ絵になる */
   private drawFx(i: number, pos: number, snaps: MachineSnapshot[], post: number, t: number): void {
     const m = this.match!;
-    const out = drawEffects({
+    const S = (this.fxScene ??= {
       fx: this.fx,
       frames: m.frames,
       builds: m.builds,
@@ -369,12 +390,18 @@ export class BattleView {
       head: this.head,
       evAt: this.evAt as unknown as FxEvent[][],
       snaps,
+      snapAt: this.snapAt,
       i,
       pos,
       post,
       t,
       camera: this.camera,
     });
+    S.i = i;
+    S.pos = pos;
+    S.post = post;
+    S.t = t;
+    const out = drawEffects(S);
     this.shake = out.shake;
     this.crowd.update(t, out.cheer);
     // 照り返し: そのフレームでいちばん強い光を、点の光1つに移す
@@ -452,6 +479,7 @@ export class BattleView {
   }
 
   dispose(): void {
+    for (const mt of disposeTree(this.world, this.trash)) mt.dispose();
     this.renderer.dispose();
   }
 }

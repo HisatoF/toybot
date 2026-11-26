@@ -4,7 +4,6 @@
  */
 import * as THREE from 'three';
 import type { Build } from '@toybot/types';
-import { readMachine } from '@toybot/record';
 import type { FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 
@@ -20,7 +19,6 @@ export function machineFx(S: FxScene): void {
       rig = S.rigs[k],
       R = rig.R,
       b = S.builds[k];
-    const key = k === 0 ? 'a' : 'b';
     const alive = S.post === 0 || s.hp > 0;
     if (s.windingUp && S.post === 0) {
       // 黄の光がまわりから体へ吸い込まれる（溜めは読み合いの合図なので、はっきり見せる）
@@ -45,7 +43,8 @@ export function machineFx(S: FxScene): void {
       X.glow(s.x, s.y, 1.4, R * 5.4, GLOW, 0.22 + 0.12 * pulse, true);
       X.flare(s.x, s.y, R * 2.2, GLOW, 0.25 + 0.12 * pulse);
     }
-    const prev = readMachine(S.frames[Math.max(0, S.i - 2)][key] as unknown[]);
+    const at = S.snapAt[k];
+    const prev = at[Math.max(0, S.i - 2)];
     const dx = s.x - prev.x,
       dy = s.y - prev.y,
       moved = Math.hypot(dx, dy);
@@ -69,8 +68,8 @@ export function machineFx(S: FxScene): void {
     for (let n = 0; n < 6; n++) {
       const j = S.i - (S.i % 3) - 3 * n;
       if (j < 1) break;
-      const m = readMachine(S.frames[j][key] as unknown[]),
-        q = readMachine(S.frames[j - 1][key] as unknown[]);
+      const m = at[j],
+        q = at[j - 1];
       if (m.height > 0.01 || Math.hypot(m.x - q.x, m.y - q.y) * FPS < 70) continue;
       const hd = S.head[k][j];
       const side = n % 2 ? 1 : -1;
@@ -116,7 +115,7 @@ export function machineFx(S: FxScene): void {
       X.glow(bx, by, h, R * (1.6 + 1.6 * pw), '#FF9A3C', 0.55 * flick);
     }
     // 弱ると煙を吹く（残りが 3 割を切ったら。HP の最大は最初のフレームの値）
-    const full = (S.frames[0][key] as number[])[2] || 1;
+    const full = at[0].hp || 1;
     if (S.post === 0 && s.hp > 0 && s.hp / full < 0.3)
       for (let n = 0; n < 3; n++) {
         const ph = (S.t * 0.8 + n / 3) % 1;

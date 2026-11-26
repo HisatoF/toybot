@@ -5,6 +5,11 @@
  * 見た目の作り:
  * - 机は木目の絵（tex.ts）、マットはステージごとの柄の印刷（mat-print.ts）。どちらも起動時に描く
  * - マットのまわりに机の上の小物（room.ts）。場のまわりは薄い陰で少し暗くして、目を場へ集める
+ *
+ * 軽くする工夫（見た目は変えない）:
+ * - 作った対戦場はステージごとにひな形として覚え、同じステージの試合では形・材質・絵を使い回す（直近 2 つ）
+ * - 動かない物なので、位置の計算は作るときに1度だけ（毎フレームたどらない）
+ * - 影を受けない形は頂点を共有する（look.ts の bake の lean）
  */
 import * as THREE from 'three';
 import type { Stage } from '@toybot/types';
@@ -25,10 +30,43 @@ export interface Arena {
   tick: (t: number) => void;
 }
 
+/** ひな形（ステージごとに1つ作って覚える）。print はマットの絵（ひな形を捨てるときに一緒に捨てる） */
+interface Template extends Arena {
+  print: THREE.Texture;
+}
+const made = new Map<string, Template>();
+/** 覚えておくひな形の数（マットの絵が大きいので、直近の分だけ） */
+const KEEP = 2;
+
+/**
+ * 対戦場を作る。同じステージなら、覚えてあるひな形の写しを返す（形・材質・絵は共有、置き場所だけ新しく作る）。
+ * 写しは画面（BattleView）ごとに要る（1つの物は1つの場面にしか置けない）
+ */
 export function buildArena(stage: Stage, key = 'open'): Arena {
+  const id = `${key}|${JSON.stringify(stage)}`;
+  let base = made.get(id);
+  if (base) made.delete(id);
+  else base = assemble(stage, key);
+  made.set(id, base);
+  // 古いひな形を捨てる（形とマットの絵の GPU のメモリを返す）
+  for (const [old, t] of made) {
+    if (made.size <= KEEP) break;
+    made.delete(old);
+    t.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    t.print.dispose();
+  }
+  const group = base.group.clone(true);
+  // 動かないので、位置は今ここで確定して、毎フレームの計算から外す
+  group.updateMatrixWorld(true);
+  group.matrixWorldAutoUpdate = false;
+  return { group, tick: base.tick };
+}
+
+function assemble(stage: Stage, key: string): Template {
   const g = new THREE.Group();
   const half = ARENA / 2;
   const th = THEMES[key] ?? THEMES.open;
+  let printTex: THREE.Texture;
 
   // 木の机（板を並べた天板）
   const wood = woodTex().clone();
@@ -60,7 +98,7 @@ export function buildArena(stage: Stage, key = 'open'): Arena {
   g.add(cloth);
   const print = new THREE.Mesh(
     new THREE.PlaneGeometry(ARENA + 38, ARENA + 38),
-    new THREE.MeshStandardMaterial({ map: matTex(key, stage), roughness: 0.92, metalness: 0 }),
+    new THREE.MeshStandardMaterial({ map: (printTex = matTex(key, stage)), roughness: 0.92, metalness: 0 }),
   );
   print.rotation.x = -Math.PI / 2;
   print.position.y = -0.4;
@@ -74,7 +112,17 @@ export function buildArena(stage: Stage, key = 'open'): Arena {
   if (th.garden) g.add(flowers(stage));
   for (const [x, y, r] of stage.obs) g.add(th.garden ? bush(x - half, y - half, r) : woodBlock(x - half, y - half, r));
   g.add(buildRoom());
-  return { group: bake(g), tick: (t) => belts.forEach((b) => b.tick(t)) };
+  const group = bake(g, [], undefined, true);
+  // 動かない物: 位置を確定し、ひな形の形と材質は使い回す印を付ける（試合を読み直しても捨てない）
+  group.traverse((o) => {
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
+    const m = o as THREE.Mesh;
+    if (!m.geometry) return;
+    m.geometry.userData.shared = true;
+    for (const mt of Array.isArray(m.material) ? m.material : [m.material]) mt.userData.shared = true;
+  });
+  return { group, tick: (t) => belts.forEach((b) => b.tick(t)), print: printTex! };
 }
 
 /** 柵の位置（場の端から少し外）と、四隅の柱の太さ。辺の柵は柱の間だけに並べて、四隅で重ならないようにする */

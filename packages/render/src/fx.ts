@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { ToyBits } from './fx-toy';
-import { GLOW } from './look';
+import { GLOW, flushInstances, hue } from './look';
 import { Pool } from './props';
 import { glowTex, hash01, ringTex, sootTex } from './tex';
 
@@ -71,6 +71,8 @@ export class Effects {
   private bits = new ToyBits();
   private rings: Pool;
   private n = { spark: 0, puff: 0, streak: 0, glow: 0, star: 0, scorch: 0 };
+  /** まだ1度も描いていない（最初のフレームで層の球を決める） */
+  private first = true;
   /** カメラの向き（カメラを向く絵に使う） */
   private camQ = new THREE.Quaternion();
 
@@ -132,11 +134,13 @@ export class Effects {
 
   end(): void {
     const counts = [this.n.spark, this.n.puff, this.n.streak, this.n.glow, this.n.star, this.n.scorch];
-    this.layers().forEach((im, k) => {
-      im.count = counts[k];
-      im.instanceMatrix.needsUpdate = true;
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    });
+    this.layers().forEach((im, k) => flushInstances(im, counts[k]));
+    // 半透明の物を描く順番は、層ごとの球（boundingSphere）の中心で決まる。three は球を「最初に描くとき」の粒から
+    // 1度だけ決めるので、0 個の層を描かなくしても順番が今までと変わらないよう、最初のフレームでここで決めておく
+    if (this.first) {
+      this.first = false;
+      for (const im of this.layers()) im.computeBoundingSphere();
+    }
     this.bits.end();
     this.rings.end();
   }
@@ -146,7 +150,7 @@ export class Effects {
     if (power <= this.light.power) return;
     this.light.power = power;
     this.light.pos.set(x - 300, h, y - 300);
-    this.light.color.set(color);
+    this.light.color.copy(hue(color));
   }
 
   /**
@@ -157,7 +161,7 @@ export class Effects {
     if (this.n.glow >= GLOWS || k <= 0.01 || size <= 0.1) return;
     tmpM.compose(tmpP.set(x - 300, h, y - 300), flat ? FLAT : this.camQ, tmpS.set(size, size, 1));
     this.glows.setMatrixAt(this.n.glow, tmpM);
-    this.glows.setColorAt(this.n.glow, tmpC.set(color).multiplyScalar(Math.min(1, k)));
+    this.glows.setColorAt(this.n.glow, tmpC.copy(hue(color)).multiplyScalar(Math.min(1, k)));
     this.n.glow++;
   }
 
@@ -179,7 +183,7 @@ export class Effects {
       tmpV.set(0, 0, k * 0.6).applyQuaternion(this.camQ);
       tmpM.compose(tmpP.set(x - 300, h, y - 300).add(tmpV), tmpQ, tmpS.set(sk, sk, 1));
       this.stars.setMatrixAt(this.n.star, tmpM);
-      this.stars.setColorAt(this.n.star, tmpC.set(k ? '#FFFFFF' : color));
+      this.stars.setColorAt(this.n.star, hue(k ? '#FFFFFF' : color));
       this.n.star++;
     }
   }
@@ -202,7 +206,7 @@ export class Effects {
     }
     tmpM.compose(tmpP, tmpQ, tmpS);
     this.streaks.setMatrixAt(this.n.streak, tmpM);
-    this.streaks.setColorAt(this.n.streak, tmpC.set(color));
+    this.streaks.setColorAt(this.n.streak, hue(color));
     this.n.streak++;
   }
 
@@ -258,7 +262,7 @@ export class Effects {
     tmpQ.copy(FLAT).multiply(tmpQ2);
     tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * (0.8 + hash01(seed + 1) * 0.3), 1));
     this.scorch.setMatrixAt(this.n.scorch, tmpM);
-    this.scorch.setColorAt(this.n.scorch, tmpC.set('#FFFFFF'));
+    this.scorch.setColorAt(this.n.scorch, hue('#FFFFFF'));
     this.n.scorch++;
   }
 
@@ -298,7 +302,7 @@ export class Effects {
       const s = (2.6 + r3 * 2.6) * (1 - age * 0.85);
       tmpM.compose(tmpP, tmpQ, tmpS.set(s * 2.4, s * 0.5, s * 0.5));
       this.sparks.setMatrixAt(this.n.spark, tmpM);
-      this.sparks.setColorAt(this.n.spark, k % 3 === 0 ? tmpC.set('#FFFFFF') : tmpC.set(color));
+      this.sparks.setColorAt(this.n.spark, hue(k % 3 === 0 ? '#FFFFFF' : color));
       this.n.spark++;
     }
   }
@@ -311,7 +315,7 @@ export class Effects {
     m.position.set(x - 300, h, y - 300);
     m.scale.setScalar(Math.max(0.01, r * (0.25 + 0.75 * e)));
     const mt = m.material as THREE.MeshBasicMaterial;
-    mt.color.set(color);
+    mt.color.copy(hue(color));
     mt.opacity = 0.85 * (1 - age) * k;
   }
 
@@ -335,7 +339,7 @@ export class Effects {
     tmpQ.setFromEuler(tmpE);
     tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * 0.8, s));
     this.puffs.setMatrixAt(this.n.puff, tmpM);
-    this.puffs.setColorAt(this.n.puff, tmpC.set(color));
+    this.puffs.setColorAt(this.n.puff, hue(color));
     this.n.puff++;
   }
 }

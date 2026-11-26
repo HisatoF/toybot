@@ -7,7 +7,7 @@
  * - 壊れても火や血は出さず、歯車とばねが飛び出す（ぜんまいのおもちゃが壊れた絵。世界観の決まり）
  */
 import * as THREE from 'three';
-import { CHROME } from './look';
+import { CHROME, flushInstances, hue } from './look';
 import { hash01 } from './tex';
 
 const CHUNKS = 64;
@@ -18,7 +18,6 @@ const tmpQ = new THREE.Quaternion();
 const tmpS = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
 const tmpE = new THREE.Euler();
-const tmpC = new THREE.Color();
 
 /** 歯車の形（歯 8 枚、半径 1、厚み 0.3） */
 function gearGeo(): THREE.BufferGeometry {
@@ -89,6 +88,7 @@ export class ToyBits {
   private springs: THREE.InstancedMesh;
   private confettis: THREE.InstancedMesh;
   private n = { chunk: 0, gear: 0, spring: 0, confetti: 0 };
+  private first = true;
 
   constructor() {
     this.chunks = new THREE.InstancedMesh(
@@ -119,16 +119,14 @@ export class ToyBits {
   }
 
   end(): void {
-    const all = [
-      [this.chunks, this.n.chunk],
-      [this.gears, this.n.gear],
-      [this.springs, this.n.spring],
-      [this.confettis, this.n.confetti],
-    ] as const;
-    for (const [im, n] of all) {
-      im.count = n;
-      im.instanceMatrix.needsUpdate = true;
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    flushInstances(this.chunks, this.n.chunk);
+    flushInstances(this.gears, this.n.gear);
+    flushInstances(this.springs, this.n.spring);
+    flushInstances(this.confettis, this.n.confetti);
+    // 描く順番の基準は、最初のフレームの粒から決める（fx.ts の end と同じ理由）
+    if (this.first) {
+      this.first = false;
+      for (const im of [this.chunks, this.gears, this.springs, this.confettis]) im.computeBoundingSphere();
     }
   }
 
@@ -157,7 +155,7 @@ export class ToyBits {
       const s = size * (0.6 + r3 * 0.8) * (age > 0.8 ? (1 - age) / 0.2 : 1);
       tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * 0.7, s));
       this.chunks.setMatrixAt(this.n.chunk, tmpM);
-      this.chunks.setColorAt(this.n.chunk, tmpC.set(colors[k % colors.length]));
+      this.chunks.setColorAt(this.n.chunk, hue(colors[k % colors.length]));
       this.n.chunk++;
     }
   }
@@ -241,7 +239,7 @@ export class ToyBits {
       const s = (3.4 + r3 * 2.2) * fade;
       tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * 0.55, 1));
       this.confettis.setMatrixAt(this.n.confetti, tmpM);
-      this.confettis.setColorAt(this.n.confetti, tmpC.set(colors[k % colors.length]));
+      this.confettis.setColorAt(this.n.confetti, hue(colors[k % colors.length]));
       this.n.confetti++;
     }
   }

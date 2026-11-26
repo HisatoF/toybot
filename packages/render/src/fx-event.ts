@@ -43,6 +43,8 @@ export interface FxScene {
   /** f フレーム目の出来事 */
   evAt: FxEvent[][];
   snaps: MachineSnapshot[];
+  /** 全フレームの車体の記録（読み済み。snapAt[陣営][フレーム]）。毎フレーム読み直さない */
+  snapAt: MachineSnapshot[][];
   i: number;
   pos: number;
   post: number;

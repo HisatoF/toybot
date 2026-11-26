@@ -22,6 +22,8 @@ export type { FxEvent, FxScene } from './fx-event';
 
 const tmp = new THREE.Vector3();
 const sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
+/** 返す入れ物（毎フレーム作らない） */
+const result: FxOut = { shake: 0, cheer: 0 };
 
 /** i までの最近 span フレームの出来事を、何フレーム前か（小数）つきで回す */
 function recent(S: FxScene, span: number, fn: (e: FxEvent, ago: number) => void): void {
@@ -169,7 +171,6 @@ export function drawEffects(S: FxScene): FxOut {
       }
       return;
     }
-    rig.root.updateMatrixWorld(true);
     const ang = Math.atan2(o.y - s.y, o.x - s.x);
     if (e.kind === 'main' || !rig.port) {
       // 主武器: 砲口の光と、前へ伸びる短い光、白い煙。口が2つある武器は交互に光る
@@ -243,5 +244,7 @@ export function drawEffects(S: FxScene): FxOut {
   const fin = finaleFx(S);
   if (S.post > 0 && (S.win === 0 || S.win === 1)) cheer = Math.max(cheer, S.post < 4 ? 1 : 0.5);
   X.end();
-  return { shake: Math.max(shake, fin), cheer };
+  result.shake = Math.max(shake, fin);
+  result.cheer = cheer;
+  return result;
 }
