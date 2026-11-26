@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## 最初に読む
-- 新しく加わった人とその Claude は、作業の前に `docs/handoff/README.md` から順に読む（企画の決定と考え方、hisato の好みとルール、今の状況、ADR の目次）。下にある claude.ai のリンクは hisato だけが開ける。
+- 新しく加わった人とその Claude は、作業の前に `docs/handoff/README.md` から順に読む（企画の決定と考え方、hisato の好みとルール、今の状況）。決定は `docs/adr/`。下にある claude.ai のリンクは hisato だけが開ける。
 
 ## このリポジトリ
 - 本人＋AIで作るゲーム。MVP（体験価値の検証、ADR-022）の間は UI の作り込みを後回しにしていた。数値の偏り調整はパーツが揃ってからまとめて行う。
@@ -36,8 +36,9 @@
 - 試作の間は、版の区切りごとに sim と描画の切り離しが保たれているかを軽く見る。
 
 ## 決定の記録
-- 決定はすべて ADR 文書に1件ずつ記録する: https://claude.ai/artifact/RR8sNck3hSz6SwVs3ECGge
-- ADR番号は追記の直前に最新番号を読み直して決める（複数スレッドが並行で追記する）。
+- 決定はすべて `docs/adr/` に1件1ファイル（`ADR-NNN.md`）で記録し、`docs/adr/README.md` の一覧にも1行足す（ADR-146、正本はリポジトリ）。決定を実装する PR に含める。
+- ADR番号は書く直前に main と docs/adr の最新番号を読み直して決める（複数スレッドが並行で追記する）。ぶつかったら後から入る側がずらす。
+- 古い claude.ai の ADR 文書（https://claude.ai/artifact/RR8sNck3hSz6SwVs3ECGge）は ADR-145 までの写しで、もう書き足さない。
 - 技術の整理: https://claude.ai/artifact/8q1yG5pMSPEduJQMsMMP5W
 - 製品化ロードマップ: https://claude.ai/artifact/TM9dMZbLGrhfPqHtKx1DfU
 

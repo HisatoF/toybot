@@ -1,6 +1,6 @@
 # 企画の決定事項と考え方
 
-括弧の番号は ADR（[目次](adr-index.md)）。決定の本文は hisato の手元にある。
+括弧の番号は ADR。本文と一覧は [docs/adr/](../adr/README.md)。
 
 ## 核と売り
 

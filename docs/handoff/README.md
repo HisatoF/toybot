@@ -7,7 +7,7 @@
 1. [decisions.md](decisions.md): 何を作っているか、決まっていることと、その考え方
 2. [working-agreements.md](working-agreements.md): hisato の好みと開発のルール（判断に迷ったらここ）
 3. [status.md](status.md): 今動いている作業と残っている宿題
-4. [adr-index.md](adr-index.md): 決定（ADR-001〜143）の目次
+4. [docs/adr/](../adr/README.md): 決定（ADR）の一覧と本文。正本はここ
 5. リポジトリの [README.md](../../README.md)（パッケージ構成と使い方）と [CLAUDE.md](../../CLAUDE.md)（コードを直すときの決まり）
 
 ## 一言でいうと
@@ -20,7 +20,7 @@
 
 | 資料 | 中身 | ここでの代わり |
 | --- | --- | --- |
-| ADR 文書 | 決定の本文（背景・理由・影響） | [adr-index.md](adr-index.md) |
+| ADR 文書（古い写し） | ADR-001〜145 の本文 | [docs/adr/](../adr/README.md)（正本、ADR-146） |
 | 企画ドキュメント | 企画の観点ごとの問いと決定 | [decisions.md](decisions.md) |
 | 検討の進め方 | 8トラック、体験の仮説 H1〜H5 | [decisions.md](decisions.md) の「検討の進め方」 |
 | 技術の整理 | 技術選定とコンポーネントの分け方 | リポジトリの README の表、CLAUDE.md |
