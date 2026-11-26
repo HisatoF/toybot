@@ -5,7 +5,7 @@
 export { handle, type ApiEnv, type Req, type Res } from './api';
 export { addCoins, devLogin, ServerError, startSave } from './accounts';
 export { buyItem, enchantLoot, issueTickets, scrapLoot, MAX_TICKETS, submitSolo, type SubmitMeta } from './solo';
-export { KEEP_DAYS, logBattle, pruneBattleLog, summarize } from './battle-log';
+export { dailyRows, logBattle, summarize } from './battle-log';
 export { ghostCard, registerGhost, type GhostCard } from './ghosts';
 export {
   matchView,
@@ -22,6 +22,7 @@ export {
   MemoryStore,
   type Account,
   type Bet,
+  type DailyRow,
   type Ghost,
   type Match,
   type SoloState,

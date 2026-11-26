@@ -56,6 +56,29 @@ export interface Match {
   payouts?: Record<string, number>;
 }
 
+/** 日ごとの集計の1行（ADR-133）。鍵は day・engineVersion・mode・offline・league・kind・key、残りは足し込む数 */
+export interface DailyRow {
+  day: string;
+  engineVersion: string;
+  mode: string;
+  offline: boolean;
+  /** 一人遊び以外は -1 */
+  league: number;
+  kind: string;
+  key: string;
+  games: number;
+  wins: number;
+  draws: number;
+  koWins: number;
+  dealt: number;
+  taken: number;
+  /** 試合時間の合計（秒） */
+  time: number;
+}
+
+export const dailyKey = (r: DailyRow) =>
+  [r.day, r.engineVersion, r.mode, r.offline ? 1 : 0, r.league, r.kind, r.key].join('\u0000');
+
 export interface Store {
   /** まとめて書く（途中で失敗したら全部なかったことにする）。1つの要求・1回の片づけを1つにまとめる */
   transaction<T>(fn: () => T): T;
@@ -76,13 +99,13 @@ export interface Store {
   putBuild(hash: string, b: Build): void;
   build(hash: string): Build | undefined;
   buildKeys(hash: string): BuildKey[];
-  putBattle(log: BattleLog): void;
+  /** 新しく書けたら true（同じ id がすでにあれば何もしない） */
+  putBattle(log: BattleLog): boolean;
+  /** 日ごとの集計に足し込む（同じ鍵の行は数を足す）。消さずに持ち続ける */
+  addDaily(rows: DailyRow[]): void;
+  daily(): DailyRow[];
   /** 記録した順。version を渡すとその版だけ */
   battles(version?: string): BattleLog[];
-  /** 記録にある版と、それぞれの最後の記録時刻 */
-  battleVersions(): { version: string; lastAt: number }[];
-  /** before より前で、keep のどの版でもない試合を消し、使われなくなった構成も消す。消した試合の数を返す */
-  pruneBattles(before: number, keep: string[]): number;
 }
 
 /** すべてメモリに置く保存先（再起動で消える） */
@@ -94,6 +117,7 @@ export class MemoryStore implements Store {
   private tk = new Map<string, Ticket>();
   private bd = new Map<string, Build>();
   private bt = new Map<string, BattleLog>();
+  private dl = new Map<string, DailyRow>();
   private seq = 0;
   transaction<T>(fn: () => T): T {
     // メモリでは巻き戻さない（テストと手元用）
@@ -159,27 +183,24 @@ export class MemoryStore implements Store {
     return b ? buildKeys(b) : [];
   }
   putBattle(log: BattleLog) {
-    if (!this.bt.has(log.id)) this.bt.set(log.id, structuredClone(log));
+    if (this.bt.has(log.id)) return false;
+    this.bt.set(log.id, structuredClone(log));
+    return true;
+  }
+  addDaily(rows: DailyRow[]) {
+    for (const r of rows) {
+      const k = dailyKey(r);
+      const o = this.dl.get(k);
+      if (!o) this.dl.set(k, { ...r });
+      else for (const f of ['games', 'wins', 'draws', 'koWins', 'dealt', 'taken', 'time'] as const) o[f] += r[f];
+    }
+  }
+  daily() {
+    return [...this.dl.values()].map((r) => ({ ...r }));
   }
   battles(version?: string) {
     return [...this.bt.values()]
       .filter((x) => version === undefined || x.engineVersion === version)
       .map((x) => structuredClone(x));
-  }
-  battleVersions() {
-    const last = new Map<string, number>();
-    for (const x of this.bt.values()) last.set(x.engineVersion, Math.max(last.get(x.engineVersion) ?? 0, x.at));
-    return [...last].map(([version, lastAt]) => ({ version, lastAt }));
-  }
-  pruneBattles(before: number, keep: string[]) {
-    let n = 0;
-    for (const [id, x] of this.bt)
-      if (x.at < before && !keep.includes(x.engineVersion)) {
-        this.bt.delete(id);
-        n++;
-      }
-    const used = new Set([...this.bt.values()].flatMap((x) => x.builds));
-    for (const h of this.bd.keys()) if (!used.has(h)) this.bd.delete(h);
-    return n;
   }
 }

@@ -6,10 +6,8 @@ import {
   devLogin,
   handle,
   issueTickets,
-  KEEP_DAYS,
   logBattle,
   MemoryStore,
-  pruneBattleLog,
   registerGhost,
   scheduleMatch,
   settleMatch,
@@ -83,11 +81,11 @@ describe('戦績の記録（ADR-133）', () => {
       expect([...log!.owners].sort()).toEqual([a, b].sort());
     });
 
-    it(`${name}: 古い版の試合は${KEEP_DAYS}日を過ぎたら片づけ、今と直前の版は残す`, () => {
+    it(`${name}: 日ごとの集計に足し込み、古い日の試合も消さない。同じ試合を2度書いても数えない`, () => {
       const store: Store = make();
       const { rec } = playFirst(store);
       const run = sim(GAME_DATA, DEFAULT_BUILD, opp, 'open', rec.input.seed, false);
-      const old = (id: string, v: string, at: number, a = DEFAULT_BUILD) =>
+      const put = (id: string, v: string, at: number) =>
         logBattle(store, {
           id,
           at,
@@ -95,20 +93,24 @@ describe('戦績の記録（ADR-133）', () => {
           engineVersion: v,
           stage: 'open',
           seed: 1,
-          builds: [a, opp],
+          builds: [DEFAULT_BUILD, opp],
           owners: ['u9', 'npc:x'],
           run,
         });
-      const lone = { ...DEFAULT_BUILD, main: 'scatter' };
-      old('v1', '0.1.0', 0, lone);
-      old('v2', '0.2.0', DAY);
-      const now = (KEEP_DAYS + 5) * DAY;
-      expect(pruneBattleLog(store, now, ENGINE_VERSION)).toBe(1);
-      expect(store.battles().map((x: BattleLog) => x.id)).not.toContain('v1');
-      expect(store.battles('0.2.0')).toHaveLength(1);
-      // 使われなくなった構成も消える
-      expect(store.build(buildHash(lone))).toBeUndefined();
-      expect(store.build(buildHash(DEFAULT_BUILD))).toBeDefined();
+      put('old', '0.1.0', 0);
+      put('old2', '0.1.0', 1000);
+      put('old2', '0.1.0', 1000);
+      put('later', ENGINE_VERSION, 400 * DAY);
+      expect(store.battles().map((x: BattleLog) => x.id)).toEqual(expect.arrayContaining(['old', 'old2', 'later']));
+      expect(store.battles()).toHaveLength(4);
+      const blaster = store.daily().filter((r) => r.key === 'main.blaster');
+      const first = blaster.find((r) => r.day === '1970-01-01' && r.engineVersion === '0.1.0')!;
+      expect(first).toMatchObject({ mode: 'free', offline: false, league: -1, kind: 'part', games: 2 });
+      expect(first.wins).toBe(run.win === 0 ? 2 : 0);
+      expect(blaster.some((r) => r.day === '1971-02-05')).toBe(true);
+      // NPC の側（相手の構成）は集計しない
+      const npcOnly = store.daily().filter((r) => r.key === `main.${opp.main}` && r.key !== 'main.blaster');
+      expect(npcOnly).toHaveLength(0);
     });
   }
 
@@ -155,6 +157,8 @@ describe('解析用のビューと写し（ADR-136）', () => {
         n: number;
       };
       expect(npcKeys.n).toBe(opp.main === DEFAULT_BUILD.main ? 1 : 0);
+      const daily = db.prepare("select games, wins from part_daily where key = 'main.blaster'").all();
+      expect(daily).toEqual([{ games: 1, wins: rec.result.win === 0 ? 1 : 0 }]);
       db.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });

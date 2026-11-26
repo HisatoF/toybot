@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SoloState } from '@toybot/economy';
 import { buildKeys, type BattleLog, type BuildKey, type BuildKeyKind } from '@toybot/record';
 import type { Build } from '@toybot/types';
-import type { Account, Ghost, Match, Store, Ticket } from './store';
+import type { Account, DailyRow, Ghost, Match, Store, Ticket } from './store';
 
 const SCHEMA = `
 create table if not exists accounts (
@@ -56,6 +56,25 @@ create table if not exists battles (
 );
 create index if not exists battles_engine on battles(engine, mode, at);
 create index if not exists battles_owner on battles(owner_a);
+-- 日ごとの集計（プレイヤー側だけ、消さない）。長い期間の移り変わりを速く引くため
+create table if not exists daily_stats (
+  day text not null,
+  engine text not null,
+  mode text not null,
+  offline integer not null,
+  league integer not null,
+  kind text not null,
+  key text not null,
+  games integer not null,
+  wins integer not null,
+  draws integer not null,
+  ko_wins integer not null,
+  dealt real not null,
+  taken real not null,
+  time real not null,
+  primary key (day, engine, mode, offline, league, kind, key)
+) without rowid;
+create index if not exists daily_stats_key on daily_stats(kind, key, day);
 -- 解析用のビュー（ADR-136）。Datasette などで写しを開いたとき、絞り込みだけで集計できる形
 -- battle_sides: 試合 × 左右で1行（won = その側が勝ったか、npc = NPC の側か）
 create view if not exists battle_sides as
@@ -86,6 +105,12 @@ create view if not exists part_stats as
     round(avg(dealt), 1) as avg_dealt, round(avg(taken), 1) as avg_taken,
     round(1.0 * sum(won and ko) / max(sum(won), 1), 3) as ko_win_rate
   from battle_parts where not npc group by engine, mode, offline, kind, key;
+-- part_daily: 日ごとの集計に勝率などを足したもの。key で絞って day で並べると移り変わりが見える
+create view if not exists part_daily as
+  select day, engine, mode, offline, league, kind, key, games, wins,
+    round(1.0 * wins / games, 3) as win_rate, round(1.0 * ko_wins / max(wins, 1), 3) as ko_win_rate,
+    round(dealt / games, 1) as avg_dealt, round(taken / games, 1) as avg_taken, round(time / games, 1) as avg_time
+  from daily_stats;
 `;
 
 type Row = Record<string, unknown>;
@@ -239,7 +264,7 @@ export class SqliteStore implements Store {
     }));
   }
   putBattle(x: BattleLog) {
-    this.run(
+    return !!this.run(
       `insert into battles (id, at, lag_ms, offline, mode, engine, stage, seed, build_a, build_b, owner_a, owner_b,
          league, win, ko, t, sides) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        on conflict(id) do nothing`,
@@ -288,23 +313,50 @@ export class SqliteStore implements Store {
         : this.all('select * from battles where engine = ? order by n', version);
     return rows.map((r) => this.battleOf(r));
   }
-  battleVersions() {
-    return this.all('select engine, max(at) as last from battles group by engine').map((r) => ({
-      version: String(r.engine),
-      lastAt: Number(r.last),
-    }));
-  }
-  pruneBattles(before: number, keep: string[]) {
-    return this.transaction(() => {
-      const marks = keep.map(() => '?').join(', ');
-      const n = this.run(
-        `delete from battles where at < ?${keep.length ? ` and engine not in (${marks})` : ''}`,
-        before,
-        ...keep,
-      );
-      this.run(`delete from builds where hash not in (select build_a from battles union select build_b from battles)`);
-      return n;
+  addDaily(rows: DailyRow[]) {
+    this.transaction(() => {
+      for (const r of rows)
+        this.run(
+          `insert into daily_stats (day, engine, mode, offline, league, kind, key, games, wins, draws, ko_wins, dealt, taken, time)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           on conflict (day, engine, mode, offline, league, kind, key) do update set
+             games = games + excluded.games, wins = wins + excluded.wins, draws = draws + excluded.draws,
+             ko_wins = ko_wins + excluded.ko_wins, dealt = dealt + excluded.dealt, taken = taken + excluded.taken,
+             time = time + excluded.time`,
+          r.day,
+          r.engineVersion,
+          r.mode,
+          r.offline ? 1 : 0,
+          r.league,
+          r.kind,
+          r.key,
+          r.games,
+          r.wins,
+          r.draws,
+          r.koWins,
+          r.dealt,
+          r.taken,
+          r.time,
+        );
     });
+  }
+  daily(): DailyRow[] {
+    return this.all('select * from daily_stats order by day, engine, mode, offline, league, kind, key').map((r) => ({
+      day: String(r.day),
+      engineVersion: String(r.engine),
+      mode: String(r.mode),
+      offline: Number(r.offline) === 1,
+      league: Number(r.league),
+      kind: String(r.kind),
+      key: String(r.key),
+      games: Number(r.games),
+      wins: Number(r.wins),
+      draws: Number(r.draws),
+      koWins: Number(r.ko_wins),
+      dealt: Number(r.dealt),
+      taken: Number(r.taken),
+      time: Number(r.time),
+    }));
   }
 
   /** 動かしたまま、その時点の写しをファイルに書く（解析用、ADR-136）。path に同名のファイルがあると失敗する */

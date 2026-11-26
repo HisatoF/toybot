@@ -3,8 +3,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { startHttp } from './http';
 import { scheduleMatch, settleDue } from './matches';
-import { pruneBattleLog } from './battle-log';
-import { ENGINE_VERSION } from '@toybot/engine';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { SqliteStore } from './sqlite-store';
@@ -33,11 +31,10 @@ setInterval(() => {
     // ゴーストが2台そろうまで待つ
   }
 }, every);
-// 1日に1回: 古い戦績を片づけ（ADR-133: 今と直前の版、最低90日は残す）、解析用の写しを置く（ADR-136、新しい7日分を残す）
+// 1日に1回、解析用の写しを置く（ADR-136）。写しはどれも全期間の戦績を持つので、ファイルは新しい7日分だけ残す
 const snapDir = process.env.SNAPSHOT_DIR ?? 'data/snapshots';
 const SNAP_KEEP = 7;
 function daily() {
-  store.transaction(() => pruneBattleLog(store, Date.now(), ENGINE_VERSION));
   if (db === ':memory:') return;
   mkdirSync(snapDir, { recursive: true });
   const file = join(snapDir, `toybot-${new Date().toISOString().slice(0, 10)}.db`);
