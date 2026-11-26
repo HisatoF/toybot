@@ -17,7 +17,7 @@ export interface TicketView {
 }
 
 export type Queued =
-  | { type: 'match'; ticket: TicketView; kind: MatchKind; record: BattleRecord }
+  | { type: 'match'; ticket: TicketView; kind: MatchKind; record: BattleRecord; playedAt?: number }
   | { type: 'buy'; key: string }
   | { type: 'scrap'; loot: number };
 

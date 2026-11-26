@@ -2,7 +2,9 @@
 // 中身は JSON で持ち、引く鍵だけを列にする（形を変えても表を作り直さずに済む）
 import { DatabaseSync } from 'node:sqlite';
 import type { SoloState } from '@toybot/economy';
-import type { Account, Ghost, Match, Store, Ticket } from './store';
+import { buildKeys, type BattleLog, type BuildKey, type BuildKeyKind } from '@toybot/record';
+import type { Build } from '@toybot/types';
+import type { Account, DailyRow, Ghost, Match, Store, Ticket } from './store';
 
 const SCHEMA = `
 create table if not exists accounts (
@@ -23,6 +25,92 @@ create table if not exists tickets (
 create index if not exists tickets_account on tickets(account, used, n);
 create table if not exists ghosts (owner text primary key, body text not null);
 create table if not exists matches (id text primary key, closes_at integer not null, body text not null);
+-- 戦績の記録（ADR-133）。構成は見た目を外してハッシュで1回だけ、試合は入力＋結果の要約だけ
+create table if not exists builds (hash text primary key, body text not null);
+create table if not exists build_keys (
+  hash text not null references builds(hash) on delete cascade,
+  kind text not null,
+  key text not null,
+  primary key (hash, kind, key)
+) without rowid;
+create index if not exists build_keys_key on build_keys(kind, key);
+create table if not exists battles (
+  n integer primary key autoincrement,
+  id text unique not null,
+  at integer not null,
+  lag_ms integer,
+  offline integer not null,
+  mode text not null,
+  engine text not null,
+  stage text not null,
+  seed integer not null,
+  build_a text not null,
+  build_b text not null,
+  owner_a text not null,
+  owner_b text not null,
+  league integer,
+  win integer not null,
+  ko integer not null,
+  t real not null,
+  sides text not null
+);
+create index if not exists battles_engine on battles(engine, mode, at);
+create index if not exists battles_owner on battles(owner_a);
+-- 日ごとの集計（プレイヤー側だけ、消さない）。長い期間の移り変わりを速く引くため
+create table if not exists daily_stats (
+  day text not null,
+  engine text not null,
+  mode text not null,
+  offline integer not null,
+  league integer not null,
+  kind text not null,
+  key text not null,
+  games integer not null,
+  wins integer not null,
+  draws integer not null,
+  ko_wins integer not null,
+  dealt real not null,
+  taken real not null,
+  time real not null,
+  primary key (day, engine, mode, offline, league, kind, key)
+) without rowid;
+create index if not exists daily_stats_key on daily_stats(kind, key, day);
+-- 解析用のビュー（ADR-136）。Datasette などで写しを開いたとき、絞り込みだけで集計できる形
+-- battle_sides: 試合 × 左右で1行（won = その側が勝ったか、npc = NPC の側か）
+create view if not exists battle_sides as
+  select b.id, b.at, b.mode, b.offline, b.engine, b.stage, b.league, 0 as side,
+    b.build_a as build, b.owner_a as owner, b.owner_a like 'npc:%' as npc,
+    b.build_b as opp_build, b.owner_b as opp_owner,
+    b.win = 0 as won, b.win = -1 as draw, b.ko, b.t,
+    json_extract(b.sides, '$[0].dealt') as dealt, json_extract(b.sides, '$[0].taken') as taken,
+    json_extract(b.sides, '$[0].shots') as shots, json_extract(b.sides, '$[0].hits') as hits,
+    json_extract(b.sides, '$[0].reads') as reads
+  from battles b
+  union all
+  select b.id, b.at, b.mode, b.offline, b.engine, b.stage, b.league, 1 as side,
+    b.build_b as build, b.owner_b as owner, b.owner_b like 'npc:%' as npc,
+    b.build_a as opp_build, b.owner_a as opp_owner,
+    b.win = 1 as won, b.win = -1 as draw, b.ko, b.t,
+    json_extract(b.sides, '$[1].dealt') as dealt, json_extract(b.sides, '$[1].taken') as taken,
+    json_extract(b.sides, '$[1].shots') as shots, json_extract(b.sides, '$[1].hits') as hits,
+    json_extract(b.sides, '$[1].reads') as reads
+  from battles b;
+-- battle_parts: 試合 × 左右 × 構成の索引（パーツ・大きさ・チップ・癖・エンチャント）で1行
+create view if not exists battle_parts as
+  select s.*, k.kind, k.key from battle_sides s join build_keys k on k.hash = s.build;
+-- part_stats: プレイヤー側（NPC を除く）の、版 × 遊び方 × オフラインか × 索引ごとの試合数と勝率
+create view if not exists part_stats as
+  select engine, mode, offline, kind, key, count(*) as games, sum(won) as wins,
+    round(1.0 * sum(won) / count(*), 3) as win_rate, count(distinct owner) as players,
+    round(avg(dealt), 1) as avg_dealt, round(avg(taken), 1) as avg_taken,
+    round(1.0 * sum(won and ko) / max(sum(won), 1), 3) as ko_win_rate
+  from battle_parts where not npc group by engine, mode, offline, kind, key;
+-- part_daily: 日ごとの集計に勝率などを足したもの。key で絞って day で並べると移り変わりが見える
+create view if not exists part_daily as
+  select day, engine, mode, offline, league, kind, key, games, wins,
+    round(1.0 * wins / games, 3) as win_rate, round(1.0 * ko_wins / max(wins, 1), 3) as ko_win_rate,
+    round(dealt / games, 1) as avg_dealt, round(taken / games, 1) as avg_taken, round(time / games, 1) as avg_time
+  from daily_stats;
 `;
 
 type Row = Record<string, unknown>;
@@ -64,8 +152,8 @@ export class SqliteStore implements Store {
   private all(sql: string, ...args: (string | number)[]): Row[] {
     return this.db.prepare(sql).all(...args) as Row[];
   }
-  private run(sql: string, ...args: (string | number)[]): void {
-    this.db.prepare(sql).run(...args);
+  private run(sql: string, ...args: (string | number | null)[]): number {
+    return Number(this.db.prepare(sql).run(...args).changes);
   }
 
   private account(r: Row | undefined): Account | undefined {
@@ -153,5 +241,126 @@ export class SqliteStore implements Store {
   }
   matches() {
     return this.all('select body from matches order by closes_at').map((r) => JSON.parse(String(r.body)) as Match);
+  }
+
+  putBuild(hash: string, b: Build) {
+    this.transaction(() => {
+      if (
+        !this.run('insert into builds (hash, body) values (?, ?) on conflict(hash) do nothing', hash, JSON.stringify(b))
+      )
+        return;
+      for (const k of buildKeys(b))
+        this.run('insert or ignore into build_keys (hash, kind, key) values (?, ?, ?)', hash, k.kind, k.key);
+    });
+  }
+  build(hash: string) {
+    const r = this.one('select body from builds where hash = ?', hash);
+    return r && (JSON.parse(String(r.body)) as Build);
+  }
+  buildKeys(hash: string): BuildKey[] {
+    return this.all('select kind, key from build_keys where hash = ? order by kind, key', hash).map((r) => ({
+      kind: String(r.kind) as BuildKeyKind,
+      key: String(r.key),
+    }));
+  }
+  putBattle(x: BattleLog) {
+    return !!this.run(
+      `insert into battles (id, at, lag_ms, offline, mode, engine, stage, seed, build_a, build_b, owner_a, owner_b,
+         league, win, ko, t, sides) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       on conflict(id) do nothing`,
+      x.id,
+      x.at,
+      x.lagMs,
+      x.offline ? 1 : 0,
+      x.mode,
+      x.engineVersion,
+      x.stage,
+      x.seed,
+      x.builds[0],
+      x.builds[1],
+      x.owners[0],
+      x.owners[1],
+      x.league,
+      x.win,
+      x.ko ? 1 : 0,
+      x.t,
+      JSON.stringify(x.sides),
+    );
+  }
+  private battleOf(r: Row): BattleLog {
+    return {
+      id: String(r.id),
+      at: Number(r.at),
+      lagMs: r.lag_ms == null ? null : Number(r.lag_ms),
+      offline: Number(r.offline) === 1,
+      mode: String(r.mode) as BattleLog['mode'],
+      engineVersion: String(r.engine),
+      stage: String(r.stage),
+      seed: Number(r.seed),
+      builds: [String(r.build_a), String(r.build_b)],
+      owners: [String(r.owner_a), String(r.owner_b)],
+      league: r.league == null ? null : Number(r.league),
+      win: Number(r.win) as BattleLog['win'],
+      ko: Number(r.ko) === 1,
+      t: Number(r.t),
+      sides: JSON.parse(String(r.sides)) as BattleLog['sides'],
+    };
+  }
+  battles(version?: string) {
+    const rows =
+      version === undefined
+        ? this.all('select * from battles order by n')
+        : this.all('select * from battles where engine = ? order by n', version);
+    return rows.map((r) => this.battleOf(r));
+  }
+  addDaily(rows: DailyRow[]) {
+    this.transaction(() => {
+      for (const r of rows)
+        this.run(
+          `insert into daily_stats (day, engine, mode, offline, league, kind, key, games, wins, draws, ko_wins, dealt, taken, time)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           on conflict (day, engine, mode, offline, league, kind, key) do update set
+             games = games + excluded.games, wins = wins + excluded.wins, draws = draws + excluded.draws,
+             ko_wins = ko_wins + excluded.ko_wins, dealt = dealt + excluded.dealt, taken = taken + excluded.taken,
+             time = time + excluded.time`,
+          r.day,
+          r.engineVersion,
+          r.mode,
+          r.offline ? 1 : 0,
+          r.league,
+          r.kind,
+          r.key,
+          r.games,
+          r.wins,
+          r.draws,
+          r.koWins,
+          r.dealt,
+          r.taken,
+          r.time,
+        );
+    });
+  }
+  daily(): DailyRow[] {
+    return this.all('select * from daily_stats order by day, engine, mode, offline, league, kind, key').map((r) => ({
+      day: String(r.day),
+      engineVersion: String(r.engine),
+      mode: String(r.mode),
+      offline: Number(r.offline) === 1,
+      league: Number(r.league),
+      kind: String(r.kind),
+      key: String(r.key),
+      games: Number(r.games),
+      wins: Number(r.wins),
+      draws: Number(r.draws),
+      koWins: Number(r.ko_wins),
+      dealt: Number(r.dealt),
+      taken: Number(r.taken),
+      time: Number(r.time),
+    }));
+  }
+
+  /** 動かしたまま、その時点の写しをファイルに書く（解析用、ADR-136）。path に同名のファイルがあると失敗する */
+  snapshot(path: string): void {
+    this.db.prepare('vacuum into ?').run(path);
   }
 }

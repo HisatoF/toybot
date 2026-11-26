@@ -1,11 +1,17 @@
 // 送られてきた対戦記録を、サーバーのエンジンで計算し直して確かめる（ADR-011・091）
 import { GAME_DATA, validateBuild } from '@toybot/data';
-import { ENGINE_VERSION, sim } from '@toybot/engine';
+import { ENGINE_VERSION, sim, type BattleResult } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 
 export type VerifyResult = { ok: true } | { ok: false; reason: string };
 
 export function verifyRecord(rec: BattleRecord): VerifyResult {
+  const v = verifyRun(rec);
+  return v.ok ? { ok: true } : v;
+}
+
+/** 確かめて、計算し直した結果も返す（戦績の記録に使う、ADR-133） */
+export function verifyRun(rec: BattleRecord): { ok: true; run: BattleResult } | { ok: false; reason: string } {
   const { input, result } = rec;
   if (input.engineVersion !== ENGINE_VERSION)
     return { ok: false, reason: `エンジンの版が違う（記録 ${input.engineVersion}、サーバー ${ENGINE_VERSION}）` };
@@ -17,5 +23,5 @@ export function verifyRecord(rec: BattleRecord): VerifyResult {
   const x = sim(GAME_DATA, input.a, input.b, input.stage, input.seed, false);
   if (x.win !== result.win || x.ko !== result.ko || Math.abs(x.t - result.t) > 1e-6)
     return { ok: false, reason: '計算し直した結果と合わない' };
-  return { ok: true };
+  return { ok: true, run: x };
 }

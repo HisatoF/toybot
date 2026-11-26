@@ -17,7 +17,9 @@ import type { BattleRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
 import { ServerError } from './accounts';
 import type { SoloState, Store, Ticket } from './store';
-import { verifyRecord } from './verify';
+import { verifyRun } from './verify';
+import { logBattle } from './battle-log';
+import { NPC_OWNER } from './matches';
 
 /** 使っていない試合券を持てる数（オフラインで遊べる試合の数） */
 export const MAX_TICKETS = 50;
@@ -64,9 +66,17 @@ function rightOpponent(s: SoloState, kind: MatchKind, b: Build): boolean {
   });
 }
 
+/** 戦績の記録に添えること（ADR-133）。now はサーバーの時刻、lagMs と offline は lagOf で決める */
+export interface SubmitMeta {
+  now: number;
+  lagMs?: number | null;
+  offline?: boolean;
+}
+
 /**
  * 試合の記録を確かめて反映する。届いた順に処理するので、手元は遊んだ順に送る。
- * 試合券は正しくても間違っていても使い切る（同じ券で何度も試せないように）
+ * 試合券は正しくても間違っていても使い切る（同じ券で何度も試せないように）。
+ * 確かめ終わった試合は戦績として記録する（meta がないときは時刻 0）
  */
 export function submitSolo(
   store: Store,
@@ -74,6 +84,7 @@ export function submitSolo(
   ticketId: string,
   rec: BattleRecord,
   kind: MatchKind,
+  meta: SubmitMeta = { now: 0 },
 ): SoloResult {
   const acc = store.accountById(account);
   if (!acc) throw new ServerError(401, 'ログインしていない');
@@ -85,7 +96,7 @@ export function submitSolo(
   if (first?.id !== t.id) throw new ServerError(409, '試合券は渡した順に使う');
   store.putTicket({ ...t, used: true });
   if (rec.input.seed !== t.seed) throw new ServerError(400, '試合券のシードと記録のシードが違う');
-  const v = verifyRecord(rec);
+  const v = verifyRun(rec);
   if (!v.ok) throw new ServerError(400, v.reason);
   const miss = missingItem(acc.save.wallet, SHOP, GAME_DATA, rec.input.a);
   if (miss) throw new ServerError(400, `持っていない物を使っている: ${miss}`);
@@ -93,6 +104,21 @@ export function submitSolo(
   if (!rightOpponent(acc.save, kind, rec.input.b)) throw new ServerError(400, '相手がこの試合の相手と違う');
   const x = settleSolo(acc.save, GAME_DATA, SHOP, LEAGUES, rec.result.win, kind, rngF(t.dropSeed));
   store.setSave(account, x.state);
+  const opp = NPCS.find((n) => sameBuild(n, rec.input.b));
+  logBattle(store, {
+    id: t.id,
+    at: meta.now,
+    lagMs: meta.lagMs ?? null,
+    offline: meta.offline ?? false,
+    mode: kind,
+    engineVersion: rec.input.engineVersion,
+    stage: rec.input.stage,
+    seed: rec.input.seed,
+    builds: [rec.input.a, rec.input.b],
+    owners: [account, `${NPC_OWNER}${opp?.name ?? '?'}`],
+    league: acc.save.progress.league,
+    run: v.run,
+  });
   return x;
 }
 
