@@ -75,6 +75,8 @@ export class GarageScreen {
   private tab: Tab = 'chassis';
   private canvas = document.getElementById('showroom') as HTMLCanvasElement;
   private list = document.getElementById('glist')!;
+  /** パーツの「詳しく」の札を重ねる場所（part-detail.ts） */
+  private detailEl = document.getElementById('gdetail')!;
   private tabs = document.getElementById('gtabs')!;
   private statsEl = document.getElementById('gstats')!;
   private nameEl = document.getElementById('gname')!;
@@ -182,6 +184,7 @@ export class GarageScreen {
         ),
       );
     else this.renderPaint();
+    this.renderDetail();
 
     this.renderNext();
     this.renderMoney();
@@ -194,7 +197,7 @@ export class GarageScreen {
   private setTab(k: Tab): void {
     if (this.tab === k) return;
     this.tab = k;
-    this.picker.forSale = null;
+    this.picker.closeDetail();
     this.render();
     this.list.scrollTop = 0;
     this.list.classList.remove('enter');
@@ -218,7 +221,7 @@ export class GarageScreen {
 
   /** 作戦の選び窓が開いていれば閉じる（Esc・パッドの B）。閉じたら true */
   closePopup(): boolean {
-    if (!closeChipPicker()) return false;
+    if (!this.picker.closeDetail() && !closeChipPicker()) return false;
     this.render();
     return true;
   }
@@ -227,8 +230,15 @@ export class GarageScreen {
   cycleSlot(d: 1 | -1): void {
     if (this.tab !== 'arms') return;
     this.picker.cycleSlot(d);
-    this.picker.forSale = null;
     this.render();
+  }
+
+  /** 車体・武装タブで「詳しく」を開いていれば札を重ね、展示台の数値にも付けたときの増減を出す */
+  private renderDetail(): void {
+    const d = this.tab === 'chassis' || this.tab === 'arms' ? this.picker.sheet() : null;
+    this.detailEl.hidden = !d;
+    this.detailEl.replaceChildren(...(d ? [d.el] : []));
+    if (d) this.preview(d.patch);
   }
 
   /** パッドの Start: 大きなボタン（挑戦）を押す */

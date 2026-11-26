@@ -1,0 +1,486 @@
+/*
+ * 車体・武装の一覧の行と「詳しく」の札（picker.ts・part-detail.ts）。parts.css の後に読む。
+ * 行は「絵・名前・数値の棒」だけ。数値の見出しは区切りの行に1回だけ出し、列を揃えて縦に読み比べる。
+ */
+
+.glistwrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+#glist {
+  min-height: 0;
+  container: plist / inline-size;
+}
+
+/* ---------- 癖なし・癖ありの出す／隠す ---------- */
+.pcats {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 2px;
+}
+.pcat {
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  color: var(--paper);
+  background: var(--fill-2);
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    opacity var(--dur-fast);
+}
+.pcat:hover {
+  background: var(--fill-3);
+}
+.pcat .mk {
+  font-style: normal;
+}
+.pcat.k-plain .mk {
+  color: var(--a);
+}
+.pcat.k-quirk .mk {
+  color: var(--good);
+}
+.pcat .n {
+  font-size: var(--fs-xs);
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+}
+/* 隠している種類は点線で薄く（押せば戻る） */
+.pcat:not(.on) {
+  background: transparent;
+  border: 2px dashed var(--fill-3);
+  opacity: 0.55;
+}
+.pcat:not(.on) .mk {
+  color: var(--muted);
+}
+.pempty {
+  margin: 24px 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* ---------- 列の並び（区切りの行と一覧の行で同じ） ---------- */
+.phead,
+.opt.pcard {
+  --cell: 52px;
+  --costw: 28px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) repeat(var(--n), var(--cell)) var(--costw) var(--costw);
+  align-items: center;
+  column-gap: 8px;
+}
+.phead.nocost,
+.opt.pcard.nocost {
+  grid-template-columns: 34px minmax(0, 1fr) repeat(var(--n), var(--cell));
+}
+
+/* 区切りの行: 種類の名前と数、数値の見出し */
+.phead {
+  margin: 12px 36px 0 0;
+  padding: 0 12px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+.phead .pname {
+  grid-column: 1 / 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.phead .pname b {
+  font-size: var(--fs-sm);
+  color: var(--paper);
+}
+.phead .count {
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+}
+.phead .pbadges {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: 6px;
+}
+.phead .pcol {
+  text-align: right;
+  white-space: nowrap;
+}
+.phead .pcol.c {
+  text-align: center;
+  opacity: 0.8;
+}
+
+/* ---------- 一覧の行 ---------- */
+.prow {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.opt.pcard {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  position: relative;
+}
+.pcard .picon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  color: var(--paper);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.pcard .picon svg {
+  width: 22px;
+  height: 22px;
+}
+.pcard.on .picon {
+  background: var(--a);
+  color: var(--ink);
+}
+.pcard.locked .picon,
+.pcard.locked .pcell {
+  opacity: 0.45;
+}
+/* 選んでいる印は絵の角に小さく */
+.opt.pcard.on::before {
+  left: 36px;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  background-size: 10px;
+  box-shadow: 0 0 0 2px var(--surface);
+  z-index: 1;
+}
+.pcard .pname {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.pcard .pname > b {
+  font-size: var(--fs-base);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ptags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+}
+.pcard .ptags .ptag,
+.pcard .ptags .fit {
+  margin-left: 0;
+  font-size: var(--fs-glyph);
+  padding: 1px 6px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ptag.warn {
+  background: rgba(255, 107, 107, 0.16);
+  color: var(--b);
+}
+
+/* 数値の升: 太い数字と、その下の棒（一覧で一番良い値が満タン） */
+.pcell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.pcell b {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.pcell b.nil {
+  opacity: 0.3;
+}
+.pcell .bar,
+.stile .bar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, currentColor calc(var(--w) * 100%), var(--fill-2) 0);
+  opacity: 0.55;
+}
+.pcell.up,
+.stile.up {
+  color: var(--good);
+}
+.pcell.down,
+.stile.down {
+  color: var(--worse);
+}
+/* 色だけに頼らないよう矢印も付ける */
+.pcell.up b::after,
+.stile.up b::after {
+  content: '▲';
+  font-size: var(--fs-glyph);
+  margin-left: 2px;
+}
+.pcell.down b::after,
+.stile.down b::after {
+  content: '▼';
+  font-size: var(--fs-glyph);
+  margin-left: 2px;
+}
+.pcard.on .pcell {
+  color: var(--a);
+}
+.pcost {
+  text-align: center;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.pcost.bad {
+  color: var(--b);
+}
+
+/* 詳しく */
+.pinfo {
+  flex: none;
+  width: 30px;
+  font: inherit;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: var(--fs-md);
+  color: var(--paper);
+  background: var(--fill-1);
+  border: 0;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  opacity: 0.7;
+  transition:
+    background var(--dur-fast),
+    opacity var(--dur-fast);
+}
+.pinfo:hover,
+.pinfo.on {
+  opacity: 1;
+  background: var(--fill-3);
+}
+.pinfo.on {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* 狭いとき（縦長の画面など）: 名前を1段目、数値を2段目に */
+@container plist (max-width: 440px) {
+  .phead,
+  .opt.pcard {
+    --cell: 1fr;
+    row-gap: 4px;
+  }
+  .opt.pcard .picon {
+    grid-row: span 2;
+  }
+  .opt.pcard .pname,
+  .phead .pname {
+    grid-column: 2 / -1;
+  }
+  .phead .pname {
+    grid-column: 1 / -1;
+  }
+  .phead .pcol:first-of-type {
+    grid-column-start: 2;
+  }
+}
+
+/* ---------- 詳しくの札（一覧の上に重ねる） ---------- */
+#gdetail {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(8, 12, 20, 0.45);
+}
+#gdetail[hidden] {
+  display: none;
+}
+.psheet {
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 16px 16px 18px;
+  background: var(--panel-solid);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  box-shadow: var(--shadow);
+  animation: fadeUp 0.2s var(--ease-out) both;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.shead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.shead .picon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-lg);
+  background: var(--fill-2);
+  color: var(--paper);
+}
+.psheet.on .shead .picon {
+  background: var(--a);
+  color: var(--ink);
+}
+.sname {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sname > b {
+  font-size: var(--fs-xl);
+  font-weight: 900;
+}
+.psheet .ptag,
+.psheet .fit {
+  margin-left: 0;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+.psheet .ptag.price,
+.psheet .ptag.combo,
+.psheet .ptag.ench {
+  background: rgba(255, 200, 69, 0.16);
+  color: var(--glow);
+}
+.psheet .ptag.lock {
+  background: var(--fill-2);
+  color: var(--muted);
+}
+.psheet .ptag.lock.reward,
+.psheet .ptag.quirk,
+.psheet .ptag.worn {
+  background: rgba(127, 224, 176, 0.14);
+  color: var(--good);
+}
+.sclose {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  font: inherit;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: var(--paper);
+  background: var(--fill-2);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.sclose:hover {
+  background: var(--fill-3);
+}
+.sgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 8px;
+}
+.stile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  font-variant-numeric: tabular-nums;
+}
+.stile small {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  opacity: 0.6;
+}
+.stile b {
+  font-size: var(--fs-xl);
+  font-weight: 900;
+}
+.stile.cost {
+  color: var(--muted);
+}
+.stile.bad {
+  color: var(--b);
+}
+.swarn {
+  margin: 0;
+  font-weight: 800;
+  color: var(--b);
+}
+.stext {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  opacity: 0.85;
+}
+.stext p {
+  margin: 0;
+}
+.sact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sact .buy {
+  font: inherit;
+  font-weight: 900;
+  font-size: var(--fs-base);
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 10px 18px;
+  cursor: pointer;
+}
+.sact .buy:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sact .why {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--b);
+}
+.psheet .lootrow,
+.psheet .enchant {
+  margin: 0;
+}

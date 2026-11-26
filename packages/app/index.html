@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="./src/polish.css" />
     <link rel="stylesheet" href="./src/hud.css" />
     <link rel="stylesheet" href="./src/parts.css" />
+    <link rel="stylesheet" href="./src/plist.css" />
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/predict.css" />
   </head>
@@ -45,7 +46,10 @@
           <button id="predictBtn" class="ghost" hidden></button>
           <button class="setBtn ghost icon" aria-label="Settings"></button>
         </div>
-        <div id="glist"></div>
+        <div class="glistwrap">
+          <div id="glist"></div>
+          <div id="gdetail" hidden></div>
+        </div>
         <div class="gfoot">
           <div id="gopp"></div>
           <button id="freeBtn" class="secondary"></button>

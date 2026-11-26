@@ -1,96 +1,7 @@
 /*
- * 車体・武装の札（picker.ts）。polish.css の後に読む。
- * 札は「左に絵、右に名前と数値」。数値は小さな見出し＋太い数字で、横に並べて読み比べやすくする。
+ * 武装の差し込み口・これから並ぶ・作戦の選び窓・エンチャント。polish.css の後に読む。
+ * 車体・武装の一覧の行と「詳しく」の札は plist.css。
  */
-
-/* ---------- 札 ---------- */
-.opt.pcard {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
-}
-.pcard .picon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: var(--r-md);
-  background: var(--fill-2);
-  color: var(--paper);
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.pcard.on .picon {
-  background: var(--a);
-  color: var(--ink);
-}
-.pcard.locked .picon {
-  opacity: 0.45;
-}
-.pcard .pbody {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-}
-/* 選んでいる印は絵の角に小さく（左の余白を取らない） */
-.opt.pcard.on {
-  padding-left: 12px;
-}
-.opt.pcard.on::before {
-  left: 42px;
-  top: 6px;
-  width: 16px;
-  height: 16px;
-  background-size: 10px;
-  box-shadow: 0 0 0 2px var(--surface);
-  z-index: 1;
-}
-
-/* 数値の並び: 左に性能、右に重量と出力 */
-.pstats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  font-size: var(--fs-md);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.pstats .st {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
-}
-.pstats i {
-  font-style: normal;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  opacity: 0.55;
-}
-.pcost {
-  display: inline-flex;
-  gap: 10px;
-  margin-left: auto;
-  color: var(--muted);
-}
-.pcard.locked .pstats {
-  opacity: 0.55;
-}
-/* 付けると上限を超える札 */
-.pcard .pwarn {
-  color: var(--b);
-  opacity: 1;
-  font-weight: 800;
-}
-.pcard.bad .pcost {
-  color: var(--b);
-}
 
 /* ---------- 武装の差し込み口 ---------- */
 .slots {
@@ -182,26 +93,8 @@ details.later > summary .count {
   border-radius: var(--r-pill);
   background: var(--fill-3);
 }
-details.later > .opt,
-details.later > .buyrow {
-  width: 100%;
+details.later > .prow {
   margin-bottom: 8px;
-}
-
-/* 今付けている物と比べて良い数値は緑、悪い数値は赤（色だけに頼らないよう矢印も付ける） */
-.pstats .st.up {
-  color: var(--good);
-}
-.pstats .st.down {
-  color: var(--worse);
-}
-.pstats .st.up::after {
-  content: '▲';
-  font-size: var(--fs-glyph);
-}
-.pstats .st.down::after {
-  content: '▼';
-  font-size: var(--fs-glyph);
 }
 
 /* ---------- 作戦の選ぶボタンと選び窓（プルダウンの代わり） ---------- */
