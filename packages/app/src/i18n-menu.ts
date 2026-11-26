@@ -2,6 +2,11 @@
  * メニュー（上の段の行き先・対戦・予想と観戦・結果の次の一手）の文言（ADR-137）。i18n.ts の表に混ぜて使う。
  */
 export const MENU = {
+  navHome: { ja: 'ホーム', en: 'Home' },
+  shopSub: { ja: '車体・武装・作戦の条件を買う', en: 'Buy chassis, weapons and conditions' },
+  shopNewSub: { ja: '新しい品が並んでいます', en: 'New items in stock' },
+  watchSub: { ja: '勝敗予想・NPC どうしの試合', en: 'Predictions and NPC matches' },
+  toWatch: { ja: '予想・観戦へ', en: 'Back to Watch' },
   navGarage: { ja: 'ガレージ', en: 'Garage' },
   navShop: { ja: '店', en: 'Shop' },
   navVersus: { ja: '対戦', en: 'Battle' },
@@ -35,5 +40,4 @@ export const MENU = {
   rebuild: { ja: '組み直す', en: 'Rebuild' },
   nextMatch: { ja: '次の試合', en: 'Next match' },
   toGarage: { ja: 'ガレージへ', en: 'Garage' },
-  padDest: { ja: '行き先', en: 'Go to' },
 } as const;

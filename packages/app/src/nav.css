@@ -1,97 +1,57 @@
-/* ---------- メニューの2段（nav.ts・menu-panels.ts、ADR-137） ---------- */
+/* ---------- 見出しとタブ（nav.ts、ADR-137） ---------- */
 
-/* 上の段: 行き先だけ。画面の見出しの帯として、絵の上に名前を置いた大きめの札にする。
-   選んでいる行き先は明るい字・青緑の絵・下の線（下の段の「押す札」とは形を変えて階層を分ける） */
+/* 見出しの帯: 左に「戻る＋画面の絵と名前」、右にコインと⚙。ガレージ・店・対戦・予想と観戦で同じ形 */
+.shead,
 #garageScr .ghead {
-  align-items: stretch;
-  padding: 8px 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--edge);
   background: var(--surface-sunk);
 }
-#garageScr .ghead #gmoney,
-#garageScr .ghead .setBtn {
-  align-self: center;
-}
-.gnav {
-  display: flex;
-  gap: 2px;
+.sleft {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.gdest {
+.sback {
   font: inherit;
   font-weight: 800;
-  font-size: var(--fs-xs);
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+  font-size: var(--fs-sm);
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 8px 4px 10px;
+  padding: 7px 12px 7px 8px;
   border: 0;
-  border-radius: var(--r-sm) var(--r-sm) 0 0;
-  background: transparent;
-  color: var(--muted);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.gdest svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-}
-.gdest:hover {
-  color: var(--paper);
-  background: var(--fill-1);
-}
-.gdest.on,
-.gdest.on:hover {
-  color: var(--paper);
+  border-radius: var(--r-pill);
   background: var(--fill-2);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
 }
-.gdest.on svg {
+.sback:hover {
+  background: var(--fill-3);
+  color: var(--paper);
+}
+.stitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  white-space: nowrap;
+}
+.stitle svg {
   color: var(--a);
 }
-.gdest.on::after {
-  content: '';
-  position: absolute;
-  left: 18%;
-  right: 18%;
-  bottom: -1px;
-  height: 3px;
-  border-radius: var(--r-xs) var(--r-xs) 0 0;
-  background: var(--a);
-}
-.gdest .n {
-  position: absolute;
-  top: 4px;
-  left: calc(50% + 8px);
-  font-size: var(--fs-xs);
-  font-weight: 900;
-  line-height: 1.4;
-  padding: 0 6px;
-  border-radius: var(--r-pill);
-  background: var(--glow);
-  color: var(--ink);
-}
-/* 狭い画面（1100 幅まで）は字を外して絵と NEW の数だけ。名前は title と読み上げに残す */
-@media (max-width: 1100px) {
-  .gdest .lbl {
-    display: none;
-  }
-}
 
-/* 下の段: その画面の中のタブ（押す札の形）。幅いっぱいに等分して位置を揃える。タブの無い行き先では段ごと隠す */
+/* 見出しの下の段: その画面の中のタブ（押す札の形）。幅いっぱいに等分して位置を揃える */
 .gsub {
   padding: 10px 14px 4px;
-}
-.gsub:has(> .tabs[hidden]) {
-  display: none;
 }
 .gsub .tabs {
   display: flex;

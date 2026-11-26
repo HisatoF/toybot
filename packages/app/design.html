@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="./src/parts.css" />
     <link rel="stylesheet" href="./src/plist.css" />
     <link rel="stylesheet" href="./src/nav.css" />
+    <link rel="stylesheet" href="./src/menu.css" />
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/design.css" />
   </head>
@@ -125,16 +126,27 @@
       </section>
 
       <section>
-        <h2>上の段・下の段（メニュー）</h2>
+        <h2>ホーム（入り口）と見出し</h2>
         <p class="lead">
-          メニューは2段（ADR-137）。上の段は行き先だけ（ガレージ・店・対戦・予想と観戦、右端にコインと⚙）で、どの行き先でも同じ位置に出す。
-          下の段はその画面の中のタブ（ガレージなら車体・武装・作戦・塗り、店なら棚）。段の違いは形で分ける:
-          上の段は暗い帯に「絵の上に名前」の大きめの札を並べ、選んでいる行き先は青緑の絵と下の線。下の段は押す札（明るい札が選択中）を幅いっぱいに等分。対戦はリーグの表を相手の絵つきで、予想・観戦は2台の絵を大きく見せる札にする（文字より絵、ADR-102）。
-          店には、まだ見ていない品の数を NEW
-          で出す。狭い画面では字を外して絵と数だけ。展示台はどの行き先でもそのまま左に出す。 パッドは View
-          で行き先、LB・RB で下の段。言語は設定の中だけ（初めての起動で1度聞く）。
+          入り口は独立した画面（ADR-137
+          を更新）。タイトルの次に出し、行き先を大きな札で選ぶ。対戦の札がいちばん大きく、自分と次の相手の絵を向かい合わせる。
+          ほかはガレージ（自分の機体の絵）・店（カートの絵と NEW の数）・予想と観戦（2台の絵）。右上にコインと⚙。
+          行き先の画面の見出しは「戻る＋画面の絵と名前」で、どの画面でも同じ位置。画面の中のタブ（ガレージなら車体・武装・作戦・塗り、店なら棚）は見出しの下の段に、押す札の形で幅いっぱいに等分。
+          ガレージと店は展示台を左に出し、対戦と予想・観戦は全面を使う。Esc・パッドの B で1つ上へ（行き先 → ホーム →
+          タイトル）。言語は設定の中だけ（初めての起動で1度聞く）。
         </p>
-        <div class="ds-panel"><nav id="dsNav" class="gnav"></nav></div>
+        <div class="ds-panel ds-home">
+          <div id="homeScr" class="mscreen">
+            <header class="shead">
+              <div id="homeLeft" class="sleft"></div>
+              <div id="homeMoney"></div>
+            </header>
+            <div id="homeBody" class="sbody"></div>
+          </div>
+        </div>
+        <div class="ds-panel">
+          <header class="shead"><div id="dsHead" class="sleft"></div></header>
+        </div>
       </section>
 
       <section>

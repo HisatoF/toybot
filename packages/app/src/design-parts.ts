@@ -3,12 +3,13 @@
  * 本番と同じ PartPicker・detailSheet をそのまま見本のお店（固定の持ち物と拾い物）で描くので、
  * 一覧や札を直せばここも同じに変わる（見本用の組み立てを二重に持たない）。
  */
-import { DEFAULT_BUILD } from '@toybot/data';
+import { DEFAULT_BUILD, LEAGUES, NPCS } from '@toybot/data';
 import type { ItemState, Loot } from '@toybot/economy';
 import { PartPicker, type PickerHost } from './picker';
 import type { ShopAccess } from './shop-access';
 import { shopTabs } from './shop-screen';
-import { renderNav, type Dest } from './nav';
+import { renderHead } from './nav';
+import { MenuScreens } from './menu-screens';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -85,11 +86,22 @@ function demoShop(): void {
   draw();
 }
 
-/** 上の段: 行き先4つ（押すと選んだ見た目になるだけ） */
+/** ホーム（本番の MenuScreens を見本の進みで描く）と、行き先の画面の見出し */
 function demoNav(): void {
-  let cur: Dest = 'garage';
-  const draw = () => renderNav($('dsNav'), cur, (d) => ((cur = d), draw()), { shop: 3 });
-  draw();
+  const lg = LEAGUES[0];
+  const opp = NPCS.find((n) => n.name === lg.npcs[1]) ?? NPCS[0];
+  new MenuScreens({
+    build: () => DEFAULT_BUILD,
+    next: () => ({ opp, league: lg, beaten: 1, retry: false }),
+    money: () => 200,
+    newCount: () => 3,
+    freePrize: () => 60,
+    go: () => {},
+    fight: () => {},
+    predict: null,
+    watch: () => {},
+  }).render('home');
+  renderHead($('dsHead'), 'shop', () => {});
 }
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');

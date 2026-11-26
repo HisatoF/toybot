@@ -1,25 +1,31 @@
 /**
- * ガレージの上の段（ADR-137）: 行き先だけを置く。どの行き先でも同じ位置に出し、画面の中の切り替え（タブ）は下の段に置く。
+ * 入り口（ホーム）と行き先（ADR-137 を更新）。ホームは独立した画面で、行き先を大きな札で選ぶ。
  * - ガレージ: 持ち物で組む（車体・武装・作戦・塗り）
  * - 店: 買う（ADR-135）
- * - 対戦: リーグの表・フリー対戦（後でオンライン）
+ * - 対戦: 自分と次の相手・リーグの表・フリー対戦（後でオンライン）
  * - 予想・観戦: 勝敗予想と、ほかの試合を見る
- * 展示台（左）はどの行き先でもそのまま。
+ * 行き先の画面の見出しは「戻る＋画面の名前」、右端にコインと⚙。画面の中の切り替え（タブ）は見出しの下の段に置く。
  */
 import { t, type UiKey } from './i18n';
 
 export type Dest = 'garage' | 'shop' | 'versus' | 'watch';
-export const DESTS: Dest[] = ['garage', 'shop', 'versus', 'watch'];
-const LABEL: Record<Dest, UiKey> = { garage: 'navGarage', shop: 'navShop', versus: 'navVersus', watch: 'navWatch' };
+export const DESTS: Dest[] = ['versus', 'garage', 'shop', 'watch'];
+export const DEST_LABEL: Record<Dest, UiKey> = {
+  garage: 'navGarage',
+  shop: 'navShop',
+  versus: 'navVersus',
+  watch: 'navWatch',
+};
 /** 線の絵（文字より先に目に入る、ADR-102 の 1） */
-const ICON: Record<Dest, string> = {
+const ICON: Record<Dest | 'back', string> = {
   garage: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-6h10v6"/>',
   shop: '<path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
   versus: '<path d="M4 4l7 7M4 4h4M4 4v4M20 4l-7 7M20 4h-4M20 4v4"/><path d="M9 15l-4 4M15 15l4 4"/>',
   watch: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
 };
-const icon = (d: Dest) =>
-  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[d]}</svg>`;
+export const navIcon = (d: Dest | 'back', size = 18) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[d]}</svg>`;
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -28,32 +34,23 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
   return e;
 }
 
-export interface NavBadges {
-  /** 店でまだ見ていない品の数 */
-  shop?: number;
+/** 行き先の画面の見出し（左側）: 戻るボタンと、画面の絵と名前 */
+export function renderHead(el: HTMLElement, cur: Dest, back: () => void, backLabel: UiKey = 'navHome'): void {
+  const b = h('button', 'sback') as HTMLButtonElement;
+  b.innerHTML = navIcon('back', 20);
+  b.append(h('span', '', t(backLabel)));
+  b.title = `${t(backLabel)} (Esc)`;
+  b.onclick = back;
+  const title = h('h2', 'stitle');
+  title.innerHTML = navIcon(cur, 24);
+  title.append(h('span', '', t(DEST_LABEL[cur])));
+  el.replaceChildren(b, title);
 }
 
-/** 上の段の行き先ボタンを el に描く */
-export function renderNav(el: HTMLElement, cur: Dest, go: (d: Dest) => void, badges: NavBadges = {}): void {
-  el.setAttribute('role', 'tablist');
-  el.replaceChildren(
-    ...DESTS.map((d) => {
-      const b = h('button', 'gdest' + (d === cur ? ' on' : '')) as HTMLButtonElement;
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(d === cur));
-      b.innerHTML = icon(d);
-      b.append(h('span', 'lbl', t(LABEL[d])));
-      const n = d === 'shop' ? (badges.shop ?? 0) : 0;
-      if (n) b.append(h('span', 'n', String(n)));
-      b.title = n ? `${t(LABEL[d])}（NEW ${n}）` : t(LABEL[d]);
-      b.onclick = () => go(d);
-      return b;
-    }),
-  );
-}
-
-/** 行き先を1つ前・後ろへ（端から端へ回る） */
-export function stepDest(cur: Dest, d: 1 | -1): Dest {
-  const i = DESTS.indexOf(cur);
-  return DESTS[(i + d + DESTS.length) % DESTS.length];
+/** コインの数（見出しの右端。ガレージは増減の動き付きで garage.ts が描く） */
+export function moneyChip(m: number): HTMLElement {
+  const el = h('div', 'money');
+  el.append(h('i', 'coin'), h('span', '', String(m)));
+  el.title = `${m} ${t('coins')}`;
+  return el;
 }

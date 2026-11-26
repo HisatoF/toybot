@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/predict.css" />
     <link rel="stylesheet" href="./src/nav.css" />
+    <link rel="stylesheet" href="./src/menu.css" />
   </head>
   <body>
     <section id="titleScr" class="screen" hidden>
@@ -32,6 +33,30 @@
       </div>
       <div id="tfoot"></div>
     </section>
+    <section id="homeScr" class="screen mscreen" hidden>
+      <header class="shead">
+        <div id="homeLeft" class="sleft"></div>
+        <div id="homeMoney"></div>
+        <button class="setBtn ghost icon" aria-label="Settings"></button>
+      </header>
+      <div id="homeBody" class="sbody"></div>
+    </section>
+    <section id="versusScr" class="screen mscreen" hidden>
+      <header class="shead">
+        <div id="versusLeft" class="sleft"></div>
+        <div id="versusMoney"></div>
+        <button class="setBtn ghost icon" aria-label="Settings"></button>
+      </header>
+      <div id="versusBody" class="sbody"></div>
+    </section>
+    <section id="watchScr" class="screen mscreen" hidden>
+      <header class="shead">
+        <div id="watchLeft" class="sleft"></div>
+        <div id="watchMoney"></div>
+        <button class="setBtn ghost icon" aria-label="Settings"></button>
+      </header>
+      <div id="watchBody" class="sbody"></div>
+    </section>
     <section id="garageScr" class="screen">
       <div class="gview">
         <canvas id="showroom"></canvas>
@@ -41,7 +66,7 @@
       </div>
       <aside class="gpanel">
         <div class="ghead">
-          <nav id="gnav" class="gnav"></nav>
+          <div id="gnav" class="sleft"></div>
           <div id="gmoney"></div>
           <button class="setBtn ghost icon" aria-label="Settings"></button>
         </div>

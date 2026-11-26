@@ -2,7 +2,8 @@
  * ガレージ（ADR-098）: 起動して最初に入る中心の画面。
  * 自分のマシンを展示台で立体に見せ、車体・武装・塗りを変えるとその場で形と数値が変わる。
  * ここからリーグの次の相手へ挑む（ADR-096）。
- * 上の段（nav.ts）で行き先（ガレージ・店・対戦・予想と観戦）を切り替え、右の枠だけを差し替える（ADR-137）。展示台はそのまま。
+ * ホーム（menu-screens.ts）から入る。店も同じ展示台を使うので、ここで右の枠だけを店に差し替える（ADR-135・137）。
+ * 見出しは「戻る＋画面の名前」（nav.ts）。
  */
 import type { Build } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
@@ -11,15 +12,17 @@ import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
 import { closeChipPicker, condShelf, renderChips } from './chips';
 import { isSeen } from './list-prefs';
-import { leaveShop, newCount, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
-import { renderNav, stepDest, type Dest } from './nav';
-import { rivals, versusPanel, watchPanel, type NextMatch, type WatchHooks } from './menu-panels';
+import { leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
+import { renderHead } from './nav';
+import type { NextMatch } from './menu-panels';
 export type { NextMatch } from './menu-panels';
 import { paintPanel } from './garage-paint';
 import { PartPicker } from './picker';
 import { statLabel, type StatIcon } from './stat-icons';
 import { actionName, chassisName, frameName, leagueName, npcName, t, type UiKey } from './i18n';
 
+/** ガレージ（組む）と店（買う） */
+export type Place = 'garage' | 'shop';
 type Tab = 'chassis' | 'arms' | 'chips' | 'paint';
 const TAB_LABEL: Record<Tab, UiKey> = { chassis: 'tabChassis', arms: 'tabArms', chips: 'tabChips', paint: 'tabPaint' };
 /** タブの絵（線の絵。文字より先に目に入る、ADR-102 の 1） */
@@ -60,8 +63,9 @@ export class GarageScreen {
   private moneyEl = document.getElementById('gmoney')!;
   /** 車体・武装の一覧（picker.ts） */
   private picker: PartPicker;
-  /** 上の段の行き先（nav.ts）と、店で開いている棚 */
-  private dest: Dest = 'garage';
+  /** 組む（ガレージ）か買う（店）か、店で開いている棚、店をガレージから開いたか（戻る先） */
+  private dest: Place = 'garage';
+  private shopFromGarage = false;
   private shopTab: ShopTab = 'arms';
   private navEl = document.getElementById('gnav')!;
   private foot = document.querySelector<HTMLElement>('#garageScr .gfoot')!;
@@ -76,8 +80,8 @@ export class GarageScreen {
     readonly shop: ShopAccess,
     /** league: リーグの次の相手に挑む。free: フリー対戦（ADR-106） */
     private onFight: (me: Build, kind: 'league' | 'free') => void,
-    /** 予想・観戦の枠から開くもの */
-    private watchHooks: Omit<WatchHooks, 'pair'>,
+    /** 見出しの「ホーム」 */
+    private onHome: () => void,
   ) {
     this.next = next;
     this.picker = new PartPicker(this);
@@ -138,14 +142,16 @@ export class GarageScreen {
 
     this.renderStats();
 
-    renderNav(this.navEl, this.dest, (d) => this.go(d), { shop: newCount(this.shop) });
-    // 下の挑戦ボタンは「組む」と「対戦」で出す（買う・見るの間は隠す）
-    this.foot.hidden = this.dest === 'shop' || this.dest === 'watch';
-    this.tabs.hidden = this.dest === 'versus' || this.dest === 'watch';
+    const fromG = this.dest === 'shop' && this.shopFromGarage;
+    renderHead(
+      this.navEl,
+      this.dest,
+      () => (fromG ? this.go('garage') : this.onHome()),
+      fromG ? 'navGarage' : 'navHome',
+    );
+    // 下の挑戦ボタンは組むときだけ（買う間は隠す、1画面1目的）
+    this.foot.hidden = this.dest === 'shop';
     if (this.dest === 'shop') this.renderShop(chKey);
-    else if (this.dest === 'versus') this.list.replaceChildren(...versusPanel(this.next, this.shop.freePrize()));
-    else if (this.dest === 'watch')
-      this.list.replaceChildren(...watchPanel({ ...this.watchHooks, pair: rivals(this.next) }));
     else this.renderTabs(b, chKey);
     this.renderDetail();
 
@@ -202,8 +208,22 @@ export class GarageScreen {
       );
   }
 
-  /** 行き先を変える（店を出るときは並んでいた品を見たことにする） */
-  go(d: Dest, shopTab?: ShopTab): void {
+  /** ガレージ・店の画面を出るとき（店なら並んでいた品を見たことにする） */
+  leave(): void {
+    if (this.dest === 'shop') leaveShop(this.shop);
+    this.picker.closeDetail();
+    closeChipPicker();
+  }
+
+  /** ホームから入る（店ならガレージには戻らずホームへ戻る） */
+  enter(d: Place): void {
+    this.shopFromGarage = false;
+    this.go(d);
+    this.render();
+  }
+
+  /** 組む・買うを切り替える（店を出るときは並んでいた品を見たことにする） */
+  go(d: Place, shopTab?: ShopTab): void {
     if (d === 'shop')
       this.shopTab = shopTab ?? (this.tab === 'chassis' ? 'chassis' : this.tab === 'chips' ? 'cond' : 'arms');
     if (this.dest === d && d !== 'shop') return;
@@ -216,14 +236,10 @@ export class GarageScreen {
     this.list.scrollTop = 0;
   }
 
-  /** 店を開く（tab を省くと、今のタブに合う棚） */
+  /** ガレージの一覧から店を開く（tab を省くと、今のタブに合う棚）。戻るとガレージへ */
   openShop(tab?: ShopTab): void {
+    this.shopFromGarage = true;
     this.go('shop', tab);
-  }
-
-  /** パッドの View: 行き先を1つ前・後ろへ */
-  cycleDest(d: 1 | -1): void {
-    this.go(stepDest(this.dest, d));
   }
 
   private setShopTab(k: ShopTab): void {
@@ -252,12 +268,11 @@ export class GarageScreen {
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
     if (n >= 0 && this.dest === 'shop') {
       if (SHOP_TABS[n]) this.setShopTab(SHOP_TABS[n][0]);
-    } else if (n >= 0 && this.dest === 'garage') this.setTab((Object.keys(TAB_LABEL) as Tab[])[n]);
+    } else if (n >= 0) this.setTab((Object.keys(TAB_LABEL) as Tab[])[n]);
   }
 
   /** パッドの LB・RB: タブを1つ前・後ろへ（端から端へ回る） */
   cycleTab(d: 1 | -1): void {
-    if (this.dest === 'versus' || this.dest === 'watch') return;
     if (this.dest === 'shop') {
       const i = SHOP_TABS.findIndex(([k]) => k === this.shopTab);
       return this.setShopTab(SHOP_TABS[(i + d + SHOP_TABS.length) % SHOP_TABS.length][0]);
@@ -266,10 +281,10 @@ export class GarageScreen {
     this.setTab(ks[(ks.indexOf(this.tab) + d + ks.length) % ks.length]);
   }
 
-  /** 作戦の選び窓が開いていれば閉じる（Esc・パッドの B）。閉じたら true */
+  /** 開いている札・選び窓を閉じる（Esc・パッドの B）。ガレージから開いた店ならガレージへ。何かしたら true（false ならホームへ） */
   closePopup(): boolean {
     if (!this.picker.closeDetail() && !closeChipPicker()) {
-      if (this.dest === 'garage') return false;
+      if (!(this.dest === 'shop' && this.shopFromGarage)) return false;
       this.go('garage');
       return true;
     }
@@ -279,14 +294,14 @@ export class GarageScreen {
 
   /** パッドの LT・RT: 武装タブの差し込み口を切り替える */
   cycleSlot(d: 1 | -1): void {
-    if ((this.dest === 'shop' ? this.shopTab : this.dest === 'garage' ? this.tab : null) !== 'arms') return;
+    if ((this.dest === 'shop' ? this.shopTab : this.tab) !== 'arms') return;
     this.picker.cycleSlot(d);
     this.render();
   }
 
   /** 車体・武装タブで「詳しく」を開いていれば札を重ね、展示台の数値にも付けたときの増減を出す */
   private renderDetail(): void {
-    const tab = this.dest === 'shop' ? this.shopTab : this.dest === 'garage' ? this.tab : null;
+    const tab = this.dest === 'shop' ? this.shopTab : this.tab;
     const d = tab === 'chassis' || tab === 'arms' ? this.picker.sheet() : null;
     this.detailEl.hidden = !d;
     this.detailEl.replaceChildren(...(d ? [d.el] : []));

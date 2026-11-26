@@ -1,6 +1,6 @@
 /**
  * 上の段の「対戦」と「予想・観戦」の右の枠（ADR-137）。展示台（左）と下の挑戦ボタンはガレージと同じ物を使う。
- * - 対戦: リーグの表（今のリーグの相手を倒した・次・この後で並べ、リーグの並びと2周目も見せる）とフリー対戦の説明
+ * - 対戦: リーグの表（今のリーグの相手を倒した・次・この後で並べ、リーグの並びと2周目も見せる）
  * - 予想・観戦: 勝敗予想（オンラインのときだけ、ADR-123）と NPC どうしの観戦
  */
 import type { Build, League } from '@toybot/types';
@@ -28,7 +28,7 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
 
 /** マシンの絵（文字より絵、ADR-102・130）。WebGL が使えなければ絵なしで続ける */
 let maker: PortraitMaker | null | undefined;
-function portrait(b: Build | undefined, side: 0 | 1, cls: string): HTMLElement {
+export function portrait(b: Build | undefined, side: 0 | 1, cls: string): HTMLElement {
   const box = h('span', cls);
   if (!b) return box;
   try {
@@ -60,7 +60,7 @@ function leagueIndex(lg: League | null): number {
 }
 
 /** 対戦の枠: リーグの表と、リーグの並び */
-export function versusPanel(next: NextMatch, freePrize: number): HTMLElement[] {
+export function versusPanel(next: NextMatch): HTMLElement[] {
   const out: HTMLElement[] = [];
   const lg = next.league;
   if (lg) {
@@ -103,8 +103,6 @@ export function versusPanel(next: NextMatch, freePrize: number): HTMLElement[] {
   });
   out.push(row);
 
-  out.push(h('div', 'group', t('freeFight')));
-  out.push(h('p', 'note', `${t('freeNote')}（${t('winGet')}${freePrize} ${t('coins')}）`));
   return out;
 }
 
