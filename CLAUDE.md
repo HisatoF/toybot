@@ -14,6 +14,12 @@
 - 対戦の結果が変わる変更をしたら engine の ENGINE_VERSION を上げる（記録の再計算の可否に使う）。
 - パーツ・チップの追加は data の JSON と engine の行動の登録で済ませる。それ以外を触ったら節目の見直し（ADR-087）。
 
+## パーツのコンセプトを受けたとき（ADR-121・132）
+- コンセプトは hisato が伝え、分析から先（分析 → 要件化 → パラメータ化 → 調整）は Claude が落とし込む。手順は packages/data/json/analysis/README.md の「運用の流れ」。
+- 言葉のまま packages/data/json/analysis/concepts.md に記録し、要件（part-profiles.json の goodVs・badVs・score）に落とす。分析は `npm run parts:profile`（マシンスペック・AIチップ1枚ずつ・強さスコア）。
+- 要件と数字が食い違っても、見立てを数字に合わせて消さない。直すのは数値・挙動の側。狙いを変えるのは hisato の決定（決定カード）。
+- 見立てと根拠は画面に出さないマスクデータ。使ってよいのは tools だけ。
+
 ## 試作を直すとき
 - 必ず `proto/` の最新版を元に、新しい番号のファイル（例: v014.html）として追加する。古い版は消さない。
 - 対戦計算 `sim()` は描画から切り離してある。sim の中で Math.random や時刻を使わず、シード付き乱数 `rngF` だけを使う（同じ入力なら同じ結果）。

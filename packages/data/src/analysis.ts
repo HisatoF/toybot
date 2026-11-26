@@ -5,10 +5,11 @@
  *   part-evidence.json … 自動対戦の根拠（npm run parts:profile が書き出す）
  * 使ってよい先: types だけ。
  */
-import type { Build, GameData, MatchTag, PartEvidence, PartProfile, Slot } from '@toybot/types';
+import type { Build, ChipEvidence, GameData, MatchTag, PartEvidence, PartProfile, Slot } from '@toybot/types';
 import { SLOTS } from '@toybot/types';
 import profiles from '../json/analysis/part-profiles.json' with { type: 'json' };
 import evidence from '../json/analysis/part-evidence.json' with { type: 'json' };
+import chipEvidence from '../json/analysis/chip-evidence.json' with { type: 'json' };
 
 /** 見立て。キーは "main.blaster" のように 枠.パーツ */
 export const PART_PROFILES: Readonly<Record<string, PartProfile>> = profiles as Record<string, PartProfile>;
@@ -24,8 +25,16 @@ export const PART_EVIDENCE = evidence as unknown as {
     minOpponents: number;
     stages: string[];
     note: string;
+    /** 強さスコアを測ったシードと、試したチップ（"なし" は足さないとき） */
+    strength?: { seeds: number; chips: string[] };
   };
   parts: Record<string, PartEvidence>;
+};
+
+/** AIチップ1枚ずつ（"条件>行動"）の効き目（ADR-132） */
+export const CHIP_EVIDENCE = chipEvidence as unknown as {
+  meta: { engine: string; seeds: number; minFire: number };
+  chips: Record<string, ChipEvidence>;
 };
 
 /** 見立てを持つべきパーツ（「なし」以外のすべて） */
@@ -89,6 +98,8 @@ export function validateProfiles(data: GameData, prof: Record<string, PartProfil
     for (const g of p.goodVs) if (p.badVs.includes(g)) errs.push(`見立て ${k}: ${g} が得意と苦手の両方にある`);
     for (const r of [...p.synergy, ...(p.needs ?? [])]) if (!has(r)) errs.push(`見立て ${k}: ${r} がない`);
     const part = data.parts[k.split('.')[0] as Slot]?.[k.split('.')[1]];
+    if (p.score && ((p.score.min ?? 0) > (p.score.max ?? 100) || (p.score.min ?? 0) < 0 || (p.score.max ?? 100) > 100))
+      errs.push(`見立て ${k}: 強さの要件 ${JSON.stringify(p.score)} が 0〜100 の範囲でない`);
     for (const n of p.knobs)
       if (part && !(n in part) && !(n in (part.sh ?? {}))) errs.push(`見立て ${k}: 項目 ${n} がない`);
   }

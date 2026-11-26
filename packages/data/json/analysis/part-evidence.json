@@ -23,7 +23,22 @@
       "corridor",
       "factory"
     ],
-    "note": "標準の構成（default-build.json）の1枠だけ差し替え、相性の大きさで全 NPC と戦わせた数字。npm run parts:profile で作り直す"
+    "note": "標準の構成（default-build.json）の1枠だけ差し替え、相性の大きさで全 NPC と戦わせた数字。npm run parts:profile で作り直す",
+    "strength": {
+      "seeds": 2,
+      "chips": [
+        "なし",
+        "always>strafe",
+        "chain5>strafe",
+        "chain3>strafe",
+        "chain3>jump",
+        "always>jump",
+        "ewind>jump",
+        "ejustatk>guard",
+        "far>guard",
+        "near>guard"
+      ]
+    }
   },
   "parts": {
     "main.blaster": {
@@ -49,6 +64,20 @@
         "stage.open": 0.05,
         "treads": -0.04
       },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 26,
+        "range": 300,
+        "wRoom": 8,
+        "oRoom": 12
+      },
+      "strength": {
+        "best": 52,
+        "mean": 38,
+        "bestChip": "always>strafe",
+        "spread": 20
+      },
       "host": true
     },
     "main.scatter": {
@@ -73,6 +102,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.02,
         "treads": 0.07
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 47.6,
+        "range": 180,
+        "wRoom": 6,
+        "oRoom": 10
+      },
+      "strength": {
+        "best": 39,
+        "mean": 33,
+        "bestChip": "always>jump",
+        "spread": 10
       }
     },
     "main.rifle": {
@@ -97,6 +140,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.11,
         "treads": 0.18
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 25.2,
+        "range": 380,
+        "wRoom": 13,
+        "oRoom": 6
+      },
+      "strength": {
+        "best": 73,
+        "mean": 62,
+        "bestChip": "always>jump",
+        "spread": 16
       }
     },
     "main.cannon": {
@@ -121,6 +178,20 @@
         "stage.factory": 0,
         "stage.open": -0.01,
         "treads": 0.19
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 28,
+        "range": 330,
+        "wRoom": 34,
+        "oRoom": -2
+      },
+      "strength": {
+        "best": 50,
+        "mean": 34,
+        "bestChip": "always>jump",
+        "spread": 23
       }
     },
     "main.bounce": {
@@ -145,6 +216,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.07,
         "treads": -0.01
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 28.7,
+        "range": 280,
+        "wRoom": 17,
+        "oRoom": 12
+      },
+      "strength": {
+        "best": 71,
+        "mean": 62,
+        "bestChip": "always>strafe",
+        "spread": 14
       }
     },
     "main.laser": {
@@ -169,6 +254,20 @@
         "stage.factory": 0,
         "stage.open": -0.02,
         "treads": 0.09
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 22.3,
+        "range": 420,
+        "wRoom": 36,
+        "oRoom": -6
+      },
+      "strength": {
+        "best": 57,
+        "mean": 38,
+        "bestChip": "always>jump",
+        "spread": 25
       }
     },
     "main.upper": {
@@ -193,6 +292,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.09,
         "treads": -0.13
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 21.2,
+        "range": 50,
+        "wRoom": 13,
+        "oRoom": 12
+      },
+      "strength": {
+        "best": 19,
+        "mean": 14,
+        "bestChip": "far>guard",
+        "spread": 7
       }
     },
     "main.hammer": {
@@ -217,6 +330,20 @@
         "stage.factory": -0.03,
         "stage.open": 0.01,
         "treads": -0.04
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 37,
+        "range": 74.25,
+        "wRoom": 34,
+        "oRoom": 4
+      },
+      "strength": {
+        "best": 55,
+        "mean": 22,
+        "bestChip": "always>jump",
+        "spread": 43
       }
     },
     "main.gatling": {
@@ -241,6 +368,20 @@
         "stage.factory": 0.02,
         "stage.open": -0.07,
         "treads": 0.1
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 33.3,
+        "range": 270,
+        "wRoom": 13,
+        "oRoom": 8
+      },
+      "strength": {
+        "best": 63,
+        "mean": 54,
+        "bestChip": "always>strafe",
+        "spread": 17
       }
     },
     "main.drill": {
@@ -265,6 +406,20 @@
         "stage.factory": 0,
         "stage.open": -0.09,
         "treads": -0.03
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 60.4,
+        "range": 48,
+        "wRoom": 15,
+        "oRoom": 10
+      },
+      "strength": {
+        "best": 29,
+        "mean": 11,
+        "bestChip": "always>jump",
+        "spread": 24
       }
     },
     "main.bow": {
@@ -289,6 +444,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.04,
         "treads": 0.11
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 18.8,
+        "range": 340,
+        "wRoom": 8,
+        "oRoom": 10
+      },
+      "strength": {
+        "best": 25,
+        "mean": 14,
+        "bestChip": "always>strafe",
+        "spread": 15
       }
     },
     "main.curve": {
@@ -313,6 +482,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.01,
         "treads": -0.13
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 24.7,
+        "range": 300,
+        "wRoom": 17,
+        "oRoom": 10
+      },
+      "strength": {
+        "best": 69,
+        "mean": 61,
+        "bestChip": "always>strafe",
+        "spread": 14
       }
     },
     "sub.bomb": {
@@ -337,6 +520,20 @@
         "stage.factory": -0.02,
         "stage.open": 0.03,
         "treads": -0.19
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 33,
+        "range": 260,
+        "wRoom": 42,
+        "oRoom": 6
+      },
+      "strength": {
+        "best": 85,
+        "mean": 81,
+        "bestChip": "always>jump",
+        "spread": 7
       }
     },
     "sub.net": {
@@ -361,6 +558,20 @@
         "stage.factory": 0,
         "stage.open": -0.01,
         "treads": -0.12
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 21.3,
+        "range": 300,
+        "wRoom": 10,
+        "oRoom": 16
+      },
+      "strength": {
+        "best": 48,
+        "mean": 35,
+        "bestChip": "chain5>strafe",
+        "spread": 20
       }
     },
     "sub.missile": {
@@ -386,6 +597,20 @@
         "stage.open": 0,
         "treads": 0.07
       },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 27.9,
+        "range": 260,
+        "wRoom": 19,
+        "oRoom": 12
+      },
+      "strength": {
+        "best": 59,
+        "mean": 50,
+        "bestChip": "always>strafe",
+        "spread": 17
+      },
       "host": true
     },
     "sub.cluster": {
@@ -410,6 +635,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.02,
         "treads": 0.06
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 34.1,
+        "range": 260,
+        "wRoom": 17,
+        "oRoom": 12
+      },
+      "strength": {
+        "best": 50,
+        "mean": 41,
+        "bestChip": "always>strafe",
+        "spread": 17
       }
     },
     "sub.wire": {
@@ -434,6 +673,20 @@
         "stage.factory": -0.03,
         "stage.open": 0.04,
         "treads": -0.13
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 24.6,
+        "range": 260,
+        "wRoom": 44,
+        "oRoom": 4
+      },
+      "strength": {
+        "best": 55,
+        "mean": 35,
+        "bestChip": "chain3>jump",
+        "spread": 29
       }
     },
     "sub.aa": {
@@ -458,6 +711,20 @@
         "stage.factory": -0.01,
         "stage.open": -0.03,
         "treads": -0.01
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 45,
+        "range": 260,
+        "wRoom": 19,
+        "oRoom": 14
+      },
+      "strength": {
+        "best": 59,
+        "mean": 50,
+        "bestChip": "always>strafe",
+        "spread": 18
       }
     },
     "sub.shime": {
@@ -482,6 +749,20 @@
         "stage.factory": -0.04,
         "stage.open": 0.08,
         "treads": -0.1
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 23.6,
+        "range": 260,
+        "wRoom": 40,
+        "oRoom": 4
+      },
+      "strength": {
+        "best": 74,
+        "mean": 69,
+        "bestChip": "always>jump",
+        "spread": 11
       }
     },
     "sub.sky": {
@@ -506,6 +787,20 @@
         "stage.factory": -0.02,
         "stage.open": -0.01,
         "treads": -0.02
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 26.9,
+        "range": 300,
+        "wRoom": 6,
+        "oRoom": 14
+      },
+      "strength": {
+        "best": 54,
+        "mean": 39,
+        "bestChip": "always>strafe",
+        "spread": 24
       }
     },
     "sub.rockets": {
@@ -530,6 +825,20 @@
         "stage.factory": -0.02,
         "stage.open": 0,
         "treads": -0.12
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 35.8,
+        "range": 260,
+        "wRoom": 40,
+        "oRoom": 4
+      },
+      "strength": {
+        "best": 70,
+        "mean": 66,
+        "bestChip": "ejustatk>guard",
+        "spread": 8
       }
     },
     "sub.sticky": {
@@ -554,6 +863,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.07,
         "treads": -0.15
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 27.3,
+        "range": 300,
+        "wRoom": 8,
+        "oRoom": 16
+      },
+      "strength": {
+        "best": 71,
+        "mean": 58,
+        "bestChip": "chain5>strafe",
+        "spread": 20
       }
     },
     "sub.net2": {
@@ -578,6 +901,20 @@
         "stage.factory": 0,
         "stage.open": -0.06,
         "treads": 0.09
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 23.2,
+        "range": 260,
+        "wRoom": 19,
+        "oRoom": 14
+      },
+      "strength": {
+        "best": 38,
+        "mean": 30,
+        "bestChip": "always>strafe",
+        "spread": 16
       }
     },
     "sub.lowmissile": {
@@ -602,6 +939,20 @@
         "stage.factory": -0.01,
         "stage.open": 0.07,
         "treads": -0.22
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 33.2,
+        "range": 260,
+        "wRoom": 42,
+        "oRoom": 2
+      },
+      "strength": {
+        "best": 78,
+        "mean": 72,
+        "bestChip": "always>jump",
+        "spread": 10
       }
     },
     "sub.swap": {
@@ -626,6 +977,20 @@
         "stage.factory": 0.01,
         "stage.open": 0.05,
         "treads": -0.02
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 21.4,
+        "range": 300,
+        "wRoom": 8,
+        "oRoom": 12
+      },
+      "strength": {
+        "best": 48,
+        "mean": 37,
+        "bestChip": "always>strafe",
+        "spread": 18
       }
     },
     "sub.hack": {
@@ -650,6 +1015,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.05,
         "treads": -0.01
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 22.7,
+        "range": 260,
+        "wRoom": 19,
+        "oRoom": 10
+      },
+      "strength": {
+        "best": 53,
+        "mean": 43,
+        "bestChip": "chain3>strafe",
+        "spread": 16
       }
     },
     "device.mine": {
@@ -674,6 +1053,20 @@
         "stage.factory": 0,
         "stage.open": -0.05,
         "treads": -0.1
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 27.9,
+        "range": 260,
+        "wRoom": 13,
+        "oRoom": 6
+      },
+      "strength": {
+        "best": 69,
+        "mean": 64,
+        "bestChip": "always>jump",
+        "spread": 12
       }
     },
     "device.magnet": {
@@ -698,6 +1091,20 @@
         "stage.factory": 0.02,
         "stage.open": -0.02,
         "treads": -0.07
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 27.9,
+        "range": 260,
+        "wRoom": 9,
+        "oRoom": 4
+      },
+      "strength": {
+        "best": 85,
+        "mean": 81,
+        "bestChip": "chain3>jump",
+        "spread": 7
       }
     },
     "device.chaff": {
@@ -722,6 +1129,20 @@
         "stage.factory": 0.01,
         "stage.open": 0,
         "treads": -0.09
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 26,
+        "range": 300,
+        "wRoom": 2,
+        "oRoom": 6
+      },
+      "strength": {
+        "best": 42,
+        "mean": 30,
+        "bestChip": "always>strafe",
+        "spread": 19
       }
     },
     "device.turret": {
@@ -746,6 +1167,20 @@
         "stage.factory": 0.01,
         "stage.open": 0,
         "treads": -0.08
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 30.2,
+        "range": 260,
+        "wRoom": 32,
+        "oRoom": -8
+      },
+      "strength": {
+        "best": 74,
+        "mean": 64,
+        "bestChip": "always>jump",
+        "spread": 16
       }
     },
     "device.rocketpod": {
@@ -770,6 +1205,20 @@
         "stage.factory": 0,
         "stage.open": 0.05,
         "treads": -0.03
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 30.2,
+        "range": 260,
+        "wRoom": 30,
+        "oRoom": -8
+      },
+      "strength": {
+        "best": 75,
+        "mean": 67,
+        "bestChip": "chain3>jump",
+        "spread": 14
       }
     },
     "device.bigmine": {
@@ -794,6 +1243,20 @@
         "stage.factory": -0.02,
         "stage.open": 0.01,
         "treads": -0.15
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 67,
+        "dps": 30.2,
+        "range": 260,
+        "wRoom": 34,
+        "oRoom": -6
+      },
+      "strength": {
+        "best": 73,
+        "mean": 65,
+        "bestChip": "always>jump",
+        "spread": 15
       }
     },
     "device.decoy": {
@@ -818,6 +1281,20 @@
         "stage.factory": 0,
         "stage.open": 0.02,
         "treads": 0.06
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 26,
+        "range": 300,
+        "wRoom": 2,
+        "oRoom": 4
+      },
+      "strength": {
+        "best": 68,
+        "mean": 62,
+        "bestChip": "always>strafe",
+        "spread": 11
       }
     },
     "device.spring": {
@@ -842,6 +1319,20 @@
         "stage.factory": 0.02,
         "stage.open": -0.04,
         "treads": -0.06
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 27.9,
+        "range": 260,
+        "wRoom": 11,
+        "oRoom": 4
+      },
+      "strength": {
+        "best": 59,
+        "mean": 54,
+        "bestChip": "chain5>strafe",
+        "spread": 13
       }
     },
     "legs.dash": {
@@ -867,6 +1358,20 @@
         "stage.open": 0.01,
         "treads": 0.06
       },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 26,
+        "range": 300,
+        "wRoom": 8,
+        "oRoom": 12
+      },
+      "strength": {
+        "best": 52,
+        "mean": 38,
+        "bestChip": "always>strafe",
+        "spread": 20
+      },
       "host": true
     },
     "legs.treads": {
@@ -891,6 +1396,20 @@
         "stage.factory": -0.02,
         "stage.open": 0.04,
         "treads": -0.2
+      },
+      "spec": {
+        "hp": 740,
+        "spd": 58,
+        "dps": 30.2,
+        "range": 260,
+        "wRoom": 38,
+        "oRoom": 8
+      },
+      "strength": {
+        "best": 63,
+        "mean": 46,
+        "bestChip": "always>jump",
+        "spread": 27
       }
     },
     "legs.hover": {
@@ -915,6 +1434,20 @@
         "stage.factory": 0.01,
         "stage.open": -0.02,
         "treads": 0
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 138,
+        "dps": 27.9,
+        "range": 260,
+        "wRoom": 24,
+        "oRoom": 10
+      },
+      "strength": {
+        "best": 63,
+        "mean": 54,
+        "bestChip": "always>strafe",
+        "spread": 16
       }
     },
     "legs.booster": {
@@ -939,6 +1472,20 @@
         "stage.factory": 0.02,
         "stage.open": 0.01,
         "treads": -0.04
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 183,
+        "dps": 26,
+        "range": 300,
+        "wRoom": 8,
+        "oRoom": 6
+      },
+      "strength": {
+        "best": 72,
+        "mean": 59,
+        "bestChip": "always>strafe",
+        "spread": 26
       }
     },
     "legs.blink": {
@@ -963,6 +1510,20 @@
         "stage.factory": -0.02,
         "stage.open": -0.05,
         "treads": 0.02
+      },
+      "spec": {
+        "hp": 620,
+        "spd": 115,
+        "dps": 27.9,
+        "range": 260,
+        "wRoom": 21,
+        "oRoom": 4
+      },
+      "strength": {
+        "best": 58,
+        "mean": 49,
+        "bestChip": "always>strafe",
+        "spread": 19
       }
     },
     "defense.shield": {
@@ -988,6 +1549,20 @@
         "stage.open": -0.01,
         "treads": 0.22
       },
+      "spec": {
+        "hp": 620,
+        "spd": 132,
+        "dps": 27.9,
+        "range": 260,
+        "wRoom": 19,
+        "oRoom": 12
+      },
+      "strength": {
+        "best": 59,
+        "mean": 50,
+        "bestChip": "always>strafe",
+        "spread": 17
+      },
       "host": true
     },
     "defense.reflector": {
@@ -1012,6 +1587,20 @@
         "stage.factory": 0,
         "stage.open": 0.01,
         "treads": -0.1
+      },
+      "spec": {
+        "hp": 400,
+        "spd": 178,
+        "dps": 26,
+        "range": 300,
+        "wRoom": 10,
+        "oRoom": 10
+      },
+      "strength": {
+        "best": 49,
+        "mean": 35,
+        "bestChip": "always>strafe",
+        "spread": 24
       }
     },
     "defense.armor": {
@@ -1036,6 +1625,20 @@
         "stage.factory": 0.01,
         "stage.open": 0.01,
         "treads": -0.34
+      },
+      "spec": {
+        "hp": 840,
+        "spd": 67,
+        "dps": 30.2,
+        "range": 260,
+        "wRoom": 34,
+        "oRoom": 4
+      },
+      "strength": {
+        "best": 66,
+        "mean": 56,
+        "bestChip": "always>jump",
+        "spread": 15
       }
     }
   }
