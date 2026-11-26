@@ -1,7 +1,8 @@
 /**
  * 対戦の画面のトーナメント表（ADR-140・141）。見た目は左右から勝ち上がって中央の決勝で当たる普通のトーナメント。
  * 中身はリーグの勝ち抜き（相手の順はリーグの並びどおり、ADR-096）で、自分の山の相手がちょうどその順に勝ち上がってくるように置く。
- * - 表は最大5回戦（32人）。リーグの相手が6人以上なら、最初の何人かは「予選」として表の上に並べる
+ * - 回戦の数はリーグの人数から決める（1人なら決勝だけ、5人なら5回戦）。上限 MAX_ROUND を超える分は、最初の何人かを「予選」として表の上に並べる
+ * - 札の大きさ・列の幅は枠の数から計算する（人数が少ないほど札が大きい）。札は基準の大きさで描いて拡大縮小する
  * - ほかの枠はリーグ外の NPC で埋め、勝ち上がりは決まった手順で描くだけ（対戦の計算はしない、見た目だけ）
  * - 終わった回戦は全部の山で勝ち上がりを描き、自分の道を青緑、次の相手の道を黄色にする
  * 全体が画面に収まるよう SVG で描き、枠に合わせて縮める。
@@ -13,11 +14,20 @@ import { makerOf, type NextMatch } from './menu-panels';
 import { npcName, t } from './i18n';
 
 const NS = 'http://www.w3.org/2000/svg';
+/** 表の幅と、高さの上限（SVG の座標。画面の枠に合わせて縮む） */
 const W = 1280;
+const H_MAX = 760;
 const TOP = 96;
-const CARD = 210;
-const STEP = 72;
-const ME = 7;
+/** 札の基準の大きさ（行の高さ・幅）。実際はこれを k 倍して描く */
+const ROW = 44;
+const CARD0 = 210;
+/** 表の回戦の上限（32人）と、人数が少ないときの札の拡大の上限 */
+const MAX_ROUND = 5;
+const MAX_ZOOM = 1.5;
+/** 表の左右の余白（番号の丸がはみ出さないように） */
+const PAD = 14;
+/** 決勝の箱の半分の幅（基準） */
+const FIN = 40;
 
 function el(tag: string, attrs: Record<string, string | number>, text?: string): SVGElement {
   const e = document.createElementNS(NS, tag);
@@ -52,7 +62,7 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
     return box;
   }
   const n = lg.npcs.length;
-  const R = Math.min(n, 5);
+  const R = Math.min(n, MAX_ROUND);
   const q = n - R; // 予選の人数
   const S = 2 ** R;
   const played = Math.max(0, next.beaten - q); // 表の中で終わった回戦の数
@@ -60,7 +70,8 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
 
   // 枠を埋める: 自分、道の相手（回戦 r の相手は、自分の山の隣の山に置く）、残りはリーグ外の NPC
   const slots: (Slot | null)[] = Array(S).fill(null);
-  const me0 = Math.min(ME, S - 1);
+  const per = S / 2; // 片側の山の人数
+  const me0 = per >= 2 ? per / 2 - 1 : 0; // 自分は左の山の真ん中あたり
   slots[me0] = { b: me, name: me.name, me: true };
   for (let r = 1; r <= R; r++) {
     const size = 2 ** (r - 1);
@@ -101,8 +112,12 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
   };
 
   // 位置: 左の山（前半）と右の山（後半）、中央が決勝
-  const per = S / 2;
-  const rowH = Math.min(44, 640 / per);
+  // 大きさ: 行の高さを枠の数から決め、札・決勝の箱・列の幅をそれに合わせる
+  const rowH = Math.min(ROW * MAX_ZOOM, (H_MAX - TOP - 16) / per);
+  const k = rowH / ROW;
+  const CARD = CARD0 * k + PAD; // 余白を含めた札の列の幅
+  const fin = FIN * Math.min(k, 1.5);
+  const STEP = (W / 2 - fin - CARD) / R;
   const H = TOP + per * rowH + 16;
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid meet', role: 'img' });
   const lines = el('g', {});
@@ -146,20 +161,23 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
     return me0 >= lo && me0 < lo + size;
   }
   // 決勝: 左右の山の勝者が中央で当たる
-  const cxL = W / 2 - 40,
-    cxR = W / 2 + 40;
+  const cxL = W / 2 - fin,
+    cxR = W / 2 + fin;
   const yF = outY(0, R - 1);
   const wl = winner(0, R - 1),
     wr = winner(per, R - 1);
-  const fin = played === R - 1;
+  const atFinal = played === R - 1;
   lines.append(
     el('path', { class: 'bkl ' + (wl !== null ? pathCls(wl) : 'off'), d: `M${xOf(R - 1, false)} ${yF}H${cxL}` }),
     el('path', {
-      class: 'bkl ' + (wr !== null && (fin || played >= R) ? pathCls(wr) : 'off'),
+      class: 'bkl ' + (wr !== null && (atFinal || played >= R) ? pathCls(wr) : 'off'),
       d: `M${xOf(R - 1, true)} ${outY(per, R - 1)}H${cxR}`,
     }),
   );
-  const champ = el('g', { class: 'bkchamp' + (played >= R ? ' won' : ''), transform: `translate(${W / 2} ${yF})` });
+  const champ = el('g', {
+    class: 'bkchamp' + (played >= R ? ' won' : ''),
+    transform: `translate(${W / 2} ${yF}) scale(${fin / FIN})`,
+  });
   champ.append(el('rect', { x: -40, y: -34, width: 80, height: 68, rx: 14 }));
   champ.append(el('text', { class: 'crown', x: 0, y: 4, 'text-anchor': 'middle' }, '👑'));
   champ.append(el('text', { class: 'bksub', x: 0, y: 26, 'text-anchor': 'middle' }, t('bkFinal')));
@@ -180,17 +198,17 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
     const out = !s.me && !alive(i) ? ' out' : '';
     const g = el('g', {
       class: `bkc ${st}${out}`,
-      transform: `translate(${rgt ? W - CARD : 0} ${yOf(i) - rowH / 2 + 3})`,
+      transform: `translate(${rgt ? W - CARD : PAD} ${yOf(i) - rowH / 2 + 3 * k}) scale(${k})`,
     });
-    const h = rowH - 6;
-    g.append(el('rect', { class: 'bkbg', width: CARD - 8, x: rgt ? 8 : 0, height: h, rx: 10 }));
+    const h = ROW - 6;
+    g.append(el('rect', { class: 'bkbg', width: CARD0 - 8, x: rgt ? 8 : 0, height: h, rx: 10 }));
     const src = pic(s.b, s.me ? 0 : 1);
-    const px = rgt ? CARD - h - 2 : 2;
+    const px = rgt ? CARD0 - h - 2 : 2;
     if (src) g.append(el('image', { href: src, x: px, y: 0, width: h, height: h }));
-    const tx = rgt ? CARD - h - 10 : h + 8;
+    const tx = rgt ? CARD0 - h - 10 : h + 8;
     g.append(el('text', { class: 'bkname', x: tx, y: h / 2 + 6, 'text-anchor': rgt ? 'end' : 'start' }, s.name));
     if (s.path !== undefined) {
-      const mx = rgt ? CARD - 4 : 4;
+      const mx = rgt ? CARD0 - 4 : 4;
       g.append(el('circle', { class: 'bkmark', cx: mx, cy: 4, r: 10 }));
       g.append(
         el(
@@ -211,7 +229,7 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
           'text',
           {
             class: 'bkround' + (r === played + 1 && !rgt ? ' now' : ''),
-            x: xOf(r, rgt) + (rgt ? 28 : -28),
+            x: xOf(r, rgt) + (rgt ? STEP / 2 : -STEP / 2),
             y: TOP - 18,
             'text-anchor': 'middle',
           },

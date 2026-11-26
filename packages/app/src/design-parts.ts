@@ -104,6 +104,9 @@ function demoNav(): void {
   }).render('home');
   renderHead($('dsHead'), 'shop', () => {});
   $('dsBracket').replaceChildren(bracket({ opp, league: lg, beaten: 1, retry: false }, DEFAULT_BUILD));
+  // 人数が少ないリーグ: 回戦が減り、札が大きくなる（人数から大きさを計算、ADR-141）
+  const small = { ...lg, npcs: lg.npcs.slice(0, 3) };
+  $('dsBracketS').replaceChildren(bracket({ opp, league: small, beaten: 1, retry: false }, DEFAULT_BUILD));
 }
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');
