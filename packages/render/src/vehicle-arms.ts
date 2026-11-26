@@ -5,6 +5,27 @@
 import * as THREE from 'three';
 import { GLOW, INK, METAL, box, chrome, cyl, mat, rbox } from './look';
 
+/**
+ * 砲口の位置（砲身から見た先端の x と、左右に並ぶ口の z。体の半径 R に対する割合）。
+ * 発射の光と、弾が見え始める位置に使う。砲身の形（barrelFor）を変えたら、ここも合わせる
+ */
+const MUZZLE: Record<string, { x: number; z: number[] }> = {
+  blaster: { x: 1.31, z: [-0.19, 0.19] },
+  rifle: { x: 2.07, z: [0] },
+  scatter: { x: 1.16, z: [0] },
+  cannon: { x: 1.56, z: [0] },
+  bounce: { x: 1.72, z: [0] },
+  laser: { x: 2.27, z: [0] },
+  gatling: { x: 1.4, z: [0] },
+  curve: { x: 1.57, z: [0] },
+  bow: { x: 1.5, z: [0] },
+};
+/** 主武器の砲口（砲身から見た位置）。口が2つある武器は2つ返す */
+export function muzzlesOf(main: string, R: number): THREE.Vector3[] {
+  const m = MUZZLE[main] ?? { x: 1.22, z: [0] };
+  return m.z.map((z) => new THREE.Vector3(m.x * R, 0, z * R));
+}
+
 /** 主武器の砲身。種類で形を変える（試作の見た目と同じ区別）。+x が砲口 */
 export function barrelFor(main: string, R: number): THREE.Group {
   const g = new THREE.Group();

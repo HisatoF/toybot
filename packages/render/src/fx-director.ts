@@ -14,12 +14,14 @@ import { finaleFx, machineFx, paintsOf } from './fx-machines';
 import { quirkFx } from './fx-quirks';
 import type { FxEvent, FxOut, FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
+import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
 
 const READ = '#9B8CFF';
 
 export type { FxEvent, FxScene } from './fx-event';
 
 const tmp = new THREE.Vector3();
+const sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
 
 /** i までの最近 span フレームの出来事を、何フレーム前か（小数）つきで回す */
 function recent(S: FxScene, span: number, fn: (e: FxEvent, ago: number) => void): void {
@@ -139,48 +141,101 @@ export function drawEffects(S: FxScene): FxOut {
       X.scorchMark(e.tx, e.ty, (e.rad || 18) * 0.5, ago / 90, e.f * 3.1 + e.tx);
   });
 
-  // ---- 発射: 砲口の光と、前へ伸びる短い光、白い煙。光線は太い光で包む
+  // ---- 発射: 光と煙を、撃った口から出す（主武器は砲口、サブ武器は背負い物の発射口、置き砲台はその砲台）
   recent(S, 8, (e, ago) => {
+    if (e.from !== 0 && e.from !== 1) return;
+    const rig = S.rigs[e.from],
+      s = S.snaps[e.from],
+      o = S.snaps[1 - e.from];
     if (e.beam) {
-      const a = ago / 8,
-        ang = Math.atan2(e.ey - e.sy, e.ex - e.sx);
-      X.streak(e.ex, e.ey, 12.5, ang, Math.hypot(e.ex - e.sx, e.ey - e.sy), 2.6 * (1 - a) + 0.4, '#FFFFFF');
-      X.glow(e.ex, e.ey, 12, 46 * (1 - a * 0.5), '#FF8A8A', 1 - a);
-      X.glow(e.sx, e.sy, 12, 30, '#FF8A8A', (1 - a) * 0.8);
+      // 光線: 砲口と届いた先が赤く光る（帯と白い芯は props.ts）
+      const a = ago / 8;
+      const p = muzzleAt(rig, 0, tmp);
+      X.glow(p.x + 300, p.z + 300, p.y, 30, '#FF8A8A', (1 - a) * 0.8);
+      X.glow(e.ex, e.ey, bodyHeight(S.rigs[1 - e.from], o), 46 * (1 - a * 0.5), '#FF8A8A', 1 - a);
       X.flare(e.ex, e.ey, 22, '#FF7A7A', (1 - a) * 0.7);
     }
-    if (!e.fire || (e.from !== 0 && e.from !== 1) || ago >= 6) return;
-    const rig = S.rigs[e.from];
-    rig.root.updateMatrixWorld(true);
-    const p = rig.barrel.localToWorld(tmp.set(rig.R * 1.55, 0, 0));
+    if (!e.fire || ago >= 6) return;
     const a = ago / 4;
-    if (a < 1) {
-      const s = S.snaps[e.from],
-        o = S.snaps[1 - e.from];
-      const ang = Math.atan2(o.y - s.y, o.x - s.x);
-      const L = rig.R * 1.4 * (1 - a);
-      X.streak(p.x + 300 + Math.cos(ang) * L, p.z + 300 + Math.sin(ang) * L, p.y, ang, L, rig.R * 0.22 * (1 - a), GLOW);
-      X.flare(p.x + 300, p.z + 300, p.y + 8, '#FFE9A8', 0.3 * (1 - a));
-      X.flash(p, rig.R * 0.3, a);
+    if (e.kind === 'turret') {
+      // 置き砲台が撃った: その持ち主の砲台の先で小さく光る
+      for (const tu of S.frames[S.i].tu as number[][]) {
+        if (tu[2] !== e.from) continue;
+        const an = Math.atan2(o.y - tu[1], o.x - tu[0]);
+        const gx = tu[0] + Math.cos(an) * 15,
+          gy = tu[1] + Math.sin(an) * 15;
+        if (a < 1) X.glow(gx, gy, 12, 20 * (1 - a * 0.5), '#FFF6C8', 1 - a);
+        X.puff(gx, gy, 12, 2.4, ago / 6, e.f + tu[0], '#F3F1EA', 6);
+      }
+      return;
     }
-    X.puff(p.x + 300, p.z + 300, p.y, rig.R * 0.16, ago / 6, e.f + e.from * 7, '#F3F1EA', 8);
+    rig.root.updateMatrixWorld(true);
+    const ang = Math.atan2(o.y - s.y, o.x - s.x);
+    if (e.kind === 'main' || !rig.port) {
+      // 主武器: 砲口の光と、前へ伸びる短い光、白い煙。口が2つある武器は交互に光る
+      const p = muzzleAt(rig, e.f, tmp);
+      if (a < 1) {
+        const L = rig.R * 1.4 * (1 - a);
+        X.streak(
+          p.x + 300 + Math.cos(ang) * L,
+          p.z + 300 + Math.sin(ang) * L,
+          p.y,
+          ang,
+          L,
+          rig.R * 0.22 * (1 - a),
+          GLOW,
+        );
+        X.flare(p.x + 300, p.z + 300, p.y + 8, '#FFE9A8', 0.3 * (1 - a));
+        X.flash(p, rig.R * 0.3, a);
+      }
+      X.puff(p.x + 300, p.z + 300, p.y, rig.R * 0.16, ago / 6, e.f + e.from * 7, '#F3F1EA', 8);
+    } else {
+      // サブ武器: 背負い物の発射口から、小さな光と後ろへ吹く煙
+      const p = portAt(rig, tmp);
+      if (a < 1) X.flash(p, rig.R * 0.2, a, '#FFD9A0');
+      for (let k = 0; k < 2; k++)
+        X.puff(
+          p.x + 300 - Math.cos(ang) * k * 5,
+          p.z + 300 - Math.sin(ang) * k * 5,
+          p.y,
+          rig.R * 0.22,
+          ago / 6,
+          e.f + k * 3.1,
+          '#F3F1EA',
+          10,
+        );
+    }
   });
 
-  // ---- 弾: 向きの後ろへ尾を伸ばし、頭に陣営の色の光。ロケット・砲弾は煙と火を引く
+  // ---- 弾: 向きの後ろへ尾を伸ばし、頭に陣営の色の光。ロケット・砲弾は煙と火を引く。
+  // 位置と高さは shots.ts（砲口・発射口から出たように寄せた位置。まだ砲身の中の弾は描かない）
   for (const q of S.frames[S.i].pr as unknown[][]) {
-    const [x, y, o, size, shape, ang] = q as [number, number, number, number, string, number];
+    const v = shotView(q, S.snaps, S.rigs, sv);
+    if (!v) continue;
+    const [, , o, size, shape, ang] = q as [number, number, number, number, string, number];
+    const { x, y, h, room } = v;
     const col = SIDE[o] ?? GLOW;
     const sz = Math.max(2, size);
     if (shape === 'rocket' || shape === 'shell') {
       for (let k = 1; k <= 4; k++) {
         const d = k * 6;
-        X.puff(x - Math.cos(ang) * d, y - Math.sin(ang) * d, 8, sz * 0.7, k / 5, x * 0.13 + y * 0.07 + k, '#F3F1EA', 4);
+        if (d > room) break;
+        X.puff(
+          x - Math.cos(ang) * d,
+          y - Math.sin(ang) * d,
+          h - 2,
+          sz * 0.7,
+          k / 5,
+          x * 0.13 + y * 0.07 + k,
+          '#F3F1EA',
+          4,
+        );
       }
-      X.streak(x, y, 8, ang, sz * 3, sz * 0.7, '#FFB061');
-      X.glow(x - Math.cos(ang) * sz * 1.4, y - Math.sin(ang) * sz * 1.4, 9, sz * 4.5, '#FF9A3C', 0.7);
+      X.streak(x, y, h - 2, ang, Math.min(sz * 3, room), sz * 0.7, '#FFB061');
+      X.glow(x - Math.cos(ang) * sz * 1.4, y - Math.sin(ang) * sz * 1.4, h - 1, sz * 4.5, '#FF9A3C', 0.7);
     } else if (shape !== 'net' && shape !== 'hook' && shape !== 'ball') {
-      X.streak(x, y, 8, ang, sz * 5 + 8, sz * 0.9, col);
-      X.glow(x, y, 10, sz * 5.5 + 6, col, 0.6);
+      X.streak(x, y, h - 2, ang, Math.min(sz * 5 + 8, room), sz * 0.9, col);
+      X.glow(x, y, h, sz * 5.5 + 6, col, 0.6);
     }
   }
 

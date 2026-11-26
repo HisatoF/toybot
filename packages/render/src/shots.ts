@@ -1,0 +1,90 @@
+/**
+ * 弾の見せ方（どこから出て、どの高さを飛ぶか）。
+ *
+ * エンジンの弾は機体の中心から出る（当たり判定は平面の円なので、それで正しい）。そのまま描くと
+ * 車体の中から弾が湧いて見えるので、描画では主武器の弾は砲口から、サブ武器の弾は背負い物の発射口から
+ * 出たように見せる。試合の結果には関係しない（記録の位置を、見せるときだけ寄せる）。
+ *
+ * - 主武器の弾: 砲口より手前にある間は描かない。砲口の高さから、相手の体の高さへ下りていく
+ * - サブ武器の弾: 出てすぐは発射口の位置へ寄せ、少し山なりに飛んで記録の位置へ合流する
+ * - 記録と車体の今の姿勢だけから決める（状態を持たないので、巻き戻しても同じ絵）
+ */
+import * as THREE from 'three';
+import type { MachineSnapshot } from '@toybot/record';
+import type { VehicleRig } from './vehicle';
+
+/** サブ武器の弾の形（data の parts.json の sub・device の形。主武器の形とは重ならない） */
+const SUB_SHAPES = new Set(['rocket', 'net', 'cluster', 'bomblet', 'hook', 'aa', 'shell', 'beacon', 'hack']);
+const tmp = new THREE.Vector3();
+
+/** 弾を描く位置（場の座標）と高さ */
+export interface ShotView {
+  x: number;
+  y: number;
+  h: number;
+  /** 出た口からここまでの距離（尾をこれより長く伸ばさない。口の手前まで尾が食い込まないように） */
+  room: number;
+}
+
+/** 主武器の砲口の今の位置（3D の座標）。which は口の番号（口が2つある武器は交互に使う） */
+export function muzzleAt(rig: VehicleRig, which = 0, out = new THREE.Vector3()): THREE.Vector3 {
+  return rig.barrel.localToWorld(out.copy(rig.muzzles[Math.abs(which) % rig.muzzles.length]));
+}
+
+/** サブ武器の発射口の今の位置（3D の座標）。背負い物がなければ砲口 */
+export function portAt(rig: VehicleRig, out = new THREE.Vector3()): THREE.Vector3 {
+  return rig.port ? rig.body.localToWorld(out.copy(rig.port)) : muzzleAt(rig, 0, out);
+}
+
+/** 相手の体の高さ（弾が向かう先） */
+export const bodyHeight = (rig: VehicleRig, s: MachineSnapshot): number => rig.R * (0.8 + s.height * 3);
+
+/**
+ * 記録の弾 [x, y, 陣営, 大きさ, 形, 向き] を描く位置にする。まだ砲身の中なら null（描かない）。
+ * 車体の姿勢を使うので、車体を動かしたあと（matrixWorld を更新したあと）に呼ぶ
+ */
+export function shotView(
+  q: readonly unknown[],
+  snaps: MachineSnapshot[],
+  rigs: VehicleRig[],
+  out: ShotView,
+): ShotView | null {
+  const [x, y, o, , shape, ang] = q as [number, number, number, number, string, number];
+  out.x = x;
+  out.y = y;
+  out.h = 10;
+  out.room = 1e3;
+  const rig = rigs[o],
+    s = snaps[o],
+    e = snaps[1 - o],
+    foe = rigs[1 - o];
+  if (!rig || !s || !e || !foe) return out;
+  const goal = bodyHeight(foe, e);
+  // はね返した弾は、はね返した体の高さからそのまま飛ぶ
+  if (shape === 'reflect') {
+    out.h = goal;
+    return out;
+  }
+  const dx = x - s.x,
+    dy = y - s.y,
+    d = Math.hypot(dx, dy);
+  const away = Math.cos(ang) * dx + Math.sin(ang) * dy >= 0;
+  const far = Math.max(1, Math.hypot(e.x - s.x, e.y - s.y));
+  if (SUB_SHAPES.has(shape)) {
+    const p = portAt(rig, tmp);
+    const blend = rig.R * 3.2;
+    const k = away ? Math.max(0, 1 - d / blend) : 0,
+      ease = k * k * (3 - 2 * k);
+    out.x = x + (p.x + 300 - s.x) * ease;
+    out.y = y + (p.z + 300 - s.y) * ease;
+    out.h = p.y + (goal - p.y) * Math.min(1, d / far) + Math.sin(Math.PI * Math.min(1, d / blend)) * rig.R * 0.5;
+    if (away) out.room = d;
+    return out;
+  }
+  const m = muzzleAt(rig, 0, tmp);
+  const reach = Math.hypot(m.x + 300 - s.x, m.z + 300 - s.y);
+  if (away && d < reach * 0.85) return null;
+  if (away) out.room = Math.max(1, d - reach * 0.85);
+  out.h = m.y + (goal - m.y) * Math.min(1, Math.max(0, (d - reach) / Math.max(1, far - reach)));
+  return out;
+}

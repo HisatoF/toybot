@@ -13,6 +13,7 @@ import { SIDE, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { poses, type Pose } from './pose';
 import { Props } from './props';
+import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
 
 /** 再生に渡すもの */
@@ -108,6 +109,7 @@ export class BattleView {
   private fx = new Effects();
   private crowd = new Crowd();
   private arena: Arena | null = null;
+  private sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
   /** 発射・命中・爆発の照り返し（点の光1つを使い回す。影は落とさない） */
   private flare = new THREE.PointLight('#FFFFFF', 0, 330, 1.6);
   /** 画面の揺れ（0〜1）。大きな命中・爆発・KO で揺らす */
@@ -276,7 +278,7 @@ export class BattleView {
       let recoil = 0,
         flash = 0;
       this.recent(i, 6, (e, age) => {
-        if (e.from === k && e.fire) recoil = Math.max(recoil, 1 - age);
+        if (e.from === k && e.fire && (e.kind === 'main' || !e.kind)) recoil = Math.max(recoil, 1 - age);
         if (e.hit && e.from === 1 - k) flash = Math.max(flash, 1 - age);
       });
       rig.barrel.position.x = -recoil * R * 0.3;
@@ -304,12 +306,16 @@ export class BattleView {
       rig.ring.position.y = 0.6;
     }
 
-    // 小物
+    // 小物（弾・照準・光線は車体の今の姿勢を使うので、先に位置を確定する）
+    for (const rig of this.rigs) rig.root.updateMatrixWorld(true);
     this.arena?.tick(t);
     const f = F[i];
     const P = this.props;
     P.beginFrame();
-    for (const q of f.pr) P.shot(q as unknown[]);
+    for (const q of f.pr) {
+      const v = shotView(q as unknown[], snaps, this.rigs, this.sv);
+      if (v) P.shot(q as unknown[], v);
+    }
     for (const q of f.m) P.mine(q as unknown[], i);
     for (const q of f.tu) {
       const tu = q as number[];
@@ -323,11 +329,15 @@ export class BattleView {
     for (let k = 0; k < 2; k++) {
       const s = snaps[k],
         o = snaps[1 - k];
-      if (s.aim) P.line(s.x, s.y, s.aim[0], s.aim[1], '#FF5A5A');
+      if (s.aim)
+        P.aim(muzzleAt(this.rigs[k], 0, this.tmp), s.aim[0], s.aim[1], bodyHeight(this.rigs[1 - k], o), '#FF5A5A');
       if (s.pulled) P.line(o.x, o.y, s.x, s.y, '#F3F1EA');
     }
     this.recent(i, 8, (e, age) => {
-      if (e.beam) P.beam(e.sx, e.sy, e.ex, e.ey, age);
+      if (e.beam && (e.from === 0 || e.from === 1)) {
+        const foe = 1 - e.from;
+        P.beam(muzzleAt(this.rigs[e.from], 0, this.tmp), e.ex, e.ey, bodyHeight(this.rigs[foe], snaps[foe]), age);
+      }
       if (e.boom) P.boom(e.tx, e.ty, e.rad, age);
     });
     P.endFrame();

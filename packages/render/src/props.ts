@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { GLOW, INK, METAL, SIDE, bake, box, chrome, cyl, mat, rbox } from './look';
+import type { ShotView } from './shots';
 import { reticleTex } from './tex';
 
 /** 同じ形の物体を使い回す入れ物。begin → take を必要な数だけ → end で余りを隠す */
@@ -82,6 +83,10 @@ const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
   hack: () => box(1.6, 1.6, 1.6, mat('#9CFF6B', { emissive: '#2F6A10' })),
 };
 
+const tmpA = new THREE.Vector3(),
+  tmpB = new THREE.Vector3(),
+  AXIS_X = new THREE.Vector3(1, 0, 0);
+
 /** 1フレームの記録の小物の配列（エンジンの FrameRecord の m・tu・bo・cf・pr・mg） */
 export type Tuple = readonly unknown[];
 
@@ -96,6 +101,7 @@ export class Props {
   private magnets: Pool;
   private booms: Pool;
   private beams: Pool;
+  private cores: Pool;
   private lines: Pool;
   private decoys: Pool;
 
@@ -181,6 +187,12 @@ export class Props {
     // 光線: 赤い光の帯（白い芯は fx-director が重ねる）
     this.beams = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FF4D4D', 0.9)));
     this.lines = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FF5A5A', 0.7)));
+    this.cores = new Pool(g, () => {
+      const m = fade('#FFFFFF', 1);
+      m.blending = THREE.AdditiveBlending;
+      m.toneMapped = false;
+      return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), m);
+    });
     // おとり人形：持ち主の色の小さな木の人形（観客の人形と同じ作り）
     this.decoys = new Pool(g, () => {
       const o = new THREE.Group();
@@ -217,6 +229,7 @@ export class Props {
       this.magnets,
       this.booms,
       this.beams,
+      this.cores,
       this.lines,
       this.decoys,
     ])
@@ -233,16 +246,17 @@ export class Props {
       this.magnets,
       this.booms,
       this.beams,
+      this.cores,
       this.lines,
       this.decoys,
     ])
       p.end();
   }
 
-  /** 弾 [x, y, 陣営, 大きさ, 形, 向き] */
-  shot([x, y, o, size, shape, a]: Tuple): void {
+  /** 弾 [x, y, 陣営, 大きさ, 形, 向き]。v は描く位置と高さ（shots.ts。砲口から出たように寄せた位置） */
+  shot([, , o, size, shape, a]: Tuple, v: ShotView): void {
     const m = this.shotPool(shape as string).take();
-    m.position.set((x as number) - 300, 10, (y as number) - 300);
+    m.position.set(v.x - 300, v.h, v.y - 300);
     m.rotation.set(0, -(a as number), 0);
     const s = Math.max(2, size as number);
     m.scale.setScalar(s);
@@ -321,23 +335,33 @@ export class Props {
     b.scale.set(rad * (0.6 + age * 0.5), rad * 0.4 * (1 - age * 0.5), rad * (0.6 + age * 0.5));
     (b.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - age);
   }
-  /** 光線（レーザー）。from から to まで、age 0〜1 で消える */
-  beam(sx: number, sy: number, ex: number, ey: number, age: number): void {
+  /** 光線（レーザー）。砲口 from から (ex, ey, eh) まで、age 0〜1 で消える。赤い光の帯に白い芯を重ねる */
+  beam(from: THREE.Vector3, ex: number, ey: number, eh: number, age: number): void {
     const b = this.beams.take() as THREE.Mesh;
-    this.stretch(b, sx, sy, ex, ey, 12, 5 * (1 - age) + 0.6);
+    this.span(b, from, ex, ey, eh, 5 * (1 - age) + 0.6);
     (b.material as THREE.MeshBasicMaterial).opacity = 1 - age;
+    const c = this.cores.take() as THREE.Mesh;
+    this.span(c, from, ex, ey, eh, 1.8 * (1 - age) + 0.3);
+    (c.material as THREE.MeshBasicMaterial).opacity = 1 - age;
   }
-  /** 照準のレーザー・網の綱 */
-  line(sx: number, sy: number, ex: number, ey: number, color: string): void {
+  /** 照準のレーザー（砲口から狙い先へ） */
+  aim(from: THREE.Vector3, ex: number, ey: number, eh: number, color: string): void {
     const b = this.lines.take() as THREE.Mesh;
-    this.stretch(b, sx, sy, ex, ey, 10, 0.8);
+    this.span(b, from, ex, ey, eh, 0.8);
     (b.material as THREE.MeshBasicMaterial).color.set(color);
   }
-  private stretch(m: THREE.Mesh, sx: number, sy: number, ex: number, ey: number, h: number, w: number): void {
-    const dx = ex - sx,
-      dy = ey - sy;
-    m.position.set((sx + ex) / 2 - 300, h, (sy + ey) / 2 - 300);
-    m.rotation.set(0, -Math.atan2(dy, dx), 0);
-    m.scale.set(Math.hypot(dx, dy), w, w);
+  /** 網の綱など、床と平行な線 */
+  line(sx: number, sy: number, ex: number, ey: number, color: string): void {
+    const b = this.lines.take() as THREE.Mesh;
+    this.span(b, tmpA.set(sx - 300, 10, sy - 300), ex, ey, 10, 0.8);
+    (b.material as THREE.MeshBasicMaterial).color.set(color);
+  }
+  /** 箱を from から (ex, ey, eh) まで伸ばす（高さの違う2点も結べる） */
+  private span(m: THREE.Mesh, from: THREE.Vector3, ex: number, ey: number, eh: number, w: number): void {
+    tmpB.set(ex - 300, eh, ey - 300);
+    const len = tmpB.distanceTo(from);
+    m.position.copy(from).add(tmpB).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(AXIS_X, tmpB.sub(from).normalize());
+    m.scale.set(Math.max(0.01, len), w, w);
   }
 }

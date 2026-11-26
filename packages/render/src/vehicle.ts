@@ -27,7 +27,7 @@ import {
   ownMat,
   rbox,
 } from './look';
-import { backPack, barrelFor, guardPlate } from './vehicle-arms';
+import { backPack, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
 import { buildLegs, type Tread } from './vehicle-legs';
 import { emblem, pattern, windKey } from './vehicle-trim';
 
@@ -48,6 +48,10 @@ export interface VehicleRig {
   key: THREE.Group;
   /** アンテナ（根元を中心に揺らす）。ない車体は null */
   antenna: THREE.Group | null;
+  /** 主武器の砲口（砲身から見た位置）。発射の光と、弾が見え始める位置 */
+  muzzles: THREE.Vector3[];
+  /** サブ武器の発射口（車体から見た位置。背負い物の上）。なければ null */
+  port: THREE.Vector3 | null;
   /** 被弾・溜めで光らせる塗りの材質 */
   paint: THREE.MeshStandardMaterial;
   /** 構えで前に出す盾・反射板 */
@@ -207,14 +211,16 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   if (b.frame === 'S') buggyDetails(body, size);
   else if (b.frame === 'L') heavyDetails(body, size, tracked);
 
-  // サブ・装置（背負い物）。重機は運転台があるので前の左右に載せる
+  // サブ・装置（背負い物）。重機は運転台があるので前の左右に載せる。サブの背負い物の上が発射口
   let back = 0;
+  let port: THREE.Vector3 | null = null;
   for (const key of [b.sub, b.device]) {
     const k = backPack(key, R);
     if (!k) continue;
     const s = back ? 1 : -1;
     if (b.frame === 'L') add(k, 0.55 * R, top, s * 0.52 * R);
     else add(k, rear + 0.35 * R, top, s * (b.frame === 'M' ? 0.5 : 0.33) * R);
+    if (key === b.sub) port = k.position.clone().setY(top + 0.4 * R);
     back++;
   }
 
@@ -288,6 +294,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   if (guardPart) bake(guardPart);
   void hull;
 
+  const muzzles = muzzlesOf(b.main, R);
   return {
     root,
     body,
@@ -297,6 +304,8 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     treads: legs.treads,
     key,
     antenna,
+    muzzles,
+    port,
     paint,
     guardPart,
     ring,
