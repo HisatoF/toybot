@@ -14,6 +14,11 @@
   overflow: hidden;
 }
 
+/* 上の端の名札と時間はいつも頭上ゲージより手前（ゲージは hud.ts の belowBand でこの下に置く） */
+.plate,
+.timer {
+  z-index: 3;
+}
 .plate {
   width: auto;
   max-width: min(34%, 360px);
