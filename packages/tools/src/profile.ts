@@ -108,11 +108,12 @@ async function measureParts(pan: Chip[], keys: string[]): Promise<Record<string,
     evidence[key] = {
       win: r2(t.w / t.n),
       lift,
+      rawTag: byTag,
       dealt: Math.round(t.dealt / t.n),
       taken: Math.round(t.taken / t.n),
       hitRate: t.shots ? r2(t.hits / t.shots) : null,
       koWin: r2(t.ko / t.n),
-      byTag,
+      byTag: { ...byTag },
       spec: spec(me),
       strength: {
         best: best[1],
@@ -125,19 +126,28 @@ async function measureParts(pan: Chip[], keys: string[]): Promise<Record<string,
   return evidence;
 }
 
-/** 標準の構成に入っているパーツは差し替えても基準と同じになる。代わりに「同じ枠のほかのパーツの平均」の裏返しを入れる */
-function invertHosts(evidence: Record<string, PartEvidence>): void {
+/**
+ * 同じ枠のほかのパーツと比べた値にそろえる。
+ * 得意苦手（byTag）は「その枠のパーツの平均」からのずれにする（標準の構成のパーツの癖を基準に持ち込まないため。
+ * 例: 標準のブラスターは S にとても強いので、そのままだと主武器はどれも S に弱く見える）。
+ * 標準の構成に入っているパーツは差し替えても基準と同じになるので、伸びは同じ枠のほかのパーツの平均の裏返しにする。
+ */
+function relate(evidence: Record<string, PartEvidence>): void {
   const keys = Object.keys(evidence);
+  for (const e of Object.values(evidence)) e.rawTag ??= { ...e.byTag };
   for (const key of keys) {
     const [slot, k] = key.split('.') as [Slot, string];
     const me = variant(slot, k);
-    if (JSON.stringify(me) !== JSON.stringify({ ...(base as Build), frame: me.frame })) continue;
-    const others = keys.filter((o) => o.startsWith(`${slot}.`) && o !== key).map((o) => evidence[o]);
-    const mean = (f: (e: PartEvidence) => number) => others.reduce((a, e) => a + f(e), 0) / others.length;
+    const isHost = JSON.stringify(me) === JSON.stringify({ ...(base as Build), frame: me.frame });
+    const mates = keys.filter((o) => o.startsWith(`${slot}.`)).map((o) => evidence[o]);
     const e = evidence[key];
-    e.host = true;
-    e.lift = r2(-mean((x) => x.lift));
-    for (const g of Object.keys(e.byTag)) e.byTag[g] = r2(-mean((x) => x.byTag[g] ?? 0));
+    if (isHost) {
+      const others = mates.filter((x) => x !== e);
+      e.host = true;
+      e.lift = r2(-others.reduce((a, x) => a + x.lift, 0) / others.length);
+    }
+    for (const g of Object.keys(e.rawTag!))
+      e.byTag[g] = r2(e.rawTag![g] - mates.reduce((a, x) => a + (x.rawTag![g] ?? 0), 0) / mates.length);
   }
 }
 
@@ -166,7 +176,7 @@ if (!args.includes('--report')) {
     ...(want.length && same ? old!.parts : {}),
     ...(await measureParts(pan, want.length && same ? keys : all)),
   };
-  invertHosts(evidence);
+  relate(evidence);
   const ordered = Object.fromEntries(all.filter((k) => evidence[k]).map((k) => [k, evidence[k]]));
   const meta = {
     engine: ENGINE_VERSION,
