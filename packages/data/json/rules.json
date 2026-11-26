@@ -44,5 +44,10 @@
       }
     }
   },
-  "lead": 0.6
+  "lead": 0.6,
+  "ench": {
+    "plus": 1.5,
+    "o": 1,
+    "useOutput": true
+  }
 }

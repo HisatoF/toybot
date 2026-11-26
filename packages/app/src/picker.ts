@@ -11,6 +11,7 @@ import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { comboOf, stats, type MachineStats } from '@toybot/engine';
 import { equipLoot, equipPlain, wearing } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
+import { addedQuirks, enchantRows, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
 import {
   actionName,
@@ -175,13 +176,16 @@ export class PartPicker {
     const b = this.g.build;
     const mine = this.g.shop.loot().filter((l) => l.slot === slot);
     if (!mine.length) return [];
-    const out: HTMLElement[] = [h('div', 'group', t('lootGroup'))];
+    const head = h('div', 'group', t('lootGroup'));
+    head.append(shardBadge(this.g.shop.shards()));
+    if (this.g.shop.locks()) head.append(lockBadge(this.g.shop.locks()));
+    const out: HTMLElement[] = [head];
     for (const l of [...mine].reverse()) {
       const part = GAME_DATA.parts[slot][l.part];
       const on = wearing(b, l);
       const patch = equipLoot(b, l);
       const s = stats(GAME_DATA, { ...b, ...patch });
-      const combo = comboOf(GAME_DATA, l.opts);
+      const combo = comboOf(GAME_DATA, [...l.opts, ...addedQuirks(l)]);
       const card = this.card({
         on,
         icon: partKind(slot, part),
@@ -189,14 +193,15 @@ export class PartPicker {
         nums: this.compare(this.armNums(slot, s.p[slot]), curNums),
         cost: [
           ['weight', String(part.w)],
-          ['output', String(part.o + l.opts.reduce((n, q) => n + (GAME_DATA.quirks?.[q]?.o ?? 0), 0))],
+          ['output', String(part.o + l.opts.reduce((n, q) => n + (GAME_DATA.quirks?.[q]?.o ?? 0), 0) + enchOutput(l))],
         ],
-        lines: [...l.opts.map((q) => quirkText(q).join(': ')), combo ? t('comboEff') : ''],
+        lines: [...[...l.opts, ...addedQuirks(l)].map((q) => quirkText(q).join(': ')), combo ? t('comboEff') : ''],
         warn: on ? null : this.warnOf(s),
       });
       card.classList.add('loot');
       const top = card.querySelector('.top')!;
       for (const q of l.opts) top.append(h('span', 'ptag quirk', quirkText(q)[0]));
+      for (const e of l.ench ?? []) top.append(enchTag(e));
       if (combo) top.append(h('span', 'ptag combo', `${t('comboTag')}${comboName(combo.name)}`));
       card.onmouseenter = card.onfocus = () => this.g.preview(patch);
       card.onmouseleave = card.onblur = () => this.g.preview(null);
@@ -204,7 +209,7 @@ export class PartPicker {
         this.forSale = null;
         this.g.set(patch);
       };
-      out.push(card);
+      out.push(card, ...enchantRows(this.g, l));
     }
     return out;
   }

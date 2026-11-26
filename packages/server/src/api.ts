@@ -2,7 +2,7 @@
 import { decodeRecord, RecordFormatError, type BattleRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
 import { devLogin, ServerError } from './accounts';
-import { buyItem, issueTickets, submitSolo } from './solo';
+import { buyItem, enchantLoot, issueTickets, scrapLoot, submitSolo } from './solo';
 import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
 import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
@@ -80,6 +80,15 @@ function route(env: ApiEnv, req: Req): unknown {
     return { save: x.state, coins: x.coins, drop: x.drop, rewards: x.rewards };
   }
   if (key === 'POST /buy') return buyItem(store, me().id, String(body.key ?? ''));
+  if (key === 'POST /scrap') return scrapLoot(store, me().id, Number(body.loot));
+  if (key === 'POST /enchant')
+    return enchantLoot(
+      store,
+      me().id,
+      Number(body.loot),
+      Array.isArray(body.lock) ? body.lock.map(Number) : [],
+      env.rand,
+    );
   if (key === 'POST /ghost') return ghostCard(registerGhost(store, me().id, body.build as Build));
   if (key === 'POST /records') {
     me();

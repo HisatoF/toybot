@@ -31,11 +31,19 @@ export function chassisOf(data: GameData, b: Build): string | undefined {
   )?.[0];
 }
 
-/** 持っていない物を使っていれば、その品物の名前（癖は拾い物と合うかを見る）。全部持っていれば null */
+/** 持っていない物を使っていれば、その品物の名前（癖・エンチャントは拾い物と合うかを見る）。全部持っていれば null */
 export function missingItem(w: Wallet, shop: Shop, data: GameData, b: Build): string | null {
   for (const k of itemsOf(b, chassisOf(data, b))) if (shop.items[k] && !w.owned.includes(k)) return k;
-  for (const [slot, opts] of Object.entries(b.opts ?? {})) {
-    if (!opts?.length) continue;
+  // 癖とエンチャントは、その枠に付けている拾い物と合うか（ADR-119・131）
+  const slots = new Set([
+    ...Object.entries(b.opts ?? {})
+      .filter(([, o]) => o?.length)
+      .map(([k]) => k),
+    ...Object.entries(b.ench ?? {})
+      .filter(([, e]) => e?.length)
+      .map(([k]) => k),
+  ]);
+  for (const slot of slots) {
     const l = (w.loot ?? []).find((x) => x.slot === slot && wearing(b, x));
     if (!l) return `opts.${slot}`;
   }

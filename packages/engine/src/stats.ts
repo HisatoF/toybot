@@ -53,6 +53,31 @@ export function sized(e: Part, z: FrameSize, scale: Record<FrameSize, SizeScale>
   return x;
 }
 
+/**
+ * エンチャント（ADR-131）を差し込み口のパーツに当て、使う出力を返す。
+ * 能力の強化は威力・射程を伸ばすか再使用待ちを縮める。rules.ench.useOutput のときだけ出力を使う
+ * （癖の追加はその癖の出力、能力・癖の強化は1枠 rules.ench.o）。重量は増えない
+ */
+function enchant(data: GameData, b: Build, p: Record<Slot, ResolvedPart>): number {
+  let output = 0;
+  const rule = data.rules.ench;
+  for (const s of SLOTS) {
+    const list = b.ench?.[s];
+    if (!list?.length) continue;
+    const e = { ...p[s] };
+    for (const x of list) {
+      if (rule?.useOutput) output += x.k === 'quirk' ? (data.quirks?.[x.q]?.o ?? 0) : rule.o;
+      if (x.k !== 'stat') continue;
+      const k = 1 + x.v;
+      if (x.stat === 'dmg' && e.dmg) e.dmg *= k;
+      if (x.stat === 'range' && e.range) e.range *= k;
+      if (x.stat === 'cd' && e.cd) e.cd /= k;
+    }
+    p[s] = e;
+  }
+  return output;
+}
+
 export function stats(data: GameData, b: Build): MachineStats {
   const f = data.frames[b.frame],
     p = {} as Record<Slot, ResolvedPart>,
@@ -77,6 +102,7 @@ export function stats(data: GameData, b: Build): MachineStats {
   }
   // 追加オプションの癖も出力を使う（ADR-119）
   for (const list of Object.values(b.opts ?? {})) for (const k of list ?? []) output += data.quirks?.[k]?.o ?? 0;
+  output += enchant(data, b, p);
   const over = weight > f.wcap ? f.wcap / weight : 1;
   const acts = SLOTS.map((s) => p[s].act).filter((a): a is ActionKey => Boolean(a));
   if (f.jump) acts.push('jump');

@@ -332,3 +332,214 @@ details.later > .buyrow {
   flex-wrap: wrap;
   gap: 4px;
 }
+
+/* エンチャント（ADR-131）: 拾い物の札の下の行と、枠の札 */
+.group .shards,
+.group .locks {
+  margin-left: 8px;
+}
+.shards,
+.locks,
+.ecost span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 900;
+}
+.shards i,
+.locks i,
+.ecost i {
+  font-style: normal;
+}
+.shards i,
+.ecost .cs i {
+  color: var(--good);
+}
+.ecost .cc i {
+  color: var(--coin-deep);
+}
+.ecost {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: 6px;
+}
+.ecost .bad {
+  color: var(--b);
+}
+.opt .ptag.ench {
+  margin-left: 0;
+  background: rgba(255, 200, 69, 0.16);
+  color: var(--glow);
+}
+.lootrow {
+  display: flex;
+  gap: 8px;
+  margin: -4px 0 10px;
+  padding: 0 4px;
+}
+.lootrow button {
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: inherit;
+  background: var(--fill-2);
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 5px 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lootrow .ebtn.on {
+  background: var(--glow);
+  color: var(--ink);
+}
+.lootrow .sbtn.armed {
+  background: var(--b);
+  color: var(--ink);
+}
+.lootrow button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.enchant {
+  margin: -4px 0 12px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  animation: fadeUp 0.2s var(--ease-out) both;
+}
+.eslots {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.eslots.n3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.eslot {
+  position: relative;
+  min-height: 92px;
+  background: var(--fill-2);
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  padding: 10px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+.eslot .icon {
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+.eslot .big {
+  font-size: var(--fs-xl);
+  font-weight: 900;
+}
+.eslot small {
+  font-size: var(--fs-xs);
+  opacity: 0.7;
+}
+.eslot.k-stat .big {
+  color: var(--glow);
+}
+.eslot.k-quirk b,
+.eslot.k-plus b {
+  color: var(--good);
+}
+.eslot.empty {
+  border-style: dashed;
+  border-color: var(--fill-3);
+  opacity: 0.6;
+}
+.eslot.closed {
+  border-style: dashed;
+  border-color: var(--fill-3);
+  opacity: 0.5;
+}
+.eslot.closed .lg {
+  font-size: var(--fs-xs);
+  word-break: keep-all;
+}
+.eslot.locked {
+  border-color: var(--glow);
+}
+.eslot.new {
+  animation: enchPop 0.45s var(--ease-spring) both;
+}
+@keyframes enchPop {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.elock {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: var(--fs-xs);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 2px 4px;
+  cursor: pointer;
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.elock.on {
+  opacity: 1;
+  filter: none;
+  background: var(--glow-soft);
+}
+.elock:disabled {
+  opacity: 0.12;
+  cursor: default;
+}
+.ehead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 2px 0;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  opacity: 0.75;
+}
+.efoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.efoot .buy {
+  font: inherit;
+  font-weight: 900;
+  font-size: var(--fs-base);
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 9px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.efoot .buy:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.efoot .buy.busy {
+  opacity: 0.7;
+}
+.efoot .why {
+  color: var(--b);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}

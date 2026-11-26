@@ -5,7 +5,7 @@
  * 画面にも通信にも触らない純粋な計算だけを置く。
  */
 import { GAME_DATA, LEAGUES, SHOP } from '@toybot/data';
-import { buy, settleSolo, type MatchKind, type SoloResult, type SoloState } from '@toybot/economy';
+import { buy, scrap, settleSolo, type MatchKind, type SoloResult, type SoloState } from '@toybot/economy';
 import { rngF } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 
@@ -17,7 +17,9 @@ export interface TicketView {
 }
 
 export type Queued =
-  { type: 'match'; ticket: TicketView; kind: MatchKind; record: BattleRecord } | { type: 'buy'; key: string };
+  | { type: 'match'; ticket: TicketView; kind: MatchKind; record: BattleRecord }
+  | { type: 'buy'; key: string }
+  | { type: 'scrap'; loot: number };
 
 export interface OnlineState {
   /** サーバーの確定（まだ一度もつながっていなければ null） */
@@ -28,10 +30,14 @@ export interface OnlineState {
   tickets: TicketView[];
 }
 
-/** 1つ当てる。買えない買い物はそのまま（サーバーでも断られる） */
+/** 1つ当てる。買えない買い物・できない分解はそのまま（エンチャントはサーバーが抽選するので列に入れない、ADR-131）（サーバーでも断られる） */
 export function applyOne(s: SoloState, q: Queued): { state: SoloState; result?: SoloResult } {
   if (q.type === 'buy') {
     const w = buy(s.wallet, SHOP, q.key, s.progress.league);
+    return { state: w ? { ...s, wallet: w } : s };
+  }
+  if (q.type === 'scrap') {
+    const w = scrap(s.wallet, SHOP, q.loot);
     return { state: w ? { ...s, wallet: w } : s };
   }
   const result = settleSolo(s, GAME_DATA, SHOP, LEAGUES, q.record.result.win, q.kind, rngF(q.ticket.dropSeed));

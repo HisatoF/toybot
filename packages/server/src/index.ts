@@ -4,7 +4,7 @@
  */
 export { handle, type ApiEnv, type Req, type Res } from './api';
 export { addCoins, devLogin, ServerError, startSave } from './accounts';
-export { buyItem, issueTickets, MAX_TICKETS, submitSolo } from './solo';
+export { buyItem, enchantLoot, issueTickets, scrapLoot, MAX_TICKETS, submitSolo } from './solo';
 export { ghostCard, registerGhost, type GhostCard } from './ghosts';
 export {
   matchView,

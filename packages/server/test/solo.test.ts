@@ -4,7 +4,17 @@ import { missingItem } from '@toybot/economy';
 import { createRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
 import { describe, expect, it } from 'vitest';
-import { devLogin, issueTickets, MAX_TICKETS, MemoryStore, submitSolo, buyItem, type Ticket } from '../src/index';
+import {
+  devLogin,
+  issueTickets,
+  MAX_TICKETS,
+  MemoryStore,
+  submitSolo,
+  buyItem,
+  enchantLoot,
+  scrapLoot,
+  type Ticket,
+} from '../src/index';
 import { ServerError } from '../src/accounts';
 
 function setup() {
@@ -117,5 +127,25 @@ describe('一人遊びの確かめ（ADR-125・126）', () => {
     expect(save.wallet.owned).toContain(cheap[0]);
     expect(save.wallet.money).toBe(SHOP.startMoney - cheap[1].price);
     expect(status(() => buyItem(store, me, cheap[0]))).toBe(409);
+  });
+
+  it('エンチャントの抽選はサーバーが決め、確定の財布で払えなければ断る（ADR-131）', () => {
+    const { store, me } = setup();
+    const acc = store.accountById(me)!;
+    const loot = [{ id: 1, slot: 'main' as const, part: 'blaster', opts: ['kaeshi'] }];
+    store.setSave(me, { ...acc.save, wallet: { ...acc.save.wallet, money: 1000, loot } });
+    expect(status(() => enchantLoot(store, me, 1, [], () => 7))).toBe(409);
+    // 枠はリーグの進みで開く（始めたばかりは0枠なので断る）
+    store.setSave(me, { ...acc.save, wallet: { ...acc.save.wallet, money: 1000, loot, shards: 9 } });
+    expect(status(() => enchantLoot(store, me, 1, [], () => 7))).toBe(409);
+    const progress = { ...acc.save.progress, league: SHOP.craft!.slotLeagues[0]! };
+    store.setSave(me, { progress, wallet: { ...acc.save.wallet, money: 1000, loot, shards: 9 } });
+    const x = enchantLoot(store, me, 1, [], () => 7);
+    expect(x.save.wallet.loot![0]!.ench).toEqual(x.ench);
+    expect(store.accountById(me)!.save.wallet.shards).toBe(9 - SHOP.craft!.cost.shards);
+    expect(status(() => enchantLoot(store, me, 99, [], () => 7))).toBe(409);
+    const s2 = scrapLoot(store, me, 1);
+    expect(s2.wallet.loot).toEqual([]);
+    expect(s2.wallet.shards).toBe(9 - SHOP.craft!.cost.shards + 1);
   });
 });

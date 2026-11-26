@@ -233,5 +233,25 @@
       "price": 300,
       "league": 2
     }
+  },
+  "craft": {
+    "scrapPerQuirk": 1,
+    "slotLeagues": [
+      2,
+      4,
+      6
+    ],
+    "cost": {
+      "coins": 150,
+      "shards": 2
+    },
+    "weights": {
+      "stat": 2,
+      "quirk": 1,
+      "plus": 1
+    },
+    "statMin": 0.05,
+    "statMax": 0.15,
+    "maxQuirks": 3
   }
 }
