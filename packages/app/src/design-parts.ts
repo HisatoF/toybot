@@ -7,6 +7,7 @@ import { DEFAULT_BUILD } from '@toybot/data';
 import type { ItemState, Loot } from '@toybot/economy';
 import { PartPicker, type PickerHost } from './picker';
 import type { ShopAccess } from './shop-access';
+import { shopButton, shopTabs } from './shop-screen';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -63,5 +64,33 @@ function demo(listId: string | null, sheetId: string, open: string): void {
   draw();
 }
 
+/** 店の画面: 上の帯（← ガレージと棚の切り替え）と、店の一覧（並んでいる品・これから並ぶ品） */
+function demoShop(): void {
+  const host: PickerHost = {
+    build: { ...DEFAULT_BUILD },
+    shop,
+    set: () => draw(),
+    render: () => draw(),
+    preview: () => {},
+  };
+  const picker = new PartPicker(host);
+  picker.shopMode = true;
+  const draw = () => {
+    const bar = document.createElement('div');
+    bar.className = 'tabs shoptabs';
+    bar.append(
+      ...shopTabs(
+        'arms',
+        () => {},
+        () => {},
+      ),
+    );
+    $('dsShop').replaceChildren(bar, ...picker.arms());
+  };
+  draw();
+  shopButton($('dsShopBtn'), shop, false);
+}
+
 demo('dsList', 'dsSheetQuirk', 'loot:1');
+demoShop();
 demo(null, 'dsSheetPlain', 'main.scatter');

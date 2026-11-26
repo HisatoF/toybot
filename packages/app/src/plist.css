@@ -15,29 +15,6 @@
   container: plist / inline-size;
 }
 
-/* ---------- 持ち物・ショップの切り替え（設定の .seg と同じ形） ---------- */
-.seg.pview {
-  margin: 2px 0 4px;
-}
-.seg.pview button {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: var(--fs-base);
-  padding: 8px 12px;
-}
-.seg.pview .n {
-  font-size: var(--fs-xs);
-  padding: 0 6px;
-  border-radius: var(--r-pill);
-  background: var(--fill-3);
-}
-.seg.pview button.on .n {
-  background: var(--fill-6);
-}
-
 /* ---------- 癖なし・癖ありの出す／隠す ---------- */
 .pcats {
   display: flex;
@@ -733,4 +710,80 @@
 }
 .phead .pcol .sicon {
   justify-content: flex-end;
+}
+
+/* ---------- 店の画面（shop-screen.ts） ---------- */
+.shopbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+.shopbtn i {
+  font-style: normal;
+}
+.ghead .shopbtn {
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+/* 帯が 1280 幅で収まるように、狭いときは「店」の字を外してカートの絵と NEW の数だけにする */
+@media (max-width: 1440px) {
+  .ghead .shopbtn .lbl {
+    display: none;
+  }
+}
+.shopbtn .n,
+.pgoshop .n {
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+}
+.shopbtn.on {
+  background: var(--paper);
+  color: var(--ink);
+}
+#garageScr .gfoot[hidden] {
+  display: none;
+}
+/* 店の上: 「← ガレージ」と棚の切り替え（ガレージのタブと同じ形） */
+.tabs.shoptabs .shopback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--paper);
+  background: var(--fill-2);
+  margin-right: 4px;
+}
+.tabs.shoptabs .shopback i {
+  font-style: normal;
+}
+/* 持ち物の下の「店で買える品 →」 */
+.pgoshop {
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  color: var(--paper);
+  background: transparent;
+  border: 2px dashed var(--fill-3);
+  border-radius: var(--r-lg);
+  cursor: pointer;
+}
+.pgoshop:hover {
+  background: var(--fill-1);
+}
+.pgoshop i {
+  font-style: normal;
+}
+.ptag.new {
+  background: var(--glow);
+  color: var(--ink);
 }

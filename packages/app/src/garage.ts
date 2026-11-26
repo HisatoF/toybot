@@ -8,7 +8,9 @@ import { GAME_DATA } from '@toybot/data';
 import type { ShopAccess } from './shop-access';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
-import { closeChipPicker, renderChips } from './chips';
+import { closeChipPicker, condShelf, renderChips } from './chips';
+import { isSeen } from './list-prefs';
+import { leaveShop, SHOP_TABS, shopButton, shopTabs, type ShopTab } from './shop-screen';
 import { PartPicker } from './picker';
 import { statLabel, type StatIcon } from './stat-icons';
 import {
@@ -89,6 +91,11 @@ export class GarageScreen {
   private moneyEl = document.getElementById('gmoney')!;
   /** 車体・武装の一覧（picker.ts） */
   private picker: PartPicker;
+  /** 店の画面（shop-screen.ts）を開いているか・開いている棚 */
+  private shopOpen = false;
+  private shopTab: ShopTab = 'arms';
+  private shopBtn = document.getElementById('shopBtn')!;
+  private foot = document.querySelector<HTMLElement>('#garageScr .gfoot')!;
   /** 前に出したコインの数（増減を見せるため） */
   private shownMoney: number | null = null;
 
@@ -160,6 +167,24 @@ export class GarageScreen {
 
     this.renderStats();
 
+    shopButton(this.shopBtn, this.shop, this.shopOpen);
+    this.shopBtn.onclick = () => (this.shopOpen ? this.closeShop() : this.openShop());
+    this.foot.hidden = this.shopOpen;
+    this.tabs.classList.toggle('shoptabs', this.shopOpen);
+    if (this.shopOpen) this.renderShop(chKey);
+    else this.renderTabs(b, chKey);
+    this.renderDetail();
+
+    this.renderNext();
+    this.renderMoney();
+    this.fightBtn.disabled = !s.valid;
+    this.freeBtn.disabled = !s.valid;
+    if (!s.valid) this.oppEl.append(h('span', 'why', t('overO')));
+    this.hint.textContent = t('drag');
+  }
+
+  /** ガレージのタブと一覧（持ち物だけ） */
+  private renderTabs(b: Build, chKey: string | undefined): void {
     // タブ
     this.tabs.replaceChildren(
       ...(Object.keys(TAB_LABEL) as Tab[]).map((k, n) => {
@@ -182,17 +207,60 @@ export class GarageScreen {
           (chips) => this.set({ chips }),
           this.shop,
           () => this.render(),
+          () => this.openShop('cond'),
         ),
       );
     else this.renderPaint();
-    this.renderDetail();
+  }
 
-    this.renderNext();
-    this.renderMoney();
-    this.fightBtn.disabled = !s.valid;
-    this.freeBtn.disabled = !s.valid;
-    if (!s.valid) this.oppEl.append(h('span', 'why', t('overO')));
-    this.hint.textContent = t('drag');
+  /** 店の画面: 上は「← ガレージ」と棚、一覧は並んでいる品とこれから並ぶ品 */
+  private renderShop(chKey: string | undefined): void {
+    this.tabs.replaceChildren(
+      ...shopTabs(
+        this.shopTab,
+        (k) => this.setShopTab(k),
+        () => this.closeShop(),
+      ),
+    );
+    if (this.shopTab === 'chassis') this.list.replaceChildren(...this.picker.chassis(chKey));
+    else if (this.shopTab === 'arms') this.list.replaceChildren(...this.picker.arms());
+    else
+      this.list.replaceChildren(
+        ...condShelf(
+          this.shop,
+          () => this.render(),
+          (k) => !isSeen(k),
+        ),
+      );
+  }
+
+  /** 店を開く（tab を省くと、今のタブに合う棚） */
+  openShop(tab?: ShopTab): void {
+    this.shopTab = tab ?? (this.tab === 'chassis' ? 'chassis' : this.tab === 'chips' ? 'cond' : 'arms');
+    this.shopOpen = true;
+    this.picker.shopMode = true;
+    this.picker.closeDetail();
+    closeChipPicker();
+    this.render();
+    this.list.scrollTop = 0;
+  }
+
+  /** 店を閉じてガレージに戻る（並んでいた品は見たことにする） */
+  closeShop(): void {
+    leaveShop(this.shop);
+    this.shopOpen = false;
+    this.picker.shopMode = false;
+    this.picker.closeDetail();
+    this.render();
+    this.list.scrollTop = 0;
+  }
+
+  private setShopTab(k: ShopTab): void {
+    if (this.shopTab === k) return;
+    this.shopTab = k;
+    this.picker.closeDetail();
+    this.render();
+    this.list.scrollTop = 0;
   }
 
   private setTab(k: Tab): void {
@@ -211,32 +279,43 @@ export class GarageScreen {
     const tgt = e.target as HTMLElement | null;
     if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'SELECT')) return;
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
-    if (n >= 0) this.setTab((Object.keys(TAB_LABEL) as Tab[])[n]);
+    if (n >= 0 && this.shopOpen) {
+      if (SHOP_TABS[n]) this.setShopTab(SHOP_TABS[n][0]);
+    } else if (n >= 0) this.setTab((Object.keys(TAB_LABEL) as Tab[])[n]);
   }
 
   /** パッドの LB・RB: タブを1つ前・後ろへ（端から端へ回る） */
   cycleTab(d: 1 | -1): void {
+    if (this.shopOpen) {
+      const i = SHOP_TABS.findIndex(([k]) => k === this.shopTab);
+      return this.setShopTab(SHOP_TABS[(i + d + SHOP_TABS.length) % SHOP_TABS.length][0]);
+    }
     const ks = Object.keys(TAB_LABEL) as Tab[];
     this.setTab(ks[(ks.indexOf(this.tab) + d + ks.length) % ks.length]);
   }
 
   /** 作戦の選び窓が開いていれば閉じる（Esc・パッドの B）。閉じたら true */
   closePopup(): boolean {
-    if (!this.picker.closeDetail() && !closeChipPicker()) return false;
+    if (!this.picker.closeDetail() && !closeChipPicker()) {
+      if (!this.shopOpen) return false;
+      this.closeShop();
+      return true;
+    }
     this.render();
     return true;
   }
 
   /** パッドの LT・RT: 武装タブの差し込み口を切り替える */
   cycleSlot(d: 1 | -1): void {
-    if (this.tab !== 'arms') return;
+    if ((this.shopOpen ? this.shopTab : this.tab) !== 'arms') return;
     this.picker.cycleSlot(d);
     this.render();
   }
 
   /** 車体・武装タブで「詳しく」を開いていれば札を重ね、展示台の数値にも付けたときの増減を出す */
   private renderDetail(): void {
-    const d = this.tab === 'chassis' || this.tab === 'arms' ? this.picker.sheet() : null;
+    const tab = this.shopOpen ? this.shopTab : this.tab;
+    const d = tab === 'chassis' || tab === 'arms' ? this.picker.sheet() : null;
     this.detailEl.hidden = !d;
     this.detailEl.replaceChildren(...(d ? [d.el] : []));
     if (d) this.preview(d.patch);
@@ -244,6 +323,7 @@ export class GarageScreen {
 
   /** パッドの Start: 大きなボタン（挑戦）を押す */
   fight(): void {
+    if (this.shopOpen) return;
     this.fightBtn.click();
   }
 

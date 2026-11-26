@@ -15,7 +15,7 @@ import type { ShopAccess } from './shop-access';
 import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
 import { statLabel } from './stat-icons';
-import { arrange, cycleSort, isFav, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
+import { arrange, cycleSort, isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
 import { detailSheet, type Entry, type Num } from './part-detail';
 import { armNums, cell, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
 import {
@@ -44,6 +44,8 @@ export interface PickerHost {
   set(patch: Partial<Build>): void;
   render(): void;
   preview(patch: Partial<Build> | null): void;
+  /** 店の画面を開く（無ければ店へのボタンを出さない） */
+  openShop?(): void;
 }
 
 const ARMS: [ArmSlot, UiKey][] = [
@@ -62,10 +64,9 @@ const CHASSIS_COLS: UiKey[] = ['hp', 'spd', 'wcapS', 'ocapS'];
 /** 「これから並ぶ」を開いたままにするか（描き直しても閉じない） */
 let laterOpen = false;
 
-/** 持ち物を見るか、ショップを見るか（描き直しても、タブを替えても保つ） */
-let view: 'own' | 'shop' = 'own';
-
 export class PartPicker {
+  /** 店の画面で描くか（ガレージは持ち物だけ、店は並んでいる品とこれから並ぶ品だけ） */
+  shopMode = false;
   /** 武装タブで選んでいる差し込み口 */
   slot: ArmSlot = 'main';
   /** 「詳しく」の札を開いている行（車体・武装の品は 'chassis.x'・'main.x'、拾い物は 'loot:id'） */
@@ -133,18 +134,18 @@ export class PartPicker {
     const es = all.map(([, e]) => e);
     scaleBars(es, CHASSIS_COLS);
     this.pickOpen(es);
-    const own = es.filter((e) => e.state === 'owned');
     const sale = arrange(es.filter((e) => e.state === 'sale'));
     const later = arrange(es.filter((e) => e.state === 'locked'));
-    const out: HTMLElement[] = [this.viewBar(own.length, sale.length + later.length)];
-    // 持ち物は大きさ（S・M・L）ごとに区切る。ショップは並んでいる物とこれから並ぶ物
-    if (view === 'own') {
+    // 店は並んでいる物とこれから並ぶ物。ガレージの持ち物は大きさ（S・M・L）ごとに区切る
+    if (this.shopMode) return this.shopList(sale, later, CHASSIS_COLS, false);
+    const out: HTMLElement[] = [];
+    {
       for (const z of new Set(all.filter(([, e]) => e.state === 'owned').map(([n]) => n))) {
         const g = arrange(all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e));
         out.push(this.head(z, g.length, CHASSIS_COLS, false), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
       }
-    } else out.push(...this.shopList(sale, later, CHASSIS_COLS, false));
-    return out;
+    }
+    return [...out, ...this.toShop(sale.length)];
   }
 
   arms(): HTMLElement[] {
@@ -195,8 +196,8 @@ export class PartPicker {
     const sale = arrange(items.filter((e) => e.state === 'sale'));
     const later = arrange(items.filter((e) => e.state === 'locked'));
 
-    const out: HTMLElement[] = [this.slotBar(), this.viewBar(plain.length + quirky.length, sale.length + later.length)];
-    if (view === 'shop') return [...out, ...this.shopList(sale, later, cols, true)];
+    const out: HTMLElement[] = [this.slotBar()];
+    if (this.shopMode) return [...out, ...this.shopList(sale, later, cols, true)];
     // 持ち物: 癖なし・癖ありを分け、それぞれ出す・隠すを切り替える
     out.push(this.catBar(plain.length, quirky.length));
     if (prefs.cats.plain) {
@@ -212,7 +213,7 @@ export class PartPicker {
       out.push(head, ...arrange(quirky).map((e) => this.row(e, cols, true)));
     }
     if (!prefs.cats.plain && !(prefs.cats.quirk && quirky.length)) out.push(h('p', 'pempty', t('catNone')));
-    return out;
+    return [...out, ...this.toShop(sale.length)];
   }
 
   /** ショップ: 今並んでいる物と、これから並ぶ物（たたむ） */
@@ -223,25 +224,13 @@ export class PartPicker {
     return [...out, ...this.later(later, cols, cost)];
   }
 
-  /** 持ち物・ショップの切り替え（数はそれぞれの中身の数） */
-  private viewBar(nOwn: number, nShop: number): HTMLElement {
-    const bar = h('div', 'seg pview');
-    for (const [k, label, n] of [
-      ['own', 'viewOwn', nOwn],
-      ['shop', 'viewShop', nShop],
-    ] as const) {
-      const b = h('button', k === view ? 'on' : '') as HTMLButtonElement;
-      b.setAttribute('aria-pressed', String(k === view));
-      b.append(h('span', '', t(label)), h('span', 'n', String(n)));
-      b.onclick = () => {
-        if (view === k) return;
-        view = k;
-        this.detail = null;
-        this.g.render();
-      };
-      bar.append(b);
-    }
-    return bar;
+  /** 持ち物の下に、店で買える品の数と店へのボタン（店は別の画面） */
+  private toShop(n: number): HTMLElement[] {
+    if (!n || !this.g.openShop) return [];
+    const b = h('button', 'pgoshop') as HTMLButtonElement;
+    b.append(h('span', '', t('toShop')), h('span', 'n', String(n)), h('i', '', '→'));
+    b.onclick = () => this.g.openShop?.();
+    return [b];
   }
 
   /** 差し込み口の札: 今付けている物を絵と名前で見せ、押すとその口の一覧に切り替える */
@@ -350,7 +339,10 @@ export class PartPicker {
             `${lg ? leagueName(lg.key, lg.name) : ''}${t(st === 'reward' ? 'rewardAt' : 'unlockAt')}`,
           ),
         );
-      } else if (st !== 'owned') out.push(h('span', 'ptag price', `${shop.price(id)} ${t('coins')}`));
+      } else if (st !== 'owned') {
+        if (!isSeen(id)) out.push(h('span', 'ptag new', 'NEW'));
+        out.push(h('span', 'ptag price', `${shop.price(id)} ${t('coins')}`));
+      }
       if (o.fit) out.push(h('span', 'fit' + (o.fit.hit ? ' hit' : ''), o.fit.text));
       return out;
     };
