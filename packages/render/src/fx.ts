@@ -303,8 +303,8 @@ export class Effects {
     }
   }
 
-  /** 床に広がる輪（衝撃波・読み勝ち）。r は広がりきった半径。縁はくっきり、内側は尾を引く */
-  ring(x: number, y: number, r: number, age: number, color: string, h = 1.2): void {
+  /** 床に広がる輪（衝撃波・読み勝ち）。r は広がりきった半径。縁はくっきり、内側は尾を引く。k は濃さ */
+  ring(x: number, y: number, r: number, age: number, color: string, h = 1.2, k = 1): void {
     if (age >= 1) return;
     const m = this.rings.take() as THREE.Mesh;
     const e = 1 - (1 - age) ** 3;
@@ -312,7 +312,7 @@ export class Effects {
     m.scale.setScalar(Math.max(0.01, r * (0.25 + 0.75 * e)));
     const mt = m.material as THREE.MeshBasicMaterial;
     mt.color.set(color);
-    mt.opacity = 0.85 * (1 - age);
+    mt.opacity = 0.85 * (1 - age) * k;
   }
 
   /** 光の玉（発射・命中・爆発の芯）。白い芯と、まわりへにじむ色の光を重ねる */

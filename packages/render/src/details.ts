@@ -18,7 +18,8 @@ export interface HullSize {
   c2: string;
 }
 
-export function buggyDetails(body: THREE.Group, s: HullSize): void {
+/** wing=false で後ろの羽を付けない（ホバーは後ろに送風機が付く） */
+export function buggyDetails(body: THREE.Group, s: HullSize, wing = true): void {
   const { L, W, H, y0, R, c2 } = s;
   const ink = mat(INK, { rough: 0.5 });
   // 運転席の後ろの枠（細い棒3本）
@@ -33,13 +34,15 @@ export function buggyDetails(body: THREE.Group, s: HullSize): void {
   bar.position.set(-0.05 * R, top, 0);
   body.add(bar);
   // 後ろの羽（2色目）
-  const wing = rbox(0.34 * R, 0.07 * R, W * 0.95, mat(c2), 0.025 * R);
-  wing.position.set(-L / 2 + 0.12 * R, y0 + H + 0.32 * R, 0);
-  body.add(wing);
-  for (const z of [-0.3, 0.3]) {
-    const stay = rbox(0.1 * R, 0.3 * R, 0.05 * R, ink, 0.02 * R);
-    stay.position.set(-L / 2 + 0.14 * R, y0 + H + 0.15 * R, z * R);
-    body.add(stay);
+  if (wing) {
+    const wing = rbox(0.34 * R, 0.07 * R, W * 0.95, mat(c2), 0.025 * R);
+    wing.position.set(-L / 2 + 0.12 * R, y0 + H + 0.32 * R, 0);
+    body.add(wing);
+    for (const z of [-0.3, 0.3]) {
+      const stay = rbox(0.1 * R, 0.3 * R, 0.05 * R, ink, 0.02 * R);
+      stay.position.set(-L / 2 + 0.14 * R, y0 + H + 0.15 * R, z * R);
+      body.add(stay);
+    }
   }
   // 側面の帯（2色目）
   for (const sd of [-1, 1]) {

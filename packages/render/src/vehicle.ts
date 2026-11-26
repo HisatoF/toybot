@@ -28,6 +28,7 @@ import {
   rbox,
 } from './look';
 import { backPack, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
+import { buildHover } from './vehicle-hover';
 import { buildLegs, type Tread } from './vehicle-legs';
 import { emblem, pattern, windKey } from './vehicle-trim';
 
@@ -48,6 +49,10 @@ export interface VehicleRig {
   key: THREE.Group;
   /** アンテナ（根元を中心に揺らす）。ない車体は null */
   antenna: THREE.Group | null;
+  /** ホバーの送風機の羽根（rotation.x で回す）。ホバーでなければ空 */
+  fans: THREE.Object3D[];
+  /** ホバーか（浮いて揺れる動きにする） */
+  hover: boolean;
   /** 主武器の砲口（砲身から見た位置）。発射の光と、弾が見え始める位置 */
   muzzles: THREE.Vector3[];
   /** サブ武器の発射口（車体から見た位置。背負い物の上）。なければ null */
@@ -135,10 +140,12 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   // 足回り
   const tracked = b.legs === 'treads' || (b.frame === 'L' && b.legs !== 'hover');
   const legs = buildLegs(body, b.legs, b.frame, tracked, R, rear, spec.lift);
+  const hover = b.legs === 'hover';
+  const fans = hover ? buildHover(body, R, L, W, x0, top, rear, p.c2) : [];
 
   // 車体（塗り）と、下の台（車体と足回りの間を埋める黒い板）
   const hull = add(hullOf(b.frame, L, W, H, R, paint), x0, y0, 0);
-  if (b.legs !== 'hover') add(rbox(L * 0.9, y0 * 0.7, W * 0.8, mat(INK, { rough: 0.7 }), 0.04 * R), x0, y0 * 0.68, 0);
+  if (!hover) add(rbox(L * 0.9, y0 * 0.7, W * 0.8, mat(INK, { rough: 0.7 }), 0.04 * R), x0, y0 * 0.68, 0);
   if (b.defense === 'armor')
     for (const s of [-1, 1]) {
       // 追加装甲: 鋲を打った板
@@ -208,7 +215,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
 
   // 大きさごとの飾り
   const size = { L, W, H, y0, R, x0, c2: p.c2 };
-  if (b.frame === 'S') buggyDetails(body, size);
+  if (b.frame === 'S') buggyDetails(body, size, !hover);
   else if (b.frame === 'L') heavyDetails(body, size, tracked);
 
   // サブ・装置（背負い物）。重機は運転台があるので前の左右に載せる。サブの背負い物の上が発射口
@@ -284,7 +291,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   }
 
   // 動かない部品をまとめる（動かす部品はそれぞれの中でまとめる）
-  const moving: THREE.Object3D[] = [turret, key, ...legs.wheels, ...legs.treads.map((t) => t.cleats)];
+  const moving: THREE.Object3D[] = [turret, key, ...legs.wheels, ...legs.treads.map((t) => t.cleats), ...fans];
   if (guardPart) moving.push(guardPart);
   if (antenna) moving.push(antenna);
   bake(body, moving);
@@ -304,6 +311,8 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     treads: legs.treads,
     key,
     antenna,
+    fans,
+    hover,
     muzzles,
     port,
     paint,

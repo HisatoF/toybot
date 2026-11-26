@@ -80,9 +80,30 @@ export function machineFx(S: FxScene): void {
     }
     if (!alive) continue;
     const hd = S.head[k][S.i];
-    // ホバー: 下から漏れる空気の光がゆらぐ
-    if (b.legs === 'hover')
-      X.glow(s.x, s.y, 1.2 + s.height * R * 3, R * 4.2, '#8FD3E8', 0.4 + 0.1 * Math.sin(S.t * 31), true);
+    // ホバー: 下から漏れる空気の光がゆらぎ、吹き出す風の輪が床を広がる。進むと風が後ろへ流れる
+    if (b.legs === 'hover') {
+      const lift = s.height * R * 3;
+      X.glow(s.x, s.y, 1.2 + lift, R * 4.6, '#8FD3E8', 0.42 + 0.1 * Math.sin(S.t * 31), true);
+      for (let n = 0; n < 2; n++) {
+        const ph = (S.t * 1.3 + n / 2 + k * 0.3) % 1;
+        X.ring(s.x, s.y, R * 2.9, ph, '#E4F7FF', 0.9, 0.45);
+      }
+      for (let n = 0; n < 4; n++) {
+        const ph = (S.t * 1.6 + n / 4) % 1;
+        const an = n * 1.57 + Math.floor(S.t * 1.6 + n / 4) * 2.4 + k;
+        const r = R * (1.5 + ph * 1.3);
+        X.puff(
+          s.x + Math.cos(an) * r,
+          s.y + Math.sin(an) * r,
+          1.5,
+          R * 0.2,
+          ph,
+          n * 5.3 + Math.floor(S.t * 1.6 + n / 4),
+          '#F2EDE0',
+          5,
+        );
+      }
+    }
     // ブースター: 速く動いている間、後ろの噴射口から火が伸びる
     const speed = (moved / 2) * FPS;
     if (b.legs === 'booster' && speed > 60) {

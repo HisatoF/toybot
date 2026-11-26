@@ -241,6 +241,8 @@ export class BattleView {
       const won = post > 0 && m.win === k,
         lost = post > 0 && m.win === 1 - k;
       let bounce = speed > 5 ? Math.abs(Math.sin(t * 28)) * 0.6 : Math.sin(t * 4) * 0.3 + 0.3;
+      // ホバーは車輪のがたつきの代わりに、浮いてゆっくり上下する
+      if (rig.hover) bounce = R * 0.1 + Math.sin(t * 2.7 + k * 1.3) * R * 0.05;
       if (won) {
         head += Math.min(1, post / 1.2) * Math.PI * 2;
         bounce += Math.abs(Math.sin(post * 6)) * R * 0.5;
@@ -255,12 +257,20 @@ export class BattleView {
       rig.body.scale.set(1 + 0.07 * sq, 1 - 0.16 * sq, 1 + 0.07 * sq);
       // 向き → 前後の傾き（z）→ 左右の傾き（x）の順に、車体から見た軸で回す
       rig.body.rotation.order = 'YZX';
-      rig.body.rotation.set(lost ? Math.min(0.35, post * 0.4) : lean, yaw(head), pitch);
+      // ホバーは横すべりするので、曲がりで大きく傾き、止まっていてもゆらゆら揺れる
+      const sway = rig.hover && !lost ? Math.sin(t * 1.9 + k) * 0.03 : 0;
+      rig.body.rotation.set(
+        lost ? Math.min(0.35, post * 0.4) : lean * (rig.hover ? 1.8 : 1) + sway,
+        yaw(head),
+        pitch * (rig.hover ? 1.4 : 1),
+      );
       // 突進は前に傾け、回避は横に揺らす
       if (s.lunging) rig.body.rotation.z = pitch - 0.18;
       else if (s.dodging) rig.body.rotation.x = 0.3 * Math.sin(t * 20);
       const rollV = this.roll[k][i] + (this.roll[k][j] - this.roll[k][i]) * u;
       for (const w of rig.wheels) w.rotation.y = -rollV / (R * 0.3);
+      // ホバーの送風機: いつも回り、進むと速く回る（負けると止まる）
+      for (const fan of rig.fans) fan.rotation.x = (lost ? pos / FPS : t) * 21 + rollV / (R * 0.16);
       // 履帯の爪は走った分だけ前へ流す（間隔ごとにくり返す）
       for (const tr of rig.treads) tr.cleats.position.x = tr.x + (((rollV % tr.pitch) + tr.pitch) % tr.pitch);
       // ぜんまいの鍵: 走った分とゆっくりした時計の動きで回り、溜めの間は速く巻く。負けた方は止まる

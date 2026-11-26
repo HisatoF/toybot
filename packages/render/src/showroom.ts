@@ -133,6 +133,12 @@ export class ShowroomView {
       }
       this.rig.turret.rotation.y = Math.sin(this.t * 0.8) * 0.5;
       for (const w of this.rig.wheels) w.rotation.y = 0;
+      // ホバーは浮いてゆらゆら揺れ、送風機がゆっくり回る
+      if (this.rig.hover) {
+        this.rig.body.position.y = 1.6 + Math.sin(this.t * 2.4) * 0.9;
+        this.rig.body.rotation.x = Math.sin(this.t * 1.7) * 0.025;
+      }
+      for (const fan of this.rig.fans) fan.rotation.x = this.t * 9;
       // ぜんまいの鍵はゆっくり回り続ける（ぜんまいで動くおもちゃの印）
       this.rig.key.rotation.x = this.t * 1.6;
     }

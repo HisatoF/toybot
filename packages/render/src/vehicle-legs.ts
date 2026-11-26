@@ -146,18 +146,7 @@ export function buildLegs(
 ): Legs {
   const legs: Legs = { wheels: [], treads: [] };
   if (kind === 'hover') {
-    // ホバー: ふくらんだゴムの裾と金属の縁、下から漏れる空気の光
-    const skirt = cyl(R * 1.3, R * 1.46, 0.3 * R, 12, mat(METAL, { rough: 0.55 }));
-    skirt.position.y = 0.21 * R;
-    body.add(skirt);
-    const lip = cyl(R * 1.33, R * 1.33, 0.06 * R, 12, chrome());
-    lip.position.y = 0.38 * R;
-    lip.castShadow = false;
-    body.add(lip);
-    const air = cyl(R * 1.4, R * 1.4, 0.06 * R, 12, mat('#8FD3E8', { emissive: '#2A6A80' }));
-    air.position.y = 0.04 * R;
-    air.castShadow = false;
-    body.add(air);
+    // ホバーは vehicle-hover.ts（車体の寸法が要るので、vehicle.ts から付ける）
   } else if (tracked) trackSet(body, frame, R, legs);
   else wheelSet(body, frame, R, legs.wheels);
   if (kind === 'booster')
