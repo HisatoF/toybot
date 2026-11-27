@@ -33,6 +33,7 @@
 | `packages/data/json/npcs.json` | [一覧-NPC](一覧-NPC.md) |
 | `packages/data/json/parts.json` | [一覧-車体と大きさ](一覧-車体と大きさ.md)、[一覧-パーツ](一覧-パーツ.md)、[一覧-NPC](一覧-NPC.md) |
 | `packages/data/json/presets.json` | [一覧-作戦チップ](一覧-作戦チップ.md) |
+| `packages/data/json/props.json` | [一覧-ステージとリーグ](一覧-ステージとリーグ.md) |
 | `packages/data/json/quirk-combos.json` | [一覧-特殊チップと癖](一覧-特殊チップと癖.md) |
 | `packages/data/json/quirks.json` | [一覧-特殊チップと癖](一覧-特殊チップと癖.md) |
 | `packages/data/json/rules.json` | [一覧-作戦チップ](一覧-作戦チップ.md)、[一覧-特殊チップと癖](一覧-特殊チップと癖.md)、[一覧-決まりの数値](一覧-決まりの数値.md) |

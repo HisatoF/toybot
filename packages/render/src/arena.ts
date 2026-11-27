@@ -16,14 +16,15 @@ import type { Stage } from '@toybot/types';
 import { buildBelt } from './belt';
 import { ARENA, bake, cyl, mat, rbox } from './look';
 import { THEMES, matTex } from './mat-print';
+import { TOY_COLORS, obstacle } from './stationery';
 import { DESK_Y, buildRoom } from './room';
 import { FALL_DROP, debugView } from './fall';
 import { shadeTex, woodTex } from './tex';
 
 /** 部屋の空気の色（背景と霧）。机の端は霧に溶かして見せない */
 export const ROOM = '#E8DCC6';
-/** 柵の積み木の色（陣営の青緑・赤橙と、溜めの黄は避ける） */
-const BLOCKS = ['#E05A4F', '#3C7BD9', '#F1EDE2', '#7A5CC9', '#3BA55C'];
+/** 柵の積み木の色（陣営の青緑・赤橙と、溜めの黄は避ける）。障害物の文房具と同じ色 */
+const BLOCKS = TOY_COLORS;
 
 /** 対戦場。tick は再生の時刻（秒）で動く物（動く床の帯）を進める */
 export interface Arena {
@@ -114,8 +115,9 @@ function assemble(stage: Stage, key: string): Template {
     g.add(th.garden ? picketFence() : blockFence());
     g.add(cornerPosts(th.garden));
   } else g.add(guardRails(stage.rails ?? []));
-  if (th.garden) g.add(flowers(stage));
-  for (const [x, y, r] of stage.obs) g.add(th.garden ? bush(x - half, y - half, r) : woodBlock(x - half, y - half, r));
+  if (th.garden) g.add(flowers());
+  // 障害物は、机の上の物（文房具）。何かはデータ（stage.props）で決まり、形は stationery.ts の表
+  stage.obs.forEach(([x, y, r], i) => g.add(obstacle(stage.props?.[i], x - half, y - half, r, i)));
   const room = buildRoom();
   room.position.y = -drop;
   g.add(room);
@@ -217,62 +219,6 @@ function blockFence(): THREE.InstancedMesh {
   return fence;
 }
 
-/** 障害物（広場）: 積み木の円柱（木目の色＋上面の面取り＋色の帯） */
-function woodBlock(x: number, z: number, r: number): THREE.Group {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  const h = Math.max(22, r * 0.7);
-  const c = cyl(r, r, h - 3, 14, mat('#C98F55', { rough: 0.6 }));
-  c.position.y = (h - 3) / 2;
-  c.receiveShadow = true;
-  g.add(c);
-  const t = cyl(r * 0.9, r, 3, 14, mat('#EBCB95', { rough: 0.6 }));
-  t.position.y = h - 1.5;
-  t.receiveShadow = true;
-  g.add(t);
-  const band = cyl(r + 0.6, r + 0.6, Math.min(7, h * 0.2), 14, mat(BLOCKS[Math.round(x + z) % BLOCKS.length]));
-  band.position.y = h * 0.55;
-  band.castShadow = false;
-  g.add(band);
-  // 上の面の年輪（木の積み木らしさ。高さはほぼないので車体を隠さない）
-  for (const k of [0.62, 0.3]) {
-    const ringTop = cyl(r * k, r * k, 0.5, 14, mat(k > 0.5 ? '#DDB57C' : '#EBCB95', { rough: 0.6 }));
-    ringTop.position.y = h + 0.2 + (k > 0.5 ? 0 : 0.3);
-    ringTop.castShadow = false;
-    g.add(ringTop);
-  }
-  return g;
-}
-
-/** 障害物（庭）: 植木鉢の植え込み。鉢の縁が当たりの円と同じ大きさ */
-function bush(x: number, z: number, r: number): THREE.Group {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  const pot = cyl(r, r * 0.86, r * 0.42, 12, mat('#C8643C', { rough: 0.7 }));
-  pot.position.y = r * 0.21;
-  pot.receiveShadow = true;
-  g.add(pot);
-  const rim = cyl(r * 1.04, r * 1.04, r * 0.1, 12, mat('#D97A4E', { rough: 0.7 }));
-  rim.position.y = r * 0.42;
-  g.add(rim);
-  // 葉: 低い多面体を3つ重ねる（上から見て丸く、高さは低めに抑えて車体を隠さない）
-  const leaf = mat('#3F8F4A', { rough: 0.8 });
-  const leaf2 = mat('#57A85A', { rough: 0.8 });
-  const parts: [number, number, number, number, THREE.Material][] = [
-    [0, 0.62, 0, 0.82, leaf],
-    [-0.35, 0.7, 0.2, 0.5, leaf2],
-    [0.3, 0.74, -0.25, 0.48, leaf2],
-  ];
-  for (const [px, py, pz, s, m] of parts) {
-    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r * s, 0), m);
-    b.scale.y = 0.6;
-    b.position.set(px * r, py * r, pz * r);
-    b.castShadow = true;
-    g.add(b);
-  }
-  return g;
-}
-
 /** 柵（庭）: 白い板の柵を、四隅の柱の間に並べる（1回で描く）。横木は柱から柱まで */
 function picketFence(): THREE.InstancedMesh {
   const gap = 16;
@@ -304,16 +250,11 @@ function picketFence(): THREE.InstancedMesh {
   return fence;
 }
 
-/** 庭の小さな花（マットの上の飾り。障害物と柵の近くに散らす。1回で描く） */
-function flowers(stage: Stage): THREE.InstancedMesh {
+/** 庭の小さな花（マットの上の飾り。柵の近くに散らす。1回で描く） */
+function flowers(): THREE.InstancedMesh {
   const half = ARENA / 2;
   const spots: [number, number][] = [];
   // 決まった並び（乱数は使わない: 毎回同じ見た目）
-  for (const [x, y, r] of stage.obs)
-    for (let k = 0; k < 6; k++) {
-      const a = k * 1.047 + x * 0.01;
-      spots.push([x - half + Math.cos(a) * (r + 10), y - half + Math.sin(a) * (r + 10)]);
-    }
   for (let i = 0; i < 24; i++) {
     const t = -half + 20 + ((i * 97) % (ARENA - 40));
     spots.push(i % 2 ? [t, -half + 14 + (i % 3) * 4] : [-half + 14 + (i % 3) * 4, t]);

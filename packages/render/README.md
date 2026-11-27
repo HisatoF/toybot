@@ -38,6 +38,7 @@
 | 防御           | `parts.defense`         | `vehicle-arms.ts` の `DEFENSE_LOOKS` | 仲間（なし・構える板・追加装甲）        |
 | 塗りの模様     | `Build.paint.pat`       | `livery.ts` の `PATTERNS`          | 展開図への描き方                          |
 | エンブレム     | `Build.paint.em`        | `livery.ts` の `EMBLEMS`           | 印の形（大きさ 1 の道）                   |
+| 場の障害物     | `stages.<鍵>.props`（机の上の物。`props.json`） | `stationery.ts` の `OBSTACLE_LOOKS` | 文房具の形（当たりの円に収まる大きさ・低め） |
 | 机の時間帯     | 試合の `mood`（リーグの番号） | `arena.ts` の `MOODS`        | 明かりの色・強さ・向き、映り込み、明るさ、部屋の奥の色 |
 
 表にない名前でも落ちない（主武器は短い筒、足回りは車輪、背負い物・防御はなし）。ただしテストが止める。

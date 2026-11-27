@@ -7,7 +7,7 @@
  */
 
 import type { Quirk, QuirkCombo, QuirkKey, Special, SpecialKey } from './quirk';
-import type { Stage } from './stage';
+import type { Stage, StageProp } from './stage';
 
 /** マシンの大きさ。S=バギー / M=装甲車 / L=重機（ADR-057） */
 export type FrameSize = 'S' | 'M' | 'L';
@@ -439,6 +439,8 @@ export interface GameData {
   quirkCombos?: QuirkCombo[];
   /** 特殊チップ（1枚だけ付ける切り札） */
   specials?: Record<SpecialKey, Special>;
+  /** 障害物になる机の上の物（文房具など）。ステージの props が、ここの鍵を指す */
+  props?: Record<string, StageProp>;
 }
 
 /** 勝者。0 = 先手（A）、1 = 後手（B）、-1 = 引き分け */

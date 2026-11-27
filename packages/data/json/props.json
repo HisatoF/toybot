@@ -1,0 +1,20 @@
+{
+  "pencup": {
+    "name": "ペン立て"
+  },
+  "tape": {
+    "name": "セロハンテープ"
+  },
+  "eraser": {
+    "name": "消しゴム"
+  },
+  "inkpot": {
+    "name": "インクびん"
+  },
+  "paintpot": {
+    "name": "絵の具のびん"
+  },
+  "gluestick": {
+    "name": "スティックのり"
+  }
+}

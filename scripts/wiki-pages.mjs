@@ -80,6 +80,13 @@ export function dataPages() {
   const quirks = json('quirks.json');
   const combos = json('quirk-combos.json');
   const stages = json('stages.json');
+  const props = json('props.json');
+  /** 障害物が何か（机の上の物の名前を、同じ物はまとめて「消しゴム 2・ペン立て 1」のように） */
+  const propNames = (keys = []) => {
+    const n = new Map();
+    for (const k of keys) n.set(k, (n.get(k) ?? 0) + 1);
+    return [...n].map(([k, c]) => `${props[k]?.name ?? k} ${c}`).join('・') || '名前なし';
+  };
   const leagues = json('leagues.json');
   const npcs = json('npcs.json');
   const shop = json('shop.json');
@@ -311,7 +318,7 @@ ${table(
     '一覧-ステージとリーグ.md',
     page(
       'ステージの仕掛けと、リーグの並び（相手・ステージ・賞金）を確かめる',
-      src('stages.json', 'leagues.json', 'shop.json'),
+      src('stages.json', 'props.json', 'leagues.json', 'shop.json'),
       `
 ## ステージ
 
@@ -320,7 +327,7 @@ ${table(
   Object.entries(stages).map(([k, s]) => [
     code(k),
     s.name,
-    `${s.obs.length} 個`,
+    s.obs.length ? `${s.obs.length} 個（${propNames(s.props)}）` : 'なし',
     s.belts ? `${s.belts.length} 本` : 'なし',
     s.fall
       ? `あり（ふちの幅 ${s.fall}。ガードレール: ${(s.rails ?? []).map((x) => SIDE[x]).join('・') || 'なし'}）`

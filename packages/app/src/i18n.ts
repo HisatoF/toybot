@@ -273,7 +273,7 @@ export type UiKey = keyof typeof UI;
 const STAGES_EN: Record<string, string> = {
   open: 'Open Plaza',
   blocks: 'Cluttered Garden',
-  corridor: 'Block Corridor',
+  corridor: 'Paint Pot Corridor',
   factory: 'Toy Factory Belts',
   desk: 'Desk Edge',
 };

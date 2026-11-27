@@ -4,24 +4,25 @@
  * JSON は試作から scripts/extract-proto-data.cjs で書き出したもの。
  */
 import type {
+  ActionDef,
   Build,
   Chassis,
   ConditionDef,
-  ActionDef,
   Frame,
   FrameSize,
   GameData,
   League,
-  Shop,
   PartTable,
   Preset,
   Quirk,
   QuirkCombo,
   Rules,
-  Slot,
+  Shop,
   SizeScale,
+  Slot,
   Special,
   Stage,
+  StageProp,
 } from '@toybot/types';
 import { SLOTS, ROLES } from '@toybot/types';
 import frames from '../json/frames.json' with { type: 'json' };
@@ -31,6 +32,7 @@ import chassis from '../json/chassis.json' with { type: 'json' };
 import conditions from '../json/conditions.json' with { type: 'json' };
 import actions from '../json/actions.json' with { type: 'json' };
 import stages from '../json/stages.json' with { type: 'json' };
+import props from '../json/props.json' with { type: 'json' };
 import npcs from '../json/npcs.json' with { type: 'json' };
 import presets from '../json/presets.json' with { type: 'json' };
 import ghosts from '../json/ghosts.json' with { type: 'json' };
@@ -55,6 +57,7 @@ export const GAME_DATA: GameData = {
   quirks: quirks as Record<string, Quirk>,
   quirkCombos: quirkCombos as QuirkCombo[],
   specials: specials as Record<string, Special>,
+  props: props as Record<string, StageProp>,
 };
 
 export const NPCS: readonly Build[] = npcs as Build[];
@@ -122,6 +125,12 @@ export function validateData(data: GameData = GAME_DATA): string[] {
       if (p.act && !data.actions[p.act]) errs.push(`パーツ ${s}.${k}: 行動 ${p.act} がない`);
       if (p.fit && !data.frames[p.fit]) errs.push(`パーツ ${s}.${k}: 相性の大きさ ${p.fit} がない`);
     }
+  // ステージ: 障害物が何か（props）は、障害物と同じ数で、どれも机の上の物の一覧（props.json）にある
+  for (const [k, st] of Object.entries(data.stages)) {
+    if (st.props && st.props.length !== st.obs.length)
+      errs.push(`ステージ ${k}: props は ${st.props.length} 個、障害物は ${st.obs.length} 個`);
+    for (const p of st.props ?? []) if (!data.props?.[p]) errs.push(`ステージ ${k}: 机の上の物 ${p} がない`);
+  }
   const names = new Set(NPCS.map((n) => n.name));
   for (const p of PRESETS) if (!names.has(p.from)) errs.push(`見本 ${p.name}: NPC ${p.from} がない`);
   for (const g of GHOST_NAMES) if (!names.has(g)) errs.push(`ゴースト: NPC ${g} がない`);
