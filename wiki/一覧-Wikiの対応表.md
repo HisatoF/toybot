@@ -20,7 +20,6 @@
 | `CLAUDE.md` | [Home](Home.md)、[このWikiの育て方](このWikiの育て方.md)、[決定と記録への入口](決定と記録への入口.md)、[手引き-数値を変えたとき](手引き-数値を変えたとき.md)、[全体の構成](全体の構成.md) |
 | `package.json` | [はじめかた](はじめかた.md)、[一覧-コマンドと版](一覧-コマンドと版.md) |
 | `packages/app/package.json` | [はじめかた](はじめかた.md) |
-| `packages/app/src/special-icons.ts` | [画面とデザインの型](画面とデザインの型.md)、[手引き-チップを足す](手引き-チップを足す.md) |
 | `packages/app/src/tokens.css` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/data/json/actions.json` | [一覧-作戦チップ](一覧-作戦チップ.md) |
 | `packages/data/json/analysis/README.md` | [よくあるつまずき](よくあるつまずき.md)、[手引き-チップを足す](手引き-チップを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md)、[手引き-数値を変えたとき](手引き-数値を変えたとき.md)、[用語集](用語集.md) |
@@ -41,6 +40,7 @@
 | `packages/data/src/index.ts` | [手引き-ステージとリーグを足す](手引き-ステージとリーグを足す.md)、[手引き-チップを足す](手引き-チップを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md) |
 | `packages/engine/src/version.ts` | [遊びの決まり](遊びの決まり.md)、[一覧-コマンドと版](一覧-コマンドと版.md) |
 | `packages/render/README.md` | [Home](Home.md)、[画面とデザインの型](画面とデザインの型.md)、[手引き-ステージとリーグを足す](手引き-ステージとリーグを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md)、[手引き-見た目を足す](手引き-見た目を足す.md) |
+| `packages/render/src/special-looks.ts` | [画面とデザインの型](画面とデザインの型.md)、[手引き-チップを足す](手引き-チップを足す.md) |
 | `packages/server/README.md` | [遊びの決まり](遊びの決まり.md)、[用語集](用語集.md) |
 | `packages/tools/src/golden.ts` | [手引き-数値を変えたとき](手引き-数値を変えたとき.md) |
 | `packages/types/src/quirk.ts` | [手引き-チップを足す](手引き-チップを足す.md)、[遊びの決まり](遊びの決まり.md)、[用語集](用語集.md) |

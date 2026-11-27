@@ -10,12 +10,14 @@
  * | 防御           | parts.defense             | vehicle-arms.ts の DEFENSE_LOOKS |
  * | 塗りの模様     | Build.paint.pat           | livery.ts の PATTERNS           |
  * | エンブレム     | Build.paint.em            | livery.ts の EMBLEMS            |
+ * | 特殊チップ     | specials                  | special-looks.ts の SPECIAL_LOOKS（絵と、効いている間の演出の種類） |
  *
  * render はデータを知らない（依存の向き）ので、表とデータが揃っているかは app のテスト
  * （app/src/looks.test.ts）が見る。足し方の手順は packages/render/README.md。
  * 見本は開発用の looks.html（vite で開いて /looks.html）。表から描くので、足した物はそのまま並ぶ
  */
 import { EMBLEMS, PATTERNS } from './livery';
+import { SPECIAL_LOOKS } from './special-looks';
 import { BODY } from './vehicle';
 import { DEFENSE_LOOKS, MAIN_LOOKS, PACK_LOOKS } from './vehicle-arms';
 import { LEG_LOOKS } from './vehicle-legs';
@@ -29,6 +31,7 @@ export const LOOK_KEYS = {
   defense: Object.keys(DEFENSE_LOOKS),
   pattern: Object.keys(PATTERNS),
   emblem: Object.keys(EMBLEMS),
+  special: Object.keys(SPECIAL_LOOKS),
 } as const;
 
 export { BODY, DEFENSE_LOOKS, EMBLEMS, LEG_LOOKS, MAIN_LOOKS, PACK_LOOKS, PATTERNS };

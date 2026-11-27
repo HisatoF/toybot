@@ -7,7 +7,7 @@
  *        「ミニとか何もいらなくないか。」「カプセルはなんか違う気がするのと、全部同じアイコンなので、
  *          メインの特性に応じたアイコンがついているといいのではないか。」
  * 見た目は、すでにある型に揃える（新しい絵の文法・呼び名・小道具を持ち込まない）:
- * - 札の顔 = チップごとの線の絵（special-icons.ts）。色は癖の札と同じ仲間分け（攻め＝黄・守り＝青紫・速さ＝緑）
+ * - 札の顔 = チップごとの線の絵（render の special-looks.ts。試合中に浮かぶ絵と同じ）。色は癖の札と同じ仲間分け（攻め＝黄・守り＝青紫・速さ＝緑）
  * - 説明 = 癖の札と同じ 1 文（倍率だけ強調）
  * - 付けている 1 枚は上の札に大きく。選んでいる印は一覧と同じ青緑の縁
  * - 副（もう 1 つの効き目）には呼び名を付けない。小さい絵と名前、実際に効く倍率の 1 文で見せる（決まりの「30%」は出さない）
@@ -15,11 +15,11 @@
  */
 import type { Build } from '@toybot/types';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
+import { specialIconSvg } from '@toybot/render';
 import { leagueName, t } from './i18n';
 import { motionReduced } from './settings';
 import type { ShopAccess } from './shop-access';
 import { statIcon } from './stat-icons';
-import { specialIcon } from './special-icons';
 import { effFamily, effIcon, fxParts, subFx, specialDesc, specialName, type Fx } from './special-text';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -49,7 +49,7 @@ const all = () => Object.keys(GAME_DATA.specials ?? {});
 const hasSub = () => (GAME_DATA.rules.specialSub ?? 0) > 0;
 
 /** チップの絵（無いチップは効き目の印）。大きさは CSS で決める */
-const iconOf = (key: string, fx: Fx) => specialIcon(key) ?? statIcon(effIcon(fx), 22);
+const iconOf = (key: string, fx: Fx) => specialIconSvg(key) ?? statIcon(effIcon(fx), 22);
 
 /** 札の顔: チップごとの絵。色は効き目の仲間で分ける。読み上げには名前を使うので飾り */
 function medal(key: string, fx: Fx, cls = ''): HTMLElement {

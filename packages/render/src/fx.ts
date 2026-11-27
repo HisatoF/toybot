@@ -9,7 +9,8 @@
  * - 色は陣営の色・溜めの黄・白だけを使う（ADR-055 の色の決まりを崩さない）
  */
 import * as THREE from 'three';
-import { makeAura, setAura } from './fx-aura';
+import { makeAura, setAura, type AuraStyle } from './fx-aura';
+import { makeIcon, setIcon } from './fx-icons';
 import { ToyBits } from './fx-toy';
 import { GLOW, flushInstances, hue } from './look';
 import { Pool } from './props';
@@ -71,8 +72,9 @@ export class Effects {
   private scorch: THREE.InstancedMesh;
   private bits = new ToyBits();
   private rings: Pool;
-  /** 特殊チップが効いている間のオーラ（fx-aura.ts。多くても 1 台に 2 つ） */
+  /** 特殊チップが効いている間のオーラ（fx-aura.ts。多くても 1 台に 2 つ）と、浮かぶチップの絵（fx-icons.ts） */
   private auras: Pool;
+  private icons: Pool;
   private n = { spark: 0, puff: 0, streak: 0, glow: 0, star: 0, scorch: 0 };
   /** まだ1度も描いていない（最初のフレームで層の球を決める） */
   private first = true;
@@ -121,6 +123,7 @@ export class Effects {
       return m;
     });
     this.auras = new Pool(this.group, makeAura);
+    this.icons = new Pool(this.group, makeIcon);
   }
 
   private layers(): THREE.InstancedMesh[] {
@@ -135,6 +138,7 @@ export class Effects {
     this.bits.begin();
     this.rings.begin();
     this.auras.begin();
+    this.icons.begin();
   }
 
   end(): void {
@@ -149,13 +153,15 @@ export class Effects {
     this.bits.end();
     this.rings.end();
     this.auras.end();
+    this.icons.end();
   }
 
   /**
-   * マシンを包むオーラ（立ちのぼる光の炎）を 1 つ。x, y は床の位置、h は底の高さ、r は底の半径、tall は高さ、
-   * power は強さ（0〜1）、t は時刻、seed は模様のずらし
+   * マシンを包むオーラを 1 つ（種類は fx-aura.ts: 炎・風・守りの殻）。x, y は床の位置、h は底の高さ、r は底の半径、
+   * tall は高さ、power は強さ（0〜1）、t は時刻、seed は模様のずらし
    */
   aura(
+    style: AuraStyle,
     x: number,
     y: number,
     h: number,
@@ -167,7 +173,12 @@ export class Effects {
     seed = 0,
   ): void {
     if (power <= 0.01) return;
-    setAura(this.auras.take() as THREE.Mesh, x - 300, h, y - 300, r, tall, hue(color), power, t, seed);
+    setAura(this.auras.take() as THREE.Mesh, style, x - 300, h, y - 300, r, tall, hue(color), power, t, seed);
+  }
+
+  /** 特殊チップの絵を、(x, y) の高さ h に浮かべる（いつもカメラを向く）。size は大きさ、tilt は傾き */
+  icon(key: string, x: number, y: number, h: number, size: number, alpha = 1, tilt = 0): void {
+    setIcon(this.icons.take() as THREE.Sprite, key, x - 300, h, y - 300, size, alpha, tilt);
   }
 
   /** 照り返しの光を申し出る（そのフレームでいちばん強い物だけが点の光になる） */

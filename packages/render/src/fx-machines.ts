@@ -7,6 +7,7 @@ import type { Build } from '@toybot/types';
 import type { FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { FALL_LAND, fallPose } from './fall';
+import { FX_COLOR, specialFxOf } from './special-looks';
 import { specialsAtFrames } from './special-spans';
 
 const FPS = 30;
@@ -15,27 +16,34 @@ const tmp = new THREE.Vector3();
 export const paintsOf = (b: Build): string[] => [b.paint?.c1 ?? '#3C7BD9', b.paint?.c2 ?? '#F1EDE2', '#3A3F55'];
 
 /**
- * 特殊チップが効いている間のオーラ: マシンを包んで光の炎が立ちのぼる。
- * hisato:「特殊チップ効果中はエフェクトなどが出るとよさそう。」「演出はオーラとかのVFXで見れると良い」
- * - 主が効いている間: 陣営の色の大きなオーラ（足元の輪と同じ色なので、どちらのマシンの力かが分かる）。
- *   床の照り返しと、立ちのぼる光の粒を添える
- * - 副が効いている間: 内側に、低くて淡いオーラ（同じ陣営の色）
- * - 黄は溜め・紫は読みの合図に取ってあるので使わない（読み合いの合図と紛れないように）
- * lift は床からの浮き（ジャンプ・打ち上げの間は、オーラも一緒に上がる）
+ * 特殊チップが効いている間の演出。効き目とイメージが連動するよう、チップごとに種類を変える（special-looks.ts）。
+ * hisato:「演出はオーラとかのVFXで見れると良い」
+ *        「VFXにもオーラ以外のバリエーションがあると思う。（チップの効果とイメージが連動するような見せ方だと良い。
+ *          例えば攻撃力アップなら炎のオーラや剣のアイコンがVFXとして浮いているなど）
+ *          敵と味方で色分ける必要はない（視覚的に効果が見えればよい）」
+ * - 炎（与える傷が増える）・赤い炎ときらめき（クリティカル）・守りの殻（受ける傷が減る）・渦を巻く風（再使用が速くなる）・
+ *   緑の光（回復）
+ * - チップの絵が、光をまとってマシンのまわりをゆっくり回る（主は大きく、副は小さく逆回り）
+ * - 色は陣営で分けない。演出の種類ごとの色（FX_COLOR）。黄そのもの（溜め）と紫（読み）は使わない
+ * big = 主（大きく）、そうでなければ副（内側に小さく）。lift は床からの浮き（ジャンプ中は一緒に上がる）
  */
-function specialAura(
+export function specialFx(
   S: FxScene,
   k: number,
   x: number,
   y: number,
   lift: number,
   R: number,
-  main: boolean,
-  sub: boolean,
+  key: string,
+  big: boolean,
+  power = 1,
 ): void {
   const X = S.fx,
-    side = SIDE[k],
-    seed = k * 3.1;
+    fx = specialFxOf(key),
+    col = FX_COLOR[fx],
+    seed = k * 3.1 + (big ? 0 : 1.7),
+    sc = big ? 1 : 0.72,
+    pw = (big ? 1 : 0.65) * power;
   // ゆっくり息をするように強さが揺れる
   const breath = 0.86 + 0.14 * Math.sin(S.t * 4.2 + seed);
   /** 立ちのぼる光の筋を n 本（細くなりながら上へ） */
@@ -50,45 +58,52 @@ function specialAura(
         lift + top * ph,
         0,
         top * (0.35 * (1 - ph) + 0.08),
-        w * (1 - ph) + 0.4,
-        side,
+        (w * (1 - ph) + 0.4) * pw,
+        col,
         true,
       );
     }
   };
-  if (main) {
-    X.aura(x, y, lift + 0.6, R * 1.3, R * 3.2, side, breath, S.t, seed);
-    // 体のまわりのにじみ・床の照り返し・足もとから広がる輪・立ちのぼる筋と光の粒
-    X.glow(x, y, lift + R * 1.1, R * 5.4, side, 0.3 + 0.08 * breath);
-    X.glow(x, y, 1.4, R * 4.6, side, 0.12 + 0.05 * breath, true);
-    X.ring(x, y, R * 2.7, (S.t * 1.1 + seed) % 1, side, 1.3, 0.5);
-    X.flare(x, y, R * 2, side, 0.16);
-    rise(7, R * 1.25, R * 3, 2, 1.1);
-    for (let n = 0; n < 4; n++) {
-      const ph = (S.t * 0.9 + n / 4) % 1;
-      const an = n * 1.9 + Math.floor(S.t * 0.9 + n / 4) * 2.3 + seed;
-      X.star(
-        x + Math.cos(an) * R * 1.3,
-        y + Math.sin(an) * R * 1.3,
-        lift + R * (0.6 + 2.6 * ph),
-        R * 0.17,
-        ph,
-        n + seed,
-        WHITE,
-      );
+  /** まわりで、ぱっと開いて消える光の粒を n 個 */
+  const twinkle = (n: number, rad: number, size: number, speed: number, color: string) => {
+    for (let j = 0; j < n; j++) {
+      const ph = (S.t * speed + j / n) % 1;
+      const an = j * 1.9 + Math.floor(S.t * speed + j / n) * 2.3 + seed;
+      X.star(x + Math.cos(an) * rad, y + Math.sin(an) * rad, lift + R * (0.6 + 2.4 * ph), size, ph, j + seed, color);
     }
-  }
-  // 副: 主の内側に、低くて淡いオーラ（副だけが効いている間は、これだけが出る）
-  if (sub) {
-    X.aura(x, y, lift + 0.6, R * 1.08, R * 1.5, side, (main ? 0.5 : 0.7) * breath, S.t * 1.25, seed + 1.7);
-    if (!main) {
-      X.glow(x, y, lift + R, R * 3.6, side, 0.16 + 0.05 * breath);
-      rise(3, R * 1.1, R * 1.6, 1.5, 1.3);
+  };
+  if (fx === 'flame' || fx === 'spark') {
+    X.aura('flame', x, y, lift + 0.6, R * 1.3 * sc, R * 3.2 * sc, col, pw * breath, S.t, seed);
+    X.glow(x, y, lift + R * 1.1, R * 5.4 * sc, col, (0.3 + 0.08 * breath) * pw);
+    if (big) {
+      X.ring(x, y, R * 2.7, (S.t * 1.1 + seed) % 1, col, 1.3, 0.5 * power);
+      rise(7, R * 1.25, R * 3, 2, 1.1);
     }
+    // クリティカル: 白いきらめきが、まわりで鋭くはじける
+    if (fx === 'spark') twinkle(big ? 5 : 3, R * 1.5 * sc, R * 0.32 * sc, 1.7, WHITE);
+  } else if (fx === 'shield') {
+    X.aura('shield', x, y, lift + 0.4, R * 1.6 * sc, R * 1.5 * sc, col, pw * (0.75 + 0.25 * breath), S.t, seed);
+    X.glow(x, y, 1.4, R * 4.6 * sc, col, 0.14 * pw, true);
+    if (big) X.ring(x, y, R * 2.3, (S.t * 0.7 + seed) % 1, col, 1.3, 0.4 * power);
+  } else {
+    // 風（再使用が速くなる）と、回復の光: 渦を巻いて巻き上がる筋
+    X.aura('wind', x, y, lift + 0.6, R * 1.25 * sc, R * 2.9 * sc, col, pw * breath, S.t, seed);
+    X.glow(x, y, lift + R, R * 4.6 * sc, col, 0.2 * pw);
+    if (big) rise(5, R * 1.2, R * 2.6, 1.6, 1.6);
+    if (fx === 'heal') twinkle(big ? 5 : 3, R * 1.1 * sc, R * 0.26 * sc, 1.2, col);
   }
+  if (big) X.flare(x, y, R * 2, col, 0.16 * power);
+  // チップの絵: 光をまとって、マシンのまわりをゆっくり回る（主と副は逆回り・高さ違い）
+  const th = S.t * (big ? 1.1 : -1.4) + seed * 2,
+    ix = x + Math.cos(th) * R * (big ? 1.8 : 1.45),
+    iy = y + Math.sin(th) * R * (big ? 1.8 : 1.45),
+    ih = lift + R * (big ? 2.1 : 1.5) + Math.sin(S.t * 3 + seed) * R * 0.12,
+    size = R * (big ? 1.45 : 0.95);
+  X.glow(ix, iy, ih, size * 1.7, col, 0.4 * power);
+  X.icon(key, ix, iy, ih, size, Math.min(1, power * 1.5), Math.sin(S.t * 2 + seed) * 0.12);
 }
 
-/** マシンごと: 溜めの光の集まり、回避の線、走った後の砂ぼこり、足回りの光、弱ったときの煙、特殊チップが効いている間のオーラ */
+/** マシンごと: 溜めの光の集まり、回避の線、走った後の砂ぼこり、足回りの光、弱ったときの煙、特殊チップが効いている間の演出 */
 export function machineFx(S: FxScene): void {
   const X = S.fx;
   for (let k = 0; k < 2; k++) {
@@ -157,7 +172,8 @@ export function machineFx(S: FxScene): void {
     if (!alive) continue;
     if (S.post === 0) {
       const now = specialsAtFrames(S.evAt, k, S.i);
-      if (now.main || now.sub) specialAura(S, k, s.x, s.y, s.height * R * 3, R, !!now.main, !!now.sub);
+      if (now.main) specialFx(S, k, s.x, s.y, s.height * R * 3, R, now.main, true);
+      if (now.sub) specialFx(S, k, s.x, s.y, s.height * R * 3, R, now.sub, false);
     }
     const hd = S.head[k][S.i];
     // ホバー: 下から漏れる空気の光がゆらぎ、吹き出す風の輪が床を広がる。進むと風が後ろへ流れる

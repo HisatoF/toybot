@@ -10,15 +10,18 @@
  */
 import * as THREE from 'three';
 import { hash01, sparkColor } from './fx';
-import { finaleFx, machineFx, paintsOf } from './fx-machines';
+import { finaleFx, machineFx, paintsOf, specialFx } from './fx-machines';
 import { quirkFx } from './fx-quirks';
 import type { FxEvent, FxOut, FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
+import { FX_COLOR, specialFxOf } from './special-looks';
 
 const READ = '#9B8CFF';
 /** クリティカル（装甲を抜いた深い当たり）の朱 */
 const CRIT = '#FF8A5C';
+/** 回復の特殊チップの演出を出しておく長さ（フレーム。1.2 秒） */
+const HEAL_SHOW = 36;
 
 export type { FxEvent, FxScene } from './fx-event';
 
@@ -127,14 +130,25 @@ export function drawEffects(S: FxScene): FxOut {
       X.flare(e.tx, e.ty, 34, GLOW, Math.max(0, 1 - ago / 8));
       bump(0.5 * Math.max(0, 1 - ago / 8));
     } else if (e.special !== undefined && e.from !== undefined && !e.quiet) {
-      // 特殊チップが効き始めた: 付けたマシンの足もとから白い輪が開き、光の柱が立つ（副は小さく）。
-      // 効いている間の歯車（fx-machines.ts）と同じ白。黄は溜めの合図に取ってある
+      // 特殊チップが効き始めた: 付けたマシンの足もとから輪が開き、光の柱が立つ（副は小さく）。
+      // 色は、効いている間の演出（fx-machines.ts）と同じ、チップの種類の色
       const m = S.snaps[e.from],
-        k = e.sub ? 0.6 : 1;
-      X.ring(m.x, m.y, 56 * k, ago / 14, '#FFFFFF', 2);
-      if (ago < 10) X.streak(m.x, m.y, 0, 0, 80 * k * (1 - ago / 10), 5 * k * (1 - ago / 10), '#FFFFFF', true);
-      X.glow(m.x, m.y, 1.6, 130 * k, '#FFFFFF', Math.max(0, 1 - ago / 12) * 0.45, true);
+        k = e.sub ? 0.6 : 1,
+        col = FX_COLOR[specialFxOf(e.special)];
+      X.ring(m.x, m.y, 56 * k, ago / 14, col, 2);
+      X.ring(m.x, m.y, 34 * k, ago / 9, '#FFFFFF', 2.2);
+      if (ago < 10) X.streak(m.x, m.y, 0, 0, 80 * k * (1 - ago / 10), 5 * k * (1 - ago / 10), col, true);
+      X.glow(m.x, m.y, 1.6, 130 * k, col, Math.max(0, 1 - ago / 12) * 0.45, true);
     }
+  });
+
+  // ---- 回復の特殊チップ（効くのは一瞬）: 効き始めから 1.2 秒、緑の光と絵を出して、何が起きたかを見せる
+  recent(S, HEAL_SHOW, (e, ago) => {
+    if (e.special === undefined || e.quiet || (e.from !== 0 && e.from !== 1) || specialFxOf(e.special) !== 'heal')
+      return;
+    const m = S.snaps[e.from],
+      R = S.rigs[e.from]?.R ?? 17;
+    specialFx(S, e.from, m.x, m.y, m.height * R * 3, R, e.special, !e.sub, Math.max(0, 1 - ago / HEAL_SHOW));
   });
 
   // ---- 観客の盛り上がり（山場のあと 1.5 秒ほど跳ねる）と、爆発の焦げ跡（3 秒ほど床に残る）

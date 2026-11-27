@@ -6,7 +6,7 @@ import { getLang, t, type Lang, type UiKey } from './i18n';
 import { focusEl } from './pad';
 import { saveSettings, settings, VOLUME_STEPS, type Settings } from './settings';
 import { SOUND_CREDITS } from './audio/credits';
-import { ICON_CREDITS } from './special-icons';
+import { SPECIAL_ICON_CREDITS } from '@toybot/render';
 
 interface Row<V> {
   label: UiKey;
@@ -228,7 +228,7 @@ export class SettingsPanel {
     const h2 = document.createElement('h3');
     h2.textContent = `${t('credits')} · ${t('creditsIcon')}`;
     const ul2 = document.createElement('ul');
-    for (const c of ICON_CREDITS) {
+    for (const c of SPECIAL_ICON_CREDITS) {
       const li = document.createElement('li');
       li.textContent = `${c.title} — ${c.author} (${c.license})`;
       ul2.append(li);

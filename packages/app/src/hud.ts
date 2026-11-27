@@ -4,11 +4,9 @@
  */
 import type { BattleEvent, Build } from '@toybot/types';
 import { readMachine } from '@toybot/record';
-import { GAME_DATA } from '@toybot/data';
-import { specialsAt, type BattleView } from '@toybot/render';
+import type { BattleView } from '@toybot/render';
 import { actionName, npcName, t } from './i18n';
-import { specialIcon } from './special-icons';
-import { effFamily, specialName } from './special-text';
+import { specialName } from './special-text';
 import { momentAt, momentsOf, type Moment } from './moments';
 
 export interface HudMatch {
@@ -18,8 +16,6 @@ export interface HudMatch {
   actions: Record<string, { name: string }>;
   /** A が自分のマシン（名前はそのまま出す） */
   mine?: boolean;
-  /** 試合の出来事（特殊チップが効いている間を引くのに使う） */
-  events: readonly BattleEvent[];
 }
 
 type Ev = BattleEvent & {
@@ -74,8 +70,6 @@ interface Over {
   bar: HTMLElement;
   ghost: HTMLElement;
   num: HTMLElement;
-  /** 特殊チップが効いている間だけ出す絵 [主, 副] */
-  sp: HTMLElement[];
 }
 
 /** 頭上の札が重ならないように、近い札を上へずらす（画面の上にある順に見る） */
@@ -116,11 +110,7 @@ export class Hud {
       const track = el('track', g);
       // 減った分は少し遅れて消える（どれだけ削られたかが目で追える）
       const ghost = el('ghost', track, 'b');
-      const bar = el('', track, 'i'),
-        num = el('onum', g);
-      // 特殊チップが効いている間だけ、札の右に絵を出す（主は大きく、副は小さく）
-      const osp = el('osp', box);
-      this.overs.push({ box, tag, ghost, bar, num, sp: [el('ospi', osp), el('ospi sub', osp)] });
+      this.overs.push({ box, tag, ghost, bar: el('', track, 'i'), num: el('onum', g) });
     }
     this.timer = el('timer', root);
     this.telop = el('telop', root);
@@ -220,19 +210,6 @@ export class Hud {
       o.box.style.top = `${at[k].y}px`;
       // 注目の1台は手前に重ねる
       o.box.style.zIndex = k === this.focus ? '2' : '1';
-      // 特殊チップが効いている間の絵（記録の出来事から決まるので、巻き戻しても同じ）
-      const now = specialsAt(m.events, k, i);
-      [now.main, now.sub].forEach((key, n) => {
-        const e = o.sp[n];
-        const sp = key ? GAME_DATA.specials?.[key] : undefined;
-        const show = post === 0 && hp > 0 && !!key && !!sp;
-        e.hidden = !show;
-        if (!show || e.dataset.k === key) return;
-        e.dataset.k = key;
-        e.className = `ospi${n ? ' sub' : ''} e-${effFamily(sp)}`;
-        e.innerHTML = specialIcon(key, 16) ?? '';
-        e.title = specialName(key);
-      });
       // 行動名は作戦が切り替わったときだけ短く出す（hisato: 0.6秒くらい）
       const label = this.label(s);
       const age = this.sinceChange(frames, i, k, label);

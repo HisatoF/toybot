@@ -11,6 +11,8 @@ export type { VehicleRig } from './vehicle';
 export { SIDE } from './look';
 export { debugView } from './fall';
 export { specialsAt } from './special-spans';
+export { FX_COLOR, SPECIAL_ICON_CREDITS, SPECIAL_LOOKS, specialFxOf, specialIconSvg } from './special-looks';
+export type { SpecialFx, SpecialLook } from './special-looks';
 export type { SpecialNow } from './special-spans';
 export { drawEmblem, drawPattern } from './livery';
 export { BODY, DEFENSE_LOOKS, EMBLEMS, LEG_LOOKS, LOOK_KEYS, MAIN_LOOKS, PACK_LOOKS, PATTERNS } from './looks';

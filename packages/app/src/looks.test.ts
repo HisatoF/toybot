@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, NPCS } from '@toybot/data';
-import { LOOK_KEYS, MAIN_LOOKS } from '@toybot/render';
+import { LOOK_KEYS, MAIN_LOOKS, specialFxOf } from '@toybot/render';
 import { EMBLEM_KEYS, PATTERN_KEYS } from './i18n';
 
 /**
@@ -26,6 +26,13 @@ describe('見た目の型', () => {
   it('足回り・防御: どれにも見た目がある（LEG_LOOKS・DEFENSE_LOOKS）', () => {
     expect([...LOOK_KEYS.legs].sort()).toEqual(Object.keys(parts.legs).sort());
     expect([...LOOK_KEYS.defense].sort()).toEqual(Object.keys(parts.defense).sort());
+  });
+  it('特殊チップ: どれにも絵と、効いている間の演出の種類がある（SPECIAL_LOOKS）', () => {
+    expect([...LOOK_KEYS.special].sort()).toEqual(Object.keys(GAME_DATA.specials ?? {}).sort());
+    // 演出の種類は、効き目に合わせる（与える傷＝炎、クリティカル＝きらめき、受ける傷＝守りの殻、再使用＝風、回復＝緑の光）
+    const want = { dmg: 'flame', crit: 'spark', armor: 'shield', cd: 'wind', heal: 'heal' } as Record<string, string>;
+    for (const [k, sp] of Object.entries(GAME_DATA.specials ?? {}))
+      expect([k, specialFxOf(k)]).toEqual([k, want[sp.eff]]);
   });
   it('模様・エンブレム: 選べる名前（i18n）と描き方の表（PATTERNS・EMBLEMS）が同じ', () => {
     expect([...LOOK_KEYS.pattern].sort()).toEqual([...PATTERN_KEYS].sort());
