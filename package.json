@@ -15,7 +15,8 @@
     "check:size": "node scripts/check-size.mjs",
     "check:purity": "node scripts/check-purity.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "check": "npm run typecheck && npm run format:check && npm run deps && npm run check:purity && npm run check:size && npm run check:tokens && npm test",
+    "check:wiki": "node scripts/wiki-check.mjs",
+    "check": "npm run typecheck && npm run format:check && npm run deps && npm run check:purity && npm run check:size && npm run check:tokens && npm run check:wiki && npm test",
     "bal": "tsx packages/tools/src/bal.ts",
     "parts": "tsx packages/tools/src/parts.ts",
     "parts:profile": "tsx packages/tools/src/profile.ts",
@@ -29,7 +30,9 @@
     "data:extract": "node scripts/extract-proto-data.cjs proto/v013.html",
     "server": "npm run start -w @toybot/server",
     "app": "npm run dev -w @toybot/app",
-    "app:build": "npm run build -w @toybot/app"
+    "app:build": "npm run build -w @toybot/app",
+    "wiki:gen": "node scripts/wiki-gen.mjs",
+    "wiki:publish": "node scripts/wiki-publish.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

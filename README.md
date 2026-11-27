@@ -23,12 +23,13 @@ ui（画面部品）は作るときに足す。server はほかのパッケー�
 - `proto/` 試作（単一HTML）。最新は一番大きい番号のファイル。ブラウザで開けば遊べる
 - `tools/` 試作用の自動対戦スクリプト（`node tools/harness.js proto/v013.html` → `node tools/bal.js`）
 - `scripts/` 試作からのデータ書き出し、一致テストの指紋の作り方、点検スクリプト（基準づくりは packages/tools/src/golden.ts）
+- `wiki/` GitHub の Wiki の元の文書（入口・手引き・一覧）。直すのはここで、`npm run wiki:publish` が GitHub の Wiki へ反映する。一覧のページは `npm run wiki:gen` がデータから作る（決まりは wiki/このWikiの育て方.md）
 
 ## 使い方
 
 ```sh
 npm ci
-npm run check      # 型・整形・依存の向き・純粋さ・肥大化・テストをまとめて
+npm run check      # 型・整形・依存の向き・純粋さ・肥大化・Wiki・テストをまとめて
 npm test           # 本番エンジンが試作 v0.13 と同じ結果か（NPC総当たり1,224試合を記録まで照合）
 npm run bal -- 20  # 総当たり勝率表
 npm run parts:profile  # パーツの強み・弱み（マスクデータ）の根拠を自動対戦で取り直す（packages/data/json/analysis/）
