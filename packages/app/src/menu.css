@@ -603,11 +603,7 @@
   align-content: center;
 }
 
-/* 店: 品の札（パネル）。絵が主役、下に名前・値段・良い／悪い数値。押すと詳しくの札 */
-#garageScr.shopping .gpanel {
-  flex: 1.6;
-  max-width: none;
-}
+/* 店: 品の札（パネル）。絵が主役、下に名前・値段・良い／悪い数値。押すと詳しくの札。右の面の幅はガレージと同じ（garage.css） */
 .stilehead {
   display: flex;
   align-items: center;

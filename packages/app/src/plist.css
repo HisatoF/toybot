@@ -72,35 +72,86 @@
   color: var(--muted);
 }
 
-/* ---------- 列の並び（区切りの行と一覧の行で同じ） ---------- */
-.phead,
+/* ---------- 一覧のいちばん上の帯: 左に「癖なし・癖あり」、右に並べ替え ---------- */
+.plistbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.plistbar .pcats {
+  flex: 1;
+}
+/* 並べ替え: 印と言葉の札。押すたびに 良い順 → 逆順 → 元の順 */
+.psort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+.psort .pslabel {
+  margin-right: 2px;
+}
+.psort button.pcol {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 4px 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.psort button.pcol:hover {
+  color: var(--fg);
+  background: var(--fill-2);
+}
+.psort button.pcol.sorted {
+  color: var(--on-fg);
+  background: var(--fg);
+}
+.psort button.pcol.sorted::after {
+  content: '▼';
+  font-size: var(--fs-glyph);
+  margin-left: 3px;
+}
+.psort button.pcol.sorted.rev::after {
+  content: '▲';
+}
+
+/* ---------- 一覧の行の列の並び ---------- */
 .opt.pcard {
-  --cell: 52px;
+  /* 升は「印＋数字」（威力は 6.5×3▲ まで入る幅） */
+  --cell: 78px;
   --costw: 46px;
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) repeat(var(--n), var(--cell)) var(--costw);
   align-items: center;
-  column-gap: 8px;
+  column-gap: 10px;
 }
-.phead.nocost,
 .opt.pcard.nocost {
   /* 車体は数値が5つ（耐久・装甲・速さ・上限2つ）。名前が切れないよう升を詰める */
-  --cell: 44px;
-  column-gap: 5px;
+  --cell: 62px;
+  column-gap: 8px;
   grid-template-columns: 34px minmax(0, 1fr) repeat(var(--n), var(--cell));
 }
 
-/* 区切りの行: 種類の名前と数、数値の見出し */
+/* 区切りの行: 種類の名前と数 */
 .phead {
-  /* 右は行の横の i（44）とすき間の分を空けて、数値の列を行と揃える */
-  margin: 12px 50px 0 0;
+  display: flex;
+  align-items: center;
+  margin: 10px 0 0;
   padding: 0 10px;
   font-size: var(--fs-xs);
   font-weight: 800;
   color: var(--muted);
 }
 .phead .pname {
-  grid-column: 1 / 3;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -120,11 +171,6 @@
   gap: 8px;
   margin-left: 6px;
 }
-.phead .pcol {
-  text-align: right;
-  white-space: nowrap;
-}
-
 /* ---------- 一覧の行 ---------- */
 .prow {
   display: flex;
@@ -204,13 +250,24 @@
   color: var(--b-fg);
 }
 
-/* 数値の升: 太い数字と、その下の棒（一覧で一番良い値が満タン） */
+/* 数値の升: 何の数値かの印と太い数字、その下の棒（一覧で一番良い値が満タン） */
 .pcell {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: stretch;
   gap: 3px;
   font-variant-numeric: tabular-nums;
+}
+.pcell .pv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+/* 印は数字より控えめに（今より良い・悪いの色は数字と同じ） */
+.pcell .pv svg {
+  flex: none;
+  opacity: 0.6;
 }
 .pcell b {
   font-size: var(--fs-md);
@@ -269,32 +326,7 @@
 .pcost.bad {
   color: var(--b-fg);
 }
-/* 見出しは押すと並べ替え */
-.phead button.pcol {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  border-radius: var(--r-sm);
-  padding: 2px 0;
-  cursor: pointer;
-}
-.phead button.pcol:hover {
-  color: var(--fg);
-}
-.phead button.pcol.sorted {
-  color: var(--a-fg);
-}
-.phead button.pcol.sorted::after {
-  content: '▼';
-  font-size: var(--fs-glyph);
-  margin-left: 2px;
-}
-.phead button.pcol.sorted.rev::after {
-  content: '▲';
-}
-/* お気に入り（★）。行の横に1つだけ（詳しくは、付けている行をもう一度押す） */
-/* 行の横の「詳しく」（i）: 付け替えずに詳しくの札を開く */
+/* 行の横の「詳しく」（i）: 付け替えずに詳しくの札を開く（札が開くのは、ここを押したときだけ） */
 .pinfo {
   flex: none;
   width: 44px;
@@ -315,28 +347,6 @@
 .pinfo.on {
   color: var(--on-fg);
   background: var(--fg);
-}
-
-/* 狭いとき（縦長の画面など）: 名前を1段目、数値を2段目に */
-@container plist (max-width: 440px) {
-  .phead,
-  .opt.pcard {
-    --cell: 1fr;
-    row-gap: 4px;
-  }
-  .opt.pcard .picon {
-    grid-row: span 2;
-  }
-  .opt.pcard .pname,
-  .phead .pname {
-    grid-column: 2 / -1;
-  }
-  .phead .pname {
-    grid-column: 1 / -1;
-  }
-  .phead .pcol:first-of-type {
-    grid-column-start: 2;
-  }
 }
 
 /* ---------- 詳しくの札（一覧の上に重ねる） ---------- */
@@ -694,9 +704,6 @@
 }
 .sicon svg {
   flex: none;
-}
-.phead .pcol .sicon {
-  justify-content: flex-end;
 }
 
 /* ---------- 店の画面（shop-screen.ts） ---------- */

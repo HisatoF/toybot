@@ -184,6 +184,7 @@ const UI = {
   overWShort: { ja: '付けると重量オーバー（遅くなる）', en: 'Overweight (slower)' },
   laterGroup: { ja: 'これから並ぶ', en: 'Coming later' },
   sortBy: { ja: '押すと並べ替え（良い順 → 逆順 → 元の順）', en: 'Sort (best first → reverse → default)' },
+  sortLabel: { ja: '並べ替え', en: 'Sort' },
   favOn: { ja: 'お気に入りにする（上に並ぶ）', en: 'Add to favorites (listed first)' },
   favOff: { ja: 'お気に入りから外す', en: 'Remove from favorites' },
   shop: { ja: '店', en: 'Shop' },

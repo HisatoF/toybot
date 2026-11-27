@@ -174,9 +174,11 @@ button.pill.on {
 }
 
 .gpanel {
-  flex: 1;
+  /* ガレージと店で同じ幅にする（ヘッダーの幅がページごとに変わらないように。長い方＝店の幅に合わせた）。
+     基準の幅 1280 で 694px。広い画面では 760px まで */
+  flex: 1.6;
   min-width: 340px;
-  max-width: 520px;
+  max-width: 760px;
   display: flex;
   flex-direction: column;
   background: var(--surface);

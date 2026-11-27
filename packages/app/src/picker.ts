@@ -1,8 +1,9 @@
 /**
  * ガレージの「車体」「武装」タブの一覧（ADR-102: 文字より絵と数字、選ぶ前に結果が見える）。
  *
- * - 一覧の1行は 絵・名前・数値の棒だけ。数値の見出しは区切りの行に1回だけ出す（行ごとに文字を読ませない）
- * - 説明・行動・癖の説明・買う・エンチャントは「詳しく」の札（part-detail.ts）に分ける
+ * - 一覧の1行は 絵・名前・数値の棒だけ。何の数値かは、升ごとに印で出す（見出しの行に印だけを並べない）
+ * - 説明・行動・癖の説明・買う・エンチャントは「詳しく」の札（part-detail.ts）に分ける。札は i を押したときだけ開く
+ *   （行を押すと付け替えるだけ。hisato:「パーツの詳細はiを押したときだけ表示するようにして」）
  * - 武装は差し込み口（主武器・サブ・装置）を上で選び、一覧はその口の物だけにする
  * - 武装は「癖なし」（店の品）と「癖あり」（拾ったパーツ）に分け、上の札でそれぞれ出す・隠すを切り替える
  * - まだ並んでいない物は「これから並ぶ」にたたむ（触れると数値の増減は見える）
@@ -53,7 +54,7 @@ const ARMS: [ArmSlot, UiKey][] = [
   ['sub', 'slotSub'],
   ['device', 'slotDevice'],
 ];
-/** 一覧の数値の列（区切りの行に見出しを1回だけ出す） */
+/** 一覧の数値の列（升ごとに印を付ける。上の「並べ替え」にも同じ順で出す） */
 const ARM_COLS: Record<ArmSlot, UiKey[]> = {
   main: ['dmgK', 'rangeK', 'cdK'],
   sub: ['dmgK', 'rangeK', 'cdK'],
@@ -150,12 +151,10 @@ export class PartPicker {
     const later = arrange(es.filter((e) => e.state === 'locked'));
     // 店は並んでいる物とこれから並ぶ物。ガレージの持ち物は大きさ（S・M・L）ごとに区切る
     if (this.shopMode) return this.shopList(sale, later, CHASSIS_COLS, false);
-    const out: HTMLElement[] = [];
-    {
-      for (const z of new Set(all.filter(([, e]) => e.state === 'owned').map(([n]) => n))) {
-        const g = arrange(all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e));
-        out.push(this.head(z, g.length, CHASSIS_COLS, false), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
-      }
+    const out: HTMLElement[] = [this.listBar(null, CHASSIS_COLS)];
+    for (const z of new Set(all.filter(([, e]) => e.state === 'owned').map(([n]) => n))) {
+      const g = arrange(all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e));
+      out.push(this.head(z, g.length), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
     }
     return out;
   }
@@ -213,13 +212,13 @@ export class PartPicker {
     const out: HTMLElement[] = [this.slotBar()];
     if (this.shopMode) return [...out, ...this.shopList(sale, later, cols, true)];
     // 持ち物: 癖なし・癖ありを分け、それぞれ出す・隠すを切り替える
-    out.push(this.catBar(plain.length, quirky.length));
+    out.push(this.listBar(this.catBar(plain.length, quirky.length), cols));
     if (prefs.cats.plain) {
-      out.push(this.head(t('catPlain'), plain.length, cols, true));
+      out.push(this.head(t('catPlain'), plain.length));
       out.push(...plain.map((e) => this.row(e, cols, true)));
     }
     if (prefs.cats.quirk && quirky.length) {
-      const head = this.head(t('catQuirk'), quirky.length, cols, true);
+      const head = this.head(t('catQuirk'), quirky.length);
       const extra = h('span', 'pbadges');
       extra.append(shardBadge(this.g.shop.shards()));
       if (this.g.shop.locks()) extra.append(lockBadge(this.g.shop.locks()));
@@ -330,11 +329,11 @@ export class PartPicker {
       loot: l,
       radar: () => armAxes(slot, l.part, on ? l.part : b[slot]),
       rows: () => armRows(part, s.p[slot]),
-      onRow: () => (on ? this.toggle(`loot:${l.id}`) : this.g.set(patch)),
+      onRow: () => this.g.set(patch),
     };
   }
 
-  /** 店の品の行。持っていれば押すと付ける。並んでいる・まだ並ばない物は押すと詳しく（買うのはそこで） */
+  /** 店の品。持っていれば押すと付ける（一覧の行）。並んでいる・まだ並ばない物（店の札）は押すと詳しく（買うのはそこで） */
   private shopEntry(
     id: string,
     o: Omit<Entry, 'id' | 'state' | 'tags' | 'onRow'> & { fit?: { text: string; hit: boolean } },
@@ -360,7 +359,7 @@ export class PartPicker {
       if (o.fit) out.push(h('span', 'fit' + (o.fit.hit ? ' hit' : ''), o.fit.text));
       return out;
     };
-    const onRow = () => (state === 'owned' && !o.on ? this.g.set(o.patch) : this.toggle(id));
+    const onRow = () => (state === 'owned' ? this.g.set(o.patch) : this.toggle(id));
     return { ...o, id, state, tags, onRow };
   }
 
@@ -384,40 +383,44 @@ export class PartPicker {
     if (!this.openEntry) this.detail = null;
   }
 
-  /** 区切りの行: 種類の名前と数、数値の見出し（行ごとには出さない） */
-  private head(name: string, n: number, cols: UiKey[], cost: boolean): HTMLElement {
+  /** 区切りの行: 種類の名前と数 */
+  private head(name: string, n: number): HTMLElement {
     const e = h('div', 'phead');
-    e.style.setProperty('--n', String(cols.length));
     const nm = h('span', 'pname');
     nm.append(h('b', '', name), h('span', 'count', String(n)));
     e.append(nm);
-    // 見出しを押すと並べ替え（良い順 → 逆順 → 元の順）。今の並べ方に▼▲
-    const sortBtn = (k: string, label: HTMLElement | string, cls = 'pcol', name = '') => {
-      const c = h(
-        'button',
-        cls + (prefs.sort?.k === k ? ' sorted' + (prefs.sort.rev ? ' rev' : '') : ''),
-      ) as HTMLButtonElement;
-      c.append(label);
-      // 印だけの見出しは、読み上げと吹き出しに言葉を出す
-      c.title = name ? `${name}（${t('sortBy')}）` : t('sortBy');
-      if (name) c.setAttribute('aria-label', c.title);
-      c.onclick = () => {
-        cycleSort(k);
-        this.g.render();
-      };
-      return c;
-    };
-    // 見出しは印だけで出す（耐久＝ハート・装甲＝盾・速さ＝羽の付いた靴・威力・射程・間隔、車体の上限は重量・出力の印）。
-    // 言葉は吹き出しと読み上げに回す。武装の重量・出力は行の中に印つきで出ているので、見出しには置かない
-    for (const k of cols) e.append(sortBtn(k, keyLabel(k, t(k), true, 17), 'pcol', t(k)));
-    e.classList.toggle('nocost', !cost);
     return e;
   }
 
   /**
+   * 一覧のいちばん上の帯: 左に「癖なし・癖あり」の出す・隠す（武装だけ）、右に並べ替え。
+   * 並べ替えは、印と言葉の札を押すたびに 良い順 → 逆順 → 元の順（今の並べ方に▼▲）
+   */
+  private listBar(left: HTMLElement | null, cols: UiKey[]): HTMLElement {
+    const bar = h('div', 'plistbar');
+    const sort = h('div', 'psort');
+    sort.append(h('span', 'pslabel', t('sortLabel')));
+    for (const k of cols) {
+      const on = prefs.sort?.k === k;
+      const c = h('button', 'pcol' + (on ? ' sorted' + (prefs.sort!.rev ? ' rev' : '') : '')) as HTMLButtonElement;
+      c.append(keyLabel(k, t(k), false, 14));
+      c.title = t('sortBy');
+      c.setAttribute('aria-pressed', String(on));
+      c.onclick = () => {
+        cycleSort(k);
+        this.g.render();
+      };
+      sort.append(c);
+    }
+    if (left) bar.append(left);
+    bar.append(sort);
+    return bar;
+  }
+
+  /**
    * 一覧の1行: 押す札（絵・名前・数値の棒）と、横の「詳しく」（i）。
-   * 札を押すと付け替える。i は付け替えずに「詳しく」の札を開く（付ける前に細かい数値を見られる。
-   * 開いている間は展示台に試しに付けた姿が出て、札の「付ける」で付け替える）。
+   * 札を押すと付け替えるだけ（付けている行を押しても何も開かない）。「詳しく」の札は i を押したときだけ開く
+   * （付ける前に細かい数値を見られる。開いている間は展示台に試しに付けた姿が出て、札の「付ける」で付け替える）。
    * お気に入りの切り替えは詳しくの札の ★ に移した（行の横を i だけにして、押す所を大きくするため）
    */
   private row(e: Entry, cols: UiKey[], cost: boolean): HTMLElement {
@@ -445,12 +448,18 @@ export class PartPicker {
       nm.append(tg);
     }
     c.append(ic, nm);
-    for (const k of cols) c.append(cell(e.nums.find((x) => x.k === k)));
+    for (const k of cols)
+      c.append(
+        cell(
+          e.nums.find((x) => x.k === k),
+          k,
+        ),
+      );
     if (cost) c.append(costCell(e.cost, !!e.warn));
-    c.title = e.warn ?? (e.on ? t('details') : (e.lines[0] ?? ''));
+    if (e.warn) c.title = e.warn;
     c.onmouseenter = c.onfocus = () => this.g.preview(e.patch);
     c.onmouseleave = c.onblur = () => this.g.preview(this.openEntry?.patch ?? null);
-    c.onclick = e.onRow;
+    c.onclick = () => (e.on ? undefined : this.g.set(e.patch));
     // 行の横は「詳しく」（i）だけ。行の高さいっぱいの押しやすい大きさにする
     const info = h('button', 'pinfo' + (this.detail === e.id ? ' on' : ''), 'i') as HTMLButtonElement;
     info.title = info.ariaLabel = t('details');
