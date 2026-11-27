@@ -35,6 +35,10 @@ export interface MenuHooks {
   watch: () => void;
 }
 
+/** フリー対戦の絵（コインの山） */
+const FREE_ICON =
+  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/><path d="M5 14v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/></svg>';
+
 const $ = (id: string) => document.getElementById(id)!;
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -135,12 +139,34 @@ export class MenuScreens {
       ),
       tile('garage', art(portrait(me, 0, 'hpic', 320)), [h('span', '', me.name)]),
       tile('shop', art(cart), [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
+      this.freeTile(),
       tile(
         'watch',
         art(portrait(pair[0], 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(pair[1], 1, 'hpic', 320)),
         [h('span', '', t('watchSub'))],
       ),
     );
+  }
+
+  /**
+   * フリー対戦の札（ADR-147: 稼ぐ場はリーグの表と分けてホームから1回で入る）。
+   * 絵は勝てばもらえるコインの数。押せばすぐ今のリーグの誰かと試合。組みが重すぎれば理由を出して押せない
+   */
+  private freeTile(): HTMLButtonElement {
+    const ok = stats(GAME_DATA, this.hk.build()).valid;
+    const b = h('button', 'htile t-free') as HTMLButtonElement;
+    const art = h('span', 'hart hfree');
+    art.append(h('i', 'coin'), h('b', '', `+${this.hk.freePrize()}`));
+    const name = h('span', 'hname');
+    name.innerHTML = FREE_ICON;
+    name.append(h('span', '', t('freeFight')));
+    const sub = h('span', 'hsub', ok ? t('freeSub') : t('overO'));
+    if (!ok) sub.classList.add('why');
+    b.append(art, name, sub);
+    b.title = t('freeNote');
+    b.disabled = !ok;
+    b.onclick = () => this.hk.fight('free');
+    return b;
   }
 
   /** 相手の下見の札を開いているか */
@@ -194,24 +220,13 @@ export class MenuScreens {
       b.onclick = go;
       return b;
     };
+    // フリー対戦はホームの札へ移した（ADR-147）。ここはリーグの試合だけ（全制覇の後は大きいボタンがフリー対戦）
     act.append(btn('secondary', t('rebuild'), () => this.hk.go('garage')));
-    if (lg)
-      act.append(
-        btn(
-          'secondary vsfree',
-          t('freeFight'),
-          () => this.hk.fight('free'),
-          `${t('winGet')}${this.hk.freePrize()} ${t('coins')}`,
-        ),
-      );
     const go = btn('primary', t(n.retry ? 'retry' : lg ? 'fight' : 'freeFight'), () =>
       this.hk.fight(lg ? 'league' : 'free'),
     );
     act.append(go);
-    // フリー対戦の説明は押す前に読めるよう title に（リーグの進みには数えない）
-    const free = act.querySelector<HTMLElement>('.vsfree');
-    if (free) free.title = t('freeNote');
-    for (const b of act.querySelectorAll<HTMLButtonElement>('.vsfree, .primary')) b.disabled = !ok;
+    go.disabled = !ok;
 
     // 上にリーグの並び、真ん中にトーナメント表の全体、下の帯に次の試合（自分と相手）と挑戦
     const bar = h('div', 'vsbar');

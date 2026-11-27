@@ -23,7 +23,7 @@ body.ds {
   margin: 0 0 var(--sp-3);
 }
 .ds header p,
-.ds .lead {
+.ds p.lead {
   color: var(--muted);
   font-size: var(--fs-base);
   line-height: 1.6;
@@ -136,6 +136,23 @@ body.ds {
   height: 560px;
   display: flex;
   align-items: flex-end;
+}
+
+/* 試合の上の帯と結果カードの見本（ADR-147） */
+.ds-band {
+  position: relative;
+  display: block;
+  height: 170px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 60%, var(--bg-lit), var(--bg));
+}
+.ds-result {
+  align-items: center;
+  background: radial-gradient(circle at 50% 60%, var(--bg-lit), var(--bg));
+}
+.ds-result #dsResult {
+  width: min(520px, 100%);
+  text-align: center; /* 本番は #banner が中央寄せ */
 }
 
 /* トンマナの見本: マットの上に紙の札 */

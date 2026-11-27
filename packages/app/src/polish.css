@@ -508,14 +508,6 @@ strong {
 .rreplay:hover {
   background: var(--fill-3);
 }
-/* ボタン3つが札の幅に収まるよう、大きなボタンが残りの幅を取り、ほかは中身の幅 */
-.rbtns button {
-  flex: 0 1 auto;
-  white-space: nowrap;
-}
-.rbtns .primary {
-  flex: 1 1 auto;
-}
 
 /* 下の操作の帯 */
 #bar {
