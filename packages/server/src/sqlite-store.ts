@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SoloState } from '@toybot/economy';
 import { buildKeys, type BattleLog, type BuildKey, type BuildKeyKind } from '@toybot/record';
 import type { Build } from '@toybot/types';
-import type { Account, DailyRow, Ghost, Match, Store, Ticket } from './store';
+import type { Account, DailyRow, Ghost, Match, Rank, Store, Ticket } from './store';
 
 const SCHEMA = `
 create table if not exists accounts (
@@ -25,6 +25,8 @@ create table if not exists tickets (
 create index if not exists tickets_account on tickets(account, used, n);
 create table if not exists ghosts (owner text primary key, body text not null);
 create table if not exists matches (id text primary key, closes_at integer not null, body text not null);
+create table if not exists ranks (account text primary key, rating integer not null, body text not null);
+create index if not exists ranks_rating on ranks(rating);
 -- 戦績の記録（ADR-133）。構成は見た目を外してハッシュで1回だけ、試合は入力＋結果の要約だけ
 create table if not exists builds (hash text primary key, body text not null);
 create table if not exists build_keys (
@@ -225,6 +227,25 @@ export class SqliteStore implements Store {
   }
   ghosts() {
     return this.all('select body from ghosts order by owner').map((r) => JSON.parse(String(r.body)) as Ghost);
+  }
+
+  putRank(r: Rank) {
+    this.run(
+      `insert into ranks (account, rating, body) values (?, ?, ?)
+       on conflict(account) do update set rating = excluded.rating, body = excluded.body`,
+      r.account,
+      r.rating,
+      JSON.stringify(r),
+    );
+  }
+  rank(account: string) {
+    const r = this.one('select body from ranks where account = ?', account);
+    return r && (JSON.parse(String(r.body)) as Rank);
+  }
+  ranks() {
+    return this.all('select body from ranks order by rating desc, account').map(
+      (r) => JSON.parse(String(r.body)) as Rank,
+    );
   }
 
   putMatch(m: Match) {

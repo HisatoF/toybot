@@ -212,10 +212,10 @@ export class BattleScreen {
 
   /**
    * 計算済みの試合を再生する（賭け試合の観戦。サーバーが計算し、作戦チップを抜いて渡す、ADR-049）。
-   * note は結果の下に出す一言（配当など）
+   * note は結果の下に出す一言（配当など）。mine = A が自分のマシン（ランクマッチ。結果を自分の勝ち負けで出し、振り返りも付ける）
    */
-  startReplay(r: Replay, note?: string): void {
-    this.mine = false;
+  startReplay(r: Replay, note?: string, mine = false): void {
+    this.mine = mine;
     this.replaying = true;
     this.mood = 0;
     const rec = createRecord(
@@ -224,7 +224,7 @@ export class BattleScreen {
       { frames: r.frames, events: r.events },
     );
     this.load(rec, r.maxHp, r.stats);
-    this.review = null;
+    this.review = mine ? reviewOf(r.frames, r.events, r.builds[0], 0) : null;
     this.note = note;
   }
 
@@ -325,7 +325,9 @@ export class BattleScreen {
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
-    this.nextBtn.textContent = this.mine || this.replaying ? t('back') : t('next');
+    // ランクマッチ（自分の試合の再生）は、成績の窓へ戻る
+    this.nextBtn.textContent =
+      this.mine && this.replaying ? t('rkBack') : this.mine || this.replaying ? t('back') : t('next');
     const rec = this.rec;
     if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
     if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
@@ -344,6 +346,7 @@ export class BattleScreen {
         stats: this.stats,
         note: this.note,
         promo: this.promo,
+        back: this.mine && this.replaying ? t('rkBack') : undefined,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
       },
       () => this.onNext(),

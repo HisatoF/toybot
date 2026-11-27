@@ -30,6 +30,8 @@ export interface MenuHooks {
   fight: (kind: 'league' | 'free') => void;
   /** 勝敗予想の窓（オフラインなら null、ADR-123） */
   predict: (() => void) | null;
+  /** ランクマッチの窓（オフラインなら null） */
+  ranked: (() => void) | null;
   watch: () => void;
 }
 
@@ -223,6 +225,15 @@ export class MenuScreens {
       );
     const top = h('div', 'vstop');
     top.append(...leagueRow(n));
+    // ランクマッチ（ネットの対人戦）の入口。オフラインのときは押せず、理由を出す
+    const rk = btn(
+      'secondary vsrank',
+      t('rkBtn'),
+      () => this.hk.ranked?.(),
+      t(this.hk.ranked ? 'rkBtnSub' : 'predictOff'),
+    );
+    rk.disabled = !this.hk.ranked;
+    top.append(rk);
     $('versusBody').replaceChildren(top, bracket(n, me), bar);
   }
 

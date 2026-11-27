@@ -40,6 +40,7 @@ import { sound } from './audio/player';
 import { guidePlayed } from './guide';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
+import { RankPanel } from './ranked';
 import { rngF } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 
@@ -206,11 +207,17 @@ function leagueNote(win: Winner, cleared: number, o: Outcome, rewards: string[])
 let lastKind: Kind = 'league';
 /** 試合の「戻る」の行き先（自分の試合は組み直すのでガレージ、予想の窓から見た試合は予想・観戦） */
 let backTo: Screen = 'garage';
+/** ランクマッチの試合から戻ったら、成績の窓をもう一度開く */
+let rankBack = false;
 const battle = new BattleScreen(
   pixelRatio,
   () => {
     if (watching || watchFromMenu) watchMatch(false);
     else show(backTo);
+    if (rankBack) {
+      rankBack = false;
+      void rank?.open();
+    }
   },
   () => {
     shownNext = null;
@@ -256,6 +263,7 @@ const menus = new MenuScreens({
   fight: (k) => startFight(garage.build, k),
   // 勝敗予想はオンラインのときだけ（ADR-123）
   predict: online ? () => void predict?.open() : null,
+  ranked: online ? () => void rank?.open() : null,
   watch: () => {
     watchFromMenu = true;
     watchMatch(false);
@@ -358,8 +366,20 @@ const predict = online
       },
     })
   : null;
-/** 開いている窓（予想が上） */
-const modal = () => (predict?.isOpen ? predict : panel);
+// ランクマッチの窓（オンラインのときだけ）。サーバーが計算した試合を、自分の試合として再生する
+const rank = online
+  ? new RankPanel(online, {
+      build: () => garage.build,
+      watch: (r, note) => {
+        backTo = 'versus';
+        rankBack = true;
+        battle.startReplay(r.replay, note, true);
+        show('battle');
+      },
+    })
+  : null;
+/** 開いている窓（ランクマッチ・予想が上） */
+const modal = () => (rank?.isOpen ? rank : predict?.isOpen ? predict : panel);
 // ボタンを押したときの軽い音（どの画面のボタンでも）
 document.addEventListener('click', (e) => {
   if ((e.target as Element | null)?.closest?.('button')) sound.play('click');

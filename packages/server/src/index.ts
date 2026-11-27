@@ -25,9 +25,11 @@ export {
   type DailyRow,
   type Ghost,
   type Match,
+  type Rank,
   type SoloState,
   type Store,
   type Ticket,
 } from './store';
 export { verifyRecord, verifyRun, type VerifyResult } from './verify';
-export { replayOf, type Replay } from './replay';
+export { replayOf, runReplay, type Replay } from './replay';
+export { eloDelta, playRanked, rankedHome, RANK_K, RANK_START, type RankedResult, type RankView } from './ranked';

@@ -6,6 +6,7 @@ import { buyItem, enchantLoot, issueTickets, scrapLoot, submitSolo } from './sol
 import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
 import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
+import { playRanked, rankedHome } from './ranked';
 import type { Store } from './store';
 import { verifyRecord } from './verify';
 
@@ -94,6 +95,10 @@ function route(env: ApiEnv, req: Req): unknown {
       env.rand,
     );
   if (key === 'POST /ghost') return ghostCard(registerGhost(store, me().id, body.build as Build));
+  // ランクマッチ: 入口（成績と上位）と、1試合（相手・種はサーバーが決め、計算して返す）
+  if (key === 'GET /ranked') return rankedHome(store, me().id);
+  if (key === 'POST /ranked/play')
+    return playRanked(store, me().id, body.build as Build, env.rand, env.now(), env.makeToken);
   if (key === 'POST /records') {
     me();
     const rec: BattleRecord =

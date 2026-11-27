@@ -26,6 +26,8 @@ export interface ResultInfo {
   note?: string;
   /** 昇格・制覇の見出し（札の上に大きく出して、紙吹雪を降らせる）。なければ出さない */
   promo?: string;
+  /** 戻るボタンの文言（ランクマッチなど、戻り先がガレージでないとき） */
+  back?: string;
   /** 自分の試合の振り返り（何に削られたか・作戦の働き）。なければ出さない */
   review?: ReviewView;
 }
@@ -96,7 +98,7 @@ export function renderResult(
   const btns = h('div', 'rbtns');
   const replay = h('button', 'rreplay', t('replay')) as HTMLButtonElement;
   replay.onclick = onReplay;
-  const next = h('button', 'rnext', r.mine ? t('rebuild') : t('next')) as HTMLButtonElement;
+  const next = h('button', 'rnext', r.back ?? (r.mine ? t('rebuild') : t('next'))) as HTMLButtonElement;
   next.onclick = onNext;
   btns.append(replay, next);
   let main = next;

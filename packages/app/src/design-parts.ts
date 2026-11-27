@@ -101,6 +101,7 @@ function demoNav(): void {
     go: () => {},
     fight: () => {},
     predict: null,
+    ranked: null,
     watch: () => {},
   }).render('home');
   renderHead($('dsHead'), 'shop', () => {});
