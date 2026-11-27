@@ -10,6 +10,7 @@ export { buildVehicle } from './vehicle';
 export type { VehicleRig } from './vehicle';
 export { SIDE } from './look';
 export { debugView } from './fall';
+export { fxMotion } from './motion';
 export { specialsAt } from './special-spans';
 export { FX_COLOR, SPECIAL_ICON_CREDITS, SPECIAL_LOOKS, specialFxOf, specialIconSvg } from './special-looks';
 export type { SpecialFx, SpecialLook } from './special-looks';
