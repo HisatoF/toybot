@@ -39,6 +39,7 @@ import { Pad } from './pad';
 import { renderPadHints, routePad, type PadContext } from './padnav';
 import { loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
+import { applyZoom } from './fit-zoom';
 import { sound } from './audio/player';
 import { guidePlayed } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
@@ -409,6 +410,7 @@ document.addEventListener('click', (e) => {
 });
 
 function fit(): void {
+  applyZoom();
   if (screen === 'garage') garage.resize();
   else if (screen === 'title') title.resize();
   else if (screen === 'battle') battle.resize();

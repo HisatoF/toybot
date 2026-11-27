@@ -20,6 +20,7 @@
 | `CLAUDE.md` | [README](README.md)、[このWikiの育て方](このWikiの育て方.md)、[決定と記録への入口](決定と記録への入口.md)、[手引き-数値を変えたとき](手引き-数値を変えたとき.md)、[全体の構成](全体の構成.md) |
 | `package.json` | [はじめかた](はじめかた.md)、[一覧-コマンドと版](一覧-コマンドと版.md) |
 | `packages/app/package.json` | [はじめかた](はじめかた.md) |
+| `packages/app/src/fit-zoom.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/tokens.css` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/data/json/actions.json` | [一覧-作戦チップ](一覧-作戦チップ.md) |
 | `packages/data/json/analysis/README.md` | [よくあるつまずき](よくあるつまずき.md)、[手引き-チップを足す](手引き-チップを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md)、[手引き-数値を変えたとき](手引き-数値を変えたとき.md)、[用語集](用語集.md) |

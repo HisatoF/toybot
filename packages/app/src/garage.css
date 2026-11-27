@@ -406,29 +406,6 @@ button:focus-visible {
   outline: 3px solid var(--glow);
   outline-offset: 2px;
 }
-@media (max-width: 760px) {
-  #garageScr {
-    flex-direction: column;
-  }
-  .gview {
-    flex: none;
-    height: 46vh;
-  }
-  .gpanel {
-    min-width: 0;
-    max-width: none;
-    min-height: 0;
-  }
-  #gstats {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'nums'
-      'weight'
-      'output'
-      'acts'
-      'warn';
-  }
-}
 
 /* 作戦タブ（AIチップ） */
 .chiphead {

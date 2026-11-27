@@ -19,7 +19,8 @@ export const COMMANDS = {
   deps: '依存の向きと循環の点検（dependency-cruiser）。マスクデータを画面から読んでいないかも見る',
   'check:purity': 'engine などで Math.random・Date・タイマーを使っていないか',
   'check:size': 'ファイルの行数（500 行が基準。超えている既存の物は増やさない）',
-  'check:tokens': 'CSS に文字の大きさ・角の丸み・色を直書きしていないか（tokens.css の名前を使う）',
+  'check:tokens':
+    'CSS に文字の大きさ・角の丸み・色を直書きしていないか（tokens.css の名前を使う）。細い画面用の並べ替え（幅 1280px 以下の @media）も止める',
   'check:wiki': 'Wiki の点検（一覧のページが最新か・リンク切れ・頭の札）と、見直し候補の一覧',
   test: 'テスト（vitest）。一致テスト（同じ入力なら同じ結果か）を含む',
   golden: '一致テストの基準を作り直す。対戦の結果が変わる変更をしたときだけ、意図して実行する',

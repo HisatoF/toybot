@@ -110,15 +110,6 @@
 .over.focus .tag {
   font-size: var(--fs-md);
 }
-
-@media (max-width: 640px) {
-  .over {
-    --w: 72px;
-  }
-  .over.focus {
-    --w: 104px;
-  }
-}
 @keyframes lowHp {
   to {
     filter: brightness(1.45) saturate(1.2);
