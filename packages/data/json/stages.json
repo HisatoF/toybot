@@ -33,15 +33,15 @@
       ]
     ],
     "props": [
-      "pencup",
+      "palette",
       "eraser",
-      "inkpot",
-      "inkpot",
+      "scissors",
+      "scissors",
       "eraser"
     ]
   },
   "corridor": {
-    "name": "絵の具びんの通路",
+    "name": "色鉛筆の通路",
     "obs": [
       [
         180,
@@ -95,16 +95,16 @@
       ]
     ],
     "props": [
-      "paintpot",
-      "paintpot",
-      "paintpot",
-      "paintpot",
-      "paintpot",
-      "paintpot",
-      "paintpot",
-      "paintpot",
-      "paintpot",
-      "paintpot"
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil"
     ]
   },
   "factory": {
@@ -128,8 +128,8 @@
     ],
     "props": [
       "tape",
-      "gluestick",
-      "gluestick"
+      "paints",
+      "paints"
     ],
     "belts": [
       [
@@ -160,7 +160,7 @@
       ]
     ],
     "props": [
-      "pencup"
+      "scissors"
     ],
     "fall": 50,
     "rails": [

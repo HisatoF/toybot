@@ -47,7 +47,7 @@ describe('衝撃で動く障害物', () => {
     const p = [L.o[0], L.o[1]];
     for (let i = 0; i < 30; i++) moveProps(b.ctx);
     expect([L.o[0], L.o[1]]).toEqual(p);
-    // ペン立て・インクびんは動かない
+    // パレット・ハサミは動かない
     expect(b.ctx.obs[0]).toEqual([300, 300, 45]);
     expect(b.ctx.obs[2]).toEqual([430, 430, 30]);
     // ステージのデータは書き換えない（次の試合も同じ場所から始まる）

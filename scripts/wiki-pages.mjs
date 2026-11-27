@@ -86,7 +86,7 @@ export function dataPages() {
   const combos = json('quirk-combos.json');
   const stages = json('stages.json');
   const props = json('props.json');
-  /** 障害物が何か（机の上の物の名前を、同じ物はまとめて「消しゴム 2・ペン立て 1」のように） */
+  /** 障害物が何か（机の上の物の名前を、同じ物はまとめて「消しゴム 2・ハサミ 2」のように） */
   const propNames = (keys = []) => {
     const n = new Map();
     for (const k of keys) n.set(k, (n.get(k) ?? 0) + 1);
