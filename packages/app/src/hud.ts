@@ -56,6 +56,8 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
 };
 
 /** 行動名を出す長さ（試合の 30 フレーム = 1 秒）と、終わりに薄れていく長さ */
+/** 副の特殊チップの合図を、主の合図より下げて出す量（px）。主の文字 1 行ぶん */
+const SUB_POP_DROP = 24;
 const TAG_FRAMES = 18;
 const TAG_FADE = 5;
 
@@ -231,7 +233,8 @@ export class Hud {
         size = 16,
         life = 24 / 36,
         px = ev.tx,
-        py = ev.ty;
+        py = ev.ty,
+        dy = 0;
       if (ev.read) {
         text = t('readWin');
         color = '#9B8CFF';
@@ -262,6 +265,8 @@ export class Hud {
         text = `${specialName(ev.special)}${ev.sub ? `（${t('spSub')}）` : '！'}`;
         color = '#FFC845';
         size = ev.sub ? 15 : 22;
+        // 主と同じ瞬間に効き始めても文字が重ならないよう、副は一段下に出す
+        if (ev.sub) dy = SUB_POP_DROP;
         life = 1;
         px = me.x;
         py = me.y;
@@ -301,7 +306,7 @@ export class Hud {
       p.style.color = color;
       p.style.fontSize = `${size}px`;
       p.style.left = `${at.x + 14}px`;
-      p.style.top = `${at.y - k * 30}px`;
+      p.style.top = `${at.y - k * 30 + dy}px`;
       p.style.opacity = String(Math.min(1, (1 - k) * 1.6));
       // ぽんと大きく出てから落ち着く
       const sc = k < 0.1 ? 0.5 + (k / 0.1) * 0.8 : Math.max(1, 1.3 - (k - 0.1) * 2);
