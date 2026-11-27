@@ -1,0 +1,103 @@
+/**
+ * 試合の振り返り（結果の札に出す）。負けた理由が分かって組み直せるように、記録から2つを取り出す:
+ * - 何にやられたか: 受けたダメージを、相手のどのパーツ・行動から受けたかで分ける
+ * - 作戦の働き: 自分のチップ1枚ずつが、試合の何割の時間で選ばれたか（一度も当てはまらなかったチップが分かる）
+ * 対戦の計算はしない。記録（毎フレームの「いま当てはまっているチップの番号」と命中の出来事）だけを読む。
+ */
+import { GAME_DATA } from '@toybot/data';
+import type { BattleEvent, Build, FrameRecord, Role } from '@toybot/types';
+import { ROLES } from '@toybot/types';
+import { actionName, condName, partName, t } from './i18n';
+
+/** 受けたダメージの出どころ1つ: 相手のどの口（主武器・サブ・装置）か、ジャンプ・はね返しか */
+export interface Hurt {
+  from: 'main' | 'sub' | 'device' | 'jump' | 'reflect';
+  dmg: number;
+  /** 受けたダメージ全体に占める割合（0〜1） */
+  share: number;
+}
+/** チップ1枚の働き */
+export interface ChipUse {
+  role: Role;
+  /** その役割の中で上から何枚目か（0 から） */
+  n: number;
+  if: string;
+  do: string;
+  /** 試合の時間のうち、このチップが選ばれていた割合（0〜1） */
+  share: number;
+}
+export interface Review {
+  hurt: Hurt[];
+  chips: ChipUse[];
+}
+
+/** 命中の種類（記録の kind）が、相手のどこから来たか。ここにない種類はサブ武器 */
+const SOURCE: Record<string, Hurt['from']> = {
+  main: 'main',
+  mine: 'device',
+  turret: 'device',
+  spring: 'device',
+  quake: 'jump',
+  reflected: 'reflect',
+  reflect: 'reflect',
+};
+/** 記録の1台ぶん（frame-record.ts の並び）で、役割ごとの「当てはまっているチップの番号」が入っている位置 */
+const RULE_AT: Record<Role, number> = { mv: 6, at: 7, df: 8 };
+
+/**
+ * side（0=A・1=B）から見た振り返り。me はその側の構成（チップの中身を読む）。
+ * 記録にフレームや出来事が無ければ（結果だけの記録）、中身は空
+ */
+export function reviewOf(
+  frames: FrameRecord[] | undefined,
+  events: BattleEvent[] | undefined,
+  me: Build,
+  side: 0 | 1,
+): Review {
+  const by = new Map<Hurt['from'], number>();
+  let total = 0;
+  for (const e of (events ?? []) as (BattleEvent & { hit?: boolean; dmg?: number; kind?: string })[]) {
+    if (!e.hit || !e.dmg || e.from !== 1 - side) continue;
+    const src = SOURCE[e.kind ?? ''] ?? 'sub';
+    by.set(src, (by.get(src) ?? 0) + e.dmg);
+    total += e.dmg;
+  }
+  const hurt = [...by.entries()]
+    .map(([from, dmg]) => ({ from, dmg, share: total ? dmg / total : 0 }))
+    .sort((a, b) => b.dmg - a.dmg);
+
+  const key = side === 0 ? 'a' : 'b';
+  const n = frames?.length ?? 0;
+  const chips: ChipUse[] = [];
+  for (const role of ROLES) {
+    const count = new Array<number>(me.chips[role].length).fill(0);
+    for (const f of frames ?? []) {
+      const k = (f[key] as unknown[])[RULE_AT[role]] as number;
+      if (k >= 0 && k < count.length) count[k]++;
+    }
+    me.chips[role].forEach((c, i) => chips.push({ role, n: i, if: c.if, do: c.do, share: n ? count[i] / n : 0 }));
+  }
+  return { hurt, chips };
+}
+
+/** 結果の札に出す形（訳した名前と割合）。hurt は多い順に上位3つ、chips は役割ごとに上から */
+export interface ReviewView {
+  hurt: { name: string; share: number }[];
+  chips: { role: string; text: string; share: number }[];
+}
+
+/** 振り返りを、画面に出す名前にする。opp は相手の構成（どのパーツに削られたかの名前に使う） */
+export function reviewView(rv: Review, opp: Build): ReviewView {
+  const { parts, conditions, actions } = GAME_DATA;
+  const part = (slot: 'main' | 'sub' | 'device') => partName(opp[slot], parts[slot][opp[slot]]?.name ?? opp[slot]);
+  const name = (h: Hurt) => (h.from === 'jump' ? t('rvJump') : h.from === 'reflect' ? t('rvReflect') : part(h.from));
+  const role = { mv: t('roleMv'), at: t('roleAt'), df: t('roleDf') };
+  return {
+    hurt: rv.hurt.slice(0, 3).map((h) => ({ name: name(h), share: h.share })),
+    chips: rv.chips.map((c) => ({
+      role: role[c.role],
+      text: `${condName(c.if, conditions[c.if]?.name ?? c.if)} → ${actionName(c.do, actions[c.do]?.name ?? c.do)}`,
+      share: c.share,
+    })),
+  };
+}

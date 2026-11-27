@@ -20,6 +20,7 @@ import type {
   Rules,
   Slot,
   SizeScale,
+  Special,
   Stage,
 } from '@toybot/types';
 import { SLOTS, ROLES } from '@toybot/types';
@@ -39,6 +40,7 @@ import leagues from '../json/leagues.json' with { type: 'json' };
 import shop from '../json/shop.json' with { type: 'json' };
 import quirks from '../json/quirks.json' with { type: 'json' };
 import quirkCombos from '../json/quirk-combos.json' with { type: 'json' };
+import specials from '../json/specials.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
 export const GAME_DATA: GameData = {
@@ -52,6 +54,7 @@ export const GAME_DATA: GameData = {
   rules: rules as Rules,
   quirks: quirks as Record<string, Quirk>,
   quirkCombos: quirkCombos as QuirkCombo[],
+  specials: specials as Record<string, Special>,
 };
 
 export const NPCS: readonly Build[] = npcs as Build[];
@@ -95,6 +98,13 @@ export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
     if (list.length > 2) errs.push(`${b.name}: ${s} の癖が ${list.length} 個（上限 2）`);
     for (const q of list) if (!data.quirks?.[q]) errs.push(`${b.name}: 癖 ${q} がない`);
   }
+  if (b.special !== undefined && !data.specials?.[b.special]) errs.push(`${b.name}: 特殊チップ ${b.special} がない`);
+  // 副の効き目は、主を付けているときだけ。主とは別の物
+  if (b.specialSub !== undefined) {
+    if (b.special === undefined || !data.specials?.[b.specialSub])
+      errs.push(`${b.name}: 特殊チップの副 ${b.specialSub} がない（主 ${b.special ?? 'なし'}）`);
+    else if (b.specialSub === b.special) errs.push(`${b.name}: 特殊チップの主と副が同じ（${b.special}）`);
+  }
   if (total > data.rules.maxChips) errs.push(`${b.name}: チップが ${total} 枚（上限 ${data.rules.maxChips}）`);
   return errs;
 }
@@ -119,6 +129,8 @@ export function validateData(data: GameData = GAME_DATA): string[] {
   const seen = new Set<string>();
   for (const l of LEAGUES) {
     if (l.npcs.length === 0) errs.push(`リーグ ${l.key}: 相手がいない`);
+    // リーグ戦は、リーグごとに決まったステージで戦う
+    if (!data.stages[l.stage]) errs.push(`リーグ ${l.key}: ステージ ${l.stage} がない`);
     for (const n of l.npcs) {
       if (!names.has(n)) errs.push(`リーグ ${l.key}: NPC ${n} がない`);
       if (seen.has(n)) errs.push(`リーグ ${l.key}: NPC ${n} が2つのリーグにいる`);
@@ -133,6 +145,8 @@ export function validateData(data: GameData = GAME_DATA): string[] {
     ...Object.entries(data.conditions)
       .filter(([, c]) => c.g === '読む')
       .map(([k]) => `cond.${k}`),
+    // 特殊チップ（1枚だけ付ける切り札）も店で買う
+    ...Object.keys(data.specials ?? {}).map((k) => `special.${k}`),
   ];
   for (const k of want) if (!SHOP.items[k]) errs.push(`店: ${k} の値段がない`);
   for (const [k, it] of Object.entries(SHOP.items)) {

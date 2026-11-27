@@ -209,11 +209,11 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
     g.append(el('text', { class: 'bkname', x: tx, y: h / 2 + 6, 'text-anchor': rgt ? 'end' : 'start' }, s.name));
     if (s.path !== undefined) {
       const mx = rgt ? CARD0 - 4 : 4;
-      g.append(el('circle', { class: 'bkmark', cx: mx, cy: 4, r: 10 }));
+      g.append(el('circle', { class: 'bkmark', cx: mx, cy: 4, r: 13 }));
       g.append(
         el(
           'text',
-          { class: 'bkmarkt', x: mx, y: 8, 'text-anchor': 'middle' },
+          { class: 'bkmarkt', x: mx, y: 10, 'text-anchor': 'middle' },
           st === 'done' ? '✓' : String(s.path + 1),
         ),
       );

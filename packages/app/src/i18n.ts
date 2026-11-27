@@ -5,11 +5,16 @@
 import { GAME_DATA } from '@toybot/data';
 import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
+import { PLAY } from './i18n-play';
+import { ACT_HELP, SPEC } from './i18n-spec';
+import { ACTIONS_EN, CONDS_EN } from './i18n-en';
 
 export type Lang = 'ja' | 'en';
 
 const UI = {
   ...MENU,
+  ...SPEC,
+  ...PLAY,
   title: { ja: 'トイボット・ギャンビット（仮）', en: 'Toybot Gambit (working title)' },
   play: { ja: '再生', en: 'Play' },
   pause: { ja: '一時停止', en: 'Pause' },
@@ -106,7 +111,7 @@ const UI = {
   short: { ja: 'コインが足りません。あと ', en: 'Not enough coins. Need ' },
   winGet: { ja: '勝てば +', en: 'Win +' },
   needCond: { ja: '店で買うと使える: ', en: 'Buy in shop to use: ' },
-  readShelf: { ja: '読む条件', en: 'Read conditions' },
+  readShelf: { ja: '読みチップ', en: 'Read chips' },
   buyOnly: { ja: 'で買う', en: ': buy' },
   inShop: { ja: '店', en: 'shop' },
   freeFight: { ja: 'フリー対戦', en: 'Free match' },
@@ -182,9 +187,7 @@ const UI = {
   favOn: { ja: 'お気に入りにする（上に並ぶ）', en: 'Add to favorites (listed first)' },
   favOff: { ja: 'お気に入りから外す', en: 'Remove from favorites' },
   shop: { ja: '店', en: 'Shop' },
-  shopCond: { ja: '作戦の条件', en: 'Tactics' },
-  toShop: { ja: '店で買える品', en: 'More in the shop' },
-  toShopCond: { ja: '店で読む条件を増やす', en: 'More read conditions in the shop' },
+  shopCond: { ja: 'チップ', en: 'Chips' },
   capS: { ja: '上限', en: 'Max' },
   wcapS: { ja: '重量上限', en: 'Max wt' },
   ocapS: { ja: '出力上限', en: 'Max pw' },
@@ -236,6 +239,7 @@ const UI = {
   setSe: { ja: '効果音', en: 'Sound effects' },
   credits: { ja: 'クレジット', en: 'Credits' },
   creditsSound: { ja: '音の素材', en: 'Sound' },
+  creditsIcon: { ja: '絵の素材', en: 'Icons' },
   optHigh: { ja: 'きれい', en: 'Sharp' },
   optLow: { ja: '軽め', en: 'Light' },
   optAuto: { ja: '端末に合わせる', en: 'System' },
@@ -257,26 +261,12 @@ const UI = {
 } as const;
 export type UiKey = keyof typeof UI;
 
-const ACTIONS_EN: Record<string, string> = {
-  hold: 'Hold',
-  approach: 'Approach',
-  retreat: 'Back off',
-  strafe: 'Circle',
-  keep: 'Keep range',
-  hide: 'Take cover',
-  focus: 'Focus fire',
-  lunge: 'Lunge',
-  jump: 'Jump',
-  finish: 'Finisher',
-  place: 'Deploy',
-  guard: 'Guard',
-  dodge: 'Dodge',
-};
 const STAGES_EN: Record<string, string> = {
   open: 'Open Plaza',
   blocks: 'Cluttered Garden',
   corridor: 'Block Corridor',
   factory: 'Toy Factory Belts',
+  desk: 'Desk Edge',
 };
 const NPCS_EN: Record<string, string> = {
   ドスコイ: 'Dosukoi',
@@ -345,6 +335,7 @@ const PARTS_EN: Record<string, string> = {
   sticky: 'Sticky Bomb',
   net2: 'Twin Net',
   lowmissile: 'Low Missile',
+  superball: 'Super Ball',
   mine: 'Pop Mine',
   magnet: 'Magnet Buoy',
   chaff: 'Chaff',
@@ -361,6 +352,8 @@ const PATTERNS: Record<string, [string, string]> = {
   check: ['チェック', 'Checks'],
   dots: ['ドット', 'Dots'],
   flame: ['ほのお', 'Flames'],
+  twotone: ['ツートン', 'Two-tone'],
+  zigzag: ['ギザギザ', 'Zigzag'],
 };
 const EMBLEMS: Record<string, [string, string]> = {
   none: ['なし', 'None'],
@@ -368,32 +361,13 @@ const EMBLEMS: Record<string, [string, string]> = {
   heart: ['ハート', 'Heart'],
   bolt: ['いなずま', 'Bolt'],
   ring: ['わっか', 'Ring'],
+  gear: ['歯車', 'Gear'],
+  crown: ['王冠', 'Crown'],
   initial: ['頭文字', 'Initial'],
 };
 export const PATTERN_KEYS = Object.keys(PATTERNS);
 export const EMBLEM_KEYS = Object.keys(EMBLEMS);
 
-const CONDS_EN: Record<string, string> = {
-  always: 'Always',
-  hp50: 'My HP ≤ 50%',
-  hp30: 'My HP ≤ 30%',
-  ehp50: 'Enemy HP ≤ 50%',
-  eguard: 'Enemy is guarding',
-  emelee: 'Enemy has melee weapon',
-  far: 'Enemy out of range',
-  near: 'Enemy is near (≤120)',
-  wall: 'I am at a wall',
-  nolos: 'Enemy hidden behind cover',
-  ewind: 'Enemy is winding up',
-  ejustdodge: 'Enemy just dodged',
-  ejustatk: 'Enemy just attacked (opening)',
-  ejustguard: 'Enemy guard just ended',
-  eslow: 'Enemy is slowed (net)',
-  epulled: 'Just pulled the enemy',
-  eair: 'Enemy is airborne',
-  chain3: 'My combo ≥ 3 hits',
-  chain5: 'My combo ≥ 5 hits',
-};
 const PRESETS_EN: Record<string, [string, string]> = {
   張り付き: ['Brawler', 'Lunge in and keep swinging (for hammers)'],
   逃げ回り: ['Runner', 'Dodge and back off when pressed, keep circling'],
@@ -414,6 +388,8 @@ export const setLang = (l: Lang): void => {
 };
 export const t = (k: UiKey): string => UI[k][lang];
 export const actionName = (key: string, ja: string): string => (lang === 'en' ? (ACTIONS_EN[key] ?? key) : ja);
+/** 使える行動の説明（なければ空） */
+export const actionHelp = (key: string): string => ACT_HELP[key]?.[lang === 'en' ? 1 : 0] ?? '';
 export const stageName = (key: string, ja: string): string => (lang === 'en' ? (STAGES_EN[key] ?? key) : ja);
 /** 強化版（名前の末尾が「改」）は英語で Mk-II を付ける（ADR-118） */
 export const npcName = (ja: string): string => {

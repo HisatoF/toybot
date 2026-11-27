@@ -26,6 +26,8 @@ export interface MachineStats {
   /** 重量が上限を超えているか（超えると遅くなる） */
   overW: boolean;
   noKB: boolean;
+  /** 装甲: 1発ごとに受ける傷から引く固定値（大きさの装甲 ＋ パーツの装甲。0 = 装甲なし） */
+  armor: number;
   acts: ActionKey[];
   r: number;
   jump: JumpSpec | null;
@@ -86,6 +88,7 @@ export function stats(data: GameData, b: Build): MachineStats {
     output = 0,
     hp = f.hp,
     mul = 1,
+    armor = f.armor ?? 0,
     noKB = false;
   for (const s of SLOTS) {
     const base = data.parts[s][b[s]];
@@ -98,6 +101,7 @@ export function stats(data: GameData, b: Build): MachineStats {
     output += e.o;
     if (e.hp) hp += e.hp;
     if (e.mul) mul *= e.mul;
+    if (e.armor) armor += e.armor;
     if (e.noKB) noKB = true;
   }
   // 追加オプションの癖も出力を使う（ADR-119）
@@ -106,6 +110,8 @@ export function stats(data: GameData, b: Build): MachineStats {
   const over = weight > f.wcap ? f.wcap / weight : 1;
   const acts = SLOTS.map((s) => p[s].act).filter((a): a is ActionKey => Boolean(a));
   if (f.jump) acts.push('jump');
+  // サブ武器を持っていれば、撃つ時を作戦で決められる（行動 sub。締めの一発のように自動で撃たない物は別の行動）
+  if (p.sub.range && !p.sub.noAuto) acts.push('sub');
   // 着地の衝撃波は積んだ重さで変わる（重く積むほど広く強い）
   const jw = 0.7 + 0.6 * Math.min(1, weight / f.wcap),
     jump = f.jump
@@ -124,6 +130,7 @@ export function stats(data: GameData, b: Build): MachineStats {
     valid: output <= f.ocap,
     overW: weight > f.wcap,
     noKB,
+    armor,
     acts,
     r: f.r,
     jump,

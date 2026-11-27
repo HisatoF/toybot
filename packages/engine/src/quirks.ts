@@ -44,11 +44,36 @@ export function quirkList(data: GameData, b: Build): Quirk[] {
       out.push(plused.includes(k) ? plus(c, data.rules.ench?.plus ?? 1.5) : c);
     }
   }
+  // 特殊チップ（1枚だけ付ける切り札）の主と副も、同じ仕組みの効き目として並べる。出力は使わない
+  const sp = specialOf(data, b),
+    sub = specialSubOf(data, b);
+  if (sp) out.push(sp);
+  if (sub) out.push(sub);
   return out;
 }
 
-/** その癖が今効いているか */
-function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean {
+/** 構成に付いた特殊チップの主の効き目を、癖と同じ形で返す（付けていなければ undefined） */
+export function specialOf(data: GameData, b: Build): Quirk | undefined {
+  const sp = b.special !== undefined ? data.specials?.[b.special] : undefined;
+  return sp && { ...sp, o: 0 };
+}
+
+/**
+ * 副の効き目: 主とは別の特殊チップの効き目が、自分のきっかけで、弱く（rules.specialSub 倍）効く。
+ * 倍率は 1 からの差を縮め（1.35 倍 → 1.105 倍、0.65 倍 → 0.895 倍）、回復は量を縮める。副がない・主と同じ・決まりがないなら undefined
+ */
+export function specialSubOf(data: GameData, b: Pick<Build, 'special' | 'specialSub'>): Quirk | undefined {
+  const k = data.rules.specialSub ?? 0;
+  if (b.special === undefined || b.specialSub === undefined || b.specialSub === b.special || !(k > 0)) return undefined;
+  const sp = data.specials?.[b.specialSub];
+  return sp && { ...sp, v: sp.eff === 'heal' ? sp.v * k : 1 + (sp.v - 1) * k, o: 0 };
+}
+
+/** 試合の後半（きっかけ late）が始まる時刻（秒） */
+export const LATE_SEC = 20;
+
+/** その癖（特殊チップ）が今効いているか */
+export function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean {
   const t = ctx.t,
     dur = q.dur ?? 1.5;
   switch (q.when) {
@@ -70,6 +95,20 @@ function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean {
       return en.slowT > 0;
     case 'ewind':
       return en.windT > 0;
+    // 特殊チップのきっかけ: その時から dur 秒だけ
+    case 'lowOnce':
+      return t - (me.evLow ?? -99) <= dur;
+    case 'start':
+      return t <= dur;
+    case 'read':
+      return t - (me.evRead ?? -99) <= dur;
+    case 'halfOnce':
+      return t - (me.evHalf ?? -99) <= dur;
+    case 'late':
+      return t >= LATE_SEC;
+    // 耐久の割合で負けている間（境目で付いたり消えたりしないよう、5 ポイントの差から）
+    case 'behind':
+      return me.hp / me.s.hp < en.hp / en.s.hp - 0.05;
   }
 }
 
@@ -87,4 +126,57 @@ export function qadd(me: Machine, eff: QuirkEff): number {
   let n = 0;
   for (const q of me.q ?? []) if (q.eff === eff && q.when === 'always') n += q.v;
   return n;
+}
+
+/**
+ * 毎フレームの世話: 読み勝ちの時刻を覚え（読み勝ちの見返り rules.crit.read と、特殊チップ「読みの波」のきっかけ）、
+ * 特殊チップが効き始めた・効き終わったフレームに出来事を残す（画面の合図と、効いている間の演出に使う）。
+ * - 効き始め: { special: 鍵, dur }。名前の合図を出さない分（3 秒以内の付き直し）には quiet の印
+ * - 効き終わり: { spEnd: 鍵 }。画面は「効き始め〜効き終わり」の間を効果中として描く
+ * hisato:「特殊チップ効果中はエフェクトなどが出るとよさそう。」
+ */
+export function tickSpecials(ctx: World): void {
+  for (const me of ctx.M) {
+    let fresh = false;
+    if (me.reads > (me.readsSeen ?? 0)) {
+      me.readsSeen = me.reads;
+      me.evRead = ctx.t;
+      fresh = true;
+    }
+    const sp = me.sp;
+    if (!sp) continue;
+    const en = ctx.M[1 - me.i];
+    // 主と副を、それぞれ自分のきっかけで世話する（効き始めの回復と、画面の合図）
+    for (const [k, x] of [sp, sp.sub].entries()) {
+      if (!x) continue;
+      const st = (me.spSt ??= [{}, {}])[k];
+      const on = active(ctx, me, en, x.q);
+      const began = on && (!st.on || (fresh && x.q.when === 'read'));
+      // 効き目 heal: 効き始めた瞬間に、耐久が上限の v 倍回復する。主・副それぞれ試合に1回
+      let heal = 0;
+      if (began && x.q.eff === 'heal' && !st.healed && me.hp > 0) {
+        heal = Math.min(me.s.hp * x.q.v, me.s.hp - me.hp);
+        me.hp += heal;
+        st.healed = true;
+      }
+      if (ctx.rec) {
+        // 名前の合図は、効き始めに出す（付いたり消えたりするきっかけで出しすぎないよう、3 秒はあける）。副には sub の印
+        const pop = began && ctx.t - (st.evT ?? -99) >= 3;
+        if (pop) st.evT = ctx.t;
+        // 効いている間の演出のために、効き始め（合図なしなら quiet）と効き終わりは必ず残す
+        if (pop || (on && !st.on))
+          ctx.E.push({
+            f: ctx.fi,
+            from: me.i,
+            special: x.key,
+            dur: Math.round((x.q.dur ?? 0) / ctx.dt),
+            ...(k ? { sub: true } : {}),
+            ...(heal > 0 ? { heal: Math.round(heal) } : {}),
+            ...(pop ? {} : { quiet: true }),
+          });
+        if (!on && st.on) ctx.E.push({ f: ctx.fi, from: me.i, spEnd: x.key, ...(k ? { sub: true } : {}) });
+      }
+      st.on = on;
+    }
+  }
 }

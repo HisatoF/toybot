@@ -76,6 +76,8 @@ export function routePad(bs: PadButton[], c: PadContext): void {
         focusEl(garageFirst());
       } else if (b === 'start') c.fight();
       else if (b === 'b') c.back();
+      // X: 焦点のある行の「詳しく」を開く（付け替えずに細かい数値を見る）
+      else if (b === 'x') document.activeElement?.closest('.prow')?.querySelector<HTMLElement>('.pinfo')?.click();
       else navigate(b, $('garageScr'), garageFirst());
     } else if (s !== 'battle') {
       if (b === 'start') c.fight();
@@ -108,6 +110,7 @@ function hintsFor(c: PadContext): Hint[] {
       A,
       ...(document.getElementById('gtabs')?.hidden ? [] : [['lbrb', 'padTabs'] as Hint]),
       ...(document.querySelector('#glist .slots') ? [['ltrt', 'padSlots'] as Hint] : []),
+      ...(document.querySelector('#glist .pinfo') ? [['x', 'details'] as Hint] : []),
       ...(document.querySelector<HTMLElement>('#garageScr .gfoot')?.hidden ? [] : [['start', 'padFight'] as Hint]),
       ['b', 'padBack'],
       ['y', 'padSettings'],
@@ -127,6 +130,7 @@ function hintsFor(c: PadContext): Hint[] {
 const GLYPH: Record<string, string> = {
   a: 'A',
   b: 'B',
+  x: 'X',
   y: 'Y',
   start: '≡',
   lbrb: 'LB RB',

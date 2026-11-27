@@ -4,15 +4,106 @@
  */
 import * as THREE from 'three';
 import type { Build } from '@toybot/types';
-import { readMachine } from '@toybot/record';
 import type { FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
+import { FALL_LAND, fallPose } from './fall';
+import { FX_COLOR, specialFxOf } from './special-looks';
+import { specialsAtFrames } from './special-spans';
 
 const FPS = 30;
+const WHITE = '#FFFFFF';
 const tmp = new THREE.Vector3();
 export const paintsOf = (b: Build): string[] => [b.paint?.c1 ?? '#3C7BD9', b.paint?.c2 ?? '#F1EDE2', '#3A3F55'];
 
-/** マシンごと: 溜めの光の集まり、回避の線、走った後の砂ぼこり、足回りの光、弱ったときの煙 */
+/**
+ * 特殊チップが効いている間の演出。効き目とイメージが連動するよう、チップごとに種類を変える（special-looks.ts）。
+ * hisato:「演出はオーラとかのVFXで見れると良い」
+ *        「VFXにもオーラ以外のバリエーションがあると思う。（チップの効果とイメージが連動するような見せ方だと良い。
+ *          例えば攻撃力アップなら炎のオーラや剣のアイコンがVFXとして浮いているなど）
+ *          敵と味方で色分ける必要はない（視覚的に効果が見えればよい）」
+ * - 炎（与える傷が増える）・赤い炎ときらめき（クリティカル）・守りの殻（受ける傷が減る）・渦を巻く風（再使用が速くなる）・
+ *   緑の光（回復）
+ * - チップの絵が、光をまとってマシンのまわりをゆっくり回る（主は大きく、副は小さく逆回り）
+ * - 色は陣営で分けない。演出の種類ごとの色（FX_COLOR）。黄そのもの（溜め）と紫（読み）は使わない
+ * big = 主（大きく）、そうでなければ副（内側に小さく）。lift は床からの浮き（ジャンプ中は一緒に上がる）
+ */
+export function specialFx(
+  S: FxScene,
+  k: number,
+  x: number,
+  y: number,
+  lift: number,
+  R: number,
+  key: string,
+  big: boolean,
+  power = 1,
+): void {
+  const X = S.fx,
+    fx = specialFxOf(key),
+    col = FX_COLOR[fx],
+    seed = k * 3.1 + (big ? 0 : 1.7),
+    sc = big ? 1 : 0.72,
+    pw = (big ? 1 : 0.65) * power;
+  // ゆっくり息をするように強さが揺れる
+  const breath = 0.86 + 0.14 * Math.sin(S.t * 4.2 + seed);
+  /** 立ちのぼる光の筋を n 本（細くなりながら上へ） */
+  const rise = (n: number, rad: number, top: number, w: number, speed: number) => {
+    for (let j = 0; j < n; j++) {
+      const ph = (S.t * speed + j / n) % 1;
+      const an = j * 2.4 + Math.floor(S.t * speed + j / n) * 1.3 + seed;
+      const rr = rad * (1 + 0.2 * Math.sin(j * 2.1 + seed));
+      X.streak(
+        x + Math.cos(an) * rr,
+        y + Math.sin(an) * rr,
+        lift + top * ph,
+        0,
+        top * (0.35 * (1 - ph) + 0.08),
+        (w * (1 - ph) + 0.4) * pw,
+        col,
+        true,
+      );
+    }
+  };
+  /** まわりで、ぱっと開いて消える光の粒を n 個 */
+  const twinkle = (n: number, rad: number, size: number, speed: number, color: string) => {
+    for (let j = 0; j < n; j++) {
+      const ph = (S.t * speed + j / n) % 1;
+      const an = j * 1.9 + Math.floor(S.t * speed + j / n) * 2.3 + seed;
+      X.star(x + Math.cos(an) * rad, y + Math.sin(an) * rad, lift + R * (0.6 + 2.4 * ph), size, ph, j + seed, color);
+    }
+  };
+  if (fx === 'flame' || fx === 'spark') {
+    X.aura('flame', x, y, lift + 0.6, R * 1.3 * sc, R * 3.2 * sc, col, pw * breath, S.t, seed);
+    X.glow(x, y, lift + R * 1.1, R * 5.4 * sc, col, (0.3 + 0.08 * breath) * pw);
+    if (big) {
+      X.ring(x, y, R * 2.7, (S.t * 1.1 + seed) % 1, col, 1.3, 0.5 * power);
+      rise(7, R * 1.25, R * 3, 2, 1.1);
+    }
+    // クリティカル: 白いきらめきが、まわりで鋭くはじける
+    if (fx === 'spark') twinkle(big ? 5 : 3, R * 1.5 * sc, R * 0.32 * sc, 1.7, WHITE);
+  } else if (fx === 'shield') {
+    X.aura('shield', x, y, lift + 0.4, R * 1.6 * sc, R * 1.5 * sc, col, pw * (0.75 + 0.25 * breath), S.t, seed);
+    X.glow(x, y, 1.4, R * 4.6 * sc, col, 0.14 * pw, true);
+    if (big) X.ring(x, y, R * 2.3, (S.t * 0.7 + seed) % 1, col, 1.3, 0.4 * power);
+  } else {
+    // 風（再使用が速くなる）と、回復の光: 渦を巻いて巻き上がる筋
+    X.aura('wind', x, y, lift + 0.6, R * 1.25 * sc, R * 2.9 * sc, col, pw * breath, S.t, seed);
+    X.glow(x, y, lift + R, R * 4.6 * sc, col, 0.2 * pw);
+    if (big) rise(5, R * 1.2, R * 2.6, 1.6, 1.6);
+    if (fx === 'heal') twinkle(big ? 5 : 3, R * 1.1 * sc, R * 0.26 * sc, 1.2, col);
+  }
+  if (big) X.flare(x, y, R * 2, col, 0.16 * power);
+  // チップの絵: 光をまとって、マシンのまわりをゆっくり回る（主と副は逆回り・高さ違い）
+  const th = S.t * (big ? 1.1 : -1.4) + seed * 2,
+    ix = x + Math.cos(th) * R * (big ? 1.8 : 1.45),
+    iy = y + Math.sin(th) * R * (big ? 1.8 : 1.45),
+    ih = lift + R * (big ? 2.1 : 1.5) + Math.sin(S.t * 3 + seed) * R * 0.12,
+    size = R * (big ? 1.45 : 0.95);
+  X.glow(ix, iy, ih, size * 1.7, col, 0.4 * power);
+  X.icon(key, ix, iy, ih, size, Math.min(1, power * 1.5), Math.sin(S.t * 2 + seed) * 0.12);
+}
+
+/** マシンごと: 溜めの光の集まり、回避の線、走った後の砂ぼこり、足回りの光、弱ったときの煙、特殊チップが効いている間の演出 */
 export function machineFx(S: FxScene): void {
   const X = S.fx;
   for (let k = 0; k < 2; k++) {
@@ -20,7 +111,6 @@ export function machineFx(S: FxScene): void {
       rig = S.rigs[k],
       R = rig.R,
       b = S.builds[k];
-    const key = k === 0 ? 'a' : 'b';
     const alive = S.post === 0 || s.hp > 0;
     if (s.windingUp && S.post === 0) {
       // 黄の光がまわりから体へ吸い込まれる（溜めは読み合いの合図なので、はっきり見せる）
@@ -45,7 +135,8 @@ export function machineFx(S: FxScene): void {
       X.glow(s.x, s.y, 1.4, R * 5.4, GLOW, 0.22 + 0.12 * pulse, true);
       X.flare(s.x, s.y, R * 2.2, GLOW, 0.25 + 0.12 * pulse);
     }
-    const prev = readMachine(S.frames[Math.max(0, S.i - 2)][key] as unknown[]);
+    const at = S.snapAt[k];
+    const prev = at[Math.max(0, S.i - 2)];
     const dx = s.x - prev.x,
       dy = s.y - prev.y,
       moved = Math.hypot(dx, dy);
@@ -69,8 +160,8 @@ export function machineFx(S: FxScene): void {
     for (let n = 0; n < 6; n++) {
       const j = S.i - (S.i % 3) - 3 * n;
       if (j < 1) break;
-      const m = readMachine(S.frames[j][key] as unknown[]),
-        q = readMachine(S.frames[j - 1][key] as unknown[]);
+      const m = at[j],
+        q = at[j - 1];
       if (m.height > 0.01 || Math.hypot(m.x - q.x, m.y - q.y) * FPS < 70) continue;
       const hd = S.head[k][j];
       const side = n % 2 ? 1 : -1;
@@ -79,6 +170,11 @@ export function machineFx(S: FxScene): void {
       X.puff(bx, by, 2, R * 0.26, (S.pos - j) / 18, j * 7.1 + k, '#EFE6D2', 10);
     }
     if (!alive) continue;
+    if (S.post === 0) {
+      const now = specialsAtFrames(S.evAt, k, S.i);
+      if (now.main) specialFx(S, k, s.x, s.y, s.height * R * 3, R, now.main, true);
+      if (now.sub) specialFx(S, k, s.x, s.y, s.height * R * 3, R, now.sub, false);
+    }
     const hd = S.head[k][S.i];
     // ホバー: 下から漏れる空気の光がゆらぎ、吹き出す風の輪が床を広がる。進むと風が後ろへ流れる
     if (b.legs === 'hover') {
@@ -116,7 +212,7 @@ export function machineFx(S: FxScene): void {
       X.glow(bx, by, h, R * (1.6 + 1.6 * pw), '#FF9A3C', 0.55 * flick);
     }
     // 弱ると煙を吹く（残りが 3 割を切ったら。HP の最大は最初のフレームの値）
-    const full = (S.frames[0][key] as number[])[2] || 1;
+    const full = at[0].hp || 1;
     if (S.post === 0 && s.hp > 0 && s.hp / full < 0.3)
       for (let n = 0; n < 3; n++) {
         const ph = (S.t * 0.8 + n / 3) % 1;
@@ -159,6 +255,18 @@ export function finaleFx(S: FxScene): number {
   const s = S.snaps[loser];
   if (s.hp > 0) return 0;
   const R = S.rigs[loser].R;
+  // 場外で負けた: 壊れてはいないので爆発はなし。端で土ぼこり、机に落ちた所でほこりの輪
+  if (S.evAt[S.frames.length - 1]?.some((e) => e.out && e.from === loser)) {
+    X.sparkBurst(s.x, s.y, 6, 0, 0, t / 0.5, 515, 10, '#EDE3CF');
+    const p = fallPose(t, s.x, s.y, R),
+      tl = t - FALL_LAND;
+    if (tl > 0) {
+      X.ring(p.x, p.y, R * 2.4, tl / 0.5, '#EDE3CF', 1.4);
+      for (let n = 0; n < 6; n++)
+        X.puff(p.x + Math.cos(n) * R, p.y + Math.sin(n) * R, 2, R * 0.4, tl / 0.9, n * 7.1, '#EDE3CF', 30);
+    }
+    return tl > 0 ? Math.max(0, 1 - tl / 0.3) ** 2 * 0.6 : 0;
+  }
   // 白い閃光と火の玉
   tmp.set(s.x - 300, R, s.y - 300);
   X.flash(tmp, R * 1.8, t / 0.25, '#FFFFFF');

@@ -5,23 +5,30 @@
  * 決まりごと（ADR-111）:
  * - 記録（フレームと出来事）と再生位置だけから決める。状態を持たないので、巻き戻し・スロー・観戦で同じ絵
  * - 大きいことほど大きく: 小さな命中は火花と小さな星、大きな命中は大きな星・破片・揺れ、KO は閃光・歯車とばね・紙吹雪
- * - 色は陣営の色・溜めの黄・読みの紫・白と、マシンの塗りの色（破片）だけ
+ * - 色は陣営の色・溜めの黄・読みの紫・クリティカルの朱・白と、マシンの塗りの色（破片）だけ
  * - 山場では観客（crowd.ts）が跳ねる。盛り上がりもここで出来事から決める
  */
 import * as THREE from 'three';
 import { hash01, sparkColor } from './fx';
-import { finaleFx, machineFx, paintsOf } from './fx-machines';
+import { finaleFx, machineFx, paintsOf, specialFx } from './fx-machines';
 import { quirkFx } from './fx-quirks';
 import type { FxEvent, FxOut, FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
+import { FX_COLOR, specialFxOf } from './special-looks';
 
 const READ = '#9B8CFF';
+/** クリティカル（装甲を抜いた深い当たり）の朱 */
+const CRIT = '#FF8A5C';
+/** 回復の特殊チップの演出を出しておく長さ（フレーム。1.2 秒） */
+const HEAL_SHOW = 36;
 
 export type { FxEvent, FxScene } from './fx-event';
 
 const tmp = new THREE.Vector3();
 const sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
+/** 返す入れ物（毎フレーム作らない） */
+const result: FxOut = { shake: 0, cheer: 0 };
 
 /** i までの最近 span フレームの出来事を、何フレーム前か（小数）つきで回す */
 function recent(S: FxScene, span: number, fn: (e: FxEvent, ago: number) => void): void {
@@ -45,8 +52,8 @@ export function drawEffects(S: FxScene): FxOut {
     if (e.hit && !e.boom && e.dmg) {
       const R = S.rigs[tgt]?.R ?? 17,
         h = R * 1.3;
-      const col = sparkColor(!!e.g, e.kind === 'reflected');
-      const big = e.dmg >= 20;
+      const col = e.crit ? CRIT : sparkColor(!!e.g, e.kind === 'reflected');
+      const big = e.dmg >= 20 || !!e.crit;
       X.sparkBurst(
         e.tx,
         e.ty,
@@ -65,6 +72,8 @@ export function drawEffects(S: FxScene): FxOut {
       X.flare(e.tx, e.ty, h + 12, col, Math.min(1, 0.25 + e.dmg / 50) * Math.max(0, 1 - ago / 5));
       // 盾で受けた: 紫の輪が体の前に立つ
       if (e.g) X.ring(e.tx, e.ty, R * 2.2, ago / 8, READ, h * 0.6);
+      // クリティカル: 装甲を抜いた印に、赤みのある輪を二重に開く
+      if (e.crit) X.ring(e.tx, e.ty, 20 + e.dmg * 0.5, ago / 6, CRIT, 1.8);
       if (big) {
         X.ring(e.tx, e.ty, 26 + e.dmg * 0.7, ago / 9, '#FFFFFF');
         X.debris(e.tx, e.ty, h, ago / 26, seed, Math.min(6, 2 + Math.floor(e.dmg / 12)), paintsOf(S.builds[tgt]), 2.6);
@@ -120,7 +129,26 @@ export function drawEffects(S: FxScene): FxOut {
       X.glow(e.tx, e.ty, 1.6, 220, GLOW, Math.max(0, 1 - ago / 10) * 0.6, true);
       X.flare(e.tx, e.ty, 34, GLOW, Math.max(0, 1 - ago / 8));
       bump(0.5 * Math.max(0, 1 - ago / 8));
+    } else if (e.special !== undefined && e.from !== undefined && !e.quiet) {
+      // 特殊チップが効き始めた: 付けたマシンの足もとから輪が開き、光の柱が立つ（副は小さく）。
+      // 色は、効いている間の演出（fx-machines.ts）と同じ、チップの種類の色
+      const m = S.snaps[e.from],
+        k = e.sub ? 0.6 : 1,
+        col = FX_COLOR[specialFxOf(e.special)];
+      X.ring(m.x, m.y, 56 * k, ago / 14, col, 2);
+      X.ring(m.x, m.y, 34 * k, ago / 9, '#FFFFFF', 2.2);
+      if (ago < 10) X.streak(m.x, m.y, 0, 0, 80 * k * (1 - ago / 10), 5 * k * (1 - ago / 10), col, true);
+      X.glow(m.x, m.y, 1.6, 130 * k, col, Math.max(0, 1 - ago / 12) * 0.45, true);
     }
+  });
+
+  // ---- 回復の特殊チップ（効くのは一瞬）: 効き始めから 1.2 秒、緑の光と絵を出して、何が起きたかを見せる
+  recent(S, HEAL_SHOW, (e, ago) => {
+    if (e.special === undefined || e.quiet || (e.from !== 0 && e.from !== 1) || specialFxOf(e.special) !== 'heal')
+      return;
+    const m = S.snaps[e.from],
+      R = S.rigs[e.from]?.R ?? 17;
+    specialFx(S, e.from, m.x, m.y, m.height * R * 3, R, e.special, !e.sub, Math.max(0, 1 - ago / HEAL_SHOW));
   });
 
   // ---- 観客の盛り上がり（山場のあと 1.5 秒ほど跳ねる）と、爆発の焦げ跡（3 秒ほど床に残る）
@@ -169,7 +197,6 @@ export function drawEffects(S: FxScene): FxOut {
       }
       return;
     }
-    rig.root.updateMatrixWorld(true);
     const ang = Math.atan2(o.y - s.y, o.x - s.x);
     if (e.kind === 'main' || !rig.port) {
       // 主武器: 砲口の光と、前へ伸びる短い光、白い煙。口が2つある武器は交互に光る
@@ -243,5 +270,7 @@ export function drawEffects(S: FxScene): FxOut {
   const fin = finaleFx(S);
   if (S.post > 0 && (S.win === 0 || S.win === 1)) cheer = Math.max(cheer, S.post < 4 ? 1 : 0.5);
   X.end();
-  return { shake: Math.max(shake, fin), cheer };
+  result.shake = Math.max(shake, fin);
+  result.cheer = cheer;
+  return result;
 }

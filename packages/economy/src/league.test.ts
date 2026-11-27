@@ -3,8 +3,8 @@ import type { League } from '@toybot/types';
 import { START, afterMatch, nextOpponent, sanitizeProgress } from './league';
 
 const L: League[] = [
-  { key: 'a', name: 'A', npcs: ['x', 'y'] },
-  { key: 'b', name: 'B', npcs: ['z'] },
+  { key: 'a', name: 'A', npcs: ['x', 'y'], stage: 'open' },
+  { key: 'b', name: 'B', npcs: ['z'], stage: 'open' },
 ];
 
 describe('リーグの勝ち抜き', () => {

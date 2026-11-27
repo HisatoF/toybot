@@ -94,8 +94,26 @@ export interface Machine {
   q?: Quirk[];
   evHurt?: number;
   evGuarded?: number;
+  /** 特殊チップ（付けていなければ未定義）と、そのきっかけの時刻・効いているか */
+  sp?: { key: string; q: Quirk; sub?: { key: string; q: Quirk } };
+  /** 耐久が初めて3割以下・半分以下になった時刻 */
+  evLow?: number;
+  evHalf?: number;
+  /** 特殊チップの主（0）と副（1）の状態: 効いているか・回復をもう使ったか・合図を最後に出した時刻 */
+  spSt?: { on?: boolean; healed?: boolean; evT?: number }[];
+  /** いちばん新しい読み勝ちの時刻と、数え終えた読み勝ちの数 */
+  evRead?: number;
+  readsSeen?: number;
   /** 試作の sim が参照しているが、どこでも設定されない（常に未定義） */
   dead?: boolean;
+  /** 場外に落ちた（その試合は負け） */
+  out?: boolean;
+  /** サブ武器を、作戦のチップ（行動 sub）が選ばれたときだけ撃つ（そのチップを持つ構成）。無ければ射程に入ると自動で撃つ */
+  subHold?: boolean;
+  /** ため撃ちのたまり具合（0〜rules.subCharge.max。撃つと 0 に戻る） */
+  subCharge?: number;
+  /** 押す技で押されている間（この時刻まで）。この間だけ、押しが端を越える */
+  shoveT?: number;
 }
 
 /** 場に置かれるものの共通部分。o は持ち主（0 = 先手、1 = 後手） */
@@ -135,6 +153,8 @@ export interface Shot extends Placed {
   lob?: boolean;
   /** クラスターが割れる距離 */
   split?: number;
+  /** 当てた相手を押す距離（はじき弾）。無ければ傷の大きさで決まる */
+  kb?: number;
 }
 
 export interface Mine extends Placed {
@@ -170,6 +190,8 @@ export interface Bomb extends Placed {
   sb: ResolvedPart;
   /** 相手を追いかける残り秒数 */
   follow: number;
+  /** ため撃ちの倍率（無ければ 1） */
+  k?: number;
 }
 
 export interface BattleResult {

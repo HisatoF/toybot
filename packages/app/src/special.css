@@ -1,0 +1,315 @@
+/*
+ * 特殊チップ: 作戦タブの「特殊チップ」（付けている 1 枚の札・副の段・持ち物の一覧）と、店の棚。
+ * plist.css・parts.css の後に読む。動きは settings.css・polish.css の「動きを減らす」で止まる。
+ *
+ * 見た目は、すでにある型に揃える（特殊チップだけ別の絵の文法・呼び名・小道具を持ち込まない）:
+ * - 札の顔 = チップごとの線の絵（.picon と同じ形）。色は癖の札と同じ仲間分け（攻め＝黄・守り＝青紫・速さ＝緑）
+ * - 説明 = 癖の札の 1 文（.qtext）。倍率だけ仲間の色で強調
+ * - 付けている物 = 一覧の「選んでいる」と同じ青緑の縁
+ * - 副（もう 1 つの効き目）= 同じ絵を小さく。呼び名は付けない
+ * 動かすのは、引いたときの副の絵だけ（ぱらぱら切り替わって、決まった絵がぽんと出る）。
+ */
+
+/* ---------- 作戦タブの上の札（作戦／特殊チップ） ---------- */
+/* 一覧が下を通るので、帯は透かさない。上の余白まで覆って、すき間から中身を見せない */
+.slots.two {
+  grid-template-columns: 1fr 1fr;
+  top: calc(var(--sp-1) * -1);
+  padding-top: var(--sp-2);
+  background: var(--surface);
+  /* 下を通る札の縁（外へ 1〜2px 出る）も隠す */
+  box-shadow:
+    -2px 0 0 var(--surface),
+    2px 0 0 var(--surface);
+}
+.slot .stx {
+  flex: 1;
+}
+.slot .spicon {
+  --ps: 28px;
+}
+.slot .spicon.sm {
+  --ps: 20px;
+}
+.slot .spicon.blank {
+  box-shadow: inset 0 0 0 2px currentColor;
+  font-size: var(--fs-lg);
+  opacity: 0.5;
+}
+
+/* ---------- 札の顔: チップの絵（色は効き目の仲間） ---------- */
+.spicon {
+  --ps: 34px;
+  --qc: var(--good);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--ps);
+  height: var(--ps);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--qc) 55%, var(--card));
+}
+.spicon svg {
+  width: 64%;
+  height: 64%;
+}
+.spicon.e-dmg {
+  --qc: var(--glow);
+}
+.spicon.e-armor {
+  --qc: var(--read);
+}
+.spicon.lg {
+  --ps: 56px;
+  border-radius: var(--r-lg);
+}
+/* 副の小さい絵 */
+.spicon.sm {
+  --ps: 24px;
+  border-radius: var(--r-sm);
+}
+/* まだ引いていない副: 点線の空き枠 */
+.spicon.blank {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--fill-5);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* 説明の 1 文（癖の札と同じ）。紙の面では、強調する倍率を読める濃さの色にする */
+.spitem .qtext,
+.sphero .qtext,
+.sprow .qtext {
+  --qt: var(--good-fg);
+}
+.spitem .qtext.e-dmg,
+.sphero .qtext.e-dmg,
+.sprow .qtext.e-dmg {
+  --qt: var(--glow-fg);
+}
+.spitem .qtext.e-armor,
+.sphero .qtext.e-armor,
+.sprow .qtext.e-armor {
+  --qt: var(--read-ink);
+}
+.spitem .qtext b,
+.sphero .qtext b,
+.sprow .qtext b {
+  color: var(--qt);
+}
+/* 「与える傷が 1.35 倍」の途中では折り返さない（きっかけの後ろで折る） */
+.qtext .qeff {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* ---------- 付けている 1 枚の札 ---------- */
+.sphero {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-lg);
+  background: rgba(79, 209, 197, 0.12);
+  border: 1px solid var(--a-fg);
+  box-shadow:
+    0 0 0 1px var(--a-fg),
+    0 2px 0 1px var(--a-fg);
+}
+.sphero.empty {
+  gap: var(--sp-1);
+  padding: var(--sp-5) var(--sp-4);
+  text-align: center;
+  background: transparent;
+  box-shadow: none;
+  border: 2px dashed var(--fill-4);
+}
+.sphero.empty b {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+.sphero.empty small {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.sph-main,
+.sph-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+.sph-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sph-name {
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.sph-main .qtext {
+  font-size: var(--fs-md);
+}
+.sph-main .qtext b {
+  font-size: var(--fs-xl);
+}
+.sph-off {
+  flex: none;
+  align-self: flex-start;
+}
+/* 下の段: 副（もう 1 つの効き目）。主の絵の幅に合わせて、小さい絵を右寄せに置く */
+.sph-sub {
+  flex-wrap: wrap;
+  background: var(--surface);
+  border-top: 1px solid var(--edge);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+.sph-sub > .spicon {
+  --ps: 32px;
+  margin-left: calc(56px - 32px);
+}
+.sph-subname {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.sph-hint {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.sph-sub .why,
+.sph-note {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+.sph-sub .why {
+  color: var(--b-fg);
+}
+.sph-note {
+  color: var(--muted);
+}
+/* 引いている間は、前の効き目の文字を薄くする */
+.sph-sub.rolling .sph-tx {
+  opacity: 0.35;
+  transition: opacity var(--dur);
+}
+
+/* 引く／引き直す（どちらもコイン）。言葉が替わっても幅を変えない */
+.subbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-width: 9.5em;
+  white-space: nowrap;
+}
+/* 引き直す前のひと呼吸: もう一度押すと引き直す */
+.subbtn.armed {
+  background: var(--fg);
+  color: var(--on-fg);
+}
+.subbtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.subbtn .coin {
+  width: 14px;
+  height: 14px;
+  margin-left: var(--sp-1);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--glow-hi) 0 18%, var(--glow) 20% 62%, var(--coin-deep) 64%);
+}
+
+/* 引いた直後に 1 回: 決まった絵がぽんと出て、名前と説明が下から現れる */
+@keyframes sp-land {
+  0% {
+    transform: scale(0.4) rotate(-14deg);
+  }
+  60% {
+    transform: scale(1.35) rotate(6deg);
+  }
+}
+.spicon.land {
+  animation: sp-land 0.45s var(--ease-spring) both;
+}
+.sph-tx.reveal > * {
+  animation: fadeUp var(--dur-slow) 0.15s var(--ease-out) both;
+}
+
+/* ---------- 持ち物の一覧 ---------- */
+.sphead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.sphead .count {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+}
+.opt.spitem {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  position: relative;
+}
+/* 選んでいる印は、絵の角に小さく（パーツ一覧の行と同じ） */
+.opt.spitem.on {
+  padding-left: var(--sp-3);
+}
+.opt.spitem.on::before {
+  left: 36px;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  background-size: 10px;
+}
+.spi-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.spitem .qtext {
+  opacity: 0.85;
+}
+.opt.spitem.locked {
+  cursor: default;
+  box-shadow: none;
+  margin-bottom: var(--sp-2);
+}
+.opt.spitem.locked:hover {
+  background: var(--fill-1);
+  transform: none;
+}
+.spitem.locked .spicon,
+.spitem.locked .spi-tx {
+  opacity: 0.55;
+}
+.spitem.locked .ptag {
+  flex: none;
+  margin-left: auto;
+}
+
+/* ---------- 店の棚 ---------- */
+.sprow .cname {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sprow .qtext {
+  font-weight: 400;
+}

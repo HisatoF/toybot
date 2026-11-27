@@ -34,7 +34,7 @@
 }
 .sback:hover {
   background: var(--fill-3);
-  color: var(--paper);
+  color: var(--fg);
 }
 .stitle {
   margin: 0;
@@ -46,7 +46,7 @@
   white-space: nowrap;
 }
 .stitle svg {
-  color: var(--a);
+  color: var(--a-fg);
 }
 
 /* 見出しの下の段: その画面の中のタブ（押す札の形）。幅いっぱいに等分して位置を揃える */
@@ -85,7 +85,7 @@
 }
 .bktop span:last-child {
   margin-left: auto;
-  color: var(--glow);
+  color: var(--glow-fg);
   font-weight: 900;
 }
 .bkrow {
@@ -166,7 +166,7 @@
   grid-column: 2 / -1;
   font-size: var(--fs-xs);
   font-weight: 800;
-  color: var(--b);
+  color: var(--b-fg);
 }
 .bkcard .lpic {
   position: relative;
@@ -215,18 +215,18 @@
   color: var(--ink);
 }
 .bkrow.now .lst {
-  color: var(--glow);
+  color: var(--glow-fg);
 }
 .bkrow.me .bkcard {
-  border-color: var(--a);
+  border-color: var(--a-fg);
 }
 .bkrow.me .bktx b {
-  color: var(--a);
+  color: var(--a-fg);
 }
 .lclear {
   font-size: var(--fs-xl);
   font-weight: 900;
-  color: var(--glow);
+  color: var(--glow-fg);
   padding: 12px 0;
 }
 
@@ -252,13 +252,13 @@
   color: var(--muted);
 }
 .lgchip.done small {
-  color: var(--good);
+  color: var(--good-fg);
 }
 .lgchip.now {
-  border-color: var(--a);
+  border-color: var(--a-fg);
 }
 .lgchip.now small {
-  color: var(--glow);
+  color: var(--glow-fg);
 }
 .lgchip.locked {
   opacity: 0.45;
@@ -273,8 +273,8 @@
   padding: 14px;
   margin-bottom: 12px;
   border-radius: var(--r-lg);
-  background: var(--fill-1);
-  border: 1px solid var(--edge);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 .mcard:first-child {
   margin-top: 14px;
@@ -305,7 +305,7 @@
   flex: none;
   font-size: var(--fs-lg);
   font-weight: 900;
-  color: var(--glow);
+  color: var(--glow-fg);
   margin: 0 -10px;
   z-index: 1;
   text-shadow: 0 2px 0 var(--ink);
@@ -369,7 +369,7 @@
   font: inherit;
   font-weight: 800;
   font-size: var(--fs-base);
-  color: var(--paper);
+  color: var(--fg);
   background: var(--fill-2);
   border: 1px solid var(--fill-4);
   border-radius: var(--r-lg);

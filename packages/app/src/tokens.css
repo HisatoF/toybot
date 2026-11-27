@@ -4,49 +4,66 @@
  * - 余白・影・動きも、なるべくここの名前を使う
  * - 部品の見本は開発用の design.html（vite で開いて /design.html）
  *
+ * 画面の見立て（トンマナ）: 子ども部屋の机の上。画面の地は「工作マット」（深い緑に方眼）、
+ * その上に「生成りの紙の札」（説明書・値札）と「積み木のボタン」が載る。対戦中の表示
+ * （名札・時計・頭上の耐久・試合前の札・結果の札）も紙の札で、陣営は札の縁の色で示す。
+ *
+ * 面は2種類あり、色の名前はどちらの面に載っているかで値が切り替わる（下の「面ごとの値」）:
+ *   マットの面（暗い。:root と、紙の中の濃い帯）… 文字は生成り
+ *   紙の面（明るい。右の板・数値の札・窓・ホームの札・対戦中の札）… 文字は濃い紺
+ * 画面の CSS は面を気にせず --fg・--muted・--fill-N・--a-fg などを使えば、どちらの面でも読める。
+ *
  * 色の決まり（ADR-055・090 から）:
  *   陣営は A=青緑・B=赤橙。溜め（予備動作）は黄、読み（読む条件・読み勝ち）は紫。
  *   黄は溜め専用なので、塗りの色や飾りには使わない（大ボタンだけは「次の一手」として黄を使う）。
  */
 :root {
-  /* ---------- 色: 基本 ---------- */
-  --ink: #1b1f2e; /* 濃い紺: 明るい面の上の文字・縁取り */
-  --paper: #f3f1ea; /* 生成り: 暗い面の上の文字・選んでいる物 */
-  --a: #4fd1c5; /* 陣営 A（自分）・選んでいる印 */
-  --b: #ff7a6b; /* 陣営 B（相手）・できない理由・警告 */
+  /* ---------- 色: 変わらない色（どの面でも同じ。塗りつぶしに使う） ---------- */
+  --ink: #1b1f2e; /* 濃い紺: 明るい塗りの上の文字・縁取り */
+  --paper: #f3f1ea; /* 生成り */
+  --a: #4fd1c5; /* 陣営 A（自分）・選んでいる印の塗り */
+  --b: #ff7a6b; /* 陣営 B（相手）・警告の塗り */
   --glow: #ffc845; /* 溜めの黄・次の一手の大ボタン・コイン */
   --glow-deep: #b88a1c; /* 黄のボタンの厚み */
   --read: #9b8cff; /* 読み */
-  --good: #7fe0b0; /* 今より良い・増える */
-  --worse: #ff8a7a; /* 今より悪い・減る */
+  --good: #7fe0b0; /* 今より良い・増える（塗り） */
+  --worse: #ff8a7a; /* 今より悪い・減る（塗り） */
   --white: #ffffff; /* 光の芯 */
+  --sheen: rgba(255, 255, 255, 0.3); /* ボタンや棒の上の照り（どの面でも白） */
+  --sheen-2: rgba(255, 255, 255, 0.5); /* ボタンを横切る光 */
   --glow-hi: #fff0b8; /* コインの照り */
   --glow-soft: #fff3cf; /* 黄の札の地 */
   --coin-deep: #c99419; /* コインの縁 */
-  --read-ink: #d9d3ff; /* 紫の札の文字 */
-  --good-ink: #c9ffe6; /* 緑の札の文字 */
   --wood: #e8dcc6; /* タイトルの床（読み込み前） */
   --pad-a: #6cc46a; /* パッドの A ボタンの色 */
   --pad-b: #e8665a; /* パッドの B ボタンの色 */
+  --pad-x: #6ba8ff; /* パッドの X ボタンの色 */
+  --card: #f7f2e6; /* 紙の札の地 */
+  --card-sunk: #ebe4d2; /* 紙の中の一段沈んだ所 */
+  --card-edge: #d8ceb6; /* 紙の札の厚み（下の縁） */
+  --tape: #9fc3d6; /* マスキングテープ（札を留める飾り）。水色のしま */
+  --tape-2: #c3dbe6;
 
-  /* ---------- 色: 面（奥から手前へ） ---------- */
-  --bg: #22303a; /* 画面のいちばん奥 */
-  --bg-lit: #35505e; /* 展示台の光の中心 */
-  --bg-lit-2: #3a5664;
-  --surface: #1d2730; /* 横の板（ガレージの右） */
-  --surface-sunk: #161c28; /* 板の中の一段沈んだ所・選び窓 */
-  --panel: rgba(27, 31, 46, 0.86); /* 3D の上に浮かぶ板 */
-  --panel-solid: rgba(24, 28, 42, 0.96);
+  /* ---------- 色: 工作マット（画面の地） ---------- */
+  --bg: #1f3d3a; /* マットの地 */
+  --bg-lit: #366a62; /* 机の明かりが当たる所 */
+  --bg-lit-2: #3c746b;
+  --mat-line: rgba(214, 240, 228, 0.06); /* 方眼の細い線 */
+  --mat-line-2: rgba(214, 240, 228, 0.12); /* 方眼の太い線（5 ますごと） */
+  --mat-grid: 28px; /* 方眼の1ます */
+  /* マットの方眼（背景の重ね。下に地の色やぼかしを足して使う） */
+  --mat-bg:
+    linear-gradient(var(--mat-line-2) 1px, transparent 1px) 0 0 / calc(var(--mat-grid) * 5) calc(var(--mat-grid) * 5),
+    linear-gradient(90deg, var(--mat-line-2) 1px, transparent 1px) 0 0 / calc(var(--mat-grid) * 5)
+      calc(var(--mat-grid) * 5),
+    linear-gradient(var(--mat-line) 1px, transparent 1px) 0 0 / var(--mat-grid) var(--mat-grid),
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 1px) 0 0 / var(--mat-grid) var(--mat-grid);
 
-  /* 白の薄い重ね（暗い面の上のボタン・札の地） */
-  --fill-1: rgba(255, 255, 255, 0.05);
-  --fill-2: rgba(255, 255, 255, 0.08);
-  --fill-3: rgba(255, 255, 255, 0.12);
-  --fill-4: rgba(255, 255, 255, 0.2);
-  --fill-5: rgba(255, 255, 255, 0.3);
-  --fill-6: rgba(255, 255, 255, 0.5);
-  --edge: rgba(255, 255, 255, 0.09); /* 板の細い縁 */
-  --muted: rgba(243, 241, 234, 0.7); /* 補足の文字 */
+  /* ---------- 影 ---------- */
+  --shadow: 0 10px 30px rgba(8, 12, 20, 0.35), 0 2px 6px rgba(8, 12, 20, 0.25);
+  --shadow-sm: 0 6px 14px rgba(8, 12, 20, 0.25);
+  /* マットに置いた紙の札の影（下の縁の厚み＋落ちる影） */
+  --shadow-card: 0 3px 0 rgba(8, 20, 18, 0.35), 0 12px 26px rgba(6, 18, 16, 0.38);
 
   /* ---------- 文字 ---------- */
   --font: 'M PLUS Rounded 1c', system-ui, 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', sans-serif;
@@ -82,11 +99,6 @@
   --sp-6: 24px;
   --sp-8: 32px;
 
-  /* ---------- 影 ---------- */
-  --shadow: 0 10px 30px rgba(8, 12, 20, 0.35), 0 2px 6px rgba(8, 12, 20, 0.25);
-  --shadow-sm: 0 6px 14px rgba(8, 12, 20, 0.25);
-  --shadow-text: 0 1px 2px rgba(0, 0, 0, 0.6);
-
   /* ---------- 動き（動きを減らす設定では settings.css・polish.css が止める） ---------- */
   --dur-fast: 0.12s;
   --dur: 0.2s;
@@ -100,4 +112,92 @@
   --z-modal: 50;
 
   font-family: var(--font);
+}
+
+/*
+ * ---------- 面ごとの値 ----------
+ * マットの面（暗い）。:root のほか、紙の中に置く濃い帯（ガレージの下の挑戦の帯）と、
+ * 札の中の絵の窓（マットに置いたマシンの絵）もここに入れる。
+ * 対戦の下の操作の帯（#bar）と予想の窓（#predict）は :root の値のまま（濃い面に生成りの文字）。
+ */
+:root,
+.gfoot,
+.hart,
+.mart,
+.sart,
+.on-mat {
+  --fg: var(--paper); /* 文字・選んでいる物の塗り */
+  --on-fg: var(--ink); /* --fg で塗った物の上の文字 */
+  --muted: rgba(243, 241, 234, 0.72); /* 補足の文字 */
+  /* 色のついた文字と細い線（面に合わせた濃さ） */
+  --a-fg: var(--a);
+  --b-fg: var(--b);
+  --glow-fg: var(--glow);
+  --good-fg: var(--good);
+  --worse-fg: var(--worse);
+  --read-ink: #d9d3ff; /* 紫の札の文字 */
+  --good-ink: #c9ffe6; /* 緑の札の文字 */
+  /* 面（奥から手前へ） */
+  --surface: #1a3331; /* 横の板 */
+  --surface-sunk: #142827; /* 板の中の一段沈んだ所・見出しの帯 */
+  --panel: rgba(20, 38, 37, 0.88); /* 立体の上に浮かぶ板 */
+  --panel-solid: rgba(18, 34, 33, 0.96);
+  /* 薄い重ね（ボタン・札の地）: 暗い面では白を重ねる */
+  --fill-1: rgba(255, 255, 255, 0.05);
+  --fill-2: rgba(255, 255, 255, 0.08);
+  --fill-3: rgba(255, 255, 255, 0.12);
+  --fill-4: rgba(255, 255, 255, 0.2);
+  --fill-5: rgba(255, 255, 255, 0.3);
+  --fill-6: rgba(255, 255, 255, 0.5);
+  --edge: rgba(255, 255, 255, 0.1); /* 板の細い縁 */
+  --shadow-text: 0 1px 2px rgba(0, 0, 0, 0.6);
+  /* 積み木のボタンの厚み（下の縁） */
+  --block: rgba(0, 0, 0, 0.32);
+  color: var(--fg);
+}
+
+/* 紙の面（明るい）: ガレージの右の板・数値の札・窓・ホームや店の札・対戦中の札 */
+.scout,
+.telop,
+.plate,
+.timer,
+.ohp,
+.tag,
+.rcard,
+#banner,
+#intro .iside,
+#intro .istage,
+.gpanel,
+#gstats,
+.smodal,
+.setbox,
+.htile,
+.mcard,
+.vsbar,
+.on-paper {
+  --fg: var(--ink);
+  --on-fg: var(--card);
+  --muted: rgba(27, 31, 46, 0.68);
+  --a-fg: #08766d;
+  --b-fg: #c23b2b;
+  --glow-fg: #855600;
+  --good-fg: #1b7f4f;
+  --worse-fg: #c23b2b;
+  --read-ink: #4a39b8;
+  --good-ink: #17694a;
+  --surface: var(--card);
+  --surface-sunk: var(--card-sunk);
+  --panel: rgba(247, 242, 230, 0.95);
+  --panel-solid: var(--card);
+  /* 明るい面では濃い紺を重ねる */
+  --fill-1: rgba(27, 31, 46, 0.045);
+  --fill-2: rgba(27, 31, 46, 0.075);
+  --fill-3: rgba(27, 31, 46, 0.11);
+  --fill-4: rgba(27, 31, 46, 0.18);
+  --fill-5: rgba(27, 31, 46, 0.28);
+  --fill-6: rgba(27, 31, 46, 0.45);
+  --edge: rgba(27, 31, 46, 0.14);
+  --shadow-text: none;
+  --block: var(--card-edge);
+  color: var(--fg);
 }

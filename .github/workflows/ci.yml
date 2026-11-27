@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   check:
-    name: 点検（型・整形・依存の向き・純粋さ・肥大化・テスト）
+    name: 点検（型・整形・依存の向き・純粋さ・肥大化・Wiki・テスト）
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,6 +29,7 @@ jobs:
       - run: npm run check:purity
       - run: npm run check:size
       - run: npm run check:tokens
+      - run: npm run check:wiki
       - run: npm test
       - name: 画面の組み立て（vite build）
         run: npm run app:build

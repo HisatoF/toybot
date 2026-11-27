@@ -9,16 +9,17 @@
  */
 import type { Build } from '@toybot/types';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
-import { comboOf, stats, type MachineStats } from '@toybot/engine';
+import { comboOf, stats } from '@toybot/engine';
 import { equipLoot, equipPlain, wearing, type Loot } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
 import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
-import { statLabel } from './stat-icons';
+import { keyLabel } from './stat-icons';
 import { arrange, cycleSort, isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
 import { detailSheet, type Entry, type Num } from './part-detail';
+import { armAxes, armRows, chassisRows, numAxes } from './part-spec';
 import { shopTiles } from './shop-tiles';
-import { armNums, cell, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
+import { armNums, cell, chassisNums, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
 import {
   actionName,
   chassisName,
@@ -45,8 +46,6 @@ export interface PickerHost {
   set(patch: Partial<Build>): void;
   render(): void;
   preview(patch: Partial<Build> | null): void;
-  /** 店の画面を開く（無ければ店へのボタンを出さない） */
-  openShop?(): void;
 }
 
 const ARMS: [ArmSlot, UiKey][] = [
@@ -60,7 +59,7 @@ const ARM_COLS: Record<ArmSlot, UiKey[]> = {
   sub: ['dmgK', 'rangeK', 'cdK'],
   device: ['dmgK', 'cdK'],
 };
-const CHASSIS_COLS: UiKey[] = ['hp', 'spd', 'wcapS', 'ocapS'];
+const CHASSIS_COLS: UiKey[] = ['hp', 'armorS', 'spd', 'wcapS', 'ocapS'];
 
 /** 「これから並ぶ」を開いたままにするか（描き直しても閉じない） */
 let laterOpen = false;
@@ -101,13 +100,18 @@ export class PartPicker {
   sheet(): { el: HTMLElement; patch: Partial<Build>; entry: Entry } | null {
     const e = this.openEntry;
     if (!e) return null;
-    return { el: detailSheet(this.g, e, () => this.toggle(null)), patch: e.patch, entry: e };
+    // お気に入り（どの並べ方でも上に出る）は札の見出しで切り替える。持ち物だけ
+    const fav =
+      e.state === 'owned' && e.title !== t('none')
+        ? { on: isFav(e.id), toggle: () => (toggleFav(e.id), this.g.render()) }
+        : null;
+    return { el: detailSheet(this.g, e, () => this.toggle(null), fav), patch: e.patch, entry: e };
   }
 
   chassis(cur: string | undefined): HTMLElement[] {
     const b = this.g.build;
     const base = stats(GAME_DATA, b);
-    const baseNums = this.chassisNums(base);
+    const baseNums = chassisNums(base);
     const all: [string, Entry][] = [];
     for (const z of ['S', 'M', 'L'] as const) {
       for (const [k, c] of Object.entries(GAME_DATA.chassis)) {
@@ -123,17 +127,24 @@ export class PartPicker {
           on: k === cur,
           icon: partKind('legs', lg),
           title: chassisName(k, c.name),
-          nums: compare(this.chassisNums(s), baseNums),
+          nums: compare(chassisNums(s), baseNums),
           cost: [],
-          lines: [descText(c.d), acts.length ? `${t('acts')}: ${acts.join('・')}` : ''],
+          lines: [
+            descText(c.d),
+            acts.length ? `${t('acts')}: ${acts.join('・')}` : '',
+            s.armor > 0 ? t('armorHelp') : '',
+          ],
           warn: k === cur ? null : warnOf(s),
           patch,
+          rows: () => chassisRows(c.frame, c.legs, c.defense),
         });
         all.push([frameName(z, GAME_DATA.frames[z].name), e]);
       }
     }
     const es = all.map(([, e]) => e);
     scaleBars(es, CHASSIS_COLS);
+    const worn = es.find((e) => e.on);
+    for (const e of es) e.radar = () => numAxes(e.nums, e.on ? undefined : worn?.nums);
     this.pickOpen(es);
     const sale = arrange(es.filter((e) => e.state === 'sale'));
     const later = arrange(es.filter((e) => e.state === 'locked'));
@@ -146,7 +157,7 @@ export class PartPicker {
         out.push(this.head(z, g.length, CHASSIS_COLS, false), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
       }
     }
-    return [...out, ...this.toShop(sale.length)];
+    return out;
   }
 
   arms(): HTMLElement[] {
@@ -183,6 +194,8 @@ export class PartPicker {
           arm: true,
           warn: on ? null : warnOf(s),
           patch,
+          radar: () => armAxes(slot, k, b[slot]),
+          rows: () => (k === 'none' ? [] : armRows(part, s.p[slot])),
         }),
       );
     }
@@ -214,7 +227,7 @@ export class PartPicker {
       out.push(head, ...arrange(quirky).map((e) => this.row(e, cols, true)));
     }
     if (!prefs.cats.plain && !(prefs.cats.quirk && quirky.length)) out.push(h('p', 'pempty', t('catNone')));
-    return [...out, ...this.toShop(sale.length)];
+    return out;
   }
 
   /** ショップ: 今並んでいる物と、これから並ぶ物（たたむ） */
@@ -230,15 +243,6 @@ export class PartPicker {
   /** 店は品の絵が主役の札（パネル）で並べる（shop-tiles.ts） */
   private tiles(es: Entry[]): HTMLElement {
     return shopTiles(es, this.g, this.detail, this.openEntry?.patch ?? null);
-  }
-
-  /** 持ち物の下に、店で買える品の数と店へのボタン（店は別の画面） */
-  private toShop(n: number): HTMLElement[] {
-    if (!n || !this.g.openShop) return [];
-    const b = h('button', 'pgoshop') as HTMLButtonElement;
-    b.append(h('span', '', t('toShop')), h('span', 'n', String(n)), h('i', '', '→'));
-    b.onclick = () => this.g.openShop?.();
-    return [b];
   }
 
   /** 差し込み口の札: 今付けている物を絵と名前で見せ、押すとその口の一覧に切り替える */
@@ -324,6 +328,8 @@ export class PartPicker {
       warn: on ? null : warnOf(s),
       patch,
       loot: l,
+      radar: () => armAxes(slot, l.part, on ? l.part : b[slot]),
+      rows: () => armRows(part, s.p[slot]),
       onRow: () => (on ? this.toggle(`loot:${l.id}`) : this.g.set(patch)),
     };
   }
@@ -360,13 +366,15 @@ export class PartPicker {
 
   /** 詳しくの札を開く・閉じる */
   private toggle(id: string | null): void {
+    const was = this.detail;
     this.detail = this.detail === id ? null : id;
     if (!this.detail) this.openEntry = null;
     this.g.render();
-    // 開いたら札の最初のボタンへ、閉じたら元の行の「詳しく」へ焦点を移す（パッド・キーボード用）
-    const focus = id
+    // 開いたら札の最初のボタンへ、閉じたら開いていた行へ焦点を移す（パッド・キーボード用）
+    const row = [...document.querySelectorAll<HTMLElement>('#glist .prow')].find((r) => r.dataset.id === was);
+    const focus = this.detail
       ? document.querySelector<HTMLElement>('.psheet .pmain:not(:disabled)')
-      : document.querySelector<HTMLElement>('#glist .prow.open .pinfo');
+      : (row?.querySelector<HTMLElement>('.pcard') ?? document.querySelector<HTMLElement>('#glist .pcard.on'));
     focus?.focus({ preventScroll: true });
   }
 
@@ -384,34 +392,34 @@ export class PartPicker {
     nm.append(h('b', '', name), h('span', 'count', String(n)));
     e.append(nm);
     // 見出しを押すと並べ替え（良い順 → 逆順 → 元の順）。今の並べ方に▼▲
-    const sortBtn = (k: string, label: HTMLElement | string, cls = 'pcol') => {
+    const sortBtn = (k: string, label: HTMLElement | string, cls = 'pcol', name = '') => {
       const c = h(
         'button',
         cls + (prefs.sort?.k === k ? ' sorted' + (prefs.sort.rev ? ' rev' : '') : ''),
       ) as HTMLButtonElement;
       c.append(label);
-      c.title = t('sortBy');
+      // 印だけの見出しは、読み上げと吹き出しに言葉を出す
+      c.title = name ? `${name}（${t('sortBy')}）` : t('sortBy');
+      if (name) c.setAttribute('aria-label', c.title);
       c.onclick = () => {
         cycleSort(k);
         this.g.render();
       };
       return c;
     };
-    for (const k of cols)
-      // 車体の重量・出力の上限は、武装と同じ印に「上限」
-      e.append(
-        sortBtn(k, k === 'wcapS' || k === 'ocapS' ? statLabel(k === 'wcapS' ? 'weight' : 'output', t('capS')) : t(k)),
-      );
-    if (cost) {
-      const both = h('span', 'pcoststack');
-      both.append(statLabel('weight', t('weight'), true, 13), statLabel('output', t('output'), true, 13));
-      e.append(sortBtn('cost', both, 'pcol c'));
-    }
+    // 見出しは印だけで出す（耐久＝ハート・装甲＝盾・速さ＝羽の付いた靴・威力・射程・間隔、車体の上限は重量・出力の印）。
+    // 言葉は吹き出しと読み上げに回す。武装の重量・出力は行の中に印つきで出ているので、見出しには置かない
+    for (const k of cols) e.append(sortBtn(k, keyLabel(k, t(k), true, 17), 'pcol', t(k)));
     e.classList.toggle('nocost', !cost);
     return e;
   }
 
-  /** 一覧の1行: 押す札（絵・名前・数値の棒）と、横の「詳しく」 */
+  /**
+   * 一覧の1行: 押す札（絵・名前・数値の棒）と、横の「詳しく」（i）。
+   * 札を押すと付け替える。i は付け替えずに「詳しく」の札を開く（付ける前に細かい数値を見られる。
+   * 開いている間は展示台に試しに付けた姿が出て、札の「付ける」で付け替える）。
+   * お気に入りの切り替えは詳しくの札の ★ に移した（行の横を i だけにして、押す所を大きくするため）
+   */
   private row(e: Entry, cols: UiKey[], cost: boolean): HTMLElement {
     const wrap = h('div', 'prow' + (this.detail === e.id ? ' open' : ''));
     wrap.dataset.id = e.id;
@@ -428,7 +436,7 @@ export class PartPicker {
     const ic = h('span', 'picon');
     ic.innerHTML = partIcon(e.icon);
     const nm = h('span', 'pname');
-    nm.append(h('b', '', e.title));
+    nm.append(h('b', isFav(e.id) ? 'faved' : '', e.title));
     const tags = e.tags();
     if (e.warn) tags.unshift(h('span', 'ptag warn', '⚠'));
     if (tags.length) {
@@ -439,35 +447,17 @@ export class PartPicker {
     c.append(ic, nm);
     for (const k of cols) c.append(cell(e.nums.find((x) => x.k === k)));
     if (cost) c.append(costCell(e.cost, !!e.warn));
-    if (e.warn) c.title = e.warn;
+    c.title = e.warn ?? (e.on ? t('details') : (e.lines[0] ?? ''));
     c.onmouseenter = c.onfocus = () => this.g.preview(e.patch);
     c.onmouseleave = c.onblur = () => this.g.preview(this.openEntry?.patch ?? null);
     c.onclick = e.onRow;
+    // 行の横は「詳しく」（i）だけ。行の高さいっぱいの押しやすい大きさにする
     const info = h('button', 'pinfo' + (this.detail === e.id ? ' on' : ''), 'i') as HTMLButtonElement;
     info.title = info.ariaLabel = t('details');
+    info.setAttribute('aria-expanded', String(this.detail === e.id));
     info.onclick = () => this.toggle(e.id);
-    const fav = isFav(e.id);
-    const star = h('button', 'pfav' + (fav ? ' on' : ''), fav ? '★' : '☆') as HTMLButtonElement;
-    star.title = star.ariaLabel = t(fav ? 'favOff' : 'favOn');
-    star.setAttribute('aria-pressed', String(fav));
-    star.onclick = () => {
-      toggleFav(e.id);
-      this.g.render();
-    };
-    const side = h('div', 'pside');
-    side.append(star, info);
-    wrap.append(c, side);
+    wrap.append(c, info);
     return wrap;
-  }
-
-  /** 車体の数値: 耐久・速さ・積める重量・出力の上限 */
-  private chassisNums(s: MachineStats): Num[] {
-    return [
-      { k: 'hp', txt: String(s.hp), v: s.hp, dir: 1 },
-      { k: 'spd', txt: String(s.spd), v: s.spd, dir: 1 },
-      { k: 'wcapS', txt: String(s.wcap), v: s.wcap, dir: 1 },
-      { k: 'ocapS', txt: String(s.ocap), v: s.ocap, dir: 1 },
-    ];
   }
 
   /** 「これから並ぶ」に入れる物（まだ並ばない物と、勝ち抜くともらえる物） */
