@@ -25,6 +25,17 @@ export function steer(ctx: World, me: Machine, tx: number, ty: number, burst: bo
   me.vy += (ty - me.vy) * k;
 }
 
+/**
+ * 手で動かす向きを、いちばん近い「移動の行動」の名前に直す（相手へ向かう = 接近、離れる = 距離をとる、横 = 回り込む、
+ * 入力なし = 留まる）。画面の表示・振り返りの集計・「向かってくる相手は強く押される」の判定を、作戦の移動と同じに扱うため
+ */
+export function handAct(hand: readonly [number, number], ux: number, uy: number): ActionKey {
+  const n = Math.hypot(hand[0], hand[1]);
+  if (n < 0.05) return 'hold';
+  const f = (hand[0] * ux + hand[1] * uy) / n;
+  return f > 0.5 ? 'approach' : f < -0.5 ? 'retreat' : 'strafe';
+}
+
 /** 作戦の移動（詰める・離れる・回り込む・保つ・隠れる）が向かいたい向き。長さは 1 以下 */
 export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: number, uy: number): [number, number] {
   const { obs, motion: MO } = ctx,

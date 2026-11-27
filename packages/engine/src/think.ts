@@ -5,7 +5,7 @@ import { clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
 import { losOK } from './queries';
-import { escapeWall, moveDir, steer } from './steer';
+import { escapeWall, handAct, moveDir, steer } from './steer';
 import type { World } from './world';
 
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
@@ -18,7 +18,9 @@ export function thinkAndSteer(ctx: World): void {
       dy = en.y - me.y,
       d = Math.hypot(dx, dy) || 1,
       ux = dx / d,
-      uy = dy / d;
+      uy = dy / d,
+      // 手で動かしているマシンは、移動だけ作戦チップの代わりに渡された向きで動く（攻撃・防御は作戦チップのまま）
+      hand = ctx.manual?.[i];
     me.dodgeCd -= dt;
     me.lungeCd -= dt;
     me.jumpCd = (me.jumpCd || 0) - dt;
@@ -131,7 +133,7 @@ export function thinkAndSteer(ctx: World): void {
           if (rec) E.push({ f: ctx.fi, from: i, finish: true, n: ch, tx: me.x, ty: me.y });
         }
       } else setRule(ctx, me, 'at', -1, null);
-      const [mva, mvk] = pick(ctx, me, en, d, 'mv');
+      const [mva, mvk] = hand ? [handAct(hand, ux, uy), -1] : pick(ctx, me, en, d, 'mv');
       setRule(ctx, me, 'mv', mvk, mva);
     }
     me.tally[me.act.mv as string] = (me.tally[me.act.mv as string] || 0) + dt;
@@ -185,9 +187,10 @@ export function thinkAndSteer(ctx: World): void {
       if (me.lungeT <= 0) me.evAtk = ctx.t;
     } else {
       if (me.windT > 0) sp *= 0.25;
-      [vx, vy] = moveDir(ctx, me, en, d, ux, uy);
+      [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
     }
-    [vx, vy] = escapeWall(me, mv, vx, vy, ctx.fall);
+    // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
+    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall);
     const n = Math.hypot(vx, vy);
     if (n > 1) {
       vx /= n;

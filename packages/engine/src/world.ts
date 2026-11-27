@@ -8,6 +8,8 @@ import type { Bomb, Chaff, Decoy, Machine, Magnet, Mine, Shot, Turret } from './
 export interface World {
   /** 2台のマシン（0 = 先手、1 = 後手） */
   M: Machine[];
+  /** 手で動かす向き（このフレームのぶん。マシンの番号で引く。なければ作戦どおり動く） */
+  manual?: readonly (readonly [number, number] | null | undefined)[];
   /** シード付き乱数。対戦計算で使ってよい乱数はこれだけ */
   r: () => number;
   obs: Obstacle[];

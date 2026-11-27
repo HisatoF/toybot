@@ -20,7 +20,8 @@ export function verifyRun(rec: BattleRecord): { ok: true; run: BattleResult } | 
     if (errs.length) return { ok: false, reason: `構成が正しくない: ${errs[0]}` };
   }
   if (!GAME_DATA.stages[input.stage]) return { ok: false, reason: `ステージ ${input.stage} がない` };
-  const x = sim(GAME_DATA, input.a, input.b, input.stage, input.seed, false);
+  // 手で動かした試合は、動かした向きの並びも入力として同じように計算し直す
+  const x = sim(GAME_DATA, input.a, input.b, input.stage, input.seed, false, input.hand);
   if (x.win !== result.win || x.ko !== result.ko || Math.abs(x.t - result.t) > 1e-6)
     return { ok: false, reason: '計算し直した結果と合わない' };
   return { ok: true, run: x };

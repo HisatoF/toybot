@@ -128,6 +128,28 @@ describe('一人遊びの確かめ（ADR-125・126）', () => {
     expect(t3.used).toBe(false);
   });
 
+  it('手で動かした試合は、動かした向きの並びごと計算し直して確かめる（並びを書き換えた記録は通らない）', () => {
+    const { store, me, tickets } = setup();
+    const opp = firstOpp();
+    const [t0, t1] = [tickets[0]!, tickets[1]!];
+    const stage = LEAGUES[0]!.stage;
+    // 相手から離れ続ける並び（作戦どおりの試合とは、結果の時刻が変わる）
+    const hand: number[] = [];
+    for (let f = 0; f < 1800; f++) hand.push(-100, f % 60 < 30 ? 100 : -100);
+    const rec = (t: Ticket, h: number[] | undefined, by: number[] | undefined) =>
+      createRecord(
+        { engineVersion: ENGINE_VERSION, a: DEFAULT_BUILD, b: opp, stage, seed: t.seed, hand: h },
+        sim(GAME_DATA, DEFAULT_BUILD, opp, stage, t.seed, false, by),
+      );
+    const auto = sim(GAME_DATA, DEFAULT_BUILD, opp, stage, t0.seed, false),
+      manual = sim(GAME_DATA, DEFAULT_BUILD, opp, stage, t0.seed, false, hand);
+    expect([manual.win, manual.t]).not.toEqual([auto.win, auto.t]);
+    // 手で動かした結果に、並びを付けずに送ると合わない
+    expect(status(() => submitSolo(store, me, t0.id, rec(t0, undefined, hand), 'league'))).toBe(400);
+    // 並びごと送れば通る
+    expect(status(() => submitSolo(store, me, t1.id, rec(t1, hand, hand), 'league'))).toBe(200);
+  });
+
   it('持っていない物を使った記録は通らない', () => {
     const { store, me, tickets } = setup();
     const pricey = Object.entries(SHOP.items).find(([k, it]) => it.price > 0 && k.startsWith('main.'))![0];

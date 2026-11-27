@@ -20,7 +20,15 @@ export interface BattleInput {
   b: Build;
   stage: StageKey;
   seed: number;
+  /**
+   * 手で動かした試合だけ: A のマシンを動かした向きの並び（フレームごとに x, y の順、1/100 刻みの整数。-100〜100）。
+   * これも入力の一部で、同じ並びを渡せば同じ試合を計算し直せる（エンジンの sim の hand）。
+   * hisato:「設定の有無で、バトル中自機を動かせるようにして。」
+   */
+  hand?: number[];
 }
+/** 手で動かした向きの並びの長さの上限（60 秒 × 30 フレーム × x, y） */
+export const HAND_MAX = 60 * 30 * 2;
 
 /** 試合の結果の要約。再計算した結果と照らして、記録が正しいかを確かめるのにも使う */
 export interface BattleSummary {
@@ -84,6 +92,15 @@ export function decodeRecord(text: string): BattleRecord {
   if (typeof input.seed !== 'number' || !Number.isInteger(input.seed))
     throw new RecordFormatError('シードが壊れている');
   if (!isObj(input.a) || !isObj(input.b)) throw new RecordFormatError('構成が壊れている');
+  const hand = input.hand;
+  if (
+    hand !== undefined &&
+    (!Array.isArray(hand) ||
+      hand.length > HAND_MAX ||
+      hand.length % 2 !== 0 ||
+      hand.some((n) => !Number.isInteger(n) || n < -100 || n > 100))
+  )
+    throw new RecordFormatError('手で動かした向きの並びが壊れている');
   if (!isObj(result) || ![0, 1, -1].includes(result.win as number) || typeof result.t !== 'number')
     throw new RecordFormatError('結果が壊れている');
   if (v.frames !== undefined && !Array.isArray(v.frames)) throw new RecordFormatError('フレームが壊れている');
