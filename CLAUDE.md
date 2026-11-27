@@ -27,7 +27,7 @@
 - 足した物は開発用の見本 `/looks.html`（表から描く）で確かめる。データの名前と表が揃っているかは `npm run check`（packages/app/src/looks.test.ts）が止める。
 
 ## Wiki を直すとき
-- Wiki の元はリポジトリの `wiki/`。GitHub の Wiki の画面では直さない（`npm run wiki:publish` と GitHub Actions が、`wiki/` から一方向に反映する）。決まりの全文は `wiki/このWikiの育て方.md`。
+- Wiki はリポジトリの `wiki/` そのもので、GitHub のリポジトリの画面で読む（入口は `wiki/README.md`。GitHub の Wiki 機能は有料のため使わない、ADR-157）。ページを足したら `wiki/README.md` の目次に足す。決まりの全文は `wiki/このWikiの育て方.md`。
 - Wiki の役目は「入口・手引き・一覧」。決めた理由は ADR、コンセプトは concepts.md、パッケージの中の細かい手順は各 README に置いたまま、Wiki からはリンクする（同じことを2か所に書かない）。
 - 名前が「一覧-」で始まるページはデータから作る。手で直さず `npm run wiki:gen`。データ（packages/data/json）・コマンド（package.json の scripts）・エンジンの版を変えたら、同じ PR で作り直す（`npm run check` が古い一覧を止める）。
 - 対戦の決まり・コマンド・フォルダーの役目・手順を変えたら、同じ PR で対応するページを直す。どれを直すかは点検（`npm run check:wiki`）が「見直し候補」として出す（対応は `wiki/一覧-Wikiの対応表.md`）。見直したら、直す所がなくても頭の札の「最後に確かめた日」を今日にする。
