@@ -41,6 +41,7 @@
 | `packages/data/json/specials.json` | [一覧-特殊チップと癖](一覧-特殊チップと癖.md) |
 | `packages/data/json/stages.json` | [一覧-ステージとリーグ](一覧-ステージとリーグ.md) |
 | `packages/data/src/index.ts` | [手引き-ステージとリーグを足す](手引き-ステージとリーグを足す.md)、[手引き-チップを足す](手引き-チップを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md) |
+| `packages/engine/src/sim.ts` | [遊びの決まり](遊びの決まり.md) |
 | `packages/engine/src/version.ts` | [遊びの決まり](遊びの決まり.md)、[一覧-コマンドと版](一覧-コマンドと版.md) |
 | `packages/render/README.md` | [README](README.md)、[画面とデザインの型](画面とデザインの型.md)、[手引き-ステージとリーグを足す](手引き-ステージとリーグを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md)、[手引き-見た目を足す](手引き-見た目を足す.md) |
 | `packages/render/src/special-looks.ts` | [画面とデザインの型](画面とデザインの型.md)、[手引き-チップを足す](手引き-チップを足す.md) |

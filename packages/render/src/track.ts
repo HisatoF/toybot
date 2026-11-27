@@ -1,0 +1,43 @@
+/**
+ * 記録の位置の並びから、車体の向きと、転がった距離を作る（再生の前に 1 回。手で動かす試合は、記録が伸びるたびに作り直す）。
+ */
+import type { FrameRecord } from '@toybot/types';
+
+/** 位置の変化から向きをなめらかに出す（後退は向きを変えずにバック） */
+export function headings(F: FrameRecord[], key: 'a' | 'b', init: number): number[] {
+  const out = new Array<number>(F.length);
+  let h = init;
+  for (let i = 0; i < F.length; i++) {
+    const a = F[i][key] as number[],
+      b = F[Math.max(0, i - 3)][key] as number[];
+    const dx = a[0] - b[0],
+      dy = a[1] - b[1];
+    if (Math.hypot(dx, dy) > 1.5) {
+      let d = Math.atan2(dy, dx) - h;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      if (Math.abs(d) <= 2.4) h += d * 0.25;
+    }
+    out[i] = h;
+  }
+  return out;
+}
+export function rolls(F: FrameRecord[], key: 'a' | 'b'): number[] {
+  const out = new Array<number>(F.length);
+  let r = 0;
+  for (let i = 0; i < F.length; i++) {
+    if (i) {
+      const a = F[i][key] as number[],
+        b = F[i - 1][key] as number[];
+      r += Math.hypot(a[0] - b[0], a[1] - b[1]);
+    }
+    out[i] = r;
+  }
+  return out;
+}
+export const lerpAngle = (a: number, b: number, t: number) => {
+  let d = b - a;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return a + d * t;
+};

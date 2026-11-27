@@ -229,6 +229,15 @@ const UI = {
   setMotion: { ja: '動きを減らす', en: 'Reduce motion' },
   setMotionNote: { ja: 'スロー・止め・光る演出を控える', en: 'Tones down slow-mo, hit-stop and flashes' },
   setShake: { ja: '画面の揺れ', en: 'Screen shake' },
+  setManual: { ja: '自分で動かす', en: 'Drive it yourself' },
+  setManualNote: {
+    ja: '自分の試合で、マシンの移動を自分で動かす（攻撃・防御は作戦のまま）。キーボードは WASD・矢印、パッドは左スティック、タッチは画面をなぞる',
+    en: 'Steer your own machine in your matches (attacks and defense still follow tactics). WASD / arrows, left stick, or drag on the screen',
+  },
+  liveHint: {
+    ja: '自分で動かす: WASD・矢印 / 左スティック / 画面をなぞる',
+    en: 'Drive: WASD / arrows · left stick · drag',
+  },
   setIntent: { ja: '動きの向きの矢印', en: 'Movement arrows' },
   setIntentNote: {
     ja: '足元に、詰める・保つ・回り込む・離れるを出す',

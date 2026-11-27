@@ -7,15 +7,18 @@
  */
 import type { BattleEvent, Build, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
-import { ENGINE_VERSION, sim } from '@toybot/engine';
+import { ENGINE_VERSION, sim, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
-import { BattleView, FPS } from '@toybot/render';
+import { BattleView, FPS, type Match } from '@toybot/render';
+import { fillIntro } from './battle-intro';
+import { HandInput } from './hand-input';
+import { LiveBattle, recordOf } from './live-battle';
 import { Hud } from './hud';
 import { frameName, getLang, npcName, stageName, t, type Lang } from './i18n';
 import { renderResult, type SideStats } from './result';
 import { reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
-import { motionReduced } from './settings';
+import { motionReduced, settings } from './settings';
 import { pickCues, type CueEvent } from './audio/cues';
 import { sound } from './audio/player';
 
@@ -94,6 +97,11 @@ export class BattleScreen {
   /** 音を鳴らし終えたフレーム（飛ばして見たときは鳴らさない） */
   private heard = 0;
   private koHeard = false;
+  /** 手で動かす試合（設定「自分で動かす」。進めている間だけ）と、その入力・始めたときの頼み・描画に渡した試合 */
+  private live: LiveBattle | null = null;
+  private hand = new HandInput($('stage'));
+  private setup: MatchSetup | null = null;
+  private shown: Match | null = null;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ）。onAgain: 自分の試合の後の「次の試合」 */
   constructor(
@@ -119,12 +127,21 @@ export class BattleScreen {
       this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1;
       this.speedBtn.textContent = `${this.speed}×`;
     };
-    this.nextBtn.onclick = () => this.onNext();
+    this.nextBtn.onclick = () => this.leave();
     this.seek.oninput = () => this.jump(Number(this.seek.value));
+    // 手で動かす試合の途中で画面を閉じても、結果のない試合を残さない
+    window.addEventListener('pagehide', () => this.live && this.endLive());
   }
 
+  /** 試合の画面を出る。手で動かす試合の途中なら、残りを作戦どおりに計算して結果にしてから出る */
+  private leave(): void {
+    if (this.live) this.endLive();
+    this.onNext();
+  }
+
+  /** 記録の最後まで見せたか（手で動かす試合は、計算が終わるまで「まだ」） */
   private get ended(): boolean {
-    return this.pos >= this.view.frameCount - 1;
+    return !this.live && this.pos >= this.view.frameCount - 1;
   }
 
   private togglePlay(): void {
@@ -148,6 +165,7 @@ export class BattleScreen {
 
   /** 再生位置を動かす（止めて見る）。最後まで動かしたら決着の絵と結果を出す */
   private jump(frame: number): void {
+    if (this.live) return;
     this.skipIntro();
     this.pos = Math.max(0, Math.min(this.view.frameCount - 1, frame));
     this.checked = Math.floor(this.pos);
@@ -177,37 +195,53 @@ export class BattleScreen {
     } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       e.preventDefault();
       this.jump(Math.floor(this.pos) + (e.code === 'ArrowLeft' ? -FPS : FPS));
-    } else if (e.code === 'Escape') this.onNext();
+    } else if (e.code === 'Escape') this.leave();
   }
 
-  /** 試合を1つ計算して記録にし、再生の用意をする */
+  /** 試合を1つ計算して記録にし、再生の用意をする。自分の試合で「自分で動かす」設定のときは、計算しながら見せる */
   start(m: MatchSetup): void {
-    const { a, b, stage, seed } = m;
     this.mine = !!m.mine;
     this.replaying = false;
     this.mood = m.mood ?? 0;
-    const r = sim(GAME_DATA, a, b, stage, seed, true);
-    const rec = createRecord(
-      { engineVersion: ENGINE_VERSION, a, b, stage, seed },
-      { win: r.win, t: r.t, ko: r.ko },
-      { frames: r.F, events: r.E },
-    );
-    const reads = [0, 0];
-    for (const e of r.E as (BattleEvent & { read?: boolean })[])
-      if (e.read && (e.from === 0 || e.from === 1)) reads[e.from]++;
-    const stats = [0, 1].map((k) => ({
-      dealt: r.M[k].dealt,
-      hits: r.M[k].hits,
-      shots: r.M[k].shots,
-      chain: r.M[k].maxChain ?? 0,
-      reads: reads[k],
-    })) as [SideStats, SideStats];
-    this.load(rec, [r.M[0].s.hp, r.M[1].s.hp], stats);
+    this.setup = m;
+    this.live = m.mine && settings().manual ? new LiveBattle(m) : null;
+    if (!this.live) return this.settle(sim(GAME_DATA, m.a, m.b, m.stage, m.seed, true));
+    // 手で動かす試合: 最初のフレームだけの記録で画面を用意する。結果は終わってから受け取る（endLive）
+    const x = this.live.result();
+    this.load(x.rec, this.live.maxHp, x.stats);
+    this.review = null;
+  }
+
+  /** 計算の終わった試合を結果として受け取る: 記録・成績・振り返りと、リーグの進み（onResult） */
+  private settle(r: BattleResult, hand?: number[]): void {
+    const m = this.setup!;
+    const { rec, stats } = recordOf(r, m, hand);
+    if (hand) {
+      // 手で動かした試合: 画面はそのまま、結果だけ入れ替える（あとは記録の再生と同じ）
+      this.rec = rec;
+      this.stats = stats;
+      this.ko = r.ko;
+      if (this.shown) this.shown.win = r.win;
+      this.seek.max = String(r.F.length - 1);
+    } else this.load(rec, [r.M[0].s.hp, r.M[1].s.hp], stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
-    this.review = m.mine ? reviewOf(r.F, r.E, a, 0) : null;
+    this.review = m.mine ? reviewOf(r.F, r.E, m.a, 0) : null;
     const out = m.onResult?.(r.win, rec);
     this.note = typeof out === 'string' ? out : out?.note;
     this.promo = typeof out === 'object' ? out.promo : undefined;
+  }
+
+  /** 手で動かす試合の終わり（決着・時間切れ・途中で出た）: 残りを計算し切って、結果を受け取る */
+  private endLive(): void {
+    const L = this.live!;
+    this.live = null;
+    L.finish();
+    this.hand.enable(false);
+    this.view.reindex();
+    this.pos = this.view.frameCount - 1;
+    this.heard = this.checked = Math.floor(this.pos);
+    this.settle(L.result().r, L.hand);
+    this.labels();
   }
 
   /**
@@ -237,16 +271,19 @@ export class BattleScreen {
     const F = rec.frames!,
       E = rec.events!;
     const fr = GAME_DATA.frames;
-    this.view.load({
-      builds: [a, b],
-      radii: [fr[a.frame].r, fr[b.frame].r],
-      stage: GAME_DATA.stages[stage],
-      stageKey: stage,
-      mood: this.mood,
-      frames: F,
-      events: E,
-      win: rec.result.win,
-    });
+    this.hand.enable(!!this.live);
+    this.view.load(
+      (this.shown = {
+        builds: [a, b],
+        radii: [fr[a.frame].r, fr[b.frame].r],
+        stage: GAME_DATA.stages[stage],
+        stageKey: stage,
+        mood: this.mood,
+        frames: F,
+        events: E,
+        win: rec.result.win,
+      }),
+    );
     this.hud.load({
       builds: [a, b],
       maxHp,
@@ -279,41 +316,9 @@ export class BattleScreen {
     return [nm(0), nm(1)];
   }
 
-  /** 試合前の VS の札（名前・大きさ・ステージ） */
+  /** 試合前の VS の札（battle-intro.ts）。寄りを飛ばす設定のときは出さない */
   private renderIntro(): void {
-    const rec = this.rec!;
-    const [na, nb] = this.names();
-    const side = (cls: string, name: string, b: Build) => {
-      const d = document.createElement('div');
-      d.className = `iside ${cls}`;
-      const n = document.createElement('b');
-      n.textContent = name;
-      const s = document.createElement('span');
-      // 大きさと、相手の型の一言（どう戦ってくるか。日本語のデータだけなので、英語では出さない）
-      const tip = b.tip && getLang() !== 'en' ? ` · ${b.tip}` : '';
-      s.textContent = frameName(b.frame, GAME_DATA.frames[b.frame].name) + tip;
-      d.append(n, s);
-      return d;
-    };
-    const vs = document.createElement('div');
-    vs.className = 'ivs';
-    vs.textContent = 'VS';
-    const st = document.createElement('div');
-    st.className = 'istage';
-    const sk = rec.input.stage;
-    // ステージの名前と、机の上の時間帯（リーグが進むと変わる）
-    const mood = (['mood0', 'mood1', 'mood2', 'mood3'] as const)[((this.mood % 4) + 4) % 4];
-    // 場外のあるステージは、決まりを一言添える
-    const fall = GAME_DATA.stages[sk]?.fall ? ` · ${t('fallHint')}` : '';
-    st.textContent = `${stageName(sk, GAME_DATA.stages[sk]?.name ?? sk)} · ${t(mood)}${fall}`;
-    const go = document.createElement('div');
-    go.className = 'igo';
-    go.textContent = t('start');
-    const skip = document.createElement('div');
-    skip.className = 'iskip';
-    skip.textContent = t('skip');
-    this.introEl.replaceChildren(side('a', na, rec.input.a), vs, side('b', nb, rec.input.b), st, go, skip);
-    this.introEl.classList.remove('go');
+    fillIntro(this.introEl, this.rec!, this.names(), this.mood);
     this.introEl.hidden = this.intro <= 0;
     this.hud.setVisible(this.intro <= 0);
   }
@@ -327,6 +332,7 @@ export class BattleScreen {
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
+    $('liveHint').textContent = t('liveHint');
     // ランクマッチ（自分の試合の再生）は、成績の窓へ戻る
     this.nextBtn.textContent =
       this.mine && this.replaying ? t('rkBack') : this.mine || this.replaying ? t('back') : t('next');
@@ -417,7 +423,6 @@ export class BattleScreen {
   tick(dt: number): void {
     const rec = this.rec;
     if (!rec) return;
-    const end = this.view.frameCount - 1;
     if (this.intro > 0) {
       this.intro = Math.max(0, this.intro - dt);
       this.introEl.classList.toggle('go', this.intro < 0.75);
@@ -426,7 +431,15 @@ export class BattleScreen {
       this.hud.update(this.view, rec.frames!, 0, 0);
       return;
     }
-    if (this.playing) {
+    // 手で動かす試合: 入力を読んで 1 フレームずつ計算し、いちばん新しいフレームを見せる
+    if (this.playing && this.live) {
+      if (this.live.advance(dt, this.hand.read())) this.view.reindex();
+      this.pos = this.live.pos;
+      this.listen();
+      if (this.live.over) this.endLive();
+    }
+    const end = this.view.frameCount - 1;
+    if (this.playing && !this.live) {
       if (this.stop > 0) this.stop -= dt;
       else if (this.pos < end) {
         // 決着の直前はゆっくり（KO のときだけ）
@@ -442,7 +455,7 @@ export class BattleScreen {
         }
       }
     }
-    const post = this.pos >= end ? Math.max(this.post, 1e-3) : 0;
+    const post = !this.live && this.pos >= end ? Math.max(this.post, 1e-3) : 0;
     if (post > 0 && this.playing && !this.koHeard) {
       this.koHeard = true;
       if (this.ko) sound.play('ko');

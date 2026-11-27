@@ -125,6 +125,16 @@ export class SettingsPanel {
         set: (v) => put({ shake: v as boolean }),
       },
       {
+        label: 'setManual',
+        note: 'setManualNote',
+        options: [
+          [false, t('optOff')],
+          [true, t('optOn')],
+        ],
+        get: () => s.manual,
+        set: (v) => put({ manual: v as boolean }),
+      },
+      {
         label: 'setIntent',
         note: 'setIntentNote',
         options: [
