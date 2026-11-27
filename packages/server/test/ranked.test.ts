@@ -143,7 +143,7 @@ describe('ランクマッチ', () => {
   it('特殊チップの副はサーバーが引く。引いた副を付けた構成だけが通る', () => {
     const { call, login } = setup();
     const a = login('あ');
-    // 持っていない特殊チップの副は引けない。最初から持っている底力は、最初の 1 回が無料
+    // 持っていない特殊チップの副は引けない。最初から持っている底力も、引くにはコインが要る（最初の 1 回も無料にしない）
     expect(call('POST', '/special-roll', a.token, { key: 'keen' }).status).toBe(409);
     const r = call('POST', '/special-roll', a.token, { key: 'guts' });
     expect(r.status).toBe(200);

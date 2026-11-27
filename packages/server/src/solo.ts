@@ -163,7 +163,7 @@ export function enchantLoot(store: Store, account: string, lootId: number, lock:
   return { save, ench: x.ench };
 }
 
-/** 特殊チップの副を引く（引き直す）。抽選はサーバーが決める。最初の 1 回は無料、引き直しはコイン */
+/** 特殊チップの副を引く（引き直す）。抽選はサーバーが決める。引くたびにコイン（最初の 1 回も無料にしない） */
 export function rollSpecial(store: Store, account: string, key: string, rand: () => number) {
   const acc = store.accountById(account);
   if (!acc) throw new ServerError(401, 'ログインしていない');

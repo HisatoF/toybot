@@ -11,7 +11,7 @@
  * - 説明 = 癖の札と同じ 1 文（倍率だけ強調）
  * - 付けている 1 枚は上の札に大きく。選んでいる印は一覧と同じ青緑の縁
  * - 副（もう 1 つの効き目）には呼び名を付けない。小さい絵と名前、実際に効く倍率の 1 文で見せる（決まりの「30%」は出さない）
- * - 引く・引き直すのは、付けている札の 1 か所だけ（一覧の札ごとには置かない）
+ * - 引く・引き直す（どちらもコイン）のは、付けている札の 1 か所だけ（一覧の札ごとには置かない）
  */
 import type { Build } from '@toybot/types';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
@@ -89,7 +89,10 @@ function whereTag(shop: ShopAccess, key: string): HTMLElement {
 
 type OnPick = (key: string | undefined, sub?: string) => void;
 
-/** 札の下の段: 副（もう 1 つの効き目）。引く（最初の 1 回は無料）・引き直す（コイン）はここだけ */
+/**
+ * 札の下の段: 副（もう 1 つの効き目）。引く・引き直す（どちらもコイン）はここだけ。
+ * hisato:「D-037は引いて決める　最初は無料ではない。」
+ */
 function subRow(key: string, onPick: OnPick, shop: ShopAccess, refresh: () => void): HTMLElement {
   const sub = shop.specialSub(key);
   const fx = sub ? subFx(key, sub) : undefined;
@@ -107,7 +110,7 @@ function subRow(key: string, onPick: OnPick, shop: ShopAccess, refresh: () => vo
 
   const cost = shop.specialRollCost(key);
   const short = cost - shop.money();
-  const btn = h('button', sub ? 'ghost subbtn' : 'subbtn go') as HTMLButtonElement;
+  const btn = h('button', 'ghost subbtn') as HTMLButtonElement;
   // 引き直すとコインを払い、今の効き目が入れ替わる。押し間違いで失わないよう、もう一度押して確かめる
   const note = h('span', 'sph-note', t('spSwapNote'));
   note.hidden = true;
@@ -117,8 +120,7 @@ function subRow(key: string, onPick: OnPick, shop: ShopAccess, refresh: () => vo
     armed = on;
     note.hidden = !on;
     btn.classList.toggle('armed', on);
-    if (!sub) return void (btn.textContent = t('spDraw'));
-    const word = t(on ? 'spSwap' : 'spRedraw');
+    const word = t(!sub ? 'spDraw' : on ? 'spSwap' : 'spRedraw');
     btn.replaceChildren(word, h('i', 'coin'), String(cost));
     btn.setAttribute('aria-label', `${word} ${cost} ${t('coins')}`);
   };

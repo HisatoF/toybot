@@ -268,7 +268,7 @@ ${table(
 
 移動・攻撃・防御とは別の枠に 1 枚だけ付ける。1 枚は 主（そのまま効く）＋ 副（別の 1 種類が弱く効く）。
 副の強さは主の ${rules.specialSub} 倍ぶん（${code('rules.specialSub')}。倍率は 1 からの差を縮める）。
-副は引いて決める。最初の 1 回は無料、引き直しは ${shop.specialRoll} コイン（${code('shop.specialRoll')}）。
+副は引いて決める。引くたびに ${shop.specialRoll} コイン（${code('shop.specialRoll')}。最初の 1 回も無料にしない）。
 
 ${table(
   ['鍵', '名前', 'きっかけ', '秒', '効き目', '値', '説明', '店'],

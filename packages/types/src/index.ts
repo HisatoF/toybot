@@ -283,7 +283,7 @@ export interface Shop {
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
   craft?: CraftRule;
-  /** 特殊チップの副を引き直す値段（コイン。最初の 1 回は無料）。古いデータにはない */
+  /** 特殊チップの副を引く値段（コイン。最初の 1 回も引き直しも同じ）。古いデータにはない */
   specialRoll?: number;
 }
 

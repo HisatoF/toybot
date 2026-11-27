@@ -13,20 +13,20 @@ describe('特殊チップの副', () => {
     return () => xs[i++ % xs.length]!;
   };
 
-  it('最初の 1 回は無料、引き直しはコイン。主と同じ物・今付いている物は出ない', () => {
+  it('引くたびにコイン（最初の 1 回も無料にしない）。主と同じ物・今付いている物は出ない', () => {
     let w = start();
+    const cost = SHOP.specialRoll!;
     expect(w.owned).toContain('special.guts');
     expect(specialSubOf(w, 'guts')).toBeUndefined();
-    expect(specialRollCost(w, SHOP, 'guts')).toBe(0);
+    expect(specialRollCost(SHOP)).toBe(cost);
     const first = rollSpecialSub(w, SHOP, GAME_DATA, 'guts', seq([0]))!;
-    expect(first.wallet.money).toBe(500);
+    expect(first.wallet.money).toBe(500 - cost);
     expect(first.sub).not.toBe('guts');
     w = first.wallet;
-    expect(specialRollCost(w, SHOP, 'guts')).toBe(SHOP.specialRoll);
     // 同じ乱数でも、今付いている物は候補から外れるので別の物になる
     for (const r of [0, 0.5, 0.999]) {
       const again = rollSpecialSub(w, SHOP, GAME_DATA, 'guts', seq([r]))!;
-      expect(again.wallet.money).toBe(500 - SHOP.specialRoll!);
+      expect(again.wallet.money).toBe(500 - cost * 2);
       expect([again.sub === 'guts', again.sub === first.sub]).toEqual([false, false]);
       expect(GAME_DATA.specials![again.sub]).toBeDefined();
     }

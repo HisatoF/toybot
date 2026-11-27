@@ -9,6 +9,7 @@
  * - 色は陣営の色・溜めの黄・白だけを使う（ADR-055 の色の決まりを崩さない）
  */
 import * as THREE from 'three';
+import { makeAura, setAura } from './fx-aura';
 import { ToyBits } from './fx-toy';
 import { GLOW, flushInstances, hue } from './look';
 import { Pool } from './props';
@@ -70,6 +71,8 @@ export class Effects {
   private scorch: THREE.InstancedMesh;
   private bits = new ToyBits();
   private rings: Pool;
+  /** 特殊チップが効いている間のオーラ（fx-aura.ts。多くても 1 台に 2 つ） */
+  private auras: Pool;
   private n = { spark: 0, puff: 0, streak: 0, glow: 0, star: 0, scorch: 0 };
   /** まだ1度も描いていない（最初のフレームで層の球を決める） */
   private first = true;
@@ -117,6 +120,7 @@ export class Effects {
       m.rotation.x = -Math.PI / 2;
       return m;
     });
+    this.auras = new Pool(this.group, makeAura);
   }
 
   private layers(): THREE.InstancedMesh[] {
@@ -130,6 +134,7 @@ export class Effects {
     this.light.power = 0;
     this.bits.begin();
     this.rings.begin();
+    this.auras.begin();
   }
 
   end(): void {
@@ -143,6 +148,26 @@ export class Effects {
     }
     this.bits.end();
     this.rings.end();
+    this.auras.end();
+  }
+
+  /**
+   * マシンを包むオーラ（立ちのぼる光の炎）を 1 つ。x, y は床の位置、h は底の高さ、r は底の半径、tall は高さ、
+   * power は強さ（0〜1）、t は時刻、seed は模様のずらし
+   */
+  aura(
+    x: number,
+    y: number,
+    h: number,
+    r: number,
+    tall: number,
+    color: string,
+    power: number,
+    t: number,
+    seed = 0,
+  ): void {
+    if (power <= 0.01) return;
+    setAura(this.auras.take() as THREE.Mesh, x - 300, h, y - 300, r, tall, hue(color), power, t, seed);
   }
 
   /** 照り返しの光を申し出る（そのフレームでいちばん強い物だけが点の光になる） */

@@ -202,7 +202,7 @@
   transition: opacity var(--dur);
 }
 
-/* 引く（無料。次の一手の黄）／引き直す（コイン）。言葉が替わっても幅を変えない */
+/* 引く／引き直す（どちらもコイン）。言葉が替わっても幅を変えない */
 .subbtn {
   flex: none;
   display: inline-flex;
@@ -211,22 +211,6 @@
   gap: var(--sp-1);
   min-width: 9.5em;
   white-space: nowrap;
-}
-.subbtn.go {
-  font: inherit;
-  font-weight: 800;
-  font-size: var(--fs-base);
-  color: var(--ink);
-  background: var(--glow);
-  border: 0;
-  border-radius: var(--r-md);
-  padding: var(--sp-2) var(--sp-4);
-  cursor: pointer;
-  box-shadow: 0 3px 0 var(--glow-deep);
-}
-.subbtn.go:not(:disabled):active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--glow-deep);
 }
 /* 引き直す前のひと呼吸: もう一度押すと引き直す */
 .subbtn.armed {

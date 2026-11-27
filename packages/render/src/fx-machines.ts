@@ -15,35 +15,80 @@ const tmp = new THREE.Vector3();
 export const paintsOf = (b: Build): string[] => [b.paint?.c1 ?? '#3C7BD9', b.paint?.c2 ?? '#F1EDE2', '#3A3F55'];
 
 /**
- * 特殊チップが効いている間の印: 白い歯車が足もとで回り、光の粒が立ちのぼる。
- * hisato:「特殊チップ効果中はエフェクトなどが出るとよさそう。」
- * - 歯車は、ぜんまいのおもちゃの世界の形（壊れると歯車とばねが飛び出すのと同じ見立て）
- * - 色は白。黄は溜め・紫は読みの合図に取ってあるので使わない（読み合いの合図と紛れないように）
- * - big = 主（大きい歯車がゆっくり）、そうでなければ副（内側に小さい歯車が逆回り）
+ * 特殊チップが効いている間のオーラ: マシンを包んで光の炎が立ちのぼる。
+ * hisato:「特殊チップ効果中はエフェクトなどが出るとよさそう。」「演出はオーラとかのVFXで見れると良い」
+ * - 主が効いている間: 陣営の色の大きなオーラ（足元の輪と同じ色なので、どちらのマシンの力かが分かる）。
+ *   床の照り返しと、立ちのぼる光の粒を添える
+ * - 副が効いている間: 内側に、低くて淡いオーラ（同じ陣営の色）
+ * - 黄は溜め・紫は読みの合図に取ってあるので使わない（読み合いの合図と紛れないように）
+ * lift は床からの浮き（ジャンプ・打ち上げの間は、オーラも一緒に上がる）
  */
-function gearAura(S: FxScene, x: number, y: number, R: number, big: boolean, seed: number): void {
-  const X = S.fx;
-  const teeth = big ? 10 : 6,
-    rad = R * (big ? 1.7 : 1.15),
-    tooth = R * (big ? 0.42 : 0.3),
-    spin = S.t * (big ? 1.3 : -2.2) + seed;
-  for (let n = 0; n < teeth; n++) {
-    const an = spin + (n / teeth) * Math.PI * 2;
-    X.streak(x + Math.cos(an) * (rad + tooth), y + Math.sin(an) * (rad + tooth), 1.6, an, tooth, big ? 3 : 2.2, WHITE);
+function specialAura(
+  S: FxScene,
+  k: number,
+  x: number,
+  y: number,
+  lift: number,
+  R: number,
+  main: boolean,
+  sub: boolean,
+): void {
+  const X = S.fx,
+    side = SIDE[k],
+    seed = k * 3.1;
+  // ゆっくり息をするように強さが揺れる
+  const breath = 0.86 + 0.14 * Math.sin(S.t * 4.2 + seed);
+  /** 立ちのぼる光の筋を n 本（細くなりながら上へ） */
+  const rise = (n: number, rad: number, top: number, w: number, speed: number) => {
+    for (let j = 0; j < n; j++) {
+      const ph = (S.t * speed + j / n) % 1;
+      const an = j * 2.4 + Math.floor(S.t * speed + j / n) * 1.3 + seed;
+      const rr = rad * (1 + 0.2 * Math.sin(j * 2.1 + seed));
+      X.streak(
+        x + Math.cos(an) * rr,
+        y + Math.sin(an) * rr,
+        lift + top * ph,
+        0,
+        top * (0.35 * (1 - ph) + 0.08),
+        w * (1 - ph) + 0.4,
+        side,
+        true,
+      );
+    }
+  };
+  if (main) {
+    X.aura(x, y, lift + 0.6, R * 1.3, R * 3.2, side, breath, S.t, seed);
+    // 体のまわりのにじみ・床の照り返し・足もとから広がる輪・立ちのぼる筋と光の粒
+    X.glow(x, y, lift + R * 1.1, R * 5.4, side, 0.3 + 0.08 * breath);
+    X.glow(x, y, 1.4, R * 4.6, side, 0.12 + 0.05 * breath, true);
+    X.ring(x, y, R * 2.7, (S.t * 1.1 + seed) % 1, side, 1.3, 0.5);
+    X.flare(x, y, R * 2, side, 0.16);
+    rise(7, R * 1.25, R * 3, 2, 1.1);
+    for (let n = 0; n < 4; n++) {
+      const ph = (S.t * 0.9 + n / 4) % 1;
+      const an = n * 1.9 + Math.floor(S.t * 0.9 + n / 4) * 2.3 + seed;
+      X.star(
+        x + Math.cos(an) * R * 1.3,
+        y + Math.sin(an) * R * 1.3,
+        lift + R * (0.6 + 2.6 * ph),
+        R * 0.17,
+        ph,
+        n + seed,
+        WHITE,
+      );
+    }
   }
-  // 歯車の縁（広がりきらない輪を置いたままにする）と、床を照らす淡い光
-  X.ring(x, y, rad / 0.794, 0.35, WHITE, 1.3, big ? 0.55 : 0.4);
-  const pulse = 0.5 + 0.5 * Math.sin(S.t * 5 + seed);
-  X.glow(x, y, 1.4, R * (big ? 4.4 : 3), WHITE, (big ? 0.13 : 0.08) + 0.05 * pulse, true);
-  if (!big) return;
-  for (let n = 0; n < 3; n++) {
-    const ph = (S.t * 0.8 + n / 3) % 1;
-    const an = n * 2.1 + Math.floor(S.t * 0.8 + n / 3) * 1.7 + seed;
-    X.star(x + Math.cos(an) * R * 0.9, y + Math.sin(an) * R * 0.9, R * (0.7 + 1.7 * ph), R * 0.2, ph, n + seed, WHITE);
+  // 副: 主の内側に、低くて淡いオーラ（副だけが効いている間は、これだけが出る）
+  if (sub) {
+    X.aura(x, y, lift + 0.6, R * 1.08, R * 1.5, side, (main ? 0.5 : 0.7) * breath, S.t * 1.25, seed + 1.7);
+    if (!main) {
+      X.glow(x, y, lift + R, R * 3.6, side, 0.16 + 0.05 * breath);
+      rise(3, R * 1.1, R * 1.6, 1.5, 1.3);
+    }
   }
 }
 
-/** マシンごと: 溜めの光の集まり、回避の線、走った後の砂ぼこり、足回りの光、弱ったときの煙、特殊チップが効いている間の歯車 */
+/** マシンごと: 溜めの光の集まり、回避の線、走った後の砂ぼこり、足回りの光、弱ったときの煙、特殊チップが効いている間のオーラ */
 export function machineFx(S: FxScene): void {
   const X = S.fx;
   for (let k = 0; k < 2; k++) {
@@ -112,8 +157,7 @@ export function machineFx(S: FxScene): void {
     if (!alive) continue;
     if (S.post === 0) {
       const now = specialsAtFrames(S.evAt, k, S.i);
-      if (now.main) gearAura(S, s.x, s.y, R, true, k * 1.7);
-      if (now.sub) gearAura(S, s.x, s.y, R, false, k * 1.7 + 0.9);
+      if (now.main || now.sub) specialAura(S, k, s.x, s.y, s.height * R * 3, R, !!now.main, !!now.sub);
     }
     const hd = S.head[k][S.i];
     // ホバー: 下から漏れる空気の光がゆらぎ、吹き出す風の輪が床を広がる。進むと風が後ろへ流れる

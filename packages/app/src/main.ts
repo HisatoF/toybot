@@ -138,7 +138,7 @@ const shop: ShopAccess = {
     return true;
   },
   specialSub: (k) => specialSubOf(wallet, k),
-  specialRollCost: (k) => specialRollCost(wallet, SHOP, k),
+  specialRollCost: () => specialRollCost(SHOP),
   // 特殊チップの副の抽選も、オンラインならサーバーが決める
   rollSpecial: async (k) => {
     if (online) {
