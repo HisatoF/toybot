@@ -36,6 +36,10 @@ export interface World {
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */
   leap: { mul: number; cd: number } | null;
   lob: { spd: number } | null;
+  /** クリティカル（rules.crit）。無しなら出ない */
+  crit: { chance: number; mul: number; kinds: string[] } | null;
+  /** 装甲で引いても通る割合（rules.armorMin） */
+  armorMin: number;
   defaultAction: Record<Role, ActionKey | null>;
   mines: Mine[];
   turrets: Turret[];

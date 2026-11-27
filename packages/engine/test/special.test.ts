@@ -26,8 +26,14 @@ describe('特殊チップ', () => {
       expect((g.F[f].a as number[]).slice(0, 3)).toEqual((r.F[f].a as number[]).slice(0, 3));
   });
 
+  /** 底力が効き始める試合の種（負けかけないと効かないので、効く種を探す） */
+  const gutsSeed = () => {
+    for (let seed = 1; seed <= 40; seed++) if (ev(run('guts', seed), 'guts').length) return seed;
+    throw new Error('底力が効く試合がない');
+  };
+
   it('底力: 耐久が初めて3割以下になったフレームに1回だけ効き始め、5秒ぶんの長さを持つ', () => {
-    const g = run('guts');
+    const g = run('guts', gutsSeed());
     const hits = ev(g, 'guts');
     expect(hits.length).toBe(1);
     expect(hits[0].from).toBe(0);
@@ -38,21 +44,25 @@ describe('特殊チップ', () => {
     expect(hp(hits[0].f - 1)).toBeGreaterThan(max * 0.3);
   });
 
-  it('底力が効いている間は、与える傷が増える（同じ試合を付けずに回したときより、その後の相手の耐久が低い）', () => {
-    // 効き始めたあとの相手の残り耐久を、付けたとき・付けないときで比べる（種を変えて、平均で）
-    let better = 0,
-      n = 0;
-    for (let seed = 1; seed <= 12; seed++) {
+  it('底力が効いている間は、与える傷が増える（効き始めてから最初の命中を、付けない試合の同じ命中と比べる）', () => {
+    type Hit = { f: number; from: number; hit?: boolean; dmg?: number; kind?: string };
+    let n = 0;
+    for (let seed = 1; seed <= 40 && n < 4; seed++) {
       const g = run('guts', seed),
         r = run(undefined, seed);
-      const at = ev(g, 'guts')[0]?.f;
-      if (at === undefined) continue;
-      const f = Math.min(at + 5 * FPS, g.F.length - 1, r.F.length - 1);
+      const on = ev(g, 'guts')[0];
+      if (!on) continue;
+      // 効き始めるまでは同じ試合なので、そのあと最初に当てた一発は、同じフレームの同じ攻撃になる
+      const first = (E: readonly unknown[]) =>
+        (E as Hit[]).find((e) => e.f > on.f && e.from === 0 && e.hit && (e.dmg ?? 0) > 0);
+      const hg = first(g.E),
+        hr = first(r.E);
+      if (!hg || !hr || hg.f > on.f + on.dur) continue;
+      expect([hg.f, hg.kind]).toEqual([hr.f, hr.kind]);
+      expect(hg.dmg!).toBeGreaterThan(hr.dmg!);
       n++;
-      if ((g.F[f].b as number[])[2] < (r.F[f].b as number[])[2]) better++;
     }
-    expect(n).toBeGreaterThan(3);
-    expect(better / n).toBeGreaterThan(0.5);
+    expect(n).toBeGreaterThan(0);
   });
 
   it('ロケットスタート: 試合の最初のフレームから効く', () => {

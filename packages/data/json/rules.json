@@ -53,6 +53,8 @@
   "slowNoDodge": true,
   "leap": { "mul": 1.6, "cd": 1.5 },
   "lob": { "spd": 0.6 },
+  "crit": { "chance": 0.1, "mul": 1.3, "kinds": ["main", "missile", "bomb", "wire", "finish"] },
+  "armorMin": 0.5,
   "ench": {
     "plus": 1.5,
     "o": 1,

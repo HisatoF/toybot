@@ -12,7 +12,10 @@ describe('試合の振り返り', () => {
   it('受けたダメージの内訳は、エンジンが数えた与えたダメージの合計と合う', () => {
     for (const side of [0, 1] as const) {
       const got = rv[side].hurt.reduce((n, h) => n + h.dmg, 0);
-      expect(Math.round(got)).toBe(Math.round(r.M[1 - side].dealt));
+      // 出来事の傷は整数に丸めて記録される（装甲で端数が出る）ので、命中の数ぶんの丸めの差だけ許す
+      const hits = r.E.filter((e) => e.from === 1 - side && (e as { hit?: boolean }).hit).length;
+      expect(Math.abs(got - r.M[1 - side].dealt)).toBeLessThanOrEqual(0.5 * hits);
+      expect(Math.abs(got - r.M[1 - side].dealt) / Math.max(1, got)).toBeLessThan(0.05);
       expect(rv[side].hurt.reduce((n, h) => n + h.share, 0)).toBeCloseTo(got ? 1 : 0, 5);
     }
   });

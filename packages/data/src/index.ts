@@ -137,6 +137,8 @@ export function validateData(data: GameData = GAME_DATA): string[] {
     ...Object.entries(data.conditions)
       .filter(([, c]) => c.g === '読む')
       .map(([k]) => `cond.${k}`),
+    // 特殊チップ（1枚だけ付ける切り札）も店で買う
+    ...Object.keys(data.specials ?? {}).map((k) => `special.${k}`),
   ];
   for (const k of want) if (!SHOP.items[k]) errs.push(`店: ${k} の値段がない`);
   for (const [k, it] of Object.entries(SHOP.items)) {

@@ -6,6 +6,8 @@
  * 本番での名前の整理は、エンジンが試作と同じ結果を返すことを確かめた後に行う。
  */
 
+import type { Quirk, QuirkCombo, QuirkKey, Special, SpecialKey } from './quirk';
+
 /** マシンの大きさ。S=バギー / M=装甲車 / L=重機（ADR-057） */
 export type FrameSize = 'S' | 'M' | 'L';
 
@@ -46,6 +48,12 @@ export interface Frame {
   /** 体の半径 */
   r: number;
   hitMod: number;
+  /**
+   * 装甲: 1発ごとに、受ける傷から引く固定値（無しは 0）。大きさの差は耐久の多さより装甲の厚さで付ける。
+   * 小さい連射は弾かれ、重い一撃は通る。引いても元の傷の rules.armorMin 倍は通る。クリティカル（rules.crit）は装甲を無視する。
+   * hisato:「マシンサイズごとの特徴は、HPの多さではなくて装甲の厚さ(ダメージ減衰)を強めるとか」「装甲は固定値にしてはどうか？」
+   */
+  armor?: number;
 }
 
 /** 大きさごとの武装の倍率 */
@@ -95,6 +103,8 @@ export interface Part {
   bt?: string;
   /** このパーツが足すチップ行動 */
   act?: ActionKey;
+  /** 装甲: 大きさの装甲に足す固定値（厚手アーマー） */
+  armor?: number;
   sh?: ShotSpec;
   range?: number;
   dmg?: number;
@@ -240,64 +250,6 @@ export type EnchStat = 'dmg' | 'range' | 'cd';
  */
 export type Ench = { k: 'stat'; stat: EnchStat; v: number } | { k: 'quirk'; q: QuirkKey } | { k: 'plus'; q: QuirkKey };
 
-export type QuirkKey = string;
-/** 癖が効くきっかけ（ADR-120）。always は常に、ほかは直後の秒数 dur の間や、その状態の間だけ効く */
-export type QuirkWhen =
-  | 'always'
-  | 'hurt'
-  | 'dodge'
-  | 'guarded'
-  | 'chain'
-  | 'low'
-  | 'eair'
-  | 'eslow'
-  | 'ewind'
-  // ここから下は特殊チップ用のきっかけ（その時から dur 秒だけ効く）
-  /** 耐久が初めて3割以下になった時から（試合に1回） */
-  | 'lowOnce'
-  /** 試合の始めから */
-  | 'start'
-  /** 読み勝ちした時から（何度でも） */
-  | 'read';
-/**
- * 癖の効き目。dmg = 与える傷の倍率、armor = 受ける傷の倍率、cd = 再使用待ちの減る速さ、
- * wind = 溜めの進む速さ、slow = 足止めを長くする倍率、place = 置ける数を足す
- */
-export type QuirkEff = 'dmg' | 'armor' | 'cd' | 'wind' | 'slow' | 'place';
-export interface QuirkCombo {
-  a: QuirkKey;
-  b: QuirkKey;
-  name: string;
-  d: string;
-}
-export interface Quirk {
-  name: string;
-  when: QuirkWhen;
-  /** 出来事の直後に効く秒数（hurt・dodge・guarded で使う） */
-  dur?: number;
-  eff: QuirkEff;
-  v: number;
-  /** 使う出力 */
-  o: number;
-  d: string;
-}
-
-export type SpecialKey = string;
-/**
- * 特殊チップ: 移動・攻撃・防御のチップとは別の枠に1枚だけ付ける切り札。
- * 「きっかけ（when）から dur 秒だけ、効き目（eff）が v 倍」の形で、仕組みは癖（Quirk）と同じ物を使う。
- * 付けていない構成の対戦の結果は、今までと同じ（NPC は付けていない）。
- * hisato:「既存の枠に加えて、新たに特殊チップを入れてはどうか？(hpが30％以下になった時、5秒間攻撃力が35%あがるとか)」
- */
-export interface Special {
-  name: string;
-  when: QuirkWhen;
-  dur: number;
-  eff: QuirkEff;
-  v: number;
-  d: string;
-}
-
 /** 作戦の見本（ADR-052） */
 export interface Preset {
   name: string;
@@ -397,6 +349,14 @@ export interface Rules {
    * 無しなら見通しが要る
    */
   lob?: { spd: number };
+  /**
+   * クリティカル: kinds の命中（自分で撃った・殴った分）は chance の確率で、与える傷が mul 倍になり、相手の装甲を無視する。
+   * 構えて受けた分（盾・はねかえし板）は無視しない。置いた物（地雷・砲台）・着地の衝撃・はね返した弾は対象外。無しなら出ない。
+   * hisato:「クリティカルも実装したい。(ダメージ1.3倍、ダメージ減衰を無効にするとか)」
+   */
+  crit?: { chance: number; mul: number; kinds: string[] };
+  /** 装甲（固定値）で引いても、元の傷のこの割合は必ず通る（小さい弾がまったく効かなくなるのを防ぐ）。無しは 0 */
+  armorMin?: number;
 }
 
 /** 動き方の数値（ADR-115）。慣性・間合いの遊び幅・向きの切り返し・ノックバックの滑り */
@@ -494,3 +454,5 @@ export interface BattleEvent {
 
 // パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）
 export * from './analysis';
+// 癖と特殊チップの型
+export * from './quirk';

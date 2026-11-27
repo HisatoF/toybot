@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { GAME_DATA, NPCS } from '@toybot/data';
+import type { Build, GameData } from '@toybot/types';
+import { sim, stats } from '../src';
+
+type Hit = { f: number; from: number; hit?: boolean; dmg?: number; kind?: string; crit?: boolean; g?: boolean };
+const clone = (): GameData => JSON.parse(JSON.stringify(GAME_DATA));
+const npc = (name: string): Build => NPCS.find((n) => n.name === name)!;
+/** 最初に傷が入った命中 */
+const firstHit = (E: readonly unknown[]): Hit => (E as Hit[]).find((e) => e.hit && (e.dmg ?? 0) > 0)!;
+
+/**
+ * 装甲（固定値）とクリティカル。
+ * hisato:「クリティカルも実装したい。(ダメージ1.3倍、ダメージ減衰を無効にするとか)」
+ *        「マシンサイズごとの特徴は、HPの多さではなくて装甲の厚さ(ダメージ減衰)を強めるとか」「装甲は固定値にしてはどうか？」
+ */
+describe('装甲（固定値）', () => {
+  // 撃つ側は1発が小さい武器（ポップブラスター）、受ける側は M
+  const a = npc('カタメ'),
+    b: Build = { ...npc('カタメ'), defense: 'none', chips: { mv: [{ if: 'always', do: 'hold' }], at: [], df: [] } };
+
+  it('大きさの装甲とパーツの装甲を足す（S は装甲なし、L が一番厚い）', () => {
+    const F = GAME_DATA.frames;
+    expect(F.S.armor ?? 0).toBe(0);
+    expect(F.L.armor!).toBeGreaterThan(F.M.armor!);
+    const plate = GAME_DATA.parts.defense.armor.armor!;
+    expect(plate).toBeGreaterThan(0);
+    expect(stats(GAME_DATA, { ...b, frame: 'L', defense: 'armor' }).armor).toBe(F.L.armor! + plate);
+    expect(stats(GAME_DATA, { ...b, frame: 'S' }).armor).toBe(0);
+  });
+
+  it('1発ごとに固定値を引く。引いても元の傷の armorMin 倍は通る', () => {
+    const base = clone();
+    delete base.rules.crit;
+    for (const k of ['S', 'M', 'L'] as const) base.frames[k].armor = 0;
+    const d0 = firstHit(sim(base, a, b, 'open', 5, true).E);
+    for (const [armor, min] of [
+      [2, 0],
+      [3, 0.5],
+      [50, 0.5],
+    ]) {
+      const d = clone();
+      delete d.rules.crit;
+      d.frames.M.armor = armor;
+      d.rules.armorMin = min;
+      const h = firstHit(sim(d, a, b, 'open', 5, true).E);
+      // 最初の命中までは同じ試合（装甲は傷の大きさだけを変える）
+      expect([h.f, h.kind]).toEqual([d0.f, d0.kind]);
+      const want = Math.max(d0.dmg! * min, d0.dmg! - armor);
+      expect(Math.abs(h.dmg! - want)).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe('クリティカル', () => {
+  const a = npc('カタメ'),
+    b: Build = { ...npc('カタメ'), defense: 'none', chips: { mv: [{ if: 'always', do: 'hold' }], at: [], df: [] } };
+
+  it('必ず出るようにすると、最初の命中は傷が mul 倍になり、装甲を無視する', () => {
+    const plain = clone();
+    plain.rules.crit!.chance = 0;
+    for (const k of ['S', 'M', 'L'] as const) plain.frames[k].armor = 0;
+    const d0 = firstHit(sim(plain, a, b, 'open', 5, true).E);
+    expect(d0.crit).toBeUndefined();
+
+    const always = clone();
+    always.rules.crit!.chance = 1;
+    always.frames.M.armor = 50;
+    const h = firstHit(sim(always, a, b, 'open', 5, true).E);
+    expect([h.f, h.kind, h.crit]).toEqual([d0.f, d0.kind, true]);
+    expect(Math.abs(h.dmg! - d0.dmg! * always.rules.crit!.mul)).toBeLessThanOrEqual(1);
+  });
+
+  it('自分で撃った・殴った命中だけに出る（地雷・砲台・着地の衝撃・はね返した弾には出ない）', () => {
+    const always = clone();
+    always.rules.crit!.chance = 1;
+    const kinds = new Set(always.rules.crit!.kinds);
+    let other = 0;
+    for (let i = 0; i < NPCS.length; i += 2) {
+      const r = sim(always, NPCS[i], NPCS[(i + 7) % NPCS.length], 'open', 11 + i, true);
+      for (const e of r.E as Hit[]) {
+        if (!e.hit || !(e.dmg! > 0)) continue;
+        if (kinds.has(e.kind!)) expect([e.kind, e.crit]).toEqual([e.kind, true]);
+        else {
+          other++;
+          expect([e.kind, e.crit]).toEqual([e.kind, undefined]);
+        }
+      }
+    }
+    expect(other).toBeGreaterThan(10);
+  });
+
+  it('出る割合は rules.crit.chance のあたり', () => {
+    const C = GAME_DATA.rules.crit!;
+    let n = 0,
+      c = 0;
+    for (let i = 0; i < NPCS.length; i += 3) {
+      const r = sim(GAME_DATA, NPCS[i], NPCS[(i + 5) % NPCS.length], 'open', 100 + i, true);
+      for (const e of r.E as Hit[])
+        if (e.hit && e.dmg! > 0 && C.kinds.includes(e.kind!)) {
+          n++;
+          if (e.crit) c++;
+        }
+    }
+    expect(n).toBeGreaterThan(300);
+    expect(c / n).toBeGreaterThan(C.chance * 0.6);
+    expect(c / n).toBeLessThan(C.chance * 1.4);
+  });
+
+  it('クリティカルの決まりがないデータでは出ない（乱数も引かない）', () => {
+    const none = clone();
+    delete none.rules.crit;
+    const r = sim(none, a, b, 'open', 5, true);
+    expect((r.E as Hit[]).some((e) => e.crit)).toBe(false);
+  });
+});

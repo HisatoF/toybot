@@ -232,6 +232,26 @@
     "cond.ejustguard": {
       "price": 300,
       "league": 2
+    },
+    "special.guts": {
+      "price": 0,
+      "league": 0
+    },
+    "special.opening": {
+      "price": 350,
+      "league": 1
+    },
+    "special.brace": {
+      "price": 350,
+      "league": 1
+    },
+    "special.flow": {
+      "price": 450,
+      "league": 2
+    },
+    "special.keen": {
+      "price": 450,
+      "league": 3
     }
   },
   "craft": {

@@ -153,6 +153,13 @@ export function hurt(
     if (dmg > 0) tgt.evHurt = ctx.t;
     if (blk > 0) tgt.evGuarded = ctx.t;
   }
+  // クリティカル: 自分で撃った・殴った命中がときどき深く入る（傷が mul 倍・装甲を無視）。構えて受けた分は減ったまま
+  const CR = ctx.crit;
+  let crit = false;
+  if (CR && dmg > 0 && CR.kinds.includes(kind)) {
+    crit = ctx.r() < CR.chance * qmul(ctx, src, 'crit');
+    if (crit) dmg *= CR.mul;
+  }
   // 被弾の押し（ADR-129）：武器の種類ごとの押す力 × 傷の大きさ ÷ マシンの重さ。明示の kb（ハンマー・着地）も重さで割る
   const KN = ctx.motion.knock;
   if (KN && dmg > 0) {
@@ -162,6 +169,12 @@ export function hurt(
     if (KN.charge != null && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
+  // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
+  // クリティカルは装甲を無視する。押す力は装甲で変えない
+  const raw = dmg;
+  if (!crit && tgt.s.armor > 0 && dmg > 0) dmg = Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor);
+  // 装甲で3割以上弾かれた命中（画面で「弾かれた」と分かるように印を残す）
+  const dull = dmg <= raw * 0.7 && raw > 0;
   tgt.hp -= dmg;
   // 特殊チップのきっかけ: 耐久が初めて3割以下になった時（特殊チップがあるときだけ覚える）
   if (tgt.sp && tgt.evLow === undefined && tgt.hp > 0 && tgt.hp <= tgt.s.hp * 0.3) tgt.evLow = ctx.t;
@@ -200,6 +213,8 @@ export function hurt(
       hit: true,
       dmg: Math.round(dmg),
       g: blk > 0,
+      crit: crit || undefined,
+      ar: dull || undefined,
       kind,
       sx: src.x,
       sy: src.y,
