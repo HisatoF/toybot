@@ -118,6 +118,14 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     crit: data.rules.crit ?? null,
     armorMin: data.rules.armorMin ?? 0,
     subCharge: data.rules.subCharge ?? null,
+    key: data.rules.key ?? null,
+    // 鍵の落ちる場所: 場の真ん中。真ん中に障害物があるステージは、少し上（どちらの開始位置からも同じ距離）
+    item: {
+      x: 300,
+      y: obs.some(([x, y, r]) => Math.hypot(x - 300, y - 300) < r + 40) ? 150 : 300,
+      on: false,
+      done: false,
+    },
     fall: stage.fall ?? 0,
     ringOut: data.rules.ringOut ?? null,
     rails: {
@@ -143,6 +151,11 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
   };
   // 1フレームごとに、判断 → 移動 → 武器 → 弾 → 設置物 → 記録 の順に進める
   while (ctx.t < maxT) {
+    // 後半の出来事: 決まった時刻に、ぜんまいの鍵が落ちてくる（1 試合に 1 回）
+    if (ctx.key && !ctx.item.done && !ctx.item.on && ctx.t >= ctx.key.at) {
+      ctx.item.on = true;
+      if (rec) E.push({ f: ctx.fi, from: -1, key: 'drop', tx: ctx.item.x, ty: ctx.item.y });
+    }
     thinkAndSteer(ctx);
     moveMachines(ctx);
     fireWeapons(ctx);

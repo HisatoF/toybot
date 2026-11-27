@@ -139,4 +139,7 @@ export const PLAY = {
     en: 'Fall off the edge and you lose (push out the open sides, launch over the guardrails). Machines keep away from the edge on their own',
   },
   vsStage: { ja: 'ステージ:', en: 'Stage:' },
+  // 後半の出来事（ぜんまいの鍵）
+  keyDrop: { ja: 'ぜんまいの鍵！', en: 'Wind-up key!' },
+  keyGot: { ja: '巻き直し', en: 'Rewound' },
 } as const;

@@ -41,6 +41,9 @@ type Ev = BattleEvent & {
   out?: boolean;
   /** ため撃ち（待って強くなったサブ武器の一発）の倍率 */
   charged?: number;
+  /** ぜんまいの鍵（後半の出来事）: 落ちてきた・拾った（heal = 回復した耐久） */
+  key?: 'drop' | 'got';
+  heal?: number;
   kind?: string;
   tx: number;
   ty: number;
@@ -240,6 +243,12 @@ export class Hud {
         color = ev.finish ? '#FFC845' : '#B8F0FF';
         size = 20;
         life = 30 / 36;
+      } else if (ev.key) {
+        // ぜんまいの鍵: 落ちてきた所に名前、拾った側の上に回復の数字
+        text = ev.key === 'drop' ? t('keyDrop') : `${t('keyGot')} +${ev.heal ?? 0}`;
+        color = ev.key === 'drop' ? '#FFC845' : '#9BE37A';
+        size = 22;
+        life = 1;
       } else if (ev.charged) {
         // ため撃ち: 撃った側の上に、倍率つきで
         const me = snaps[ev.from];

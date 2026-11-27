@@ -19,6 +19,8 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
     return me.placeCd <= 0 && n < dv.max + qadd(me, 'place');
   }
   if (act === 'hide') return ctx.obs.length > 0;
+  // 鍵を取りに行く: ぜんまいの鍵が場に落ちている間だけ
+  if (act === 'grab') return ctx.item.on;
   // サブ武器を撃つ: 撃てる状態（再使用待ちが明け、射程の内。爆弾のほかは見通しも要る）のときだけ
   if (act === 'sub') {
     const sb = p.sub;
@@ -76,6 +78,9 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return ctx.t - en.evPulled <= ctx.justWindow;
     case 'eair':
       return en.airT > 0;
+    // ぜんまいの鍵が場に落ちている（後半の出来事）
+    case 'key':
+      return ctx.item.on;
     case 'chain3':
       return me.chainN >= 3 && ctx.t - me.lastHit <= 1.5;
     case 'chain5':

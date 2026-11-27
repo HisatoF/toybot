@@ -38,6 +38,9 @@ export interface World {
   lob: { spd: number } | null;
   /** クリティカル（rules.crit）。無しなら出ない */
   crit: { chance: number; mul: number; kinds: string[]; read?: number } | null;
+  /** 後半の出来事「ぜんまいの鍵」（rules.key）と、鍵の場所・状態（on = 場に落ちている、done = もう拾われた） */
+  key: { at: number; heal: number } | null;
+  item: { x: number; y: number; on: boolean; done: boolean };
   /** ため撃ち（rules.subCharge）。無しなら付かない */
   subCharge: { perSec: number; max: number } | null;
   /** 装甲で引いても通る割合（rules.armorMin） */

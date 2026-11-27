@@ -133,6 +133,8 @@ export function thinkAndSteer(ctx: World): void {
       } else setRule(ctx, me, 'at', -1, null);
       const [mva, mvk] = pick(ctx, me, en, d, 'mv');
       setRule(ctx, me, 'mv', mvk, mva);
+      // 大前提: ぜんまいの鍵が落ちている間、負けている側は、作戦の移動より先に鍵を取りに行く
+      if (ctx.item.on && me.hp / me.s.hp < en.hp / en.s.hp) me.act.mv = 'grab';
     }
     me.tally[me.act.mv as string] = (me.tally[me.act.mv as string] || 0) + dt;
     if (me.guard) me.tally._guard = (me.tally._guard || 0) + dt;

@@ -7,6 +7,7 @@ import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
 import { ACT_HELP, SPEC } from './i18n-spec';
+import { ACTIONS_EN, CONDS_EN } from './i18n-en';
 
 export type Lang = 'ja' | 'en';
 
@@ -259,22 +260,6 @@ const UI = {
 } as const;
 export type UiKey = keyof typeof UI;
 
-const ACTIONS_EN: Record<string, string> = {
-  hold: 'Hold',
-  approach: 'Approach',
-  retreat: 'Back off',
-  strafe: 'Circle',
-  keep: 'Keep range',
-  hide: 'Take cover',
-  focus: 'Focus fire',
-  sub: 'Fire sub weapon',
-  lunge: 'Lunge',
-  jump: 'Jump',
-  finish: 'Finisher',
-  place: 'Deploy',
-  guard: 'Guard',
-  dodge: 'Dodge',
-};
 const STAGES_EN: Record<string, string> = {
   open: 'Open Plaza',
   blocks: 'Cluttered Garden',
@@ -382,28 +367,6 @@ const EMBLEMS: Record<string, [string, string]> = {
 export const PATTERN_KEYS = Object.keys(PATTERNS);
 export const EMBLEM_KEYS = Object.keys(EMBLEMS);
 
-const CONDS_EN: Record<string, string> = {
-  always: 'Always',
-  hp50: 'My HP ≤ 50%',
-  hp30: 'My HP ≤ 30%',
-  ehp50: 'Enemy HP ≤ 50%',
-  eguard: 'Enemy is guarding',
-  emelee: 'Enemy has melee weapon',
-  far: 'Enemy out of range',
-  near: 'Enemy is near (≤120)',
-  wall: 'I am at a wall',
-  ewall: 'Enemy at a wall / the edge',
-  nolos: 'Enemy hidden behind cover',
-  ewind: 'Enemy is winding up',
-  ejustdodge: 'Enemy just dodged',
-  ejustatk: 'Enemy just attacked (opening)',
-  ejustguard: 'Enemy guard just ended',
-  eslow: 'Enemy is slowed (net)',
-  epulled: 'Just pulled the enemy',
-  eair: 'Enemy is airborne',
-  chain3: 'My combo ≥ 3 hits',
-  chain5: 'My combo ≥ 5 hits',
-};
 const PRESETS_EN: Record<string, [string, string]> = {
   張り付き: ['Brawler', 'Lunge in and keep swinging (for hammers)'],
   逃げ回り: ['Runner', 'Dodge and back off when pressed, keep circling'],

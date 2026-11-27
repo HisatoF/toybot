@@ -24,6 +24,8 @@ export type FxEvent = {
   special?: string;
   /** 場外に落ちた（from が落ちた側） */
   out?: boolean;
+  /** ぜんまいの鍵（後半の出来事）: drop = 場に落ちてきた、got = from が拾った */
+  key?: 'drop' | 'got';
   dmg?: number;
   g?: boolean;
   kind?: string;

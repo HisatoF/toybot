@@ -58,6 +58,10 @@ export const ACT_HELP: Record<string, [string, string]> = {
     '2 秒間だけ連射が速くなる。終わると 1 秒撃てない。',
     'Fires faster for 2 seconds, then cannot fire for 1 second.',
   ],
+  grab: [
+    'ぜんまいの鍵（試合の 15 秒に、場の真ん中へ落ちてくる）を取りに行く。拾うとぜんまいを巻き直して、耐久が上限の 25% 回復する。負けている側は、このチップがなくても自分から取りに行く。勝っているときも取りに行かせたいなら、「ぜんまいの鍵が落ちている → 鍵を取りに行く」を入れる。',
+    'Goes for the wind-up key (it drops at the middle of the field 15 seconds in). Picking it up rewinds your spring and restores 25% of max HP. The side that is behind goes for it even without this chip. Add "key on the field → go for the key" to contest it while ahead.',
+  ],
   sub: [
     'サブ武器を撃つ時を決める。このチップを作戦に入れると、サブ武器は条件が合ったときだけ撃つ（例: 敵が壁際 → スーパーボール、敵が空中 → 対空）。撃てるのに待った分だけ次の一発が強くなる（ため撃ち。1 秒ごとに +50%、最大 2.5 倍）。入れなければ、射程に入ると自動で撃つ。',
     'Chooses when the sub weapon fires. With this chip in your tactics, the sub fires only when its condition holds (e.g. enemy at a wall → Super Ball, enemy airborne → anti-air). The longer it waits while ready, the stronger the next shot (charged: +50% per second, up to 2.5×). Without it, the sub fires on its own in range.',
