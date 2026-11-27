@@ -14,7 +14,7 @@ import { equipLoot, equipPlain, wearing, type Loot } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
 import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
-import { statLabel } from './stat-icons';
+import { keyLabel } from './stat-icons';
 import { arrange, cycleSort, isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
 import { detailSheet, type Entry, type Num } from './part-detail';
 import { armAxes, armRows, chassisRows, numAxes } from './part-spec';
@@ -392,29 +392,24 @@ export class PartPicker {
     nm.append(h('b', '', name), h('span', 'count', String(n)));
     e.append(nm);
     // 見出しを押すと並べ替え（良い順 → 逆順 → 元の順）。今の並べ方に▼▲
-    const sortBtn = (k: string, label: HTMLElement | string, cls = 'pcol') => {
+    const sortBtn = (k: string, label: HTMLElement | string, cls = 'pcol', name = '') => {
       const c = h(
         'button',
         cls + (prefs.sort?.k === k ? ' sorted' + (prefs.sort.rev ? ' rev' : '') : ''),
       ) as HTMLButtonElement;
       c.append(label);
-      c.title = t('sortBy');
+      // 印だけの見出しは、読み上げと吹き出しに言葉を出す
+      c.title = name ? `${name}（${t('sortBy')}）` : t('sortBy');
+      if (name) c.setAttribute('aria-label', c.title);
       c.onclick = () => {
         cycleSort(k);
         this.g.render();
       };
       return c;
     };
-    for (const k of cols)
-      // 車体の重量・出力の上限は、武装と同じ印に「上限」
-      e.append(
-        sortBtn(k, k === 'wcapS' || k === 'ocapS' ? statLabel(k === 'wcapS' ? 'weight' : 'output', t('capS')) : t(k)),
-      );
-    if (cost) {
-      const both = h('span', 'pcoststack');
-      both.append(statLabel('weight', t('weight'), true, 13), statLabel('output', t('output'), true, 13));
-      e.append(sortBtn('cost', both, 'pcol c'));
-    }
+    // 見出しは印だけで出す（耐久＝ハート・装甲＝盾・速さ＝羽の付いた靴・威力・射程・間隔、車体の上限は重量・出力の印）。
+    // 言葉は吹き出しと読み上げに回す。武装の重量・出力は行の中に印つきで出ているので、見出しには置かない
+    for (const k of cols) e.append(sortBtn(k, keyLabel(k, t(k), true, 17), 'pcol', t(k)));
     e.classList.toggle('nocost', !cost);
     return e;
   }

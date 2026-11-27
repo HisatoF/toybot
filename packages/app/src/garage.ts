@@ -21,7 +21,7 @@ import { artOf } from './shop-tiles';
 import { PartPicker } from './picker';
 import { guideScouted } from './guide';
 import { scoutCard } from './scout';
-import { statLabel, type StatIcon } from './stat-icons';
+import { keyLabel, statLabel, type StatIcon } from './stat-icons';
 import { actionHelp, actionName, chassisName, frameName, leagueName, npcName, partName, t, type UiKey } from './i18n';
 
 /** ガレージ（組む）と店（買う） */
@@ -417,7 +417,7 @@ export class GarageScreen {
       const d = h('span', 'delta ' + (b > a === higherIsGood ? 'up' : 'down'), `${b > a ? '+' : ''}${b - a}`);
       return d;
     };
-    const bar = (k: StatIcon, v: number, cap: number, nv?: number) => {
+    const bar = (k: 'weight' | 'output', v: number, cap: number, nv?: number) => {
       const shown = nv ?? v;
       const row = h('div', `meter m-${k}` + (shown > cap ? ' exceed' : ''));
       const val = h('span', 'v', `${shown} / ${cap}`);
@@ -441,7 +441,9 @@ export class GarageScreen {
     ] as [UiKey, number, number | undefined][]) {
       const box = h('div', 'num');
       const big = h('b', '', String(nv ?? v));
-      box.append(big, h('span', '', t(k)));
+      const lab = h('span', '');
+      lab.append(keyLabel(k, t(k), false, 14));
+      box.append(big, lab);
       const d = delta(v, nv);
       if (d) box.append(d);
       nums.append(box);

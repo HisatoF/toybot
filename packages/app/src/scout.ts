@@ -6,7 +6,8 @@
 import { GAME_DATA } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import type { Build } from '@toybot/types';
-import { actionName, frameName, getLang, npcName, partName, t } from './i18n';
+import { actionName, frameName, getLang, npcName, partName, t, type UiKey } from './i18n';
+import { keyLabel } from './stat-icons';
 import { portrait } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
 
@@ -45,13 +46,15 @@ export function scoutCard(opp: Build, close: () => void): HTMLElement {
 
   const nums = h('div', 'scnums');
   for (const [k, v] of [
-    [t('hp'), String(s.hp)],
-    [t('armorS'), String(s.armor)],
-    [t('spd'), String(s.spd)],
-    [t('scoutRange'), rangeOf(opp)],
-  ]) {
+    ['hp', String(s.hp)],
+    ['armorS', String(s.armor)],
+    ['spd', String(s.spd)],
+    ['scoutRange', rangeOf(opp)],
+  ] as [UiKey, string][]) {
     const n = h('div', 'scnum');
-    n.append(h('span', '', k), h('b', '', v));
+    const lab = h('span', '');
+    lab.append(keyLabel(k === 'scoutRange' ? 'rangeK' : k, t(k), false, 13));
+    n.append(lab, h('b', '', v));
     nums.append(n);
   }
   box.append(nums);

@@ -124,10 +124,6 @@
   text-align: right;
   white-space: nowrap;
 }
-.phead .pcol.c {
-  text-align: center;
-  opacity: 0.8;
-}
 
 /* ---------- 一覧の行 ---------- */
 .prow {
@@ -273,13 +269,6 @@
 .pcost.bad {
   color: var(--b-fg);
 }
-/* 見出しの重量・出力も縦に2段 */
-.pcoststack {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-}
 /* 見出しは押すと並べ替え */
 .phead button.pcol {
   font: inherit;
@@ -303,12 +292,6 @@
 }
 .phead button.pcol.sorted.rev::after {
   content: '▲';
-}
-.phead button.pcol.c.sorted::after {
-  content: none;
-}
-.phead button.pcol.c.sorted {
-  box-shadow: inset 0 -2px 0 var(--a);
 }
 /* お気に入り（★）。行の横に1つだけ（詳しくは、付けている行をもう一度押す） */
 /* 行の横の「詳しく」（i）: 付け替えずに詳しくの札を開く */

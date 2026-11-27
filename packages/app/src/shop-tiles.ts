@@ -9,7 +9,7 @@ import { GAME_DATA } from '@toybot/data';
 import { SIDE } from '@toybot/render';
 import { makerOf, portrait } from './menu-panels';
 import { partIcon } from './part-icons';
-import { statLabel } from './stat-icons';
+import { statIcon, statIconOf, statLabel } from './stat-icons';
 import { t } from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -65,8 +65,15 @@ export function shopTiles(es: Entry[], g: TileHost, open: string | null, keep: P
     // 今より良い・悪い数値だけ（同じなら出さない）
     const nums = h('span', 'snums');
     for (const x of e.nums)
-      if (x.vs)
-        nums.append(h('span', 'snum ' + (x.vs === 1 ? 'up' : 'down'), `${t(x.k)} ${x.txt}${x.vs === 1 ? '▲' : '▼'}`));
+      if (x.vs) {
+        // 見出しは印で（一覧と同じ絵）。印のない物は言葉
+        const ic = statIconOf(x.k);
+        const el = h('span', 'snum ' + (x.vs === 1 ? 'up' : 'down'));
+        if (ic) el.innerHTML = statIcon(ic, 13);
+        el.append(`${ic ? '' : t(x.k)} ${x.txt}${x.vs === 1 ? '▲' : '▼'}`);
+        el.title = t(x.k);
+        nums.append(el);
+      }
     // 重量と出力（付けると増える分）。車体は積める上限。どちらも決める前に知りたい数字なので、札にいつも出す
     const spec = h('span', 'sspec' + (e.warn ? ' bad' : ''));
     for (const x of e.cost) spec.append(statLabel(x.k === 'weight' ? 'weight' : 'output', x.txt, false, 13));

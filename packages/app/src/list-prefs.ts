@@ -10,7 +10,7 @@ import type { Entry } from './part-detail';
 const KEY = 'toybot.garage.list.v1';
 
 export type Cats = { plain: boolean; quirk: boolean };
-/** 並べ替えの見出し。'cost' は重量＋出力の合計（軽い順） */
+/** 並べ替えの見出し（数値の鍵）。重量・出力の見出しは無くしたので、前の版の 'cost' の並べ替えは読み込みで外す */
 export type SortKey = string;
 export interface Prefs {
   cats: Cats;
@@ -29,7 +29,7 @@ function load(): Prefs {
     if (Array.isArray(x.favs))
       base.favs = x.favs.filter((s: unknown): s is string => typeof s === 'string').slice(0, 200);
     if (Array.isArray(x.seen)) base.seen = x.seen.filter((s: unknown): s is string => typeof s === 'string');
-    if (x.sort && typeof x.sort.k === 'string') base.sort = { k: x.sort.k, rev: !!x.sort.rev };
+    if (x.sort && typeof x.sort.k === 'string' && x.sort.k !== 'cost') base.sort = { k: x.sort.k, rev: !!x.sort.rev };
   } catch {
     /* 既定に戻す */
   }
@@ -71,10 +71,6 @@ export function cycleSort(k: SortKey): void {
 
 /** 並べ替えに使う値（大きいほど良い向きにそろえる）。無ければ一番後ろ */
 function score(e: Entry, k: SortKey): number {
-  if (k === 'cost') {
-    const sum = e.cost.reduce((n, x) => n + (x.v ?? Number(x.txt) ?? 0), 0);
-    return e.cost.length ? -sum : -Infinity;
-  }
   const x = e.nums.find((n) => n.k === k);
   if (x?.v === undefined) return -Infinity;
   return x.dir === -1 ? -x.v : x.v;
