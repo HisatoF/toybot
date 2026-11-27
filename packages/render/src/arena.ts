@@ -17,7 +17,7 @@ import { buildBelt } from './belt';
 import { ARENA, bake, cyl, mat, rbox } from './look';
 import { THEMES, matTex } from './mat-print';
 import { DESK_Y, buildRoom } from './room';
-import { FALL_DROP } from './fall';
+import { FALL_DROP, debugView } from './fall';
 import { shadeTex, woodTex } from './tex';
 
 /** 部屋の空気の色（背景と霧）。机の端は霧に溶かして見せない */
@@ -44,7 +44,7 @@ const KEEP = 2;
  * 写しは画面（BattleView）ごとに要る（1つの物は1つの場面にしか置けない）
  */
 export function buildArena(stage: Stage, key = 'open'): Arena {
-  const id = `${key}|${JSON.stringify(stage)}`;
+  const id = `${key}|${JSON.stringify(stage)}|${debugView.rim}`;
   let base = made.get(id);
   if (base) made.delete(id);
   else base = assemble(stage, key);

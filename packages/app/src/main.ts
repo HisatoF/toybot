@@ -2,7 +2,7 @@
  * 画面の入口。タイトルからホーム（行き先を選ぶ画面、ADR-137）に入り、ガレージで組み（ADR-098）、対戦でリーグの次の相手へ挑む（ADR-096）。
  *
  * URL で観戦もできる: ?a=ドスコイ&b=ピョンタ&stage=blocks&seed=42 （a・b を付けると NPC どうしの観戦）
- * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数を表示
+ * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数と、場外のあるステージの「ふち」の帯を表示
  */
 import type { Build, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
@@ -38,6 +38,7 @@ import { loadSettings, pixelRatioFor, settings, type Settings } from './settings
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { sound } from './audio/player';
 import { guidePlayed } from './guide';
+import { debugView } from '@toybot/render';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
 import { RankPanel } from './ranked';
@@ -47,6 +48,8 @@ import type { BattleRecord } from '@toybot/record';
 const q = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const dev = q.has('dev');
+// デバッグ用の表示: 場外のあるステージの「ふち」（自分からは入らない帯）をマットに描く
+debugView.rim = dev;
 // Deck（1280×800）では細かさ 1。高解像度の画面でも 1.5 までに抑えて 60fps を守る（ADR-095）。設定で「軽め」なら 1
 const pixelRatio = pixelRatioFor(loadSettings());
 

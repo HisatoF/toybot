@@ -8,6 +8,7 @@
  * - エンジンの座標（0〜600、x 右・y 下）のまま描く。マットは場より 20 ずつ広い
  */
 import type * as THREE from 'three';
+import { debugView } from './fall';
 import type { Stage } from '@toybot/types';
 import { hash01, paint } from './tex';
 
@@ -246,7 +247,7 @@ function motif(c: Ctx, key: string, stage: Stage, th: Theme): void {
  * ステージの柄を刷ったマットの絵（上が奥、エンジンの座標の向きのまま）。
  * 絵が大きい（2048 四方）ので、ここでは覚えない。覚えるのと捨てるのは arena.ts のひな形が受け持つ
  */
-/** ふちの帯: 端から幅 w の帯を、濃い地にななめのしま（ここから先は危ない、の合図）。内側の線は太く */
+/** ふちの帯（デバッグ用の表示）: 端から幅 w の帯を、濃い地にななめのしま。内側の線は太く */
 function rimBand(c: Ctx, w: number, th: Theme): void {
   c.save();
   // 帯の形（場の四角から、内側の四角をくり抜く）
@@ -324,8 +325,8 @@ export function matTex(key: string, stage: Stage): THREE.Texture {
       c.fillStyle = g;
       c.fillRect(x - r - 18, y - r - 18, (r + 18) * 2, (r + 18) * 2);
     }
-    // ふち（場外のあるステージ）: 端に沿った帯に、ななめのしまを刷る。マシンは自分からはここに入らない
-    if (stage.fall) rimBand(c, stage.fall, th);
+    // ふち（場外のあるステージ。マシンが自分からは入らない帯）は、デバッグ用の表示のときだけ、ななめのしまで描く
+    if (stage.fall && debugView.rim) rimBand(c, stage.fall, th);
     // 柵のきわの陰（四辺）。柵のないステージでは刷らない
     for (let side = 0; side < (stage.fall ? 0 : 4); side++) {
       const hz = side < 2;
