@@ -36,7 +36,9 @@ export class Crowd {
   private r1: Float64Array;
   private r2: Float64Array;
 
-  constructor() {
+  /** y = 机の高さのずれ（場を箱の上に持ち上げたステージでは、机と一緒に下がる） */
+  constructor(y = 0) {
+    this.group.position.y = y;
     const n = this.spots.length;
     this.r1 = Float64Array.from(this.spots, (_, i) => hash01(i * 3.1));
     this.r2 = Float64Array.from(this.spots, (_, i) => hash01(i * 9.7));

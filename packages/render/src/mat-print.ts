@@ -23,6 +23,8 @@ export const THEMES: Record<string, Theme> = {
   blocks: { mat: '#6FAE5C', deep: '#588F49', print: '#E9F2D8', garden: true },
   corridor: { mat: '#4F7FB8', deep: '#3E6696', print: '#EEF2FA', garden: false },
   factory: { mat: '#8C939E', deep: '#6F7682', print: '#F4EEDC', garden: false },
+  // 机のはし: 段ボール箱のふた（柵がなく、ふちに帯が刷ってある）
+  desk: { mat: '#C9A778', deep: '#A9865A', print: '#FFF6E2', garden: false },
 };
 
 /** 場の大きさ・マットの余白・絵の細かさ（1 単位あたりの画素） */
@@ -244,6 +246,34 @@ function motif(c: Ctx, key: string, stage: Stage, th: Theme): void {
  * ステージの柄を刷ったマットの絵（上が奥、エンジンの座標の向きのまま）。
  * 絵が大きい（2048 四方）ので、ここでは覚えない。覚えるのと捨てるのは arena.ts のひな形が受け持つ
  */
+/** ふちの帯: 端から幅 w の帯を、濃い地にななめのしま（ここから先は危ない、の合図）。内側の線は太く */
+function rimBand(c: Ctx, w: number, th: Theme): void {
+  c.save();
+  // 帯の形（場の四角から、内側の四角をくり抜く）
+  c.beginPath();
+  c.rect(0, 0, A, A);
+  c.rect(w, w, A - w * 2, A - w * 2);
+  c.clip('evenodd');
+  c.fillStyle = th.deep;
+  c.globalAlpha = 0.55;
+  c.fillRect(0, 0, A, A);
+  c.strokeStyle = th.print;
+  c.globalAlpha = 0.5;
+  c.lineWidth = 9;
+  for (let k = -A; k < A * 2; k += 30) {
+    c.beginPath();
+    c.moveTo(k, 0);
+    c.lineTo(k + A, A);
+    c.stroke();
+  }
+  c.restore();
+  c.strokeStyle = th.print;
+  c.globalAlpha = 0.85;
+  c.lineWidth = 3;
+  c.strokeRect(w, w, A - w * 2, A - w * 2);
+  c.globalAlpha = 1;
+}
+
 export function matTex(key: string, stage: Stage): THREE.Texture {
   const th = THEMES[key] ?? THEMES.open;
   const tex = paint(PX, PX, (c) => {
@@ -294,8 +324,10 @@ export function matTex(key: string, stage: Stage): THREE.Texture {
       c.fillStyle = g;
       c.fillRect(x - r - 18, y - r - 18, (r + 18) * 2, (r + 18) * 2);
     }
-    // 柵のきわの陰（四辺）
-    for (let side = 0; side < 4; side++) {
+    // ふち（場外のあるステージ）: 端に沿った帯に、ななめのしまを刷る。マシンは自分からはここに入らない
+    if (stage.fall) rimBand(c, stage.fall, th);
+    // 柵のきわの陰（四辺）。柵のないステージでは刷らない
+    for (let side = 0; side < (stage.fall ? 0 : 4); side++) {
       const hz = side < 2;
       const g = hz
         ? c.createLinearGradient(0, side ? A : 0, 0, side ? A - 16 : 16)

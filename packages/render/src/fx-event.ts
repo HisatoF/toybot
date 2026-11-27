@@ -22,6 +22,8 @@ export type FxEvent = {
   /** クリティカル（装甲を抜いた深い当たり）・特殊チップが効き始めた */
   crit?: boolean;
   special?: string;
+  /** 場外に落ちた（from が落ちた側） */
+  out?: boolean;
   dmg?: number;
   g?: boolean;
   kind?: string;

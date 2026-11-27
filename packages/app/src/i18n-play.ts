@@ -129,4 +129,11 @@ export const PLAY = {
   rkBack: { ja: 'ランクマッチに戻る', en: 'Back to ranked' },
   rkPlaying: { ja: '相手を探しています…', en: 'Finding a rival…' },
   rkErr: { ja: '対戦できませんでした: ', en: 'Could not play: ' },
+  // 場外（机のはし）
+  outPop: { ja: '場外！', en: 'Ring out!' },
+  ringOut: { ja: '場外（机のはしから落ちた）', en: 'Ring out (fell off the desk edge)' },
+  fallHint: {
+    ja: 'しまのふちを越えて落ちたら負け。自分からはふちに入りません',
+    en: 'Fall past the striped rim and you lose. Machines never enter the rim on their own',
+  },
 } as const;

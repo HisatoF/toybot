@@ -63,7 +63,7 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
       over = Math.max(0, Math.abs(e) - MO.keepBand);
     let k = clamp((Math.sign(e) * over) / 40, -1, 1);
     // 下がる先に壁が迫っていたら下がるのを弱め、そのぶん横へ流れる（隅へ下がり続けて固まらない。ADR-142）
-    if (k < 0 && MO.keepRoom) k *= clamp(roomBehind(me, ux, uy) / MO.keepRoom, 0, 1);
+    if (k < 0 && MO.keepRoom) k *= clamp(roomBehind(me, ux, uy, ctx.fall) / MO.keepRoom, 0, 1);
     const side = MO.keepDrift * (1 - Math.abs(k));
     vx = ux * k - uy * me.dir * side;
     vy = uy * k + ux * me.dir * side;
@@ -127,19 +127,38 @@ export function detour(ctx: World, me: Machine, en: Machine, ux: number, uy: num
   return [vx / n, vy / n];
 }
 
-/** 相手から真後ろへ下がったとき、壁に当たるまでの距離 */
-function roomBehind(me: Machine, ux: number, uy: number): number {
-  const R = me.s.r,
+/** 相手から真後ろへ下がったとき、壁（場外のあるステージではふちの内側の線）に当たるまでの距離 */
+function roomBehind(me: Machine, ux: number, uy: number, rim = 0): number {
+  const R = me.s.r + rim,
     tx = ux > 1e-6 ? (me.x - R) / ux : ux < -1e-6 ? (600 - R - me.x) / -ux : 1e9,
     ty = uy > 1e-6 ? (me.y - R) / uy : uy < -1e-6 ? (600 - R - me.y) / -uy : 1e9;
   return Math.min(tx, ty);
 }
 
-/** 離れる・保つで壁に追い詰められたら、壁沿いに逃げる向きに直す */
-export function escapeWall(me: Machine, mv: ActionKey | null, vx: number, vy: number): [number, number] {
+/**
+ * 離れる・保つで壁に追い詰められたら、壁沿いに逃げる向きに直す。
+ * rim = 場外のあるステージの「ふち」の幅。ふちの内側の線を壁として扱い、
+ * ふちの中へ押し込まれたら、どの動きでも内へ戻る向きを足す（作戦に関係なく、自分でふちから出ようとする）
+ */
+export function escapeWall(me: Machine, mv: ActionKey | null, vx: number, vy: number, rim = 0): [number, number] {
+  if (rim > 0) {
+    // ふちの深くにいるほど強く、内へ戻る向きを足す（深さ 0〜1）
+    const lim = me.s.r + rim,
+      bx = me.x < lim ? (lim - me.x) / rim : me.x > 600 - lim ? -(me.x - (600 - lim)) / rim : 0,
+      by = me.y < lim ? (lim - me.y) / rim : me.y > 600 - lim ? -(me.y - (600 - lim)) / rim : 0;
+    if (bx || by) {
+      vx += clamp(bx, -1, 1) * 1.5;
+      vy += clamp(by, -1, 1) * 1.5;
+      const n = Math.hypot(vx, vy);
+      if (n > 1) {
+        vx /= n;
+        vy /= n;
+      }
+    }
+  }
   // 壁に追い詰められたら壁沿いに逃げる（速いマシンが隅で捕まらないように）
   if (mv === 'retreat' || mv === 'keep') {
-    const W = me.s.r + 50;
+    const W = me.s.r + 50 + rim;
     if ((me.x < W && vx < 0) || (me.x > 600 - W && vx > 0)) {
       vy += (vy >= 0 ? 1 : -1) * Math.abs(vx);
       vx = 0;

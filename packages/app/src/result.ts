@@ -18,6 +18,8 @@ export interface SideStats {
 export interface ResultInfo {
   win: Winner;
   ko: boolean;
+  /** 場外で決まった（机のはし） */
+  out?: boolean;
   mine: boolean;
   /** 2台の名前（表示用に訳したもの） */
   names: [string, string];
@@ -67,7 +69,7 @@ export function renderResult(
     card.append(bits, h('div', 'rpromo', r.promo));
     card.classList.add('promo');
   }
-  card.append(h('div', 'rbig', big), h('div', 'rhow', r.ko ? t('ko') : t('timeUp')));
+  card.append(h('div', 'rbig', big), h('div', 'rhow', r.out ? t('ringOut') : r.ko ? t('ko') : t('timeUp')));
 
   // 2台の成績を左右に並べる（左が A、右が B）。勝っている方の数字を明るくする
   const table = h('div', 'rstats');

@@ -167,7 +167,8 @@ export function updateShots(ctx: World): void {
             tg,
             p.dmg * (0.9 + r() * 0.2) * (p.aa && tg.airT > 0 ? 1.6 : 1),
             p.kind === 'reflect' ? 'reflected' : p.kind,
-            0,
+            // 押す距離: 浮いている相手への対空の弾は大きく押す（踏ん張れない）。はじき弾は決まった距離。ほかは傷の大きさで決まる
+            p.aa && tg.airT > 0 && ctx.ringOut ? ctx.ringOut.aaKb : (p.kb ?? 0),
             p.tele,
             through,
           );

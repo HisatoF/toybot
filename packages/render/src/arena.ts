@@ -17,6 +17,7 @@ import { buildBelt } from './belt';
 import { ARENA, bake, cyl, mat, rbox } from './look';
 import { THEMES, matTex } from './mat-print';
 import { DESK_Y, buildRoom } from './room';
+import { FALL_DROP } from './fall';
 import { shadeTex, woodTex } from './tex';
 
 /** 部屋の空気の色（背景と霧）。机の端は霧に溶かして見せない */
@@ -67,6 +68,8 @@ function assemble(stage: Stage, key: string): Template {
   const half = ARENA / 2;
   const th = THEMES[key] ?? THEMES.open;
   let printTex: THREE.Texture;
+  // 場外のあるステージ: 場は箱のふた。箱の高さだけ机（と机の上の物）を下げ、柵は置かない
+  const drop = stage.fall ? FALL_DROP : 0;
 
   // 木の机（板を並べた天板）
   const wood = woodTex().clone();
@@ -77,7 +80,7 @@ function assemble(stage: Stage, key: string): Template {
     new THREE.MeshStandardMaterial({ map: wood, roughness: 0.62, metalness: 0 }),
   );
   table.rotation.x = -Math.PI / 2;
-  table.position.y = DESK_Y;
+  table.position.y = DESK_Y - drop;
   table.receiveShadow = true;
   g.add(table);
   // 場のまわりの陰
@@ -86,13 +89,13 @@ function assemble(stage: Stage, key: string): Template {
     new THREE.MeshBasicMaterial({ map: shadeTex(), transparent: true, depthWrite: false }),
   );
   shade.rotation.x = -Math.PI / 2;
-  shade.position.y = DESK_Y + 0.15;
+  shade.position.y = DESK_Y + 0.15 - drop;
   shade.renderOrder = -2;
   g.add(shade);
 
   // プレイマット（少し厚みのある布）と、上の面の印刷
-  const cloth = rbox(ARENA + 40, 4, ARENA + 40, mat(th.deep, { rough: 0.9 }), 1.5);
-  cloth.position.y = -3;
+  const cloth = rbox(ARENA + 40, 4 + drop, ARENA + 40, mat(th.deep, { rough: 0.9 }), 1.5);
+  cloth.position.y = -3 - drop / 2;
   cloth.castShadow = false;
   cloth.receiveShadow = true;
   g.add(cloth);
@@ -107,11 +110,15 @@ function assemble(stage: Stage, key: string): Template {
 
   const belts = (stage.belts ?? []).map(buildBelt);
   for (const b of belts) g.add(b.group);
-  g.add(th.garden ? picketFence() : blockFence());
-  g.add(cornerPosts(th.garden));
+  if (!stage.fall) {
+    g.add(th.garden ? picketFence() : blockFence());
+    g.add(cornerPosts(th.garden));
+  }
   if (th.garden) g.add(flowers(stage));
   for (const [x, y, r] of stage.obs) g.add(th.garden ? bush(x - half, y - half, r) : woodBlock(x - half, y - half, r));
-  g.add(buildRoom());
+  const room = buildRoom();
+  room.position.y = -drop;
+  g.add(room);
   const group = bake(g, [], undefined, true);
   // 動かない物: 位置を確定し、ひな形の形と材質は使い回す印を付ける（試合を読み直しても捨てない）
   group.traverse((o) => {

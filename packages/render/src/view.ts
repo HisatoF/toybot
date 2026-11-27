@@ -12,6 +12,7 @@ import { drawEffects, type FxEvent, type FxScene } from './fx-director';
 import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { poses, type Pose } from './pose';
+import { FALL_DROP, fallPose } from './fall';
 import { Props } from './props';
 import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
@@ -136,6 +137,8 @@ export class BattleView {
   private head: number[][] = [];
   private roll: number[][] = [];
   private evAt: Ev[][] = [];
+  /** 場外に落ちた側（なければ -1） */
+  private fell = -1;
   private tmp = new THREE.Vector3();
   /** 中継のカメラ: 2台の真ん中を見て、離れるほど引く。急に動かないようになめらかに追う */
   private camLook = new THREE.Vector3(0, 0, 40);
@@ -171,7 +174,7 @@ export class BattleView {
     this.fx = new Effects();
     this.fxScene = null;
     this.world.add(this.fx.group);
-    this.crowd = new Crowd();
+    this.crowd = new Crowd(match.stage.fall ? -FALL_DROP : 0);
     this.world.add(this.crowd.group);
     this.rigs = match.builds.map((b, k) => {
       const rig = buildVehicle(b, match.radii[k], SIDE[k]);
@@ -195,6 +198,7 @@ export class BattleView {
     this.camSnap = true;
     this.evAt = F.map(() => []);
     for (const e of match.events as Ev[]) if (e.f >= 0 && e.f < F.length) this.evAt[e.f].push(e);
+    this.fell = (match.events as (Ev & { out?: boolean })[]).find((e) => e.out)?.from ?? -1;
   }
 
   get frameCount(): number {
@@ -255,7 +259,9 @@ export class BattleView {
       const x = s.x + (n.x - s.x) * u,
         y = s.y + (n.y - s.y) * u;
       const hgt = s.height + (n.height - s.height) * u;
-      rig.root.position.set(x - 300, 0, y - 300);
+      // 場外に落ちた側は、箱の外へ滑って机に落ちる（fall.ts）
+      const fp = post > 0 && this.fell === k ? fallPose(post, x, y, R) : null;
+      rig.root.position.set((fp?.x ?? x) - 300, fp?.h ?? 0, (fp?.y ?? y) - 300);
       let head = lerpAngle(this.head[k][i], this.head[k][j], u);
       const speed = Math.hypot(n.x - s.x, n.y - s.y) * FPS;
       // 試合後: 勝った方は回って跳ね、負けた方は傾いて止まる
@@ -281,7 +287,7 @@ export class BattleView {
       // ホバーは横すべりするので、曲がりで大きく傾き、止まっていてもゆらゆら揺れる
       const sway = rig.hover && !lost ? Math.sin(t * 1.9 + k) * 0.03 : 0;
       rig.body.rotation.set(
-        lost ? Math.min(0.35, post * 0.4) : lean * (rig.hover ? 1.8 : 1) + sway,
+        fp ? fp.tilt : lost ? Math.min(0.35, post * 0.4) : lean * (rig.hover ? 1.8 : 1) + sway,
         yaw(head),
         pitch * (rig.hover ? 1.4 : 1),
       );

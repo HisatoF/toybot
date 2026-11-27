@@ -303,7 +303,9 @@ export class BattleScreen {
     const sk = rec.input.stage;
     // ステージの名前と、机の上の時間帯（リーグが進むと変わる）
     const mood = (['mood0', 'mood1', 'mood2', 'mood3'] as const)[((this.mood % 4) + 4) % 4];
-    st.textContent = `${stageName(sk, GAME_DATA.stages[sk]?.name ?? sk)} · ${t(mood)}`;
+    // 場外のあるステージは、決まりを一言添える
+    const fall = GAME_DATA.stages[sk]?.fall ? ` · ${t('fallHint')}` : '';
+    st.textContent = `${stageName(sk, GAME_DATA.stages[sk]?.name ?? sk)} · ${t(mood)}${fall}`;
     const go = document.createElement('div');
     go.className = 'igo';
     go.textContent = t('start');
@@ -341,6 +343,7 @@ export class BattleScreen {
       {
         win: rec.result.win,
         ko: this.ko,
+        out: rec.events?.some((e) => (e as { out?: boolean }).out),
         mine: this.mine,
         names: this.names(),
         stats: this.stats,

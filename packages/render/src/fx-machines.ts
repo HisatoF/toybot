@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { Build } from '@toybot/types';
 import type { FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
+import { FALL_LAND, fallPose } from './fall';
 
 const FPS = 30;
 const tmp = new THREE.Vector3();
@@ -158,6 +159,18 @@ export function finaleFx(S: FxScene): number {
   const s = S.snaps[loser];
   if (s.hp > 0) return 0;
   const R = S.rigs[loser].R;
+  // 場外で負けた: 壊れてはいないので爆発はなし。端で土ぼこり、机に落ちた所でほこりの輪
+  if (S.evAt[S.frames.length - 1]?.some((e) => e.out && e.from === loser)) {
+    X.sparkBurst(s.x, s.y, 6, 0, 0, t / 0.5, 515, 10, '#EDE3CF');
+    const p = fallPose(t, s.x, s.y, R),
+      tl = t - FALL_LAND;
+    if (tl > 0) {
+      X.ring(p.x, p.y, R * 2.4, tl / 0.5, '#EDE3CF', 1.4);
+      for (let n = 0; n < 6; n++)
+        X.puff(p.x + Math.cos(n) * R, p.y + Math.sin(n) * R, 2, R * 0.4, tl / 0.9, n * 7.1, '#EDE3CF', 30);
+    }
+    return tl > 0 ? Math.max(0, 1 - tl / 0.3) ** 2 * 0.6 : 0;
+  }
   // 白い閃光と火の玉
   tmp.set(s.x - 300, R, s.y - 300);
   X.flash(tmp, R * 1.8, t / 0.25, '#FFFFFF');

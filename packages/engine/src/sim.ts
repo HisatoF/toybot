@@ -115,6 +115,8 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     lob: data.rules.lob ?? null,
     crit: data.rules.crit ?? null,
     armorMin: data.rules.armorMin ?? 0,
+    fall: stage.fall ?? 0,
+    ringOut: data.rules.ringOut ?? null,
     dodgeThrough: {
       net: !!data.rules.dodgeThrough?.includes('net'),
       hack: !!data.rules.dodgeThrough?.includes('hack'),

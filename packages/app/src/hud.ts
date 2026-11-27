@@ -35,6 +35,8 @@ type Ev = BattleEvent & {
   crit?: boolean;
   ar?: boolean;
   special?: string;
+  /** 場外に落ちた（from が落ちた側） */
+  out?: boolean;
   kind?: string;
   tx: number;
   ty: number;
@@ -234,6 +236,11 @@ export class Hud {
         color = ev.finish ? '#FFC845' : '#B8F0FF';
         size = 20;
         life = 30 / 36;
+      } else if (ev.out) {
+        text = t('outPop');
+        color = '#FF8A5C';
+        size = 26;
+        life = 1;
       } else if (ev.special) {
         // 特殊チップが効き始めた: 付けたマシンの上に名前を出す
         const me = snaps[ev.from];

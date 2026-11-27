@@ -104,6 +104,10 @@ export interface Machine {
   spOn?: boolean;
   /** 試作の sim が参照しているが、どこでも設定されない（常に未定義） */
   dead?: boolean;
+  /** 場外に落ちた（その試合は負け） */
+  out?: boolean;
+  /** 押す技で押されている間（この時刻まで）。この間だけ、押しが端を越える */
+  shoveT?: number;
 }
 
 /** 場に置かれるものの共通部分。o は持ち主（0 = 先手、1 = 後手） */
@@ -143,6 +147,8 @@ export interface Shot extends Placed {
   lob?: boolean;
   /** クラスターが割れる距離 */
   split?: number;
+  /** 当てた相手を押す距離（はじき弾）。無ければ傷の大きさで決まる */
+  kb?: number;
 }
 
 export interface Mine extends Placed {

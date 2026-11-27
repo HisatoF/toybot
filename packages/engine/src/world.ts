@@ -40,6 +40,10 @@ export interface World {
   crit: { chance: number; mul: number; kinds: string[] } | null;
   /** 装甲で引いても通る割合（rules.armorMin） */
   armorMin: number;
+  /** 場外のあるステージの「ふち」の幅（stage.fall。0 = 場外なし）。マシンは自分からはふちに入らない */
+  fall: number;
+  /** 押し出しの道具（rules.ringOut）。無しなら今までどおり */
+  ringOut: { throw: { base: number; min: number; max: number; recoil: number }; aaKb: number } | null;
   defaultAction: Record<Role, ActionKey | null>;
   mines: Mine[];
   turrets: Turret[];

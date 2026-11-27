@@ -87,7 +87,7 @@ export function updateDevices(ctx: World): void {
       const dv = M[m.o].s.p.device;
       hurt(ctx, M[m.o], tg, dv.dmg, 'mine');
       // ばね床：踏んだ相手を浮かせる（癖パーツ）
-      if (dv.spring && tg.dodgeT <= 0) launchUp(ctx, M[m.o], tg, dv.spring);
+      if (dv.spring && tg.dodgeT <= 0) launchUp(ctx, M[m.o], tg, dv.spring, true);
       if (rec)
         E.push({
           f: ctx.fi,

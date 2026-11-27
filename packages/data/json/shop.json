@@ -151,6 +151,10 @@
       "price": 450,
       "league": 2
     },
+    "sub.repel": {
+      "price": 320,
+      "league": 1
+    },
     "sub.lowmissile": {
       "price": 400,
       "league": 2

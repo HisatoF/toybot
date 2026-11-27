@@ -279,6 +279,7 @@ const STAGES_EN: Record<string, string> = {
   blocks: 'Cluttered Garden',
   corridor: 'Block Corridor',
   factory: 'Toy Factory Belts',
+  desk: 'Desk Edge',
 };
 const NPCS_EN: Record<string, string> = {
   ドスコイ: 'Dosukoi',
@@ -347,6 +348,7 @@ const PARTS_EN: Record<string, string> = {
   sticky: 'Sticky Bomb',
   net2: 'Twin Net',
   lowmissile: 'Low Missile',
+  repel: 'Repel Shot',
   mine: 'Pop Mine',
   magnet: 'Magnet Buoy',
   chaff: 'Chaff',
@@ -389,6 +391,7 @@ const CONDS_EN: Record<string, string> = {
   far: 'Enemy out of range',
   near: 'Enemy is near (≤120)',
   wall: 'I am at a wall',
+  ewall: 'Enemy at a wall / the edge',
   nolos: 'Enemy hidden behind cover',
   ewind: 'Enemy is winding up',
   ejustdodge: 'Enemy just dodged',

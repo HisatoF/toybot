@@ -82,7 +82,10 @@ describe('ランクマッチ', () => {
       sum = 0,
       won = 0,
       lost = 0;
-    for (let i = 0; i < 12; i++) {
+    // 相手は近いレートの 6 人までから選ばれる。い のレートを あ に揃えて（勝ち負けで離れていかないように）、当たるまで続ける
+    for (let i = 0; i < 120 && met < 3; i++) {
+      const rb = env.store.rank(b.account.id);
+      if (rb) env.store.putRank({ ...rb, rating: ratingA });
       const x = call('POST', '/ranked/play', b.token, { build: NPCS[3] }).body as RankedResult;
       if (x.opp.npc) continue;
       met++;
