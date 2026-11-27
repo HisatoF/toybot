@@ -15,6 +15,11 @@ const AUDIENCE = '数値や名前を確かめたい人（作る人・調整す�
  */
 export const RULE_LABELS = {
   justWindow: '「直後」の長さ（秒）',
+  'loose.friction': '動く障害物: 滑りの止まりやすさ（1/秒。大きいほどすぐ止まる）',
+  'loose.push': '動く障害物: 体当たりの速さが伝わる割合',
+  'loose.blast': '動く障害物: 爆発の真ん中で付く速さ（px/秒）',
+  'loose.shot': '動く障害物: 弾の傷 1 あたりの速さ（px/秒）',
+  'loose.max': '動く障害物: 速さの上限（px/秒）',
   guardMax: '構えの最長時間（秒）',
   maxChips: '作戦チップの枚数の上限（合計）',
   'defaultAction.mv': 'どのチップも当てはまらないときの移動',
@@ -85,7 +90,10 @@ export function dataPages() {
   const propNames = (keys = []) => {
     const n = new Map();
     for (const k of keys) n.set(k, (n.get(k) ?? 0) + 1);
-    return [...n].map(([k, c]) => `${props[k]?.name ?? k} ${c}`).join('・') || '名前なし';
+    // 衝撃で動く物（重さ mass が付いた物）には「動く」と添える
+    return (
+      [...n].map(([k, c]) => `${props[k]?.name ?? k} ${c}${props[k]?.mass ? '（動く）' : ''}`).join('・') || '名前なし'
+    );
   };
   const leagues = json('leagues.json');
   const npcs = json('npcs.json');

@@ -1,4 +1,4 @@
-import type { ActionKey, BattleEvent, Build, FrameRecord, Role, StageKey, Winner } from '@toybot/types';
+import type { ActionKey, BattleEvent, Build, FrameRecord, Obstacle, Role, StageKey, Winner } from '@toybot/types';
 import type { ClusterSpec, Quirk } from '@toybot/types';
 import type { MachineStats, ResolvedPart } from './stats';
 
@@ -204,4 +204,13 @@ export interface BattleResult {
   E: BattleEvent[];
   ko: boolean;
   stage: StageKey;
+}
+
+/** 衝撃で動く障害物 1 つ。i = ステージの障害物の番号、o = ctx.obs の中の同じ入れ物、mass = 重さ（大きいほど動きにくい） */
+export interface Loose {
+  i: number;
+  o: Obstacle;
+  vx: number;
+  vy: number;
+  mass: number;
 }

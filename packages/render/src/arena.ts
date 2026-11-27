@@ -26,10 +26,13 @@ export const ROOM = '#E8DCC6';
 /** 柵の積み木の色（陣営の青緑・赤橙と、溜めの黄は避ける）。障害物の文房具と同じ色 */
 const BLOCKS = TOY_COLORS;
 
-/** 対戦場。tick は再生の時刻（秒）で動く物（動く床の帯）を進める */
+/**
+ * 対戦場。tick は再生の時刻（秒）で動く物（動く床の帯）を進める。
+ * a・b・u = 衝撃で動く障害物の位置（今と次のフレームの記録 ob と、その間の割合）。動く物を、記録の位置へ置き直す
+ */
 export interface Arena {
   group: THREE.Group;
-  tick: (t: number) => void;
+  tick: (t: number, a?: readonly number[], b?: readonly number[], u?: number) => void;
 }
 
 /** ひな形（ステージごとに1つ作って覚える）。print はマットの絵（ひな形を捨てるときに一緒に捨てる） */
@@ -44,11 +47,11 @@ const KEEP = 2;
  * 対戦場を作る。同じステージなら、覚えてあるひな形の写しを返す（形・材質・絵は共有、置き場所だけ新しく作る）。
  * 写しは画面（BattleView）ごとに要る（1つの物は1つの場面にしか置けない）
  */
-export function buildArena(stage: Stage, key = 'open'): Arena {
-  const id = `${key}|${JSON.stringify(stage)}|${debugView.rim}`;
+export function buildArena(stage: Stage, key = 'open', loose: readonly number[] = []): Arena {
+  const id = `${key}|${JSON.stringify(stage)}|${debugView.rim}|${loose.join()}`;
   let base = made.get(id);
   if (base) made.delete(id);
-  else base = assemble(stage, key);
+  else base = assemble(stage, key, loose);
   made.set(id, base);
   // 古いひな形を捨てる（形とマットの絵の GPU のメモリを返す）
   for (const [old, t] of made) {
@@ -61,10 +64,29 @@ export function buildArena(stage: Stage, key = 'open'): Arena {
   // 動かないので、位置は今ここで確定して、毎フレームの計算から外す
   group.updateMatrixWorld(true);
   group.matrixWorldAutoUpdate = false;
-  return { group, tick: base.tick };
+  // 衝撃で動く障害物（loose = その番号）は、ひな形に焼き込まず、試合ごとに作って毎フレーム置き直す
+  const half = ARENA / 2;
+  const movers = new Map<number, THREE.Group>();
+  for (const i of loose) {
+    const o = stage.obs[i];
+    if (!o) continue;
+    const m = obstacle(stage.props?.[i], o[0] - half, o[1] - half, o[2], i);
+    movers.set(i, m);
+    group.add(m);
+  }
+  const tick: Arena['tick'] = (t, a, b, u = 0) => {
+    base.tick(t);
+    // 記録は「番号, x, y」の並び。今と次のフレームの間を、なめらかにつなぐ
+    for (let k = 0; a && k + 2 < a.length; k += 3) {
+      const x = a[k + 1] + ((b?.[k + 1] ?? a[k + 1]) - a[k + 1]) * u,
+        y = a[k + 2] + ((b?.[k + 2] ?? a[k + 2]) - a[k + 2]) * u;
+      movers.get(a[k])?.position.set(x - half, 0, y - half);
+    }
+  };
+  return { group, tick };
 }
 
-function assemble(stage: Stage, key: string): Template {
+function assemble(stage: Stage, key: string, loose: readonly number[]): Template {
   const g = new THREE.Group();
   const half = ARENA / 2;
   const th = THEMES[key] ?? THEMES.open;
@@ -117,7 +139,10 @@ function assemble(stage: Stage, key: string): Template {
   } else g.add(guardRails(stage.rails ?? []));
   if (th.garden) g.add(flowers());
   // 障害物は、机の上の物（文房具）。何かはデータ（stage.props）で決まり、形は stationery.ts の表
-  stage.obs.forEach(([x, y, r], i) => g.add(obstacle(stage.props?.[i], x - half, y - half, r, i)));
+  // 衝撃で動く物（loose）は、ここには置かない（buildArena が試合ごとに作る）
+  stage.obs.forEach(([x, y, r], i) => {
+    if (!loose.includes(i)) g.add(obstacle(stage.props?.[i], x - half, y - half, r, i));
+  });
   const room = buildRoom();
   room.position.y = -drop;
   g.add(room);

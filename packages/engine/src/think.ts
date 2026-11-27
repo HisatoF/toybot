@@ -4,6 +4,7 @@ import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
+import { blastProps } from './loose';
 import { losOK } from './queries';
 import { escapeWall, handAct, moveDir, steer } from './steer';
 import type { World } from './world';
@@ -161,6 +162,7 @@ export function thinkAndSteer(ctx: World): void {
         const J = me.s.jump!,
           dd = Math.hypot(en.x - me.x, en.y - me.y);
         me.evAtk = ctx.t;
+        if (ctx.loose.length) blastProps(ctx, me.x, me.y, J.rad);
         if (dd <= J.rad + en.s.r && en.airT <= 0) {
           const save = en.s.noKB;
           en.s.noKB = false;

@@ -6,7 +6,8 @@
     "name": "セロハンテープ"
   },
   "eraser": {
-    "name": "消しゴム"
+    "name": "消しゴム",
+    "mass": 1
   },
   "inkpot": {
     "name": "インクびん"

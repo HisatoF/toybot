@@ -2,6 +2,7 @@
 // 種類の判定・置く・フェーズ5で動かす、のどれもこのファイルだけで済むようにする
 import { hurt, launchUp, spawn } from './combat';
 import { clamp, segBlocked } from './geometry';
+import { blastProps } from './loose';
 import type { Machine } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -61,6 +62,7 @@ export function updateDevices(ctx: World): void {
     }
     if (!(tg.airT > 0) && Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r)
       hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), 'bomb');
+    if (ctx.loose.length) blastProps(ctx, bo.x, bo.y, bo.sb.radius);
     if (rec)
       E.push({
         f: ctx.fi,
@@ -86,6 +88,7 @@ export function updateDevices(ctx: World): void {
     ) {
       const dv = M[m.o].s.p.device;
       hurt(ctx, M[m.o], tg, dv.dmg, 'mine');
+      if (ctx.loose.length) blastProps(ctx, m.x, m.y, 30);
       // ばね床：踏んだ相手を浮かせる（癖パーツ）
       if (dv.spring && tg.dodgeT <= 0) launchUp(ctx, M[m.o], tg, dv.spring, true);
       if (rec)

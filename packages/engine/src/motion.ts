@@ -1,5 +1,6 @@
 // フェーズ2：引き寄せと位置の更新
 import { clamp } from './geometry';
+import { shoveProp } from './loose';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -90,14 +91,17 @@ export function moveMachines(ctx: World): void {
     }
     nx = clamp(nx, R, 600 - R);
     ny = clamp(ny, R, 600 - R);
-    for (const [cx, cy, cr] of obs) {
-      const ox = nx - cx,
+    for (const o of obs) {
+      const [cx, cy, cr] = o,
+        ox = nx - cx,
         oy = ny - cy,
         od = Math.hypot(ox, oy) || 1;
       if (od < cr + R) {
         const ux = ox / od,
           uy = oy / od,
           into = me.vx * ux + me.vy * uy;
+        // 衝撃で動く物（消しゴムなど）は、ぶつかってきた速さ（走り＋押され）のぶんだけ押される
+        if (ctx.loose.length) shoveProp(ctx, o, -ux, -uy, -(into + me.kbx * ux + me.kby * uy));
         if (into < 0) {
           me.vx -= into * ux;
           me.vy -= into * uy;

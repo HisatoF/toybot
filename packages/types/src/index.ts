@@ -373,6 +373,12 @@ export interface Rules {
    *        「対空バルカンは、対空時の敵にヒットした場合に特攻的にダメージが入る武装のイメージ。押し出し用の武装は別で用意したほうがいい」
    */
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
+  /**
+   * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。
+   * friction = 滑りの止まりやすさ（1/秒）、push = 体当たりの速さがどれだけ伝わるか、blast = 爆発の真ん中で付く速さ（px/秒）、
+   * shot = 弾の傷 1 あたりの速さ（px/秒）、max = 速さの上限（px/秒）。どれも重さで割る
+   */
+  loose?: { friction: number; push: number; blast: number; shot: number; max: number };
 }
 
 /** 動き方の数値（ADR-115）。慣性・間合いの遊び幅・向きの切り返し・ノックバックの滑り */
@@ -461,6 +467,8 @@ export interface FrameRecord {
   mg: unknown[];
   /** おとり人形 [x, y, 持ち主, 残り秒数]。置いたときだけ入る */
   dc?: unknown[];
+  /** 衝撃で動く障害物の今の位置（障害物の番号, x, y を、動く物の数だけ並べる）。動く物のあるステージだけ入る */
+  ob?: number[];
 }
 
 /** 対戦中の出来事（命中・読み勝ち・発射など） */

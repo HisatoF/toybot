@@ -9,15 +9,26 @@
  * - 手で動かせるのは移動だけ（攻撃・防御は作戦チップのまま）。向きはフレームごとに外から渡す
  * - 渡した向きも「入力」の一部。同じ構成・シード・向きの並びなら、同じ結果になる（記録の input.hand に残す）
  */
-import type { ActionKey, BattleEvent, Build, FrameRecord, GameData, Role, StageKey, Winner } from '@toybot/types';
+import type {
+  ActionKey,
+  BattleEvent,
+  Build,
+  FrameRecord,
+  GameData,
+  Obstacle,
+  Role,
+  StageKey,
+  Winner,
+} from '@toybot/types';
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
+import { moveProps } from './loose';
 import { moveMachines } from './motion';
 import { quirkList, specialOf, specialSubOf, tickSpecials } from './quirks';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
-import type { BattleResult, Machine } from './state';
+import type { BattleResult, Loose, Machine } from './state';
 import { thinkAndSteer } from './think';
 import { fireWeapons } from './weapons';
 import type { World } from './world';
@@ -72,7 +83,15 @@ export function createBattle(
   const stage = data.stages[stageKey];
   if (!stage) throw new Error(`unknown stage: ${stageKey}`);
   const r = rngF(seed),
-    obs = stage.obs;
+    // 障害物は試合ごとの写し（衝撃で動く物は、試合の中で位置が変わる。データの値は書き換えない）
+    obs = stage.obs.map((o): Obstacle => [o[0], o[1], o[2]]),
+    looseRule = data.rules.loose ?? null,
+    loose = looseRule
+      ? obs.flatMap((o, i): Loose[] => {
+          const mass = data.props?.[stage.props?.[i] ?? '']?.mass;
+          return mass ? [{ i, o, vx: 0, vy: 0, mass }] : [];
+        })
+      : [];
   const mk = (b: Build, i: number): Machine => {
     const s = stats(data, b),
       q = quirkList(data, b);
@@ -158,6 +177,8 @@ export function createBattle(
     M,
     r,
     obs,
+    loose,
+    looseRule,
     belts: stage.belts ?? [],
     dt,
     t: 0,
@@ -213,6 +234,7 @@ export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined
   ctx.manual = manual;
   thinkAndSteer(ctx);
   moveMachines(ctx);
+  if (ctx.loose.length) moveProps(ctx);
   fireWeapons(ctx);
   updateShots(ctx);
   updateDevices(ctx);

@@ -14,6 +14,11 @@ export type Belt = [number, number, number, number, number, number];
  */
 export interface StageProp {
   name: string;
+  /**
+   * 重さ（1 = ふつう）。付いている物は、衝撃で動く（体当たり・爆発・弾。軽いほどよく滑る。エンジンの loose.ts）。
+   * 付いていない物は動かない
+   */
+  mass?: number;
 }
 
 export interface Stage {

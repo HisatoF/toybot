@@ -1,6 +1,7 @@
 // フェーズ4：弾の移動と当たり
 import { blast, hurt, piercesDodge, readOut } from './combat';
 import { clamp } from './geometry';
+import { hitProp } from './loose';
 import { qmul } from './quirks';
 import type { Machine } from './state';
 import type { World } from './world';
@@ -133,8 +134,11 @@ export function updateShots(ctx: World): void {
       }
       let hitObs = false;
       if (!p.lob)
-        for (const [cx, cy, cr] of obs)
+        for (const o of obs) {
+          const [cx, cy, cr] = o;
           if (Math.hypot(p.x - cx, p.y - cy) < cr + p.size) {
+            // 衝撃で動く物（消しゴムなど）は、弾が当たった勢いで少し滑る
+            if (ctx.loose.length) hitProp(ctx, o, p.vx, p.vy, p.dmg);
             if ((p.bounce ?? 0) > 0) {
               p.bounce!--;
               const nx = (p.x - cx) / (Math.hypot(p.x - cx, p.y - cy) || 1),
@@ -150,6 +154,7 @@ export function updateShots(ctx: World): void {
             hitObs = true;
             break;
           }
+        }
       if (hitObs) {
         if (p.splash) blast(ctx, p, p.x, p.y);
         else readOut(ctx, p);
