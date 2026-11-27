@@ -4,12 +4,14 @@
  *        「ゲームとしてのUXを意識して作って。副(30%)という表記はあまりにもイケてないし、
  *          その下に引き直すをパーツ単位で置くのもイケてない。」
  *        「特殊チップのところ、プロダクト全体の世界観から浮いていない？」
- * 見た目は、すでにある型に揃える（新しい絵の文法を持ち込まない）:
- * - 札の顔 = パーツ一覧と同じ「線の絵の印」（効き目の印: 威力・盾・間隔・耐久・きらめき）
- * - 説明 = 癖の札と同じ 1 文（倍率だけ強調）と色分け（攻め＝黄・守り＝青紫・速さ＝緑）
+ *        「ミニとか何もいらなくないか。」「カプセルはなんか違う気がするのと、全部同じアイコンなので、
+ *          メインの特性に応じたアイコンがついているといいのではないか。」
+ * 見た目は、すでにある型に揃える（新しい絵の文法・呼び名・小道具を持ち込まない）:
+ * - 札の顔 = チップごとの線の絵（special-icons.ts）。色は癖の札と同じ仲間分け（攻め＝黄・守り＝青紫・速さ＝緑）
+ * - 説明 = 癖の札と同じ 1 文（倍率だけ強調）
  * - 付けている 1 枚は上の札に大きく。選んでいる印は一覧と同じ青緑の縁
- * 足した物は 1 つだけ: おまけ（副）のカプセル。子ども部屋のカプセルトイとして、付けている札の半券に置く。
- * 開ける・回し直すのは、この 1 か所だけ（一覧の札ごとには置かない）。決まりの「30%」は出さず、実際に効く倍率で見せる
+ * - 副（もう 1 つの効き目）には呼び名を付けない。小さい絵と名前、実際に効く倍率の 1 文で見せる（決まりの「30%」は出さない）
+ * - 引く・引き直すのは、付けている札の 1 か所だけ（一覧の札ごとには置かない）
  */
 import type { Build } from '@toybot/types';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
@@ -17,7 +19,8 @@ import { leagueName, t } from './i18n';
 import { motionReduced } from './settings';
 import type { ShopAccess } from './shop-access';
 import { statIcon } from './stat-icons';
-import { effFamily, effIcon, fxParts, miniFx, miniName, specialDesc, specialName, type Fx } from './special-text';
+import { specialIcon } from './special-icons';
+import { effFamily, effIcon, fxParts, subFx, specialDesc, specialName, type Fx } from './special-text';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -26,32 +29,42 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
   return e;
 }
 
-/** カプセルを振っている時間（ミリ秒）。結果がすぐ返っても、開く前のためを作る */
-const SHAKE_MS = 700;
-/** 「回し直す」を押してから、もう一度押すのを待つ時間（ミリ秒）。過ぎるか、ほかへ移ったら元に戻す */
+/** 引いている間、絵をぱらぱら切り替える時間（ミリ秒）と、その間隔。結果がすぐ返っても、決まる前のためを作る */
+const SHUFFLE_MS = 700;
+const SHUFFLE_STEP = 90;
+/** 「引き直す」を押してから、もう一度押すのを待つ時間（ミリ秒）。過ぎるか、ほかへ移ったら元に戻す */
 const ARM_MS = 8000;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** カプセルを回している最中のチップ（二度押しを止める） */
+/** 引いている最中のチップ（二度押しを止める） */
 let rolling: string | null = null;
-/** 開いた直後のチップ（描き直した札で、飛び出す動きを 1 回だけ付ける） */
-let popped: string | null = null;
+/** 引いた直後のチップ（描き直した札で、決まった絵をぽんと出す動きを 1 回だけ付ける） */
+let landed: string | null = null;
 /** 「まだ持っていない」を開いているか（null = まだ触っていない。持ち物が少ない間は開いておく） */
 let laterOpen: boolean | null = null;
 
-/**
- * 付け替え・カプセルで描き直すときは、一覧の「下から現れる」動き（タブを替えたときの物）を繰り返さない。
- * 動かすのはカプセルだけにする
- */
+/** 付け替え・引き直しで描き直すときは、一覧の「下から現れる」動き（タブを替えたときの物）を繰り返さない */
 const settle = () => document.getElementById('glist')?.classList.remove('enter');
 
 const all = () => Object.keys(GAME_DATA.specials ?? {});
-const canBonus = () => (GAME_DATA.rules.specialSub ?? 0) > 0;
+const hasSub = () => (GAME_DATA.rules.specialSub ?? 0) > 0;
 
-/** 札の顔: 効き目の印（パーツ一覧の印と同じ形）。色は効き目の仲間で分ける。読み上げには名前を使うので飾り */
-function medal(fx: Fx, cls = ''): HTMLElement {
+/** チップの絵（無いチップは効き目の印）。大きさは CSS で決める */
+const iconOf = (key: string, fx: Fx) => specialIcon(key) ?? statIcon(effIcon(fx), 22);
+
+/** 札の顔: チップごとの絵。色は効き目の仲間で分ける。読み上げには名前を使うので飾り */
+function medal(key: string, fx: Fx, cls = ''): HTMLElement {
   const e = h('span', `picon spicon e-${effFamily(fx)}${cls ? ' ' + cls : ''}`);
   e.setAttribute('aria-hidden', 'true');
-  e.innerHTML = statIcon(effIcon(fx), 22);
+  e.innerHTML = iconOf(key, fx);
+  return e;
+}
+
+/** 副の小さい絵。まだ引いていなければ、点線の空き枠 */
+function subMedal(sub: string | undefined, cls = ''): HTMLElement {
+  const sp = sub ? GAME_DATA.specials?.[sub] : undefined;
+  if (sub && sp) return medal(sub, sp, `sm${cls ? ' ' + cls : ''}`);
+  const e = h('span', `picon spicon sm blank${cls ? ' ' + cls : ''}`, '？');
+  e.setAttribute('aria-hidden', 'true');
   return e;
 }
 
@@ -65,14 +78,6 @@ function sentence(fx: Fx): HTMLElement {
   return p;
 }
 
-/** カプセル: 閉じた玉（未開封）か、開いて中のおまけの印が見えている物 */
-function capsule(fx: Fx | undefined, cls = ''): HTMLElement {
-  const c = h('span', `capsule ${fx ? 'open' : 'closed'}${cls ? ' ' + cls : ''}`);
-  c.setAttribute('aria-hidden', 'true');
-  c.append(h('i', 'cap-t'), fx ? medal(fx, 'cap-in') : h('span', 'cap-in', '?'), h('i', 'cap-b'));
-  return c;
-}
-
 /** どこで手に入るかの一言（持っていない物） */
 function whereTag(shop: ShopAccess, key: string): HTMLElement {
   if (shop.state(key) === 'locked') {
@@ -84,28 +89,27 @@ function whereTag(shop: ShopAccess, key: string): HTMLElement {
 
 type OnPick = (key: string | undefined, sub?: string) => void;
 
-/** 札の半券: おまけのカプセル。開ける（最初の 1 回は無料）・回し直す（コイン）はここだけ */
-function bonusRow(key: string, onPick: OnPick, shop: ShopAccess, refresh: () => void): HTMLElement {
+/** 札の下の段: 副（もう 1 つの効き目）。引く（最初の 1 回は無料）・引き直す（コイン）はここだけ */
+function subRow(key: string, onPick: OnPick, shop: ShopAccess, refresh: () => void): HTMLElement {
   const sub = shop.specialSub(key);
-  const fx = sub ? miniFx(key, sub) : undefined;
-  const row = h('div', 'sph-bonus');
-  const cap = capsule(fx, 'lg');
+  const fx = sub ? subFx(key, sub) : undefined;
+  const row = h('div', 'sph-sub');
+  const pic = subMedal(fx ? sub : undefined);
   const tx = h('div', 'sph-tx');
-  tx.append(h('small', 'sph-lbl', t('spBonus')));
   if (sub && fx) {
-    tx.append(h('b', 'sph-mini', miniName(sub)), sentence(fx));
-    if (popped === key) {
-      cap.classList.add('burst');
+    tx.append(h('b', 'sph-subname', specialName(sub)), sentence(fx));
+    if (landed === key) {
+      pic.classList.add('land');
       tx.classList.add('reveal');
     }
-  } else tx.append(h('span', 'sph-hint', t('spCapHint')));
-  popped = null;
+  } else tx.append(h('span', 'sph-hint', t('spSubHint')));
+  landed = null;
 
   const cost = shop.specialRollCost(key);
   const short = cost - shop.money();
-  const btn = h('button', sub ? 'ghost capbtn' : 'capbtn go') as HTMLButtonElement;
-  // 回し直すとコインを払い、今のおまけが入れ替わる。押し間違いで失わないよう、もう一度押して確かめる
-  const note = h('span', 'sph-note', t('spCapSwapNote'));
+  const btn = h('button', sub ? 'ghost subbtn' : 'subbtn go') as HTMLButtonElement;
+  // 引き直すとコインを払い、今の効き目が入れ替わる。押し間違いで失わないよう、もう一度押して確かめる
+  const note = h('span', 'sph-note', t('spSwapNote'));
   note.hidden = true;
   let armed = false;
   let disarm = 0;
@@ -113,8 +117,8 @@ function bonusRow(key: string, onPick: OnPick, shop: ShopAccess, refresh: () => 
     armed = on;
     note.hidden = !on;
     btn.classList.toggle('armed', on);
-    if (!sub) return void (btn.textContent = t('spCapOpen'));
-    const word = t(on ? 'spCapSwap' : 'spCapSpin');
+    if (!sub) return void (btn.textContent = t('spDraw'));
+    const word = t(on ? 'spSwap' : 'spRedraw');
     btn.replaceChildren(word, h('i', 'coin'), String(cost));
     btn.setAttribute('aria-label', `${word} ${cost} ${t('coins')}`);
   };
@@ -135,20 +139,28 @@ function bonusRow(key: string, onPick: OnPick, shop: ShopAccess, refresh: () => 
     arm(false);
     rolling = key;
     btn.disabled = true;
-    // 閉じて振る → 結果が来たら、描き直した札で開く
-    cap.classList.remove('open', 'burst');
-    cap.classList.add('closed', 'shake');
-    cap.querySelector('.cap-in')?.replaceWith(h('span', 'cap-in', '?'));
     row.classList.add('rolling');
-    const [got] = await Promise.all([shop.rollSpecial(key), wait(motionReduced() ? 0 : SHAKE_MS)]);
+    // 決まるまで、ほかのチップの絵をぱらぱら切り替える（動きを減らす設定では待たない）
+    const pool = all().filter((k) => k !== key);
+    const calm = motionReduced();
+    let n = 0;
+    const spin = calm
+      ? 0
+      : window.setInterval(() => {
+          const k = pool[n++ % pool.length];
+          pic.className = `picon spicon sm e-${effFamily(GAME_DATA.specials![k])}`;
+          pic.innerHTML = iconOf(k, GAME_DATA.specials![k]);
+        }, SHUFFLE_STEP);
+    const [got] = await Promise.all([shop.rollSpecial(key), wait(calm ? 0 : SHUFFLE_MS)]);
+    window.clearInterval(spin);
     rolling = null;
     settle();
     if (got) {
-      popped = key;
+      landed = key;
       onPick(key, got);
     } else refresh();
   };
-  row.append(cap, tx, btn, note);
+  row.append(pic, tx, btn, note);
   if (short > 0) row.append(h('span', 'why', `${t('short')}${short} ${t('coins')}`));
   return row;
 }
@@ -171,15 +183,15 @@ function hero(b: Build, onPick: OnPick, shop: ShopAccess, refresh: () => void): 
     settle();
     onPick(undefined);
   };
-  main.append(medal(sp, 'lg'), tx, off);
+  main.append(medal(key, sp, 'lg'), tx, off);
   box.append(main);
-  if (canBonus()) box.append(bonusRow(key, onPick, shop, refresh));
+  if (hasSub()) box.append(subRow(key, onPick, shop, refresh));
   return box;
 }
 
 /**
  * 作戦タブの「特殊チップ」: 上に付けている 1 枚の札、下に持ち物（押すと付け替える）。
- * onPick(undefined) で外す。sub = そのチップに付いているおまけ
+ * onPick(undefined) で外す。sub = そのチップに付いている副
  */
 export function specialPanel(
   b: Build,
@@ -199,19 +211,19 @@ export function specialPanel(
   for (const k of owned) {
     const on = b.special === k;
     const sp = GAME_DATA.specials![k];
-    const sub = canBonus() ? shop.specialSub(k) : undefined;
+    const sub = hasSub() ? shop.specialSub(k) : undefined;
     const btn = h('button', 'opt spitem' + (on ? ' on' : '')) as HTMLButtonElement;
     btn.setAttribute('aria-pressed', String(on));
     const tx = h('span', 'spi-tx');
     tx.append(h('b', '', specialName(k)), sentence(sp));
-    btn.append(medal(sp), tx);
-    if (canBonus()) {
-      const c = capsule(sub ? miniFx(k, sub) : undefined, 'sm');
-      c.title = sub ? `${t('spBonus')}: ${miniName(sub)}` : t('spCapNew');
-      btn.append(c);
+    btn.append(medal(k, sp), tx);
+    if (hasSub()) {
+      const m = subMedal(sub);
+      m.title = sub ? `＋ ${specialName(sub)}` : t('spSubNone');
+      btn.append(m);
     }
-    const bonus = !canBonus() ? '' : sub ? `、${t('spBonus')} ${miniName(sub)}` : `、${t('spCapNew')}`;
-    btn.setAttribute('aria-label', `${specialName(k)}、${specialDesc(k)}${bonus}`);
+    const more = !hasSub() ? '' : sub ? `、＋ ${specialName(sub)}` : `、${t('spSubNone')}`;
+    btn.setAttribute('aria-label', `${specialName(k)}、${specialDesc(k)}${more}`);
     btn.onclick = () => {
       settle();
       onPick(k, sub);
@@ -233,7 +245,7 @@ export function specialPanel(
       const row = h('div', 'opt spitem locked');
       const tx = h('span', 'spi-tx');
       tx.append(h('b', '', specialName(k)), sentence(sp));
-      row.append(medal(sp), tx, whereTag(shop, `special.${k}`));
+      row.append(medal(k, sp), tx, whereTag(shop, `special.${k}`));
       later.append(row);
     }
     out.push(later);
@@ -241,7 +253,7 @@ export function specialPanel(
   return out;
 }
 
-/** 作戦タブの上の札（特殊チップ）に出す中身: 効き目の印・名前・おまけのカプセルの印 */
+/** 作戦タブの上の札（特殊チップ）に出す中身: チップの絵・名前・副の小さい絵 */
 export function specialSlot(
   b: Build,
   shop: ShopAccess,
@@ -252,11 +264,11 @@ export function specialSlot(
     blank.setAttribute('aria-hidden', 'true');
     return { icon: blank, value: t('spSlotNone'), mark: null };
   }
-  const sub = canBonus() ? shop.specialSub(key) : undefined;
+  const sub = hasSub() ? shop.specialSub(key) : undefined;
   return {
-    icon: medal(GAME_DATA.specials![key]),
+    icon: medal(key, GAME_DATA.specials![key]),
     value: specialName(key),
-    mark: canBonus() ? capsule(sub ? miniFx(key, sub) : undefined, 'sm') : null,
+    mark: sub ? subMedal(sub) : null,
   };
 }
 
@@ -272,7 +284,7 @@ export function specialShelf(shop: ShopAccess, refresh: () => void, isNew: (key:
     const name = h('span', 'cname');
     const sp = GAME_DATA.specials![k];
     name.append(h('b', '', specialName(k)), sentence(sp));
-    row.append(medal(sp), name);
+    row.append(medal(k, sp), name);
     if (shop.state(key) === 'locked') row.append(whereTag(shop, key));
     else {
       if (isNew(key)) row.append(h('span', 'ptag new', 'NEW'));

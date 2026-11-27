@@ -19,9 +19,12 @@ export type FxEvent = {
   swap?: boolean;
   hack?: boolean;
   finish?: boolean;
-  /** クリティカル（装甲を抜いた深い当たり）・特殊チップが効き始めた */
+  /** クリティカル（装甲を抜いた深い当たり）・特殊チップが効き始めた（quiet = 合図なしの付き直し、sub = 副）・効き終わった */
   crit?: boolean;
   special?: string;
+  quiet?: boolean;
+  sub?: boolean;
+  spEnd?: string;
   /** 場外に落ちた（from が落ちた側） */
   out?: boolean;
   dmg?: number;

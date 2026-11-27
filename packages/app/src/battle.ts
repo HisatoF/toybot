@@ -253,6 +253,7 @@ export class BattleScreen {
       frameNames: [this.frameLabel(a), this.frameLabel(b)],
       actions: GAME_DATA.actions,
       mine: this.mine,
+      events: E,
     });
     this.seek.max = String(F.length - 1);
     this.checked = 0;

@@ -10,5 +10,7 @@ export { buildVehicle } from './vehicle';
 export type { VehicleRig } from './vehicle';
 export { SIDE } from './look';
 export { debugView } from './fall';
+export { specialsAt } from './special-spans';
+export type { SpecialNow } from './special-spans';
 export { drawEmblem, drawPattern } from './livery';
 export { BODY, DEFENSE_LOOKS, EMBLEMS, LEG_LOOKS, LOOK_KEYS, MAIN_LOOKS, PACK_LOOKS, PATTERNS } from './looks';

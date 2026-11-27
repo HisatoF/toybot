@@ -1,11 +1,11 @@
 /**
  * 特殊チップの言葉: 名前と、きっかけ・効き目の 1 文。
  * hisato:「ゲームとしてのUXを意識して作って。副(30%)という表記はあまりにもイケてない」
- *        「特殊チップのところ、プロダクト全体の世界観から浮いていない？」
+ *        「特殊チップのところ、プロダクト全体の世界観から浮いていない？」「ミニとか何もいらなくないか。」
  * - 特殊チップは「癖」と同じ仕組み（きっかけ × 効き目）なので、言い方も癖の札に揃える:
  *   「耐久が3割以下になった時から5秒、与える傷が 1.35 倍」（倍率だけ強調する）
- * - 決まり（主は 100%・副は 30%）は言葉で説明せず、実際に効く倍率で見せる（おまけなら 1.1 倍）
- * - 画面での呼び名: 副 = 「おまけ」。おまけの効き目は「ミニ◯◯」（ミニカー・ミニ四駆の「ミニ」）
+ * - 決まり（主は 100%・副は 30%）は言葉で説明せず、実際に効く倍率で見せる（副なら 1.1 倍）
+ * - 副に呼び名は付けない（チップの名前のまま出す）
  */
 import type { Special } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
@@ -13,7 +13,7 @@ import { LATE_SEC, specialSubOf } from '@toybot/engine';
 import { getLang } from './i18n';
 import type { StatIcon } from './stat-icons';
 
-/** きっかけ・効き目・強さ（主はデータのまま、おまけは弱めた値） */
+/** きっかけ・効き目・強さ（主はデータのまま、副は弱めた値） */
 export type Fx = Pick<Special, 'when' | 'eff' | 'v'> & { dur?: number };
 /** 効き目の仲間（癖の札と同じ色分け: 攻め＝黄・守り＝青紫・速さ＝緑） */
 export type Family = 'dmg' | 'armor' | 'speed';
@@ -134,8 +134,6 @@ export function specialName(key: string): string {
   const sp = GAME_DATA.specials?.[key];
   return en() ? (NAME_EN[key] ?? key) : (sp?.name ?? key);
 }
-/** おまけとして付いたときの呼び名（ミニふんばり） */
-export const miniName = (key: string) => (en() ? `Mini ${specialName(key)}` : `ミニ${specialName(key)}`);
 
 export const effIcon = (fx: Fx): StatIcon => EFF[fx.eff].icon;
 export const effFamily = (fx: Fx): Family => EFF[fx.eff].fam;
@@ -156,6 +154,6 @@ export function specialDesc(key: string): string {
   return sp ? fxParts(sp).join('') : '';
 }
 
-/** main に付いたおまけ sub が実際に効く強さ（エンジンと同じ計算）。付かない組み合わせなら undefined */
-export const miniFx = (main: string, sub: string): Fx | undefined =>
+/** main に付いた副 sub が実際に効く強さ（エンジンと同じ計算）。付かない組み合わせなら undefined */
+export const subFx = (main: string, sub: string): Fx | undefined =>
   specialSubOf(GAME_DATA, { special: main, specialSub: sub });

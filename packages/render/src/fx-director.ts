@@ -126,12 +126,14 @@ export function drawEffects(S: FxScene): FxOut {
       X.glow(e.tx, e.ty, 1.6, 220, GLOW, Math.max(0, 1 - ago / 10) * 0.6, true);
       X.flare(e.tx, e.ty, 34, GLOW, Math.max(0, 1 - ago / 8));
       bump(0.5 * Math.max(0, 1 - ago / 8));
-    } else if (e.special !== undefined && e.from !== undefined) {
-      // 特殊チップが効き始めた: 付けたマシンの足もとから溜めの黄の輪が開き、光の柱が立つ
-      const m = S.snaps[e.from];
-      X.ring(m.x, m.y, 56, ago / 14, GLOW, 2);
-      if (ago < 10) X.streak(m.x, m.y, 0, 0, 80 * (1 - ago / 10), 5 * (1 - ago / 10), GLOW, true);
-      X.glow(m.x, m.y, 1.6, 130, GLOW, Math.max(0, 1 - ago / 12) * 0.5, true);
+    } else if (e.special !== undefined && e.from !== undefined && !e.quiet) {
+      // 特殊チップが効き始めた: 付けたマシンの足もとから白い輪が開き、光の柱が立つ（副は小さく）。
+      // 効いている間の歯車（fx-machines.ts）と同じ白。黄は溜めの合図に取ってある
+      const m = S.snaps[e.from],
+        k = e.sub ? 0.6 : 1;
+      X.ring(m.x, m.y, 56 * k, ago / 14, '#FFFFFF', 2);
+      if (ago < 10) X.streak(m.x, m.y, 0, 0, 80 * k * (1 - ago / 10), 5 * k * (1 - ago / 10), '#FFFFFF', true);
+      X.glow(m.x, m.y, 1.6, 130 * k, '#FFFFFF', Math.max(0, 1 - ago / 12) * 0.45, true);
     }
   });
 

@@ -17,6 +17,9 @@ export interface CueEvent {
   blink?: boolean;
   swap?: boolean;
   hack?: boolean;
+  /** 特殊チップが効き始めた（quiet = 合図なしの付き直し） */
+  special?: string;
+  quiet?: boolean;
   bounceAt?: boolean;
   g?: boolean;
   dmg?: number;
@@ -49,6 +52,7 @@ export function cueOf(e: CueEvent): SoundKey | null {
   if (e.read) return 'read';
   if (e.launch) return 'launch';
   if (e.blink || e.swap || e.hack) return 'quirk';
+  if (e.special && !e.quiet) return 'quirk';
   if (e.boom) {
     if (e.kind && GUARD_KINDS.has(e.kind)) return 'guard';
     if (e.kind === 'quake' || (e.rad ?? 0) >= 24) return 'boomBig';

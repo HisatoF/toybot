@@ -130,7 +130,10 @@ export function qadd(me: Machine, eff: QuirkEff): number {
 
 /**
  * 毎フレームの世話: 読み勝ちの時刻を覚え（読み勝ちの見返り rules.crit.read と、特殊チップ「読みの波」のきっかけ）、
- * 特殊チップが効き始めたフレームに出来事を残す（画面の合図に使う）
+ * 特殊チップが効き始めた・効き終わったフレームに出来事を残す（画面の合図と、効いている間の演出に使う）。
+ * - 効き始め: { special: 鍵, dur }。名前の合図を出さない分（3 秒以内の付き直し）には quiet の印
+ * - 効き終わり: { spEnd: 鍵 }。画面は「効き始め〜効き終わり」の間を効果中として描く
+ * hisato:「特殊チップ効果中はエフェクトなどが出るとよさそう。」
  */
 export function tickSpecials(ctx: World): void {
   for (const me of ctx.M) {
@@ -156,17 +159,22 @@ export function tickSpecials(ctx: World): void {
         me.hp += heal;
         st.healed = true;
       }
-      // 合図は、効き始めに出す（付いたり消えたりするきっかけで出しすぎないよう、3 秒はあける）。副には sub の印
-      if (ctx.rec && began && ctx.t - (st.evT ?? -99) >= 3) {
-        st.evT = ctx.t;
-        ctx.E.push({
-          f: ctx.fi,
-          from: me.i,
-          special: x.key,
-          dur: Math.round((x.q.dur ?? 0) / ctx.dt),
-          ...(k ? { sub: true } : {}),
-          ...(heal > 0 ? { heal: Math.round(heal) } : {}),
-        });
+      if (ctx.rec) {
+        // 名前の合図は、効き始めに出す（付いたり消えたりするきっかけで出しすぎないよう、3 秒はあける）。副には sub の印
+        const pop = began && ctx.t - (st.evT ?? -99) >= 3;
+        if (pop) st.evT = ctx.t;
+        // 効いている間の演出のために、効き始め（合図なしなら quiet）と効き終わりは必ず残す
+        if (pop || (on && !st.on))
+          ctx.E.push({
+            f: ctx.fi,
+            from: me.i,
+            special: x.key,
+            dur: Math.round((x.q.dur ?? 0) / ctx.dt),
+            ...(k ? { sub: true } : {}),
+            ...(heal > 0 ? { heal: Math.round(heal) } : {}),
+            ...(pop ? {} : { quiet: true }),
+          });
+        if (!on && st.on) ctx.E.push({ f: ctx.fi, from: me.i, spEnd: x.key, ...(k ? { sub: true } : {}) });
       }
       st.on = on;
     }

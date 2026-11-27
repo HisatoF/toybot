@@ -149,3 +149,41 @@
 .telop.clutch {
   font-size: var(--fs-2xl);
 }
+
+/* 特殊チップが効いている間だけ、頭上の札の右に出す絵（主は大きく、副は小さく）。色は効き目の仲間 */
+.over .osp {
+  position: absolute;
+  left: calc(100% + var(--sp-1));
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+.ospi {
+  --qc: var(--good);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--qc) 70%, var(--card));
+  box-shadow:
+    0 0 0 1.5px var(--card),
+    0 2px 0 1.5px rgba(8, 20, 18, 0.3);
+}
+.ospi.e-dmg {
+  --qc: var(--glow);
+}
+.ospi.e-armor {
+  --qc: var(--read);
+}
+.ospi.sub {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--r-xs);
+}
+.ospi svg {
+  width: 70%;
+  height: 70%;
+}

@@ -45,6 +45,17 @@ describe('特殊チップ', () => {
     expect(hp(hits[0].f - 1)).toBeGreaterThan(max * 0.3);
   });
 
+  it('効き終わりも残す: ロケットスタートは始めに効き始め、6 秒後に spEnd（画面は、その間を効果中として描く）', () => {
+    const g = run('opening');
+    const on = ev(g, 'opening');
+    const off = g.E.filter((e) => (e as { spEnd?: string }).spEnd === 'opening') as unknown as { f: number }[];
+    expect(on.map((e) => e.f)).toEqual([0]);
+    expect(g.F.length).toBeGreaterThan(6 * FPS + 10);
+    expect(off.length).toBe(1);
+    expect(off[0].f).toBeGreaterThanOrEqual(6 * FPS);
+    expect(off[0].f).toBeLessThanOrEqual(6 * FPS + 2);
+  });
+
   it('底力が効いている間は、与える傷が増える（効き始めてから最初の命中を、付けない試合の同じ命中と比べる）', () => {
     type Hit = { f: number; from: number; hit?: boolean; dmg?: number; kind?: string };
     let n = 0;

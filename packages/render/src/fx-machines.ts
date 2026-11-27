@@ -7,12 +7,43 @@ import type { Build } from '@toybot/types';
 import type { FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { FALL_LAND, fallPose } from './fall';
+import { specialsAtFrames } from './special-spans';
 
 const FPS = 30;
+const WHITE = '#FFFFFF';
 const tmp = new THREE.Vector3();
 export const paintsOf = (b: Build): string[] => [b.paint?.c1 ?? '#3C7BD9', b.paint?.c2 ?? '#F1EDE2', '#3A3F55'];
 
-/** マシンごと: 溜めの光の集まり、回避の線、走った後の砂ぼこり、足回りの光、弱ったときの煙 */
+/**
+ * 特殊チップが効いている間の印: 白い歯車が足もとで回り、光の粒が立ちのぼる。
+ * hisato:「特殊チップ効果中はエフェクトなどが出るとよさそう。」
+ * - 歯車は、ぜんまいのおもちゃの世界の形（壊れると歯車とばねが飛び出すのと同じ見立て）
+ * - 色は白。黄は溜め・紫は読みの合図に取ってあるので使わない（読み合いの合図と紛れないように）
+ * - big = 主（大きい歯車がゆっくり）、そうでなければ副（内側に小さい歯車が逆回り）
+ */
+function gearAura(S: FxScene, x: number, y: number, R: number, big: boolean, seed: number): void {
+  const X = S.fx;
+  const teeth = big ? 10 : 6,
+    rad = R * (big ? 1.7 : 1.15),
+    tooth = R * (big ? 0.42 : 0.3),
+    spin = S.t * (big ? 1.3 : -2.2) + seed;
+  for (let n = 0; n < teeth; n++) {
+    const an = spin + (n / teeth) * Math.PI * 2;
+    X.streak(x + Math.cos(an) * (rad + tooth), y + Math.sin(an) * (rad + tooth), 1.6, an, tooth, big ? 3 : 2.2, WHITE);
+  }
+  // 歯車の縁（広がりきらない輪を置いたままにする）と、床を照らす淡い光
+  X.ring(x, y, rad / 0.794, 0.35, WHITE, 1.3, big ? 0.55 : 0.4);
+  const pulse = 0.5 + 0.5 * Math.sin(S.t * 5 + seed);
+  X.glow(x, y, 1.4, R * (big ? 4.4 : 3), WHITE, (big ? 0.13 : 0.08) + 0.05 * pulse, true);
+  if (!big) return;
+  for (let n = 0; n < 3; n++) {
+    const ph = (S.t * 0.8 + n / 3) % 1;
+    const an = n * 2.1 + Math.floor(S.t * 0.8 + n / 3) * 1.7 + seed;
+    X.star(x + Math.cos(an) * R * 0.9, y + Math.sin(an) * R * 0.9, R * (0.7 + 1.7 * ph), R * 0.2, ph, n + seed, WHITE);
+  }
+}
+
+/** マシンごと: 溜めの光の集まり、回避の線、走った後の砂ぼこり、足回りの光、弱ったときの煙、特殊チップが効いている間の歯車 */
 export function machineFx(S: FxScene): void {
   const X = S.fx;
   for (let k = 0; k < 2; k++) {
@@ -79,6 +110,11 @@ export function machineFx(S: FxScene): void {
       X.puff(bx, by, 2, R * 0.26, (S.pos - j) / 18, j * 7.1 + k, '#EFE6D2', 10);
     }
     if (!alive) continue;
+    if (S.post === 0) {
+      const now = specialsAtFrames(S.evAt, k, S.i);
+      if (now.main) gearAura(S, s.x, s.y, R, true, k * 1.7);
+      if (now.sub) gearAura(S, s.x, s.y, R, false, k * 1.7 + 0.9);
+    }
     const hd = S.head[k][S.i];
     // ホバー: 下から漏れる空気の光がゆらぎ、吹き出す風の輪が床を広がる。進むと風が後ろへ流れる
     if (b.legs === 'hover') {

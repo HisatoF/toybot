@@ -239,6 +239,7 @@ const UI = {
   setSe: { ja: '効果音', en: 'Sound effects' },
   credits: { ja: 'クレジット', en: 'Credits' },
   creditsSound: { ja: '音の素材', en: 'Sound' },
+  creditsIcon: { ja: '絵の素材', en: 'Icons' },
   optHigh: { ja: 'きれい', en: 'Sharp' },
   optLow: { ja: '軽め', en: 'Light' },
   optAuto: { ja: '端末に合わせる', en: 'System' },
