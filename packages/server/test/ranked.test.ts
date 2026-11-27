@@ -1,7 +1,15 @@
 import { DEFAULT_BUILD, NPCS } from '@toybot/data';
 import { ENGINE_VERSION } from '@toybot/engine';
 import { describe, expect, it } from 'vitest';
-import { eloDelta, handle, MemoryStore, RANK_START, type ApiEnv, type RankedResult } from '../src/index';
+import {
+  eloDelta,
+  handle,
+  MemoryStore,
+  RANK_K_DEFENSE,
+  RANK_START,
+  type ApiEnv,
+  type RankedResult,
+} from '../src/index';
 
 function setup() {
   let n = 0,
@@ -61,30 +69,42 @@ describe('ランクマッチ', () => {
     expect(NPCS.some((n) => n.name === x.opp.card.name)).toBe(true);
   });
 
-  it('出した構成は自分のゴーストになり、ほかの人の相手として出る。守った結果でレートは動かない', () => {
+  it('出した構成は自分のゴーストになり、ほかの人の相手として出る。守った側のレートも（半分の大きさで）動く', () => {
     const { env, call, login } = setup();
     const a = login('あ'),
       b = login('い');
     call('POST', '/ranked/play', a.token, { build: DEFAULT_BUILD });
     const ghost = env.store.ghost(a.account.id)!;
     expect(ghost.engineVersion).toBe(ENGINE_VERSION);
-    const ratingA = env.store.rank(a.account.id)!.rating;
+    let ratingA = env.store.rank(a.account.id)!.rating;
     // い が何度か遊ぶと、レートの近い あ のゴーストに当たる
-    let met = 0;
+    let met = 0,
+      sum = 0,
+      won = 0,
+      lost = 0;
     for (let i = 0; i < 12; i++) {
       const x = call('POST', '/ranked/play', b.token, { build: NPCS[3] }).body as RankedResult;
-      if (!x.opp.npc) {
-        met++;
-        expect(x.opp.card.name).toBe('あ');
-      }
+      if (x.opp.npc) continue;
+      met++;
+      expect(x.opp.card.name).toBe('あ');
+      // 守った あ のレートは、い の結果の裏返しで、半分の大きさ（K = 16）だけ動く
+      const now = env.store.rank(a.account.id)!.rating;
+      const want = eloDelta(ratingA, x.before, x.win === 1 ? 1 : x.win === 0 ? 0 : 0.5, RANK_K_DEFENSE);
+      expect(now - ratingA).toBe(want);
+      expect(Math.abs(now - ratingA)).toBeLessThanOrEqual(RANK_K_DEFENSE);
+      sum += want;
+      if (x.win === 1) won++;
+      if (x.win === 0) lost++;
+      ratingA = now;
     }
     expect(met).toBeGreaterThan(0);
-    expect(env.store.rank(a.account.id)!.rating).toBe(ratingA);
-    const g2 = env.store.ghost(a.account.id)!;
-    expect(g2.wins + g2.losses).toBeGreaterThan(0);
-    // 順位表に2人が並ぶ
-    const home = call('GET', '/ranked', b.token).body as Home;
-    expect(home.top.length).toBe(2);
+    // 留守のあいだの結果が貯まっていて、あ が次に自分で対戦すると消える
+    const home = call('GET', '/ranked', a.token).body as Home & { away: unknown };
+    expect(home.away).toEqual({ wins: won, losses: lost, delta: sum });
+    call('POST', '/ranked/play', a.token, { build: DEFAULT_BUILD });
+    expect((call('GET', '/ranked', a.token).body as { away: unknown }).away).toBeNull();
+    // NPC が相手のときは、NPC のレートは決まった値のまま（成績の表に載らない）
+    expect((call('GET', '/ranked', b.token).body as Home).top.length).toBe(2);
   });
 
   it('続けて同じ相手は出ない。戦績の記録に ranked として残る', () => {

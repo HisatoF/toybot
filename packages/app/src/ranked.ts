@@ -120,7 +120,7 @@ export class RankPanel {
     }
     const x = r.result;
     this.last = x;
-    this.home = this.home && { ...this.home, me: x.me, place: x.place };
+    this.home = this.home && { ...this.home, me: x.me, place: x.place, away: null };
     this.root.hidden = true;
     this.hooks.watch(x, `${t('rkRating')} ${x.before} → ${x.after}（${signed(x.after - x.before)}）`);
   }
@@ -179,6 +179,17 @@ export class RankPanel {
     );
     kids.push(nums);
 
+    // 留守のあいだ: 出してあるマシンが守った結果（守った側のレートも動く）
+    const aw = home.away;
+    if (aw && aw.wins + aw.losses > 0) {
+      const res = h('div', 'rklast ' + (aw.delta > 0 ? 'win' : aw.delta < 0 ? 'lose' : 'draw'));
+      res.append(
+        h('b', '', t('rkAway')),
+        h('span', '', `${aw.wins}${t('rkW')} ${aw.losses}${t('rkL')}`),
+        h('span', 'rkdelta', `${t('rkRating')} ${signed(aw.delta)}`),
+      );
+      kids.push(res);
+    }
     // 直前の試合の結果（戻ってきたとき）
     const last = this.last;
     if (last) {

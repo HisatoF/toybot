@@ -116,13 +116,14 @@ export const PLAY = {
     en: 'You face machines other players entered (league NPCs fill in until more players join).',
   },
   rkNote2: {
-    ja: '対戦すると、今のマシンがあなたの代表として登録され、ほかの人の相手にもなります。',
-    en: 'Playing enters your current machine as your stand-in, and others may face it.',
+    ja: '対戦すると、今のマシンがあなたの代表として登録され、ほかの人の相手にもなります。留守のあいだの守りでも、レートが少し動きます。',
+    en: 'Playing enters your current machine as your stand-in, and others may face it. Its defenses also move your rating a little.',
   },
   rkNote3: {
     ja: '相手の作戦は見えません。勝ち負けでレートが動きます（コインは増えも減りもしません）。',
     en: "Rivals' tactics stay hidden. Wins and losses move your rating (coins are not affected).",
   },
+  rkAway: { ja: '留守のあいだの守り', en: 'While you were away' },
   rkTop: { ja: '上位の人', en: 'Top players' },
   rkPlay: { ja: '対戦する', en: 'Play' },
   rkBack: { ja: 'ランクマッチに戻る', en: 'Back to ranked' },

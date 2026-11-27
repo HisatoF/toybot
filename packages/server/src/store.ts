@@ -33,7 +33,10 @@ export interface Ghost {
   engineVersion: string;
 }
 
-/** ランクマッチの成績（レートと勝ち負け）。last は直前の相手（続けて同じ相手を出さない） */
+/**
+ * ランクマッチの成績（レートと勝ち負け）。last は直前の相手（続けて同じ相手を出さない）。
+ * away は、自分が挑んでいない間に、出してあるマシンが守った結果（次に自分で対戦するまで貯める。画面で「留守のあいだ」として出す）
+ */
 export interface Rank {
   account: string;
   rating: number;
@@ -41,6 +44,7 @@ export interface Rank {
   losses: number;
   draws: number;
   last?: string;
+  away?: { wins: number; losses: number; delta: number };
 }
 
 /** 予想（賭け）。side 0 = A が勝つ、1 = B が勝つ */

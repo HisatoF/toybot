@@ -2,6 +2,7 @@
 // - 相手は、ほかの人が出した構成（ゴースト）。相手の都合を待たずにいつでも遊べる（非同期の対人戦）
 // - 対戦はサーバーが計算する（相手・ステージ・種もサーバーが決める）ので、手元で結果を選び直せない
 // - 勝ち負けでレートが動く（イロレーティング）。出した構成は自分のゴーストになり、ほかの人の相手として出る
+// - 守った側のレートも動く（hisato:「守った側のレートも動かして良いのではないか」）。自分で選んだ試合ではないので、動く大きさは半分
 // - 人がそろうまでは、リーグの NPC が相手に混ざる（リーグが上の NPC ほどレートが高い）
 // - 相手の作戦チップは見せない（ADR-049）。コインは動かさない（財布の設計には触らない）
 import { GAME_DATA, LEAGUES, NPCS, SHOP, validateBuild } from '@toybot/data';
@@ -18,6 +19,8 @@ import type { Rank, Store } from './store';
 /** 最初のレートと、1試合で動く大きさ */
 export const RANK_START = 1000;
 export const RANK_K = 32;
+/** 守った側（出してあるマシンが挑まれた）が動く大きさ。自分で選んだ試合ではないので半分 */
+export const RANK_K_DEFENSE = 16;
 /** 相手の候補: レートが近い順にこの数までから選ぶ */
 const NEAR = 6;
 /** NPC のレート: いちばん下のリーグの値と、リーグ1つぶんの差 */
@@ -31,6 +34,8 @@ export interface RankView {
   losses: number;
   draws: number;
 }
+/** 留守のあいだに、出してあるマシンが守った結果（勝ち負けの数と、レートの動きの合計） */
+export type Away = NonNullable<Rank['away']>;
 
 interface Foe {
   owner: string;
@@ -91,6 +96,8 @@ export function rankedHome(store: Store, account: string) {
   const at = all.findIndex((r) => r.account === account);
   return {
     me: view(store, mine),
+    /** 留守のあいだに守った結果（次に自分で対戦するまで出す）。なければ null */
+    away: mine.away ?? null,
     /** 順位（1 が一番上）。まだ1試合もしていなければ null */
     place: at < 0 ? null : at + 1,
     players: all.length,
@@ -151,15 +158,29 @@ export function playRanked(
     draws: mine.draws + (replay.win === -1 ? 1 : 0),
     last: foe.owner,
   };
+  // 自分で対戦したので、留守のあいだの結果は見終わったことにする
+  delete next.away;
   store.putRank(next);
   // 出した構成が自分のゴーストになる（ほかの人の相手として出る）
   registerGhost(store, account, build);
-  // 相手のゴーストには、守った結果を戦績として残す（レートは、自分で挑んだ試合でだけ動く）
+  // 守った側（人のゴースト）: 戦績を残し、レートも動かす（動く大きさは半分）。留守のあいだの結果として貯める
   const g = foe.owner.startsWith(NPC_OWNER) ? undefined : store.ghost(foe.owner);
-  if (g && replay.win !== -1) {
+  if (g) {
     if (replay.win === 1) g.wins++;
-    else g.losses++;
+    else if (replay.win === 0) g.losses++;
     store.putGhost(g);
+    const theirs = store.rank(foe.owner) ?? fresh(foe.owner);
+    const d = eloDelta(theirs.rating, mine.rating, 1 - score, RANK_K_DEFENSE);
+    const away = theirs.away ?? { wins: 0, losses: 0, delta: 0 };
+    store.putRank({
+      ...theirs,
+      rating: Math.max(0, theirs.rating + d),
+      away: {
+        wins: away.wins + (replay.win === 1 ? 1 : 0),
+        losses: away.losses + (replay.win === 0 ? 1 : 0),
+        delta: away.delta + d,
+      },
+    });
   }
   logBattle(store, {
     id: makeId(),

@@ -32,4 +32,14 @@ export {
 } from './store';
 export { verifyRecord, verifyRun, type VerifyResult } from './verify';
 export { replayOf, runReplay, type Replay } from './replay';
-export { eloDelta, playRanked, rankedHome, RANK_K, RANK_START, type RankedResult, type RankView } from './ranked';
+export {
+  eloDelta,
+  playRanked,
+  rankedHome,
+  RANK_K,
+  RANK_K_DEFENSE,
+  RANK_START,
+  type Away,
+  type RankedResult,
+  type RankView,
+} from './ranked';

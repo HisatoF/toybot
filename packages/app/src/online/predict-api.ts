@@ -56,6 +56,8 @@ export interface RankView {
 }
 export interface RankedHome {
   me: RankView;
+  /** 留守のあいだに、出してあるマシンが守った結果（次に自分で対戦するまで出る）。なければ null */
+  away: { wins: number; losses: number; delta: number } | null;
   /** 順位（1 が一番上）。まだ1試合もしていなければ null */
   place: number | null;
   players: number;
