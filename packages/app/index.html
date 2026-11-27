@@ -2,7 +2,9 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- 画面は PC（1280×800 前後）向けに作ってある。スマホやタブレットで開いたときは、スマホ用に並べ替えずに、
+         PC と同じ並びを画面の幅に合わせて縮めて見せる（つまんで拡大できる）。PC のブラウザと Electron はこの指定を使わない -->
+    <meta name="viewport" content="width=1280" />
     <title>Toybot Gambit</title>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/tokens.css" />
