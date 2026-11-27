@@ -123,6 +123,8 @@ export function validateData(data: GameData = GAME_DATA): string[] {
   const seen = new Set<string>();
   for (const l of LEAGUES) {
     if (l.npcs.length === 0) errs.push(`リーグ ${l.key}: 相手がいない`);
+    // リーグ戦は、リーグごとに決まったステージで戦う
+    if (!data.stages[l.stage]) errs.push(`リーグ ${l.key}: ステージ ${l.stage} がない`);
     for (const n of l.npcs) {
       if (!names.has(n)) errs.push(`リーグ ${l.key}: NPC ${n} がない`);
       if (seen.has(n)) errs.push(`リーグ ${l.key}: NPC ${n} が2つのリーグにいる`);

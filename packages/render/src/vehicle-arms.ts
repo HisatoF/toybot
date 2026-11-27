@@ -223,7 +223,7 @@ export const PACK_LOOKS: Record<string, { family: PackFamily; color: string }> =
   spring: { family: 'spool', color: '#FFC845' },
   net2: { family: 'spool', color: '#E8E4DA' },
   lowmissile: { family: 'tubes', color: '#FF7A6B' },
-  repel: { family: 'tubes', color: '#F2C14E' },
+  superball: { family: 'tubes', color: '#F2C14E' },
   rocketpod: { family: 'tubes', color: '#FF7A6B' },
   bigmine: { family: 'ball', color: METAL },
   net: { family: 'spool', color: '#E8E4DA' },

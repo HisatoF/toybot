@@ -69,6 +69,14 @@ const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
   cluster: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat(METAL)),
   bomblet: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat(GLOW)),
   bouncer: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat('#7FE0B0')),
+  // スーパーボール: つやのあるゴムの球に、白い帯を1本
+  superball: () => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat('#F2C14E', { rough: 0.25 }));
+    const band = new THREE.Mesh(new THREE.TorusGeometry(1.01, 0.16, 5, 16), mat('#FFF6E2', { rough: 0.3 }));
+    band.rotation.x = Math.PI / 3;
+    m.add(band);
+    return m;
+  },
   hook: () => box(2, 0.4, 1.2, mat('#F3F1EA')),
   aa: () => box(3, 0.4, 0.4, mat('#B8F0FF', { emissive: '#2A6A80' })),
   shell: () => {

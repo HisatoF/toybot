@@ -113,7 +113,7 @@ function assemble(stage: Stage, key: string): Template {
   if (!stage.fall) {
     g.add(th.garden ? picketFence() : blockFence());
     g.add(cornerPosts(th.garden));
-  }
+  } else g.add(guardRails(stage.rails ?? []));
   if (th.garden) g.add(flowers(stage));
   for (const [x, y, r] of stage.obs) g.add(th.garden ? bush(x - half, y - half, r) : woodBlock(x - half, y - half, r));
   const room = buildRoom();
@@ -163,6 +163,33 @@ function cornerPosts(garden: boolean): THREE.Group {
       g.add(cap);
     }
   });
+  return g;
+}
+
+/**
+ * ガードレール（場外のあるステージの、柵の代わり）: 低い柱と横木2本を、決まった辺にだけ立てる。
+ * 地上のマシンはここで止まり、浮いていれば上を越える（掬い上げて落とす道）。書いていない辺は何も立てない（押し出して落とす道）
+ */
+function guardRails(sides: readonly string[]): THREE.Group {
+  const g = new THREE.Group();
+  const E = ARENA / 2 + 6,
+    n = 9;
+  for (const side of sides) {
+    // top・bottom は横（x）に伸びる辺、left・right は奥行き（z）に伸びる辺。left は x = 0、top は y = 0 の側
+    const hz = side === 'top' || side === 'bottom',
+      sgn = side === 'left' || side === 'top' ? -1 : 1;
+    for (const y of [7, 13]) {
+      const bar = rbox(hz ? ARENA + 12 : 3, 2.4, hz ? 3 : ARENA + 12, mat('#F6F1E4', { rough: 0.45 }), 1);
+      bar.position.set(hz ? 0 : sgn * E, y, hz ? sgn * E : 0);
+      g.add(bar);
+    }
+    for (let i = 0; i < n; i++) {
+      const at = (i / (n - 1) - 0.5) * (ARENA + 8);
+      const post = cyl(1.8, 1.8, 16, 8, mat('#8C939E', { rough: 0.5 }));
+      post.position.set(hz ? at : sgn * E, 7, hz ? sgn * E : at);
+      g.add(post);
+    }
+  }
   return g;
 }
 

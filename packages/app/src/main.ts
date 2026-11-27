@@ -236,7 +236,8 @@ function startFight(me: Build, kind: Kind): void {
   battle.start({
     a: me,
     b: k === 'free' ? freeOpponent() : nextMatch().opp,
-    stage: randomStage(),
+    // リーグ戦（と、その練習）は、リーグごとに決まったステージ。フリー対戦はランダム
+    stage: k === 'free' ? randomStage() : (LEAGUES[progress.league]?.stage ?? randomStage()),
     seed: ticket?.seed ?? randomSeed(),
     mine: true,
     mood: progress.league,

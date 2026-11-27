@@ -133,7 +133,8 @@ export const PLAY = {
   outPop: { ja: '場外！', en: 'Ring out!' },
   ringOut: { ja: '場外（机のはしから落ちた）', en: 'Ring out (fell off the desk edge)' },
   fallHint: {
-    ja: 'しまのふちを越えて落ちたら負け。自分からはふちに入りません',
-    en: 'Fall past the striped rim and you lose. Machines never enter the rim on their own',
+    ja: 'しまのふちを越えて落ちたら負け（柵のない辺は押し出し、ガードレールは掬い上げて越える）。自分からはふちに入りません',
+    en: 'Fall past the striped rim and you lose (push out the open sides, launch over the guardrails). Machines never enter the rim on their own',
   },
+  vsStage: { ja: 'ステージ:', en: 'Stage:' },
 } as const;

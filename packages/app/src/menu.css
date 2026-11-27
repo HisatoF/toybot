@@ -836,3 +836,9 @@
   justify-self: start;
   align-self: flex-start;
 }
+
+/* 対戦の帯: リーグ戦のステージ（リーグごとに決まっている） */
+.vshead .vsstg {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}

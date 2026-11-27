@@ -15,6 +15,8 @@ const at = (F: readonly { a: unknown[]; b: unknown[] }[], f: number) =>
  * 場外（机のはし）と「ふち」。
  * hisato:「場外に落として勝つという選択肢も用意したい。例えば対空するようなパーツ、相手を弾く弾、相手を浮かす時に重量差などに応じて、方向/距離が変わるなど」
  *        「大前提（作戦を組まないでも守るルール）として、場外エリアの場合は、壁的に認識して自律的に踏み入れない領域というものがあるべき（淵？）」
+ *        「前提の考え方として、押し出しの場外と、掬い上げてガードレールを超えて場外の2パターンがあると思っている」
+ *        「対空バルカンは、対空時の敵にヒットした場合に特攻的にダメージが入る武装のイメージ。押し出し用の武装は別で用意したほうがいい」
  */
 describe('場外とふち', () => {
   it('机のはしは場外のあるステージで、ふちの幅を持つ。ほかのステージに場外はない', () => {
@@ -58,21 +60,70 @@ describe('場外とふち', () => {
     expect(frames).toBeGreaterThan(5000);
   });
 
-  it('押す技でふちを越えて端の外へ出たら場外。落ちた側の負けで、その場で試合が終わる', () => {
-    let seen = 0;
-    for (let seed = 1; seed <= 30 && seen < 3; seed++) {
-      const r = sim(GAME_DATA, npc('ウチアゲ'), npc('イレカエ'), 'desk', seed, true);
+  /** 場外になった試合を探す（a が b を落とす）。stage のデータを差し替えて試す */
+  const findOut = (d: GameData, a: Build, b: Build, n = 40) => {
+    for (let seed = 1; seed <= n; seed++) {
+      const r = sim(d, a, b, 'desk', seed, true);
       const o = outOf(r.E);
-      if (!o) continue;
-      seen++;
-      // 落ちたフレームで終わり、落ちた側の負け
-      expect(o.f).toBe(r.F.length - 1);
-      expect(r.win).toBe(1 - o.from);
-      expect(r.ko).toBe(true);
-      const [x, y] = at(r.F, o.f)[o.from];
-      expect(x < 0 || x > 600 || y < 0 || y > 600).toBe(true);
+      if (o) return { r, o };
     }
-    expect(seen).toBeGreaterThan(0);
+    return null;
+  };
+  const withRails = (rails: NonNullable<GameData['stages'][string]['rails']>): GameData => {
+    const d: GameData = JSON.parse(JSON.stringify(GAME_DATA));
+    d.stages.desk.rails = rails;
+    return d;
+  };
+  /** 押し出し用の弾（スーパーボール）だけを持つ構成と、掬い上げ（うちあげアーム）だけを持つ構成。相手は軽い車体 */
+  const pusher: Build = {
+    ...DEFAULT_BUILD,
+    sub: 'superball',
+    device: 'none',
+    chips: { mv: [{ if: 'always', do: 'approach' }], at: [], df: [] },
+  };
+  const scooper: Build = {
+    ...DEFAULT_BUILD,
+    main: 'upper',
+    sub: 'none',
+    device: 'none',
+    chips: { mv: [{ if: 'always', do: 'approach' }], at: [], df: [] },
+  };
+  const light: Build = { ...npc('イレカエ'), chips: { mv: [{ if: 'always', do: 'retreat' }], at: [], df: [] } };
+
+  it('場外になったら、落ちた側の負けで、その場で試合が終わる', () => {
+    const x = findOut(withRails([]), scooper, light);
+    expect(x).not.toBeNull();
+    const { r, o } = x!;
+    expect(o.f).toBe(r.F.length - 1);
+    expect(r.win).toBe(1 - o.from);
+    expect(r.ko).toBe(true);
+    const [px, py] = at(r.F, o.f)[o.from];
+    expect(px < 0 || px > 600 || py < 0 || py > 600).toBe(true);
+  });
+
+  it('場外は2通り: 柵のない辺は押し出しで越える。ガードレールのある辺は、押し出しでは越えられず、掬い上げて浮いている間だけ越える', () => {
+    const ALL = ['left', 'right', 'top', 'bottom'] as const;
+    // 柵のない辺だけの場: 押し出し（スーパーボール）で落とせる
+    expect(findOut(withRails([]), pusher, light)).not.toBeNull();
+    // 四辺ともガードレールの場: 押し出しでは落とせない（ふちへ押し込めても、レールで止まる）
+    expect(findOut(withRails([...ALL]), pusher, light)).toBeNull();
+    // 四辺ともガードレールでも、掬い上げれば上を越えて落とせる。越えた瞬間、落ちた側は浮いている
+    const x = findOut(withRails([...ALL]), scooper, light);
+    expect(x).not.toBeNull();
+    expect(x!.r.M[x!.o.from].airT).toBeGreaterThan(0);
+  });
+
+  it('対空の武器は押し出しの道具ではない（浮いている相手への特攻で、傷が増えるだけ）', () => {
+    expect(GAME_DATA.parts.sub.aa.kb).toBeUndefined();
+    expect(GAME_DATA.parts.sub.superball.kb).toBeGreaterThan(0);
+    // 対空だけを持つ構成では、どの辺からも場外にできない
+    const aa: Build = {
+      ...DEFAULT_BUILD,
+      sub: 'aa',
+      device: 'none',
+      chips: { mv: [{ if: 'always', do: 'approach' }], at: [], df: [] },
+    };
+    expect(findOut(withRails([]), aa, light, 12)).toBeNull();
   });
 
   it('打ち上げは重さの差で飛ぶ距離が変わる（軽い相手ほど遠くへ）', () => {

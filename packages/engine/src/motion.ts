@@ -145,7 +145,8 @@ const inside = (v: number, was: number, lim: number) => clamp(v, Math.min(lim, w
 /**
  * 場外のあるステージ（柵がない）での位置の更新。
  * 自分の動き（走り・跳び・引き寄せ・ベルト）と、ふつうの被弾の押しは、ふち（端から ctx.fall の幅の帯）に入らない（壁と同じに止まる）。
- * ふちに入るのは「押す技」で押されている間（shoveT）だけ。ふちの中にいる間は、内へ戻る動きだけが通る
+ * ふちに入るのは「押す技」で押されている間（shoveT）だけ。ふちの中にいる間は、内へ戻る動きだけが通る。
+ * 端の外へ出る道は2通り: 柵のない辺は押されて越える（押し出し）。ガードレールのある辺は、浮いている間だけ越える（掬い上げ）
  */
 function moveOpen(ctx: World, me: Machine, kbKeep: number): void {
   const { dt, obs } = ctx;
@@ -174,6 +175,18 @@ function moveOpen(ctx: World, me: Machine, kbKeep: number): void {
     if (cy !== ny) me.kby = 0;
     nx = cx;
     ny = cy;
+  }
+  // ガードレールのある辺: 地上のマシンはレールで止まる（押されても越えない）。越えるのは浮いている間だけ
+  if (!(me.airT > 0)) {
+    const RL = ctx.rails;
+    if ((RL.left && nx < R) || (RL.right && nx > 600 - R)) {
+      nx = clamp(nx, R, 600 - R);
+      me.kbx = 0;
+    }
+    if ((RL.top && ny < R) || (RL.bottom && ny > 600 - R)) {
+      ny = clamp(ny, R, 600 - R);
+      me.kby = 0;
+    }
   }
   for (const [cx, cy, cr] of obs) {
     const qx = nx - cx,

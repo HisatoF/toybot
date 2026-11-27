@@ -348,7 +348,7 @@ const PARTS_EN: Record<string, string> = {
   sticky: 'Sticky Bomb',
   net2: 'Twin Net',
   lowmissile: 'Low Missile',
-  repel: 'Repel Shot',
+  superball: 'Super Ball',
   mine: 'Pop Mine',
   magnet: 'Magnet Buoy',
   chaff: 'Chaff',

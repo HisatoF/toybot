@@ -135,6 +135,7 @@
         34
       ]
     ],
-    "fall": 50
+    "fall": 50,
+    "rails": ["left", "right"]
   }
 }

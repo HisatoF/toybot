@@ -102,6 +102,10 @@ export function submitSolo(
   if (miss) throw new ServerError(400, `持っていない物を使っている: ${miss}`);
   if (kind !== 'league' && kind !== 'free') throw new ServerError(400, 'kind は league か free');
   if (!rightOpponent(acc.save, kind, rec.input.b)) throw new ServerError(400, '相手がこの試合の相手と違う');
+  // リーグ戦は、リーグごとに決まったステージで戦う（有利なステージを選び直せないように）
+  const lg = LEAGUES[acc.save.progress.league];
+  if (kind === 'league' && lg && rec.input.stage !== lg.stage)
+    throw new ServerError(400, `リーグ戦のステージが違う（${lg.name} は ${lg.stage}）`);
   const x = settleSolo(acc.save, GAME_DATA, SHOP, LEAGUES, rec.result.win, kind, rngF(t.dropSeed));
   store.setSave(account, x.state);
   const opp = NPCS.find((n) => sameBuild(n, rec.input.b));

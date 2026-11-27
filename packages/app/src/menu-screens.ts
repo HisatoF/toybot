@@ -13,7 +13,7 @@ import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-
 import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
 import { scoutCard } from './scout';
 import { bracket } from './bracket';
-import { frameName, getLang, leagueName, npcName, t } from './i18n';
+import { frameName, getLang, leagueName, npcName, stageName, t } from './i18n';
 
 export type MenuPlace = 'home' | 'versus' | 'watch';
 
@@ -179,6 +179,11 @@ export class MenuScreens {
     const head = h('div', 'vshead');
     head.append(h('b', '', t(lg ? 'nextOpp' : 'freeFight')));
     if (lg) head.append(dots(n));
+    // リーグ戦のステージはリーグごとに決まっている
+    if (lg)
+      head.append(
+        h('span', 'vsstg', `${t('vsStage')} ${stageName(lg.stage, GAME_DATA.stages[lg.stage]?.name ?? lg.stage)}`),
+      );
     if (n.retry) head.append(h('span', 'retry', t('lostLast')));
 
     const act = h('div', 'vsact');
