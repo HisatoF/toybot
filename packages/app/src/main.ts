@@ -26,6 +26,9 @@ import {
   keepOwnedOpts,
   nextOpponent,
   prize,
+  rollSpecialSub,
+  specialRollCost,
+  specialSubOf,
   settleSolo,
   shardsOf,
   startWallet,
@@ -133,6 +136,21 @@ const shop: ShopAccess = {
     saveWallet((wallet = w));
     if (online?.ready) online.addScrap(id);
     return true;
+  },
+  specialSub: (k) => specialSubOf(wallet, k),
+  specialRollCost: (k) => specialRollCost(wallet, SHOP, k),
+  // 特殊チップの副の抽選も、オンラインならサーバーが決める
+  rollSpecial: async (k) => {
+    if (online) {
+      const got = await online.rollSpecial(k);
+      if (got) sound.play('buy');
+      return got;
+    }
+    const x = rollSpecialSub(wallet, SHOP, GAME_DATA, k, Math.random);
+    if (!x) return null;
+    saveWallet((wallet = x.wallet));
+    sound.play('buy');
+    return x.sub;
   },
   // 抽選はオンラインならサーバーが決める（ADR-131）。サーバーがない版だけ手元で引く
   enchant: async (id, lock) => {

@@ -842,3 +842,23 @@ details.own .role {
   font-size: var(--fs-sm);
   opacity: 0.8;
 }
+/* 特殊チップの札: 主の下に副（弱く効く効き目）と、副を引くボタン */
+.sppick .spcell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.sppick .spcell .opt {
+  flex: 1;
+}
+.sppick .opt .spsub {
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-1);
+  border-top: 1px dashed var(--fill-3);
+  color: var(--read-ink);
+}
+.sppick .sproll {
+  font-size: var(--fs-xs);
+  padding: var(--sp-1) var(--sp-2);
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '../src';
+import { specialSubOf } from '../src/quirks';
 
 /** 特殊チップ（1枚だけ付ける切り札）: 付けた側だけに、きっかけから数秒だけ効く */
 describe('特殊チップ', () => {
@@ -76,5 +77,46 @@ describe('特殊チップ', () => {
       const r = run(key, 3);
       expect([key, r.t > 0]).toEqual([key, true]);
     }
+  });
+
+  it('15 種類あり、主と副はどちらも同じ表から選ぶ。副は自分のきっかけで、弱く（rules.specialSub 倍）効く', () => {
+    const S = GAME_DATA.specials!,
+      k = GAME_DATA.rules.specialSub!;
+    expect(Object.keys(S).length).toBe(15);
+    expect(k).toBeGreaterThan(0);
+    expect(k).toBeLessThan(1);
+    for (const [key, sp] of Object.entries(S)) {
+      const main = Object.keys(S).find((x) => x !== key)!;
+      const q = specialSubOf(GAME_DATA, { ...a, special: main, specialSub: key })!;
+      // きっかけと長さは元のまま。倍率は 1 からの差を縮め、回復は量を縮める
+      expect([key, q.when, q.dur]).toEqual([key, sp.when, sp.dur]);
+      expect(q.v).toBeCloseTo(sp.eff === 'heal' ? sp.v * k : 1 + (sp.v - 1) * k, 9);
+    }
+    // 主がない・主と同じ副は効かない
+    expect(specialSubOf(GAME_DATA, { ...a, specialSub: 'guts' })).toBeUndefined();
+    expect(specialSubOf(GAME_DATA, { ...a, special: 'guts', specialSub: 'guts' })).toBeUndefined();
+    // 副（ロケットスタート）は、主（底力）が効く前でも、試合の最初のフレームから効き始める。合図には sub の印
+    const r = sim(GAME_DATA, { ...a, special: 'guts', specialSub: 'opening' }, b, 'open', 7, true);
+    const subs = r.E.filter((e) => (e as { sub?: boolean }).sub) as unknown as { f: number; special: string }[];
+    expect(subs[0]).toMatchObject({ f: 0, special: 'opening' });
+  });
+
+  it('巻き直し（効き目 heal）: 耐久が初めて3割以下になった時に1回だけ、耐久が上限の v 倍回復する', () => {
+    const heal = GAME_DATA.specials!.rewind.v;
+    let seen = 0;
+    for (let seed = 1; seed <= 40 && seen < 3; seed++) {
+      const g = sim(GAME_DATA, { ...a, special: 'rewind' }, b, 'open', seed, true);
+      const hits = g.E.filter((e) => (e as { special?: string }).special === 'rewind') as unknown as {
+        f: number;
+        heal?: number;
+      }[];
+      if (!hits.length) continue;
+      seen++;
+      expect(hits.length).toBe(1);
+      const max = g.M[0].s.hp;
+      expect(hits[0].heal!).toBeGreaterThan(0);
+      expect(hits[0].heal!).toBeLessThanOrEqual(Math.round(max * heal));
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

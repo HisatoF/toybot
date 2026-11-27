@@ -56,8 +56,8 @@ export function renderChips(
   refresh: () => void,
   /** この作戦で練習試合をする（賞金・進みなし）。渡したときだけボタンを出す */
   onTry?: () => void,
-  /** 特殊チップを付け替える（undefined で外す）。渡したときだけ選ぶ所を出す */
-  onSpecial?: (key: string | undefined) => void,
+  /** 特殊チップを付け替える（undefined で外す。sub = そのチップに付いている副）。渡したときだけ選ぶ所を出す */
+  onSpecial?: (key: string | undefined, sub?: string) => void,
 ): HTMLElement[] {
   const D = GAME_DATA;
   const s = stats(D, b);
@@ -134,7 +134,7 @@ export function renderChips(
   own.append(sum, h('p', 'note', t('chipsNote')));
   out.push(own);
   // 特殊チップ（1枚だけ付ける切り札）は、チップ一式とは別に選ぶ
-  if (onSpecial) out.push(...specialPanel(b, onSpecial, shop));
+  if (onSpecial) out.push(...specialPanel(b, onSpecial, shop, refresh));
 
   /**
    * 選ぶボタンと選び窓（プルダウンの代わり）。押すと下に選択肢を見出しごとに並べ、選ぶと閉じる。

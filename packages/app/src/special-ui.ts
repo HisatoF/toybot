@@ -19,16 +19,35 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
 const NAME_EN: Record<string, string> = {
   guts: 'Last Stand',
   brace: 'Dig In',
+  rewind: 'Rewind',
+  steady: 'Mid-fight Grit',
   opening: 'Rocket Start',
+  late: 'Closing Push',
+  grit: 'Underdog',
   flow: 'Read Rush',
   keen: 'Weak Spot',
+  counter: 'Riposte',
+  slip: 'Slip Through',
+  rage: 'Temper',
+  skyhunt: 'Sky Hunter',
+  trap: 'Trapper',
+  windbreak: 'Seen It Coming',
 };
 const r2 = (x: number) => String(Math.round(x * 100) / 100);
 const WHEN_EN: Partial<Record<Special['when'], (dur: number) => string>> = {
-  lowOnce: (d) => `For ${d}s after HP first drops to 30%`,
+  lowOnce: (d) => (d >= 1 ? `For ${d}s after HP first drops to 30%` : 'Once, when HP first drops to 30%'),
+  halfOnce: (d) => `For ${d}s after HP first drops to half`,
   start: (d) => `For the first ${d}s of the match`,
+  late: () => 'After 20 seconds',
+  behind: () => 'While behind on HP',
   read: (d) => `For ${d}s after winning a read`,
   chain: () => 'While landing 3 hits in a row',
+  guarded: (d) => `For ${d}s after blocking with a shield`,
+  dodge: (d) => `For ${d}s after dodging`,
+  hurt: (d) => `For ${d}s after taking a hit`,
+  eair: () => 'While the rival is airborne',
+  eslow: () => 'While the rival is slowed',
+  ewind: () => 'While the rival is winding up',
 };
 const EFF_EN: Record<Special['eff'], (v: number) => string> = {
   dmg: (v) => `damage dealt ×${r2(v)}`,
@@ -38,6 +57,7 @@ const EFF_EN: Record<Special['eff'], (v: number) => string> = {
   slow: (v) => `slow lasts ×${r2(v)}`,
   place: (v) => `+${v} placed devices`,
   crit: (v) => `critical hits ${r2(v)}× more likely`,
+  heal: (v) => `restore ${Math.round(v * 100)}% of max HP`,
 };
 
 export function specialName(key: string): string {
@@ -60,13 +80,23 @@ function whereTag(shop: ShopAccess, key: string): HTMLElement {
   return h('span', 'ptag', `${t('spInShop')} ${shop.price(key)} ${t('coins')}`);
 }
 
-/** 作戦タブの「特殊チップ」: 持っている物から1枚選ぶ。onPick(undefined) で外す */
-export function specialPanel(b: Build, onPick: (key: string | undefined) => void, shop: ShopAccess): HTMLElement[] {
+/**
+ * 作戦タブの「特殊チップ」: 持っている物から1枚選ぶ。onPick(undefined) で外す。
+ * 1枚のチップは 主（そのまま効く）＋ 副（別の効き目が抽選で 1 つ、弱く効く）。副は札の下のボタンで引く・引き直す
+ */
+export function specialPanel(
+  b: Build,
+  onPick: (key: string | undefined, sub?: string) => void,
+  shop: ShopAccess,
+  refresh: () => void = () => {},
+): HTMLElement[] {
   const all = Object.keys(GAME_DATA.specials ?? {});
   if (!all.length) return [];
+  const pct = Math.round((GAME_DATA.rules.specialSub ?? 0) * 100);
   const grid = h('div', 'presets sppick');
-  const opt = (key: string | undefined, name: string, desc: string, owned: boolean) => {
+  const card = (key: string | undefined, name: string, desc: string, owned: boolean) => {
     const on = b.special === key;
+    const cell = h('div', 'spcell');
     const btn = h('button', 'opt' + (on ? ' on' : '')) as HTMLButtonElement;
     btn.setAttribute('aria-pressed', String(on));
     const top = h('div', 'top');
@@ -74,12 +104,32 @@ export function specialPanel(b: Build, onPick: (key: string | undefined) => void
     if (key && !owned) top.append(whereTag(shop, `special.${key}`));
     btn.append(top);
     if (desc) btn.append(h('small', '', desc));
+    const sub = key && owned ? shop.specialSub(key) : undefined;
+    if (sub) btn.append(h('small', 'spsub', `${t('spSub')}（${pct}%）: ${specialName(sub)} — ${specialDesc(sub)}`));
     btn.disabled = !owned;
-    btn.onclick = () => onPick(key);
-    return btn;
+    btn.onclick = () => onPick(key, sub);
+    cell.append(btn);
+    // 副を引く・引き直す（最初の 1 回は無料）。付けているチップなら、引いた副にそのまま付け替える
+    if (key && owned && pct > 0) {
+      const cost = shop.specialRollCost(key);
+      const roll = h(
+        'button',
+        'ghost sproll',
+        sub ? `${t('spReroll')} ${cost} ${t('coins')}` : t('spRollFree'),
+      ) as HTMLButtonElement;
+      roll.disabled = cost > shop.money();
+      roll.onclick = async () => {
+        roll.disabled = true;
+        const got = await shop.rollSpecial(key);
+        if (got && b.special === key) onPick(key, got);
+        else refresh();
+      };
+      cell.append(roll);
+    }
+    return cell;
   };
-  grid.append(opt(undefined, t('spNone'), '', true));
-  for (const k of all) grid.append(opt(k, specialName(k), specialDesc(k), shop.state(`special.${k}`) === 'owned'));
+  grid.append(card(undefined, t('spNone'), '', true));
+  for (const k of all) grid.append(card(k, specialName(k), specialDesc(k), shop.state(`special.${k}`) === 'owned'));
   return [h('div', 'group', t('spTitle')), h('p', 'note', t('spNote')), grid];
 }
 

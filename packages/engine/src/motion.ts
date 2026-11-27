@@ -137,26 +137,7 @@ export function moveMachines(ctx: World): void {
     }
   }
   if (ctx.fall) for (const me of M) checkOut(ctx, me);
-  // 後半の出来事: 落ちている鍵に先に触れた側が拾い、ぜんまいを巻き直す（耐久が回復する）
-  const K = ctx.key;
-  if (K && ctx.item.on)
-    for (const me of M)
-      if (
-        ctx.item.on &&
-        me.hp > 0 &&
-        !(me.airT > 0) &&
-        Math.hypot(me.x - ctx.item.x, me.y - ctx.item.y) <= me.s.r + KEY_R
-      ) {
-        ctx.item.on = false;
-        ctx.item.done = true;
-        const got = Math.min(me.s.hp - me.hp, me.s.hp * K.heal);
-        me.hp += got;
-        if (ctx.rec) ctx.E.push({ f: ctx.fi, from: me.i, key: 'got', heal: Math.round(got), tx: me.x, ty: me.y });
-      }
 }
-
-/** ぜんまいの鍵を拾える距離（体の縁から） */
-const KEY_R = 16;
 
 /** ふちの内側の線（端から lim の手前）の内に収める。すでに線の外にいる（押し出された）ときは、今より外へは出さない */
 const inside = (v: number, was: number, lim: number) => clamp(v, Math.min(lim, was), Math.max(600 - lim, was));

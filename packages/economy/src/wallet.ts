@@ -15,6 +15,8 @@ export interface Wallet {
   shards?: number;
   /** エンチャントで枠を固定する印（ADR-131、ランキングの報酬などで配る）。古い保存にはない */
   locks?: number;
+  /** 持っている特殊チップ（主）ごとの、副の効き目（抽選で付く。special.ts）。古い保存にはない */
+  spSubs?: Record<string, string>;
 }
 
 /** 構成が使っている店の品物（車体は車体の名前で数える。チップの条件・特殊チップも含む。店にない物は使う側で無視する） */
@@ -81,9 +83,16 @@ export function sanitizeWallet(x: unknown, shop: Shop, using: string[]): Wallet 
   const owned = w.owned.filter((k): k is string => typeof k === 'string' && !!shop.items[k]);
   for (const k of startWallet(shop, using).owned) if (!owned.includes(k)) owned.push(k);
   const count = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.floor(n) : 0);
+  // 特殊チップの副: 持っている主に付いた物だけ残す（主と副はどちらも店の特殊チップの名前）
+  const subs = Object.fromEntries(
+    Object.entries((w.spSubs ?? {}) as Record<string, unknown>).filter(
+      ([k, v]) => typeof v === 'string' && v !== k && owned.includes(`special.${k}`) && !!shop.items[`special.${v}`],
+    ),
+  ) as Record<string, string>;
   const extra = {
     ...(count(w.shards) ? { shards: count(w.shards) } : {}),
     ...(count(w.locks) ? { locks: count(w.locks) } : {}),
+    ...(Object.keys(subs).length ? { spSubs: subs } : {}),
   };
   return { money: Math.max(0, Math.floor(w.money)), owned, ...extra };
 }

@@ -34,6 +34,9 @@ export function chassisOf(data: GameData, b: Build): string | undefined {
 /** 持っていない物を使っていれば、その品物の名前（癖・エンチャントは拾い物と合うかを見る）。全部持っていれば null */
 export function missingItem(w: Wallet, shop: Shop, data: GameData, b: Build): string | null {
   for (const k of itemsOf(b, chassisOf(data, b))) if (shop.items[k] && !w.owned.includes(k)) return k;
+  // 特殊チップの副は、その主に抽選で付いた物だけ使える
+  if (b.specialSub !== undefined && (b.special === undefined || w.spSubs?.[b.special] !== b.specialSub))
+    return `special.${b.special ?? ''}+${b.specialSub}`;
   // 癖とエンチャントは、その枠に付けている拾い物と合うか（ADR-119・131）
   const slots = new Set([
     ...Object.entries(b.opts ?? {})

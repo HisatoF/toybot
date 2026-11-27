@@ -69,9 +69,12 @@ export const PLAY = {
   // 特殊チップ（1枚だけ付ける切り札）
   spTitle: { ja: '特殊チップ（1枚だけ）', en: 'Special chip (one only)' },
   spNote: {
-    ja: '移動・攻撃・防御のチップとは別の枠。きっかけが来ると、数秒だけ効きます。',
-    en: 'A separate slot from move / attack / defend chips. When its trigger comes, it works for a few seconds.',
+    ja: '移動・攻撃・防御のチップとは別の枠に 1 枚。きっかけが来ると効きます。1 枚ごとに「副」（別の効き目が抽選で 1 つ、弱く効く）が付きます。',
+    en: 'One chip in its own slot. It works when its trigger comes. Each chip also carries a "sub": another effect, drawn at random, at reduced strength.',
   },
+  spSub: { ja: '副', en: 'Sub' },
+  spRollFree: { ja: '副を引く（無料）', en: 'Draw a sub (free)' },
+  spReroll: { ja: '副を引き直す', en: 'Redraw sub:' },
   spNone: { ja: 'なし', en: 'None' },
   spShelf: { ja: '特殊チップ', en: 'Special chips' },
   spShelfHelp: {
@@ -139,7 +142,4 @@ export const PLAY = {
     en: 'Fall off the edge and you lose (push out the open sides, launch over the guardrails). Machines keep away from the edge on their own',
   },
   vsStage: { ja: 'ステージ:', en: 'Stage:' },
-  // 後半の出来事（ぜんまいの鍵）
-  keyDrop: { ja: 'ぜんまいの鍵！', en: 'Wind-up key!' },
-  keyGot: { ja: '巻き直し', en: 'Rewound' },
 } as const;

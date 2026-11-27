@@ -4,7 +4,16 @@
  */
 export { handle, type ApiEnv, type Req, type Res } from './api';
 export { addCoins, devLogin, ServerError, startSave } from './accounts';
-export { buyItem, enchantLoot, issueTickets, scrapLoot, MAX_TICKETS, submitSolo, type SubmitMeta } from './solo';
+export {
+  buyItem,
+  enchantLoot,
+  issueTickets,
+  rollSpecial,
+  scrapLoot,
+  MAX_TICKETS,
+  submitSolo,
+  type SubmitMeta,
+} from './solo';
 export { dailyRows, logBattle, summarize } from './battle-log';
 export { ghostCard, registerGhost, type GhostCard } from './ghosts';
 export {

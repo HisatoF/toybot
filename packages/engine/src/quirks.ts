@@ -44,17 +44,33 @@ export function quirkList(data: GameData, b: Build): Quirk[] {
       out.push(plused.includes(k) ? plus(c, data.rules.ench?.plus ?? 1.5) : c);
     }
   }
-  // 特殊チップ（1枚だけ付ける切り札）も、同じ仕組みの効き目として並べる。出力は使わない
-  const sp = specialOf(data, b);
+  // 特殊チップ（1枚だけ付ける切り札）の主と副も、同じ仕組みの効き目として並べる。出力は使わない
+  const sp = specialOf(data, b),
+    sub = specialSubOf(data, b);
   if (sp) out.push(sp);
+  if (sub) out.push(sub);
   return out;
 }
 
-/** 構成に付いた特殊チップを、癖と同じ形で返す（付けていなければ undefined） */
+/** 構成に付いた特殊チップの主の効き目を、癖と同じ形で返す（付けていなければ undefined） */
 export function specialOf(data: GameData, b: Build): Quirk | undefined {
   const sp = b.special !== undefined ? data.specials?.[b.special] : undefined;
   return sp && { ...sp, o: 0 };
 }
+
+/**
+ * 副の効き目: 主とは別の特殊チップの効き目が、自分のきっかけで、弱く（rules.specialSub 倍）効く。
+ * 倍率は 1 からの差を縮め（1.35 倍 → 1.105 倍、0.65 倍 → 0.895 倍）、回復は量を縮める。副がない・主と同じ・決まりがないなら undefined
+ */
+export function specialSubOf(data: GameData, b: Build): Quirk | undefined {
+  const k = data.rules.specialSub ?? 0;
+  if (b.special === undefined || b.specialSub === undefined || b.specialSub === b.special || !(k > 0)) return undefined;
+  const sp = data.specials?.[b.specialSub];
+  return sp && { ...sp, v: sp.eff === 'heal' ? sp.v * k : 1 + (sp.v - 1) * k, o: 0 };
+}
+
+/** 試合の後半（きっかけ late）が始まる時刻（秒） */
+export const LATE_SEC = 20;
 
 /** その癖（特殊チップ）が今効いているか */
 export function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean {
@@ -86,6 +102,13 @@ export function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean 
       return t <= dur;
     case 'read':
       return t - (me.evRead ?? -99) <= dur;
+    case 'halfOnce':
+      return t - (me.evHalf ?? -99) <= dur;
+    case 'late':
+      return t >= LATE_SEC;
+    // 耐久の割合で負けている間（境目で付いたり消えたりしないよう、5 ポイントの差から）
+    case 'behind':
+      return me.hp / me.s.hp < en.hp / en.s.hp - 0.05;
   }
 }
 
@@ -119,9 +142,33 @@ export function tickSpecials(ctx: World): void {
     }
     const sp = me.sp;
     if (!sp) continue;
-    const on = active(ctx, me, ctx.M[1 - me.i], sp.q);
-    if (ctx.rec && on && (!me.spOn || (fresh && sp.q.when === 'read')))
-      ctx.E.push({ f: ctx.fi, from: me.i, special: sp.key, dur: Math.round((sp.q.dur ?? 0) / ctx.dt) });
-    me.spOn = on;
+    const en = ctx.M[1 - me.i];
+    // 主と副を、それぞれ自分のきっかけで世話する（効き始めの回復と、画面の合図）
+    for (const [k, x] of [sp, sp.sub].entries()) {
+      if (!x) continue;
+      const st = (me.spSt ??= [{}, {}])[k];
+      const on = active(ctx, me, en, x.q);
+      const began = on && (!st.on || (fresh && x.q.when === 'read'));
+      // 効き目 heal: 効き始めた瞬間に、耐久が上限の v 倍回復する。主・副それぞれ試合に1回
+      let heal = 0;
+      if (began && x.q.eff === 'heal' && !st.healed && me.hp > 0) {
+        heal = Math.min(me.s.hp * x.q.v, me.s.hp - me.hp);
+        me.hp += heal;
+        st.healed = true;
+      }
+      // 合図は、効き始めに出す（付いたり消えたりするきっかけで出しすぎないよう、3 秒はあける）。副には sub の印
+      if (ctx.rec && began && ctx.t - (st.evT ?? -99) >= 3) {
+        st.evT = ctx.t;
+        ctx.E.push({
+          f: ctx.fi,
+          from: me.i,
+          special: x.key,
+          dur: Math.round((x.q.dur ?? 0) / ctx.dt),
+          ...(k ? { sub: true } : {}),
+          ...(heal > 0 ? { heal: Math.round(heal) } : {}),
+        });
+      }
+      st.on = on;
+    }
   }
 }

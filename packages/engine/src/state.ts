@@ -95,13 +95,15 @@ export interface Machine {
   evHurt?: number;
   evGuarded?: number;
   /** 特殊チップ（付けていなければ未定義）と、そのきっかけの時刻・効いているか */
-  sp?: { key: string; q: Quirk };
-  /** 耐久が初めて3割以下になった時刻 */
+  sp?: { key: string; q: Quirk; sub?: { key: string; q: Quirk } };
+  /** 耐久が初めて3割以下・半分以下になった時刻 */
   evLow?: number;
+  evHalf?: number;
+  /** 特殊チップの主（0）と副（1）の状態: 効いているか・回復をもう使ったか・合図を最後に出した時刻 */
+  spSt?: { on?: boolean; healed?: boolean; evT?: number }[];
   /** いちばん新しい読み勝ちの時刻と、数え終えた読み勝ちの数 */
   evRead?: number;
   readsSeen?: number;
-  spOn?: boolean;
   /** 試作の sim が参照しているが、どこでも設定されない（常に未定義） */
   dead?: boolean;
   /** 場外に落ちた（その試合は負け） */

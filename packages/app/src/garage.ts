@@ -198,7 +198,7 @@ export class GarageScreen {
           this.shop,
           () => this.render(),
           () => this.onFight(this.build, 'practice'),
-          (special) => this.set({ special }),
+          (special, specialSub) => this.set({ special, specialSub }),
         ),
       );
     else this.list.replaceChildren(...paintPanel(b, (p) => this.set(p)));

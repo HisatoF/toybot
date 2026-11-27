@@ -4,6 +4,7 @@
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import {
   buy,
+  rollSpecialSub,
   enchant,
   missingItem,
   scrap,
@@ -160,4 +161,15 @@ export function enchantLoot(store: Store, account: string, lootId: number, lock:
   const save = { ...acc.save, wallet: x.wallet };
   store.setSave(account, save);
   return { save, ench: x.ench };
+}
+
+/** 特殊チップの副を引く（引き直す）。抽選はサーバーが決める。最初の 1 回は無料、引き直しはコイン */
+export function rollSpecial(store: Store, account: string, key: string, rand: () => number) {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const x = rollSpecialSub(acc.save.wallet, SHOP, GAME_DATA, key, rngF(rand() >>> 0));
+  if (!x) throw new ServerError(409, '副を引けない（その特殊チップを持っていない・コインが足りない）');
+  const save = { ...acc.save, wallet: x.wallet };
+  store.setSave(account, save);
+  return { save, sub: x.sub };
 }

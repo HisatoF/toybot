@@ -5,14 +5,13 @@
  * 決まりごと（ADR-111）:
  * - 記録（フレームと出来事）と再生位置だけから決める。状態を持たないので、巻き戻し・スロー・観戦で同じ絵
  * - 大きいことほど大きく: 小さな命中は火花と小さな星、大きな命中は大きな星・破片・揺れ、KO は閃光・歯車とばね・紙吹雪
- * - 色は陣営の色・溜めの黄・読みの紫・クリティカルの朱・巻き直しの緑・白と、マシンの塗りの色（破片）だけ
+ * - 色は陣営の色・溜めの黄・読みの紫・クリティカルの朱・白と、マシンの塗りの色（破片）だけ
  * - 山場では観客（crowd.ts）が跳ねる。盛り上がりもここで出来事から決める
  */
 import * as THREE from 'three';
 import { hash01, sparkColor } from './fx';
 import { finaleFx, machineFx, paintsOf } from './fx-machines';
 import { quirkFx } from './fx-quirks';
-import { drawKeyItem } from './key-item';
 import type { FxEvent, FxOut, FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
@@ -251,7 +250,6 @@ export function drawEffects(S: FxScene): FxOut {
     }
   }
 
-  drawKeyItem(S);
   machineFx(S);
   const fin = finaleFx(S);
   if (S.post > 0 && (S.win === 0 || S.win === 1)) cheer = Math.max(cheer, S.post < 4 ? 1 : 0.5);

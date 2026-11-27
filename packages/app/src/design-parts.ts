@@ -45,6 +45,9 @@ const shop: ShopAccess = {
   locks: () => 1,
   scrap: () => false,
   enchant: async () => null,
+  specialSub: () => undefined,
+  specialRollCost: () => 0,
+  rollSpecial: async () => null,
 };
 
 /** 一覧（listId があれば）と、詳しくの札を1枚（open の行を開いた状態） */

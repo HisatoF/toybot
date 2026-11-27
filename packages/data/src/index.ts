@@ -99,6 +99,12 @@ export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
     for (const q of list) if (!data.quirks?.[q]) errs.push(`${b.name}: 癖 ${q} がない`);
   }
   if (b.special !== undefined && !data.specials?.[b.special]) errs.push(`${b.name}: 特殊チップ ${b.special} がない`);
+  // 副の効き目は、主を付けているときだけ。主とは別の物
+  if (b.specialSub !== undefined) {
+    if (b.special === undefined || !data.specials?.[b.specialSub])
+      errs.push(`${b.name}: 特殊チップの副 ${b.specialSub} がない（主 ${b.special ?? 'なし'}）`);
+    else if (b.specialSub === b.special) errs.push(`${b.name}: 特殊チップの主と副が同じ（${b.special}）`);
+  }
   if (total > data.rules.maxChips) errs.push(`${b.name}: チップが ${total} 枚（上限 ${data.rules.maxChips}）`);
   return errs;
 }

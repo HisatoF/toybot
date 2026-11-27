@@ -7,7 +7,7 @@ import type { ActionKey, BattleEvent, Build, FrameRecord, GameData, Role, StageK
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
 import { moveMachines } from './motion';
-import { quirkList, specialOf, tickSpecials } from './quirks';
+import { quirkList, specialOf, specialSubOf, tickSpecials } from './quirks';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
@@ -86,7 +86,14 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     if (q.length) m.q = q;
     // 特殊チップ（1枚だけ付ける切り札）。効き目は q の中、ここはきっかけと合図の世話に使う
     const sp = specialOf(data, b);
-    if (sp && b.special !== undefined) m.sp = { key: b.special, q: sp };
+    if (sp && b.special !== undefined) {
+      const sub = specialSubOf(data, b);
+      m.sp = {
+        key: b.special,
+        q: sp,
+        sub: sub && b.specialSub !== undefined ? { key: b.specialSub, q: sub } : undefined,
+      };
+    }
     // サブ武器の使いどころを作戦で決める構成（行動 sub のチップがある）は、自動では撃たない
     if (b.chips.at.some((c) => c.do === 'sub')) m.subHold = true;
     return m;
@@ -118,14 +125,6 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     crit: data.rules.crit ?? null,
     armorMin: data.rules.armorMin ?? 0,
     subCharge: data.rules.subCharge ?? null,
-    key: data.rules.key ?? null,
-    // 鍵の落ちる場所: 場の真ん中。真ん中に障害物があるステージは、少し上（どちらの開始位置からも同じ距離）
-    item: {
-      x: 300,
-      y: obs.some(([x, y, r]) => Math.hypot(x - 300, y - 300) < r + 40) ? 150 : 300,
-      on: false,
-      done: false,
-    },
     fall: stage.fall ?? 0,
     ringOut: data.rules.ringOut ?? null,
     rails: {
@@ -151,11 +150,6 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
   };
   // 1フレームごとに、判断 → 移動 → 武器 → 弾 → 設置物 → 記録 の順に進める
   while (ctx.t < maxT) {
-    // 後半の出来事: 決まった時刻に、ぜんまいの鍵が落ちてくる（1 試合に 1 回）
-    if (ctx.key && !ctx.item.done && !ctx.item.on && ctx.t >= ctx.key.at) {
-      ctx.item.on = true;
-      if (rec) E.push({ f: ctx.fi, from: -1, key: 'drop', tx: ctx.item.x, ty: ctx.item.y });
-    }
     thinkAndSteer(ctx);
     moveMachines(ctx);
     fireWeapons(ctx);

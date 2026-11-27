@@ -32,14 +32,6 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     mv = me.act.mv;
   let vx = 0,
     vy = 0;
-  // ぜんまいの鍵を取りに行く: 鍵へまっすぐ向かう（鍵がもう無ければ、その場に留まる）
-  if (mv === 'grab') {
-    if (!ctx.item.on) return [0, 0];
-    const ix = ctx.item.x - me.x,
-      iy = ctx.item.y - me.y,
-      il = Math.hypot(ix, iy) || 1;
-    return [ix / il, iy / il];
-  }
   // 見通しのない相手には、射程を保つ・回り込むは横へ回って見通しを取りに行く（障害物越しに撃てない武器だけ。ADR-128）
   if ((mv === 'keep' || mv === 'strafe') && MO.flank && !(w.beam || w.curve || w.bounce) && !losOK(ctx, me, en)) {
     const k = d > w.range * 0.6 ? MO.flank : 0;

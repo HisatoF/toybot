@@ -139,4 +139,25 @@ describe('ランクマッチ', () => {
       env.store.rank(a.account.id)!.wins + env.store.rank(a.account.id)!.losses + env.store.rank(a.account.id)!.draws,
     ).toBe(1);
   });
+
+  it('特殊チップの副はサーバーが引く。引いた副を付けた構成だけが通る', () => {
+    const { call, login } = setup();
+    const a = login('あ');
+    // 持っていない特殊チップの副は引けない。最初から持っている底力は、最初の 1 回が無料
+    expect(call('POST', '/special-roll', a.token, { key: 'keen' }).status).toBe(409);
+    const r = call('POST', '/special-roll', a.token, { key: 'guts' });
+    expect(r.status).toBe(200);
+    const { sub, save } = r.body as {
+      sub: string;
+      save: { wallet: { money: number; spSubs: Record<string, string> } };
+    };
+    expect(save.wallet.spSubs).toEqual({ guts: sub });
+    const other = ['brace', 'opening', 'flow'].find((k) => k !== sub)!;
+    expect(
+      call('POST', '/ranked/play', a.token, { build: { ...DEFAULT_BUILD, special: 'guts', specialSub: other } }).status,
+    ).toBe(400);
+    expect(
+      call('POST', '/ranked/play', a.token, { build: { ...DEFAULT_BUILD, special: 'guts', specialSub: sub } }).status,
+    ).toBe(200);
+  });
 });

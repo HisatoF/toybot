@@ -2,7 +2,7 @@
 import { decodeRecord, lagOf, RecordFormatError, type BattleRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
 import { devLogin, ServerError } from './accounts';
-import { buyItem, enchantLoot, issueTickets, scrapLoot, submitSolo } from './solo';
+import { buyItem, enchantLoot, issueTickets, rollSpecial, scrapLoot, submitSolo } from './solo';
 import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
 import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
@@ -94,6 +94,7 @@ function route(env: ApiEnv, req: Req): unknown {
       Array.isArray(body.lock) ? body.lock.map(Number) : [],
       env.rand,
     );
+  if (key === 'POST /special-roll') return rollSpecial(store, me().id, String(body.key ?? ''), env.rand);
   if (key === 'POST /ghost') return ghostCard(registerGhost(store, me().id, body.build as Build));
   // ランクマッチ: 入口（成績と上位）と、1試合（相手・種はサーバーが決め、計算して返す）
   if (key === 'GET /ranked') return rankedHome(store, me().id);

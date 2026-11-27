@@ -213,6 +213,7 @@ export function hurt(
   tgt.hp -= dmg;
   // 特殊チップのきっかけ: 耐久が初めて3割以下になった時（特殊チップがあるときだけ覚える）
   if (tgt.sp && tgt.evLow === undefined && tgt.hp > 0 && tgt.hp <= tgt.s.hp * 0.3) tgt.evLow = ctx.t;
+  if (tgt.sp && tgt.evHalf === undefined && tgt.hp > 0 && tgt.hp <= tgt.s.hp * 0.5) tgt.evHalf = ctx.t;
   src.dealt += dmg;
   tgt.taken += dmg;
   tgt.blocked += blk;

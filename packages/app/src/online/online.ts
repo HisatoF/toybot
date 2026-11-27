@@ -105,6 +105,24 @@ export class Online {
     }
   }
 
+  /** 特殊チップの副を引く。抽選はサーバーが決める。送り待ち（買い物など）を先に送ってから頼む。できなければ null */
+  async rollSpecial(key: string): Promise<string | null> {
+    await this.flush();
+    if (!this.connected || this.saved.state.queue.length) return null;
+    try {
+      const r = await this.api.call('POST', '/special-roll', { key });
+      if (r.status !== 200) return null;
+      const x = r.body as { save: SoloState; sub: string };
+      this.saved.state = { ...this.saved.state, confirmed: x.save };
+      this.save();
+      this.onChange();
+      return x.sub;
+    } catch {
+      this.connected = false;
+      return null;
+    }
+  }
+
   /** ログインして（まだなら）送り待ちを送り、券を補う。重ねて呼ばれたら前のが終わるのを待つ */
   flush(): Promise<void> {
     if (this.busy) return this.busy;
