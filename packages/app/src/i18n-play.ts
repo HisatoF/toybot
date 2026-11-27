@@ -42,10 +42,7 @@ export const PLAY = {
   gdToShop: { ja: '店へ', en: 'To Shop' },
   gdOff: { ja: '案内を閉じる', en: 'Hide tips' },
   // 作戦タブ: 持っている読みチップを使っていないときの一押し
-  readTry: {
-    ja: '読みチップを持っています。この1枚を足すと、相手の大技を読んで受けられます。',
-    en: "You own a read chip. Add this one to answer the rival's big moves.",
-  },
+  readTry: { ja: 'おすすめの1枚', en: 'Suggested chip' },
   readAdd: { ja: '足す', en: 'Add' },
   // 机の上の時間帯（リーグが進むと変わる）
   mood0: { ja: '昼下がり', en: 'Afternoon' },
@@ -53,7 +50,7 @@ export const PLAY = {
   mood2: { ja: '夜のあかり', en: 'Lamplight' },
   mood3: { ja: '決勝の舞台', en: 'Showtime' },
   // 練習試合（賞金・進みなし。作戦をすぐ確かめる）
-  practiceBtn: { ja: 'この作戦を試す（練習試合）', en: 'Try these tactics (practice)' },
+  practiceBtn: { ja: '練習試合で試す', en: 'Try in practice' },
   practiceNote: {
     ja: '練習試合です。賞金とリーグの進みは変わりません',
     en: 'Practice match: no prize, no league progress',
