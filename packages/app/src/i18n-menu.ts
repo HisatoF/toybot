@@ -31,6 +31,7 @@ export const MENU = {
   lgNow: { ja: '挑戦中', en: 'Now' },
   lgLocked: { ja: 'まだ', en: 'Locked' },
   lapTwo: { ja: '2周目', en: 'Round 2' },
+  freeSub: { ja: 'いつでも稼げる · リーグに数えない', en: 'Earn coins any time · not counted in the league' },
   freeNote: {
     ja: 'いつでも今のリーグの誰かと戦えます。勝てばコイン。リーグの進みには数えません。',
     en: 'Fight someone from your current league any time. Win coins; it does not count toward promotion.',

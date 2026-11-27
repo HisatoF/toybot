@@ -3,6 +3,7 @@
  * tokens.css を直せばここもそのまま変わる（名前の一覧を二重に持たない）。
  */
 import './design-parts';
+import './design-battle';
 
 /** tokens.css の :root にある名前と値 */
 function tokens(): [string, string][] {

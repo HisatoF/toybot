@@ -35,7 +35,6 @@ export const COMMANDS = {
   'app:build': '画面を組み立てる（vite build）',
   server: '財布・賭け試合・ランクマッチのサーバーを手元に立てる（http://localhost:8787）',
   'wiki:gen': 'Wiki の一覧のページをデータから作り直す',
-  'wiki:publish': 'wiki/ の中身を GitHub の Wiki へ反映する（--dry-run で手元だけ確かめる）',
 };
 
 /** 版の履歴を packages/engine/src/version.ts の頭の説明から読む */

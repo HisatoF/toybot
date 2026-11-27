@@ -8,7 +8,7 @@
 2. [working-agreements.md](working-agreements.md): hisato の好みと開発のルール（判断に迷ったらここ）
 3. [status.md](status.md): 今動いている作業と残っている宿題
 4. [docs/adr/](../adr/README.md): 決定（ADR）の一覧と本文。正本はここ
-5. [wiki/](../../wiki/Home.md): 今の遊びの決まり・一覧・手順（データから作る一覧つき）
+5. [wiki/](../../wiki/README.md): 今の遊びの決まり・一覧・手順（データから作る一覧つき）
 6. リポジトリの [README.md](../../README.md)（パッケージ構成と使い方）と [CLAUDE.md](../../CLAUDE.md)（コードを直すときの決まり）
 
 ## 一言でいうと

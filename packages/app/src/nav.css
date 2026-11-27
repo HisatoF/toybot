@@ -376,16 +376,23 @@
   padding: 12px 18px;
   cursor: pointer;
 }
-.rbtns .primary {
-  min-width: 180px;
-}
-.rbtns .rreplay,
-.rbtns .rnext:not(.primary),
-.rbtns .ragain:not(.primary) {
-  flex: none;
+/*
+ * 並べ方: 控えめなボタンは上の段で幅を分け合い、大きなボタンは下の段に1つだけ全幅で置く。
+ * 言葉が長い言語でもカードの外にはみ出さない（ボタンの数・言葉の長さでカードの幅を変えない）
+ */
+.rbtns {
+  flex-wrap: wrap;
 }
 .rbtns button {
+  flex: 1 1 0;
+  min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rbtns .primary {
+  order: 1;
+  flex-basis: 100%;
 }
 
 /* タイトル: 初めての起動で言語を聞く */

@@ -84,6 +84,22 @@ export function unstack(at: { x: number; y: number }[], w = 140, h = 44): void {
   }
 }
 
+/** 上の端の名札・時間が占める四角（#hud の中の座標。b は下の端） */
+export interface Band {
+  l: number;
+  r: number;
+  b: number;
+}
+
+/**
+ * 頭上の札が上の端の名札・時間の下に潜らないよう、重なるときは帯の下まで下げる（hisato: 時間よりHPが前に出ている）。
+ * y は札の下の端（札は translate(-50%, -100%) で置く）。横に重ならない帯は見ない
+ */
+export function belowBand(x: number, y: number, w: number, h: number, bands: readonly Band[]): number {
+  for (const z of bands) if (x - w / 2 < z.r && x + w / 2 > z.l && y - h < z.b) y = z.b + h;
+  return y;
+}
+
 export class Hud {
   /** 上の端の名札（誰がどちらかだけ。耐久は頭上で見る） */
   private plates: { box: HTMLElement; name: HTMLElement; sub: HTMLElement }[] = [];
@@ -165,6 +181,15 @@ export class Hud {
     return TAG_FRAMES;
   }
 
+  /** 上の端の名札と時間の四角（少し隙間を足す） */
+  private bands(): Band[] {
+    const base = this.root.getBoundingClientRect();
+    return [this.timer, ...this.plates.map((p) => p.box)].map((e) => {
+      const r = e.getBoundingClientRect();
+      return { l: r.left - base.left, r: r.right - base.left, b: r.bottom - base.top + 6 };
+    });
+  }
+
   /** 実況の札: 記録の耐久の動きから拾った山場を、起きてから 1.6 秒だけ時計の下に出す（再生位置から決まる） */
   private showMoment(frames: readonly { a: unknown[]; b: unknown[] }[], i: number, post: number): void {
     const m = this.m!;
@@ -195,6 +220,7 @@ export class Hud {
     const snaps = [readMachine(f.a), readMachine(f.b)];
     const at = snaps.map((s) => view.project(s.x, s.y, 70 + s.height * 60));
     unstack(at);
+    const bands = this.bands();
     const before = frames[Math.max(0, i - 14)];
     const prev = [readMachine(before.a), readMachine(before.b)];
     snaps.forEach((s, k) => {
@@ -206,8 +232,6 @@ export class Hud {
       o.num.textContent = String(Math.ceil(hp));
       o.box.classList.toggle('low', ratio > 0 && ratio < 0.3);
       o.box.classList.toggle('down', hp <= 0);
-      o.box.style.left = `${at[k].x}px`;
-      o.box.style.top = `${at[k].y}px`;
       // 注目の1台は手前に重ねる
       o.box.style.zIndex = k === this.focus ? '2' : '1';
       // 行動名は作戦が切り替わったときだけ短く出す（hisato: 0.6秒くらい）
@@ -220,6 +244,10 @@ export class Hud {
         o.tag.classList.toggle('wind', s.windingUp);
         o.tag.style.opacity = String(Math.min(1, (TAG_FRAMES - age) / TAG_FADE));
       }
+      // 行動名の出し入れで札の高さが変わるので、置き場所は中身を決めた後に決める
+      const y = belowBand(at[k].x, at[k].y, o.box.offsetWidth, o.box.offsetHeight, bands);
+      o.box.style.left = `${at[k].x}px`;
+      o.box.style.top = `${y}px`;
     });
     this.showMoment(frames, i, post);
     const sec = Math.max(0, 60 - i / 30);
