@@ -1,5 +1,5 @@
-// Wiki（wiki/）の共通の道具: ページの読み込み・頭の札の読み取り・リンクの抜き出し・公開用の書き換え。
-// 直すのはリポジトリの wiki/（PR で見る）。GitHub の Wiki は「読む場所」で、wiki-publish.mjs が一方向に反映する。
+// Wiki（wiki/）の共通の道具: ページの読み込み・頭の札の読み取り・リンクの抜き出し。
+// Wiki はリポジトリの wiki/ そのもの。GitHub のリポジトリの画面で読む（GitHub の Wiki 機能は使わない、ADR-157）。
 // 決まりは wiki/このWikiの育て方.md と CLAUDE.md の「Wiki を直すとき」。
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -12,8 +12,10 @@ export const WIKI = join(ROOT, 'wiki');
 export const GEN_MARK = '<!-- 自動生成: npm run wiki:gen（scripts/wiki-gen.mjs）。手で直さない -->';
 /** ページの頭の札に要る行（この順で書く） */
 export const HEAD_KEYS = ['目的', '読む人', '元になるファイル', '最後に確かめた日'];
-/** 頭の札が要らないページ（GitHub Wiki の決まった部品） */
-export const PARTS = ['_Sidebar.md', '_Footer.md'];
+/** 頭の札が要らないページ（今はなし） */
+export const PARTS = [];
+/** 入口のページ（フォルダーを開くと GitHub が表示する）。目次もここに置く */
+export const INDEX = 'README.md';
 
 export const read = (p) => readFileSync(p, 'utf8');
 export const pageFiles = () =>
@@ -131,35 +133,4 @@ export function git(args) {
   } catch {
     return null;
   }
-}
-/** リポジトリの場所（owner/repo）を git remote から読む。読めなければ null */
-export function repoSlug() {
-  const fromEnv = process.env.GITHUB_REPOSITORY;
-  if (fromEnv) return fromEnv;
-  const url = git(['remote', 'get-url', 'origin']);
-  const m = url && /[/:]([^/:]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url);
-  return m ? `${m[1]}/${m[2]}` : null;
-}
-
-/**
- * 公開用に書き換える: wiki/ の中では「リポジトリの画面でもたどれる書き方」（ページ名.md・../道）にしておき、
- * GitHub の Wiki へ出すときに、Wiki の書き方（ページ名）とリポジトリの絶対の場所に直す。
- */
-export function forWiki(text, repo, branch = 'main') {
-  return text
-    .split(/(```[\s\S]*?```)/)
-    .map((part, i) => (i % 2 ? part : rewrite(part, repo, branch)))
-    .join('');
-}
-function rewrite(text, repo, branch) {
-  return text.replace(/(\]\()([^)\s]+)(\))/g, (all, a, to, z) => {
-    if (/^(https?:|#|mailto:)/.test(to)) return all;
-    if (to.startsWith('../')) {
-      const path = to.slice(3);
-      const clean = path.replace(/#.*$/, '');
-      const isDir = existsSync(join(ROOT, clean)) && statSync(join(ROOT, clean)).isDirectory();
-      return `${a}https://github.com/${repo}/${isDir ? 'tree' : 'blob'}/${branch}/${encodeURI(path)}${z}`;
-    }
-    return a + to.replace(/\.md(#|$)/, '$1') + z;
-  });
 }

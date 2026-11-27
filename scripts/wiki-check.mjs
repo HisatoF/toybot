@@ -11,6 +11,7 @@ import { RULE_LABELS } from './wiki-pages.mjs';
 import {
   GEN_MARK,
   PARTS,
+  INDEX,
   ROOT,
   WIKI,
   anchors,
@@ -71,11 +72,11 @@ export function problems() {
     if (!h.generated && !h.reviewed) errs.push(`${f}: 「最後に確かめた日」を 2026-01-31 の形で書く`);
   }
 
-  // 横の目次から、どのページにも行ける
-  const side = new Set(links(text['_Sidebar.md'] ?? '').map((l) => decodeURI(l.to).replace(/#.*$/, '')));
-  if (!('_Sidebar.md' in text)) errs.push('_Sidebar.md がない');
-  if (!('Home.md' in text)) errs.push('Home.md がない');
-  for (const f of files) if (!PARTS.includes(f) && !side.has(f)) errs.push(`${f}: 横の目次（_Sidebar.md）にない`);
+  // 入口（README.md）の目次から、どのページにも行ける
+  const side = new Set(links(text[INDEX] ?? '').map((l) => decodeURI(l.to).replace(/#.*$/, '')));
+  if (!(INDEX in text)) errs.push(`${INDEX} がない`);
+  for (const f of files)
+    if (!PARTS.includes(f) && f !== INDEX && !side.has(f)) errs.push(`${f}: 入口（${INDEX}）の目次にない`);
 
   // コマンドと決まりの説明が、元と揃っている
   const scripts = Object.keys(JSON.parse(read(join(ROOT, 'package.json'))).scripts);
