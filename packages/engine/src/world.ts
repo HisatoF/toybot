@@ -37,7 +37,9 @@ export interface World {
   leap: { mul: number; cd: number } | null;
   lob: { spd: number } | null;
   /** クリティカル（rules.crit）。無しなら出ない */
-  crit: { chance: number; mul: number; kinds: string[] } | null;
+  crit: { chance: number; mul: number; kinds: string[]; read?: number } | null;
+  /** ため撃ち（rules.subCharge）。無しなら付かない */
+  subCharge: { perSec: number; max: number } | null;
   /** 装甲で引いても通る割合（rules.armorMin） */
   armorMin: number;
   /** 場外のあるステージの「ふち」の幅（stage.fall。0 = 場外なし）。マシンは自分からはふちに入らない */

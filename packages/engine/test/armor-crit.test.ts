@@ -90,12 +90,14 @@ describe('クリティカル', () => {
     expect(other).toBeGreaterThan(10);
   });
 
-  it('出る割合は rules.crit.chance のあたり', () => {
-    const C = GAME_DATA.rules.crit!;
+  it('出る割合は rules.crit.chance のあたり（読み勝ちの見返りを除く）', () => {
+    const D = clone();
+    delete D.rules.crit!.read;
+    const C = D.rules.crit!;
     let n = 0,
       c = 0;
     for (let i = 0; i < NPCS.length; i += 3) {
-      const r = sim(GAME_DATA, NPCS[i], NPCS[(i + 5) % NPCS.length], 'open', 100 + i, true);
+      const r = sim(D, NPCS[i], NPCS[(i + 5) % NPCS.length], 'open', 100 + i, true);
       for (const e of r.E as Hit[])
         if (e.hit && e.dmg! > 0 && C.kinds.includes(e.kind!)) {
           n++;
@@ -105,6 +107,36 @@ describe('クリティカル', () => {
     expect(n).toBeGreaterThan(300);
     expect(c / n).toBeGreaterThan(C.chance * 0.6);
     expect(c / n).toBeLessThan(C.chance * 1.4);
+  });
+
+  it('読み勝ちの見返り: 読み勝ちから rules.crit.read 秒のあいだ、読み勝った側の命中は必ずクリティカルになる', () => {
+    const sec = GAME_DATA.rules.crit!.read!;
+    expect(sec).toBeGreaterThan(0);
+    const kinds = GAME_DATA.rules.crit!.kinds;
+    type Read = { f: number; from: number; read?: boolean };
+    let sure = 0;
+    for (let i = 0; i < NPCS.length; i += 2) {
+      const r = sim(GAME_DATA, NPCS[i], NPCS[(i + 9) % NPCS.length], 'open', 300 + i, true);
+      const reads = (r.E as Read[]).filter((e) => e.read);
+      for (const e of r.E as (Hit & { rd?: boolean })[]) {
+        if (!e.hit || !(e.dmg! > 0) || !kinds.includes(e.kind!)) continue;
+        // 読み勝ちは、そのフレームの終わりに覚える。次のフレームから sec 秒のあいだの命中が対象（境目の1フレームは端数で外れるので見ない）
+        const after = reads.some((x) => x.from === e.from && e.f > x.f && e.f < x.f + Math.floor(sec * 30));
+        if (after) {
+          sure++;
+          expect([e.f, e.crit]).toEqual([e.f, true]);
+        }
+        // 見返りの印（rd）が付くのは、読み勝ちのあとの命中だけ
+        if (e.rd)
+          expect(reads.some((x) => x.from === e.from && e.f > x.f && e.f <= x.f + Math.ceil(sec * 30) + 1)).toBe(true);
+      }
+    }
+    expect(sure).toBeGreaterThan(5);
+    // 見返りを外すと、読み勝ちのあとでも必ずとは限らない（印も付かない）
+    const off = clone();
+    delete off.rules.crit!.read;
+    const r = sim(off, NPCS[0], NPCS[9], 'open', 300, true);
+    expect((r.E as { rd?: boolean }[]).some((e) => e.rd)).toBe(false);
   });
 
   it('クリティカルの決まりがないデータでは出ない（乱数も引かない）', () => {

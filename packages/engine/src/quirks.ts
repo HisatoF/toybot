@@ -106,21 +106,21 @@ export function qadd(me: Machine, eff: QuirkEff): number {
 }
 
 /**
- * 特殊チップの毎フレームの世話: 読み勝ちの時刻を覚え、効き始めたフレームに出来事を残す（画面の合図に使う）。
- * 特殊チップを付けていないマシンでは何もしない（今までと同じ結果・同じ乱数の順）
+ * 毎フレームの世話: 読み勝ちの時刻を覚え（読み勝ちの見返り rules.crit.read と、特殊チップ「読みの波」のきっかけ）、
+ * 特殊チップが効き始めたフレームに出来事を残す（画面の合図に使う）
  */
 export function tickSpecials(ctx: World): void {
   for (const me of ctx.M) {
-    const sp = me.sp;
-    if (!sp) continue;
     let fresh = false;
     if (me.reads > (me.readsSeen ?? 0)) {
       me.readsSeen = me.reads;
       me.evRead = ctx.t;
-      fresh = sp.q.when === 'read';
+      fresh = true;
     }
+    const sp = me.sp;
+    if (!sp) continue;
     const on = active(ctx, me, ctx.M[1 - me.i], sp.q);
-    if (ctx.rec && on && (!me.spOn || fresh))
+    if (ctx.rec && on && (!me.spOn || (fresh && sp.q.when === 'read')))
       ctx.E.push({ f: ctx.fi, from: me.i, special: sp.key, dur: Math.round((sp.q.dur ?? 0) / ctx.dt) });
     me.spOn = on;
   }

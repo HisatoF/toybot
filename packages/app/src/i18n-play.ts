@@ -82,6 +82,8 @@ export const PLAY = {
   scoutSpecial: { ja: '特殊チップ', en: 'Special chip' },
   // クリティカルと装甲
   critPop: { ja: 'クリティカル', en: 'Critical' },
+  readCritPop: { ja: '読みクリティカル', en: 'Read crit' },
+  chargedPop: { ja: 'ため撃ち', en: 'Charged' },
   armorS: { ja: '装甲', en: 'Armor' },
   armorHelp: {
     ja: '装甲: 1発ごとに受ける傷をこの数だけ減らします（半分までは必ず通る）。クリティカルは装甲を無視します。',

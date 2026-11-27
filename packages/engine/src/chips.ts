@@ -19,6 +19,11 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
     return me.placeCd <= 0 && n < dv.max + qadd(me, 'place');
   }
   if (act === 'hide') return ctx.obs.length > 0;
+  // サブ武器を撃つ: 撃てる状態（再使用待ちが明け、射程の内。爆弾のほかは見通しも要る）のときだけ
+  if (act === 'sub') {
+    const sb = p.sub;
+    return !!sb.range && !sb.noAuto && me.scd <= 0 && d <= sb.range && (!!sb.radius || losOK(ctx, me, ctx.M[1 - me.i]));
+  }
   // 物陰越しの締め：見通しがなくても山なりに撃てる（rules.lob、ADR-144）
   if (act === 'finish')
     return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && (!!ctx.lob || losOK(ctx, me, ctx.M[1 - me.i]));

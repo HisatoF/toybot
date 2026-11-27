@@ -81,15 +81,23 @@ export function fireWeapons(ctx: World): void {
         me.burstT = w.sh.bgap!;
       }
     };
+    // ため撃ち: 撃てるのに待った分だけ、次の一発の傷と押す距離が増える（使いどころを作戦で決めている構成だけ）
+    const charge = (): number => {
+      const k = 1 + (me.subCharge ?? 0);
+      me.subCharge = 0;
+      if (k >= 1.5 && rec) E.push({ f: ctx.fi, from: i, charged: Math.round(k * 10) / 10 });
+      return k;
+    };
     const fireSub = (tele: boolean) => {
       me.scd = sb.cd;
+      const k = charge();
       spawn(
         ctx,
         me,
         tele ? me.aimX : tgS.x,
         tele ? me.aimY : tgS.y,
-        sb,
-        sb.dmg,
+        k > 1 && sb.kb ? { ...sb, kb: sb.kb * k } : sb,
+        sb.dmg * k,
         sb.slow ? 'net' : sb.pull ? 'wire' : 'missile',
         tele,
         me.x,
@@ -133,11 +141,16 @@ export function fireWeapons(ctx: World): void {
         me.windStart = ctx.t;
       } else shoot(false);
     }
-    if (sb.range && !sb.noAuto && free && me.windT <= 0 && me.scd <= 0 && d <= sb.range) {
+    // ため撃ち: 撃てる状態で待っている間、たまっていく
+    if (me.subHold && ctx.subCharge && me.scd <= 0 && sb.range && !sb.noAuto)
+      me.subCharge = Math.min(ctx.subCharge.max, (me.subCharge ?? 0) + ctx.subCharge.perSec * dt);
+    // サブ武器: ふだんは射程に入ると自動で撃つ。使いどころを作戦で決める構成（行動 sub のチップがある）は、そのチップが選ばれたときだけ撃つ
+    const subGo = !me.subHold || me.act.at === 'sub';
+    if (sb.range && !sb.noAuto && subGo && free && me.windT <= 0 && me.scd <= 0 && d <= sb.range) {
       if (sb.radius) {
         me.scd = sb.cd;
         me.shots++;
-        ctx.bombs.push({ x: tgS.x, y: tgS.y, o: i, t: sb.delay, sb, follow: sb.follow || 0 });
+        ctx.bombs.push({ x: tgS.x, y: tgS.y, o: i, t: sb.delay, sb, follow: sb.follow || 0, k: charge() });
       } else if (losOK(ctx, me, en)) {
         if (sb.aim) {
           me.windT = sb.aim;

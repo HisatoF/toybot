@@ -58,4 +58,8 @@ export const ACT_HELP: Record<string, [string, string]> = {
     '2 秒間だけ連射が速くなる。終わると 1 秒撃てない。',
     'Fires faster for 2 seconds, then cannot fire for 1 second.',
   ],
+  sub: [
+    'サブ武器を撃つ時を決める。このチップを作戦に入れると、サブ武器は条件が合ったときだけ撃つ（例: 敵が壁際 → スーパーボール、敵が空中 → 対空）。撃てるのに待った分だけ次の一発が強くなる（ため撃ち。1 秒ごとに +50%、最大 2.5 倍）。入れなければ、射程に入ると自動で撃つ。',
+    'Chooses when the sub weapon fires. With this chip in your tactics, the sub fires only when its condition holds (e.g. enemy at a wall → Super Ball, enemy airborne → anti-air). The longer it waits while ready, the stronger the next shot (charged: +50% per second, up to 2.5×). Without it, the sub fires on its own in range.',
+  ],
 };

@@ -267,6 +267,7 @@ const ACTIONS_EN: Record<string, string> = {
   keep: 'Keep range',
   hide: 'Take cover',
   focus: 'Focus fire',
+  sub: 'Fire sub weapon',
   lunge: 'Lunge',
   jump: 'Jump',
   finish: 'Finisher',

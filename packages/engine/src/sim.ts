@@ -87,6 +87,8 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     // 特殊チップ（1枚だけ付ける切り札）。効き目は q の中、ここはきっかけと合図の世話に使う
     const sp = specialOf(data, b);
     if (sp && b.special !== undefined) m.sp = { key: b.special, q: sp };
+    // サブ武器の使いどころを作戦で決める構成（行動 sub のチップがある）は、自動では撃たない
+    if (b.chips.at.some((c) => c.do === 'sub')) m.subHold = true;
     return m;
   };
   const M = [mk(A, 0), mk(Bb, 1)],
@@ -115,6 +117,7 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     lob: data.rules.lob ?? null,
     crit: data.rules.crit ?? null,
     armorMin: data.rules.armorMin ?? 0,
+    subCharge: data.rules.subCharge ?? null,
     fall: stage.fall ?? 0,
     ringOut: data.rules.ringOut ?? null,
     rails: {

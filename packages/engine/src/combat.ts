@@ -185,8 +185,11 @@ export function hurt(
   // クリティカル: 自分で撃った・殴った命中がときどき深く入る（傷が mul 倍・装甲を無視）。構えて受けた分は減ったまま
   const CR = ctx.crit;
   let crit = false;
+  // 読み勝ちの見返り: 読み勝ちから CR.read 秒のあいだ、読み勝った側の命中は必ずクリティカル（乱数は引かない）
+  let readCrit = false;
   if (CR && dmg > 0 && CR.kinds.includes(kind)) {
-    crit = ctx.r() < CR.chance * qmul(ctx, src, 'crit');
+    readCrit = !!CR.read && ctx.t - (src.evRead ?? -99) <= CR.read;
+    crit = readCrit || ctx.r() < CR.chance * qmul(ctx, src, 'crit');
     if (crit) dmg *= CR.mul;
   }
   // 被弾の押し（ADR-129）：武器の種類ごとの押す力 × 傷の大きさ ÷ マシンの重さ。明示の kb（ハンマー・着地）も重さで割る
@@ -248,6 +251,7 @@ export function hurt(
       dmg: Math.round(dmg),
       g: blk > 0,
       crit: crit || undefined,
+      rd: readCrit || undefined,
       ar: dull || undefined,
       kind,
       sx: src.x,

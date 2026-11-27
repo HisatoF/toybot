@@ -33,10 +33,14 @@ type Ev = BattleEvent & {
   g?: boolean;
   /** クリティカル・装甲で大きく弾かれた命中・特殊チップが効き始めた */
   crit?: boolean;
+  /** 読み勝ちの見返りで出たクリティカル */
+  rd?: boolean;
   ar?: boolean;
   special?: string;
   /** 場外に落ちた（from が落ちた側） */
   out?: boolean;
+  /** ため撃ち（待って強くなったサブ武器の一発）の倍率 */
+  charged?: number;
   kind?: string;
   tx: number;
   ty: number;
@@ -236,6 +240,14 @@ export class Hud {
         color = ev.finish ? '#FFC845' : '#B8F0FF';
         size = 20;
         life = 30 / 36;
+      } else if (ev.charged) {
+        // ため撃ち: 撃った側の上に、倍率つきで
+        const me = snaps[ev.from];
+        text = `${t('chargedPop')} ×${ev.charged}`;
+        color = '#FFC845';
+        size = 18;
+        px = me.x;
+        py = me.y;
       } else if (ev.out) {
         text = t('outPop');
         color = '#FF8A5C';
@@ -253,8 +265,9 @@ export class Hud {
       } else if (ev.beam || ev.bank || ev.bounceAt || ev.fire || ev.boom) continue;
       else if (ev.crit) {
         // クリティカル: 大きく、赤みのある色で
-        text = `${t('critPop')} -${ev.dmg}`;
-        color = '#FF8A5C';
+        // 読み勝ちの見返りで出た分は、読みの紫で「読みクリティカル」
+        text = `${t(ev.rd ? 'readCritPop' : 'critPop')} -${ev.dmg}`;
+        color = ev.rd ? '#B9A8FF' : '#FF8A5C';
         size = 20;
         life = 30 / 36;
       } else {

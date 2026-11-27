@@ -110,6 +110,8 @@ export function stats(data: GameData, b: Build): MachineStats {
   const over = weight > f.wcap ? f.wcap / weight : 1;
   const acts = SLOTS.map((s) => p[s].act).filter((a): a is ActionKey => Boolean(a));
   if (f.jump) acts.push('jump');
+  // サブ武器を持っていれば、撃つ時を作戦で決められる（行動 sub。締めの一発のように自動で撃たない物は別の行動）
+  if (p.sub.range && !p.sub.noAuto) acts.push('sub');
   // 着地の衝撃波は積んだ重さで変わる（重く積むほど広く強い）
   const jw = 0.7 + 0.6 * Math.min(1, weight / f.wcap),
     jump = f.jump
