@@ -15,6 +15,11 @@ const AUDIENCE = '数値や名前を確かめたい人（作る人・調整す�
  */
 export const RULE_LABELS = {
   justWindow: '「直後」の長さ（秒）',
+  'loose.friction': '動く障害物: 滑りの止まりやすさ（1/秒。大きいほどすぐ止まる）',
+  'loose.push': '動く障害物: 体当たりの速さが伝わる割合',
+  'loose.blast': '動く障害物: 爆発の真ん中で付く速さ（px/秒）',
+  'loose.shot': '動く障害物: 弾の傷 1 あたりの速さ（px/秒）',
+  'loose.max': '動く障害物: 速さの上限（px/秒）',
   guardMax: '構えの最長時間（秒）',
   maxChips: '作戦チップの枚数の上限（合計）',
   'defaultAction.mv': 'どのチップも当てはまらないときの移動',
@@ -80,6 +85,16 @@ export function dataPages() {
   const quirks = json('quirks.json');
   const combos = json('quirk-combos.json');
   const stages = json('stages.json');
+  const props = json('props.json');
+  /** 障害物が何か（机の上の物の名前を、同じ物はまとめて「消しゴム 2・ハサミ 2」のように） */
+  const propNames = (keys = []) => {
+    const n = new Map();
+    for (const k of keys) n.set(k, (n.get(k) ?? 0) + 1);
+    // 衝撃で動く物（重さ mass が付いた物）には「動く」と添える
+    return (
+      [...n].map(([k, c]) => `${props[k]?.name ?? k} ${c}${props[k]?.mass ? '（動く）' : ''}`).join('・') || '名前なし'
+    );
+  };
   const leagues = json('leagues.json');
   const npcs = json('npcs.json');
   const shop = json('shop.json');
@@ -311,7 +326,7 @@ ${table(
     '一覧-ステージとリーグ.md',
     page(
       'ステージの仕掛けと、リーグの並び（相手・ステージ・賞金）を確かめる',
-      src('stages.json', 'leagues.json', 'shop.json'),
+      src('stages.json', 'props.json', 'leagues.json', 'shop.json'),
       `
 ## ステージ
 
@@ -320,7 +335,7 @@ ${table(
   Object.entries(stages).map(([k, s]) => [
     code(k),
     s.name,
-    `${s.obs.length} 個`,
+    s.obs.length ? `${s.obs.length} 個（${propNames(s.props)}）` : 'なし',
     s.belts ? `${s.belts.length} 本` : 'なし',
     s.fall
       ? `あり（ふちの幅 ${s.fall}。ガードレール: ${(s.rails ?? []).map((x) => SIDE[x]).join('・') || 'なし'}）`

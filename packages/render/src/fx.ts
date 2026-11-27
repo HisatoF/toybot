@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { makeAura, setAura, type AuraStyle } from './fx-aura';
 import { makeIcon, setIcon } from './fx-icons';
+import { fxMotion } from './motion';
 import { ToyBits } from './fx-toy';
 import { GLOW, flushInstances, hue } from './look';
 import { Pool } from './props';
@@ -181,9 +182,9 @@ export class Effects {
     setIcon(this.icons.take() as THREE.Sprite, key, x - 300, h, y - 300, size, alpha, tilt);
   }
 
-  /** 照り返しの光を申し出る（そのフレームでいちばん強い物だけが点の光になる） */
+  /** 照り返しの光を申し出る（そのフレームでいちばん強い物だけが点の光になる）。動きを減らす設定では出さない */
   flare(x: number, y: number, h: number, color: string, power: number): void {
-    if (power <= this.light.power) return;
+    if (fxMotion.calm || power <= this.light.power) return;
     this.light.power = power;
     this.light.pos.set(x - 300, h, y - 300);
     this.light.color.copy(hue(color));

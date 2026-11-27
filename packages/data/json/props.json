@@ -1,0 +1,21 @@
+{
+  "pencil": {
+    "name": "色鉛筆"
+  },
+  "scissors": {
+    "name": "ハサミ"
+  },
+  "palette": {
+    "name": "絵の具のパレット"
+  },
+  "paints": {
+    "name": "絵の具のチューブ"
+  },
+  "tape": {
+    "name": "セロハンテープ"
+  },
+  "eraser": {
+    "name": "消しゴム",
+    "mass": 1
+  }
+}

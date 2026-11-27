@@ -160,6 +160,8 @@ export class GarageScreen {
     // 一覧を描き直すと中身が入れ替わってスクロールが一番上に戻るので、見ていた位置を覚えて戻す
     // （作戦の入れ替え・選び窓・付け替えのたびに上へ飛ばされないように。タブを替えたときは呼ぶ側が 0 に戻す）
     const scroll = this.list.scrollTop;
+    // タブを替えたときの「下から現れる」印は、次に描き直すときに外す（付け替えのたびに一覧全体が動かないように）
+    this.list.classList.remove('enter');
     if (this.dest === 'shop') this.renderShop(chKey);
     else this.renderTabs(b, chKey);
     this.list.scrollTop = scroll;

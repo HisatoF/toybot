@@ -166,21 +166,6 @@ body {
   padding: 4px 8px;
   border-radius: var(--r-sm);
 }
-@media (max-width: 640px) {
-  .plate .name {
-    font-size: var(--fs-base);
-  }
-  .plate .sub {
-    display: none;
-  }
-  .timer {
-    top: 74px;
-    font-size: var(--fs-3xl);
-  }
-  #bar {
-    flex-wrap: wrap;
-  }
-}
 #banner .note {
   margin-top: 10px;
   color: var(--a-fg);

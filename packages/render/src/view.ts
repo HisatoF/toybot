@@ -14,6 +14,7 @@ import { IntentMark } from './intent';
 import { poses, type Pose } from './pose';
 import { FALL_DROP, fallPose } from './fall';
 import { Props } from './props';
+import { headings, lerpAngle, rolls } from './track';
 import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
 
@@ -62,45 +63,6 @@ type Ev = BattleEvent & {
   read?: boolean;
   launch?: boolean;
   finish?: boolean;
-};
-
-/** 位置の変化から向きをなめらかに出す（後退は向きを変えずにバック） */
-function headings(F: FrameRecord[], key: 'a' | 'b', init: number): number[] {
-  const out = new Array<number>(F.length);
-  let h = init;
-  for (let i = 0; i < F.length; i++) {
-    const a = F[i][key] as number[],
-      b = F[Math.max(0, i - 3)][key] as number[];
-    const dx = a[0] - b[0],
-      dy = a[1] - b[1];
-    if (Math.hypot(dx, dy) > 1.5) {
-      let d = Math.atan2(dy, dx) - h;
-      while (d > Math.PI) d -= 2 * Math.PI;
-      while (d < -Math.PI) d += 2 * Math.PI;
-      if (Math.abs(d) <= 2.4) h += d * 0.25;
-    }
-    out[i] = h;
-  }
-  return out;
-}
-function rolls(F: FrameRecord[], key: 'a' | 'b'): number[] {
-  const out = new Array<number>(F.length);
-  let r = 0;
-  for (let i = 0; i < F.length; i++) {
-    if (i) {
-      const a = F[i][key] as number[],
-        b = F[i - 1][key] as number[];
-      r += Math.hypot(a[0] - b[0], a[1] - b[1]);
-    }
-    out[i] = r;
-  }
-  return out;
-}
-const lerpAngle = (a: number, b: number, t: number) => {
-  let d = b - a;
-  while (d > Math.PI) d -= 2 * Math.PI;
-  while (d < -Math.PI) d += 2 * Math.PI;
-  return a + d * t;
 };
 
 export class BattleView {
@@ -167,7 +129,13 @@ export class BattleView {
     // 前の試合の物を片付ける（GPU のメモリが試合ごとに溜まらないように）
     disposeTree(this.world, this.trash);
     this.world.clear();
-    this.arena = buildArena(match.stage, match.stageKey);
+    // 記録の最初のフレームにある「動く障害物」の番号を渡す（その物だけ、毎フレーム置き直す）
+    const ob = match.frames[0]?.ob ?? [];
+    this.arena = buildArena(
+      match.stage,
+      match.stageKey,
+      ob.filter((_, k) => k % 3 === 0),
+    );
     this.world.add(this.arena.group);
     this.props = new Props();
     this.world.add(this.props.group);
@@ -181,7 +149,21 @@ export class BattleView {
       this.world.add(rig.root);
       return rig;
     });
+    this.marks = this.rigs.map((rig, k) => {
+      const mk = new IntentMark(SIDE[k]);
+      rig.root.add(mk.group);
+      return mk;
+    });
+    this.camSnap = true;
+    this.reindex();
+  }
+
+  /** 記録から、向き・姿勢・出来事の索引を作る。手で動かす試合は記録が伸びていくので、進めるたびに呼ぶ */
+  reindex(): void {
+    const match = this.match;
+    if (!match) return;
     const F = match.frames;
+    this.fxScene = null;
     this.snapAt = [F.map((f) => readMachine(f.a as unknown[])), F.map((f) => readMachine(f.b as unknown[]))];
     const a0 = F[0].a as number[],
       b0 = F[0].b as number[];
@@ -190,12 +172,6 @@ export class BattleView {
     this.roll = [rolls(F, 'a'), rolls(F, 'b')];
     const evs = match.events as Ev[];
     this.pose = [poses(F, 'a', this.head[0], evs, 0), poses(F, 'b', this.head[1], evs, 1)];
-    this.marks = this.rigs.map((rig, k) => {
-      const mk = new IntentMark(SIDE[k]);
-      rig.root.add(mk.group);
-      return mk;
-    });
-    this.camSnap = true;
     this.evAt = F.map(() => []);
     for (const e of match.events as Ev[]) if (e.f >= 0 && e.f < F.length) this.evAt[e.f].push(e);
     this.fell = (match.events as (Ev & { out?: boolean })[]).find((e) => e.out)?.from ?? -1;
@@ -345,7 +321,7 @@ export class BattleView {
 
     // 小物（弾・照準・光線は車体の今の姿勢を使うので、先に位置を確定する）
     for (const rig of this.rigs) rig.root.updateMatrixWorld(true);
-    this.arena?.tick(t);
+    this.arena?.tick(t, F[i].ob, F[j].ob, u);
     const f = F[i];
     const P = this.props;
     P.beginFrame();

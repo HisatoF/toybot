@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { hash01, sparkColor } from './fx';
 import { finaleFx, machineFx, paintsOf, specialFx } from './fx-machines';
+import { fxMotion } from './motion';
 import { quirkFx } from './fx-quirks';
 import type { FxEvent, FxOut, FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
@@ -271,6 +272,6 @@ export function drawEffects(S: FxScene): FxOut {
   if (S.post > 0 && (S.win === 0 || S.win === 1)) cheer = Math.max(cheer, S.post < 4 ? 1 : 0.5);
   X.end();
   result.shake = Math.max(shake, fin);
-  result.cheer = cheer;
+  result.cheer = fxMotion.calm ? 0 : cheer;
   return result;
 }

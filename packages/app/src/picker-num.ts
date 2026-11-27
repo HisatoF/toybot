@@ -4,7 +4,7 @@
 import type { MachineStats } from '@toybot/engine';
 import type { Entry, Num } from './part-detail';
 import { t, type UiKey } from './i18n';
-import { statLabel } from './stat-icons';
+import { statIcon, statIconOf, statLabel } from './stat-icons';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -63,16 +63,23 @@ export function warnOf(s: MachineStats): string | null {
   return !s.valid ? t('overOShort') : s.overW ? t('overWShort') : null;
 }
 
-/** 数値1つの升: 太い数字と、その下の短い棒 */
-export function cell(x: Num | undefined): HTMLElement {
+/**
+ * 数値1つの升: 何の数値かの印（威力・射程・間隔など）と太い数字、その下の短い棒。
+ * hisato:「一覧の列名が視覚的に意味を成していない。チップごとに表示して。」
+ * 見出しの行に印だけを並べるのをやめ、升ごとに印を付ける（店の札の数値と同じ見せ方）
+ */
+export function cell(x: Num | undefined, key: UiKey): HTMLElement {
   const c = h('span', 'pcell' + (x?.vs === 1 ? ' up' : x?.vs === -1 ? ' down' : ''));
-  if (!x) {
-    c.append(h('b', 'nil', '—'));
-    return c;
-  }
+  c.title = t(key);
+  const v = h('span', 'pv');
+  const ic = statIconOf(key);
+  if (ic) v.innerHTML = statIcon(ic, 14);
+  v.append(h('b', x ? '' : 'nil', x ? x.txt : '—'));
+  c.append(v);
+  if (!x) return c;
   const bar = h('i', 'bar');
   bar.style.setProperty('--w', String(Math.max(0.08, Math.min(1, x.bar ?? 0))));
-  c.append(h('b', '', x.txt), bar);
+  c.append(bar);
   return c;
 }
 

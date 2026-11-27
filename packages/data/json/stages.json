@@ -31,10 +31,17 @@
         170,
         30
       ]
+    ],
+    "props": [
+      "palette",
+      "eraser",
+      "scissors",
+      "scissors",
+      "eraser"
     ]
   },
   "corridor": {
-    "name": "積み木の通路",
+    "name": "色鉛筆の通路",
     "obs": [
       [
         180,
@@ -86,6 +93,18 @@
         410,
         26
       ]
+    ],
+    "props": [
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil",
+      "pencil"
     ]
   },
   "factory": {
@@ -106,6 +125,11 @@
         300,
         22
       ]
+    ],
+    "props": [
+      "tape",
+      "paints",
+      "paints"
     ],
     "belts": [
       [
@@ -135,7 +159,13 @@
         34
       ]
     ],
+    "props": [
+      "scissors"
+    ],
     "fall": 50,
-    "rails": ["left", "right"]
+    "rails": [
+      "left",
+      "right"
+    ]
   }
 }

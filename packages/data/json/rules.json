@@ -62,5 +62,6 @@
     "plus": 1.5,
     "o": 1,
     "useOutput": true
-  }
+  },
+  "loose": { "friction": 3, "push": 0.9, "blast": 240, "shot": 5, "max": 320 }
 }

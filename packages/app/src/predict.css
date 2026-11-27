@@ -240,14 +240,6 @@
   font-size: var(--fs-sm);
   color: var(--worse-fg);
 }
-@media (max-width: 560px) {
-  .predimg {
-    max-width: 140px;
-  }
-  .predodds {
-    font-size: var(--fs-xl);
-  }
-}
 
 /* ---------- ランクマッチの窓（ranked.ts）。幕と札は予想の窓と同じ ---------- */
 .rankbox {

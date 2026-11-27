@@ -174,9 +174,11 @@ button.pill.on {
 }
 
 .gpanel {
-  flex: 1;
+  /* ガレージと店で同じ幅にする（ヘッダーの幅がページごとに変わらないように。長い方＝店の幅に合わせた）。
+     基準の幅 1280 で 694px。広い画面では 760px まで */
+  flex: 1.6;
   min-width: 340px;
-  max-width: 520px;
+  max-width: 760px;
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -406,29 +408,6 @@ button:focus-visible {
   outline: 3px solid var(--glow);
   outline-offset: 2px;
 }
-@media (max-width: 760px) {
-  #garageScr {
-    flex-direction: column;
-  }
-  .gview {
-    flex: none;
-    height: 46vh;
-  }
-  .gpanel {
-    min-width: 0;
-    max-width: none;
-    min-height: 0;
-  }
-  #gstats {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'nums'
-      'weight'
-      'output'
-      'acts'
-      'warn';
-  }
-}
 
 /* 作戦タブ（AIチップ） */
 .chiphead {
@@ -525,9 +504,14 @@ button:focus-visible {
   cursor: default;
 }
 .presets {
+  /* 見本は名前だけの小さい札（説明は吹き出し）。選べないときだけ、理由を 1 行ずつ足す */
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+}
+.presets .opt {
+  justify-content: center;
+  min-height: 48px;
 }
 
 /* 先読み（触れた候補の増減）と、できない理由（ADR-102） */
@@ -787,27 +771,43 @@ details.own .role {
   color: var(--b-fg);
   font-weight: 800;
 }
+/* 選べない見本: 名前は薄く、足りない物（店の読みチップ・付けていないパーツ）は小さい札で */
 .presets .opt:disabled {
-  opacity: 0.6;
   cursor: default;
+}
+.presets .opt:disabled b {
+  opacity: 0.5;
+}
+.presets .pneed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.presets .opt .pneed .ptag {
+  margin-left: 0;
 }
 
 /* 作戦タブ: 持っている読みチップを使っていないときの一押し */
 .readtry {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  /* 1 行: 「おすすめの1枚」 条件 → 行動 [足す] */
+  display: flex;
   align-items: center;
-  gap: var(--sp-1) var(--sp-3);
-  padding: var(--sp-3);
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-md);
   background: rgba(155, 140, 255, 0.14);
   border: 1px dashed var(--read);
   font-size: var(--fs-sm);
 }
 .readtry span {
-  grid-column: 1 / -1;
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
 }
 .readtry b {
+  flex: 1;
+  min-width: 0;
   color: var(--read-ink);
 }
 .readtry .buy {

@@ -37,11 +37,12 @@ import {
 import type { ShopAccess } from './shop-access';
 import { Pad } from './pad';
 import { renderPadHints, routePad, type PadContext } from './padnav';
-import { loadSettings, pixelRatioFor, settings, type Settings } from './settings';
+import { loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
+import { applyZoom } from './fit-zoom';
 import { sound } from './audio/player';
 import { guidePlayed } from './guide';
-import { debugView } from '@toybot/render';
+import { debugView, fxMotion } from '@toybot/render';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
 import { RankPanel } from './ranked';
@@ -363,6 +364,7 @@ function applySettings(s: Settings): void {
   title.view.renderer.setPixelRatio(Math.min(pr, 1));
   battle.view.shakeScale = title.view.shakeScale = s.shake ? 1 : 0;
   battle.view.showIntent = s.intent;
+  fxMotion.calm = motionReduced();
   title.view.showIntent = false;
   sound.setVolumes(s);
   fit();
@@ -408,6 +410,7 @@ document.addEventListener('click', (e) => {
 });
 
 function fit(): void {
+  applyZoom();
   if (screen === 'garage') garage.resize();
   else if (screen === 'title') title.resize();
   else if (screen === 'battle') battle.resize();

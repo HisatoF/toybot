@@ -1,0 +1,118 @@
+/**
+ * 手で動かす試合: エンジンを 1 フレームずつ進めながら見せる。
+ * hisato:「設定の有無で、バトル中自機を動かせるようにして。」
+ * - 動かせるのは自分のマシン（A）の移動だけ。攻撃・防御は作戦チップのまま
+ * - 動かした向きは 1/100 刻みの整数にして記録の入力（input.hand）に残す。同じ並びから同じ試合を計算し直せる
+ *   （オンラインでは、サーバーがこの並びごと計算し直して確かめる）
+ * - 途中でやめたら、残りは入力なし（止まったまま）で最後まで計算して結果にする
+ *   （試合券は使った順に送るので、結果のない試合を作らない）
+ */
+import type { BattleEvent, Build, StageKey } from '@toybot/types';
+import { GAME_DATA } from '@toybot/data';
+import {
+  ENGINE_VERSION,
+  battleResult,
+  createBattle,
+  stepBattle,
+  type Battle,
+  type BattleResult,
+  type Hand,
+} from '@toybot/engine';
+import { createRecord, type BattleRecord } from '@toybot/record';
+import type { SideStats } from './result';
+
+/** エンジンの 1 フレーム（1/30 秒） */
+const FPS = 30;
+/** 1 回の描画で進める上限（タブを離れて戻ったときに、一気に進めない） */
+const MAX_STEPS = 3;
+
+export interface MatchInput {
+  a: Build;
+  b: Build;
+  stage: StageKey;
+  seed: number;
+}
+
+/** 計算の結果から、記録と 2 台の成績を作る（作戦どおりの試合・手で動かした試合で同じ） */
+export function recordOf(
+  r: BattleResult,
+  m: MatchInput,
+  hand?: number[],
+): { rec: BattleRecord; stats: [SideStats, SideStats] } {
+  const { a, b, stage, seed } = m;
+  const rec = createRecord(
+    { engineVersion: ENGINE_VERSION, a, b, stage, seed, ...(hand ? { hand } : {}) },
+    { win: r.win, t: r.t, ko: r.ko },
+    { frames: r.F, events: r.E },
+  );
+  const reads = [0, 0];
+  for (const e of r.E as (BattleEvent & { read?: boolean })[])
+    if (e.read && (e.from === 0 || e.from === 1)) reads[e.from]++;
+  const stats = [0, 1].map((k) => ({
+    dealt: r.M[k].dealt,
+    hits: r.M[k].hits,
+    shots: r.M[k].shots,
+    chain: r.M[k].maxChain ?? 0,
+    reads: reads[k],
+  })) as [SideStats, SideStats];
+  return { rec, stats };
+}
+
+export class LiveBattle {
+  private b: Battle;
+  /** 動かした向きの並び（フレームごとに x, y。1/100 刻みの整数） */
+  readonly hand: number[] = [];
+  /** 次のフレームまでの進み（0〜1） */
+  private acc = 0;
+
+  constructor(private m: MatchInput) {
+    this.b = createBattle(GAME_DATA, m.a, m.b, m.stage, m.seed, true);
+    // 最初のフレームは入力なしで作る（描画は、少なくとも 1 フレームの記録が要る）
+    this.step([0, 0]);
+  }
+
+  private step(hand: Hand): void {
+    // 長さを 1 以下にそろえてから、1/100 刻みの整数に丸める（丸めた値で計算し、同じ値を記録に残す）
+    const n = Math.max(1, Math.hypot(hand[0], hand[1]));
+    const x = Math.round((hand[0] / n) * 100),
+      y = Math.round((hand[1] / n) * 100);
+    this.hand.push(x, y);
+    stepBattle(this.b, [[x / 100, y / 100]]);
+  }
+
+  get over(): boolean {
+    return this.b.over;
+  }
+  /** 今のマシンの耐久の上限（画面の耐久の札に使う） */
+  get maxHp(): [number, number] {
+    return [this.b.ctx.M[0].s.hp, this.b.ctx.M[1].s.hp];
+  }
+  /** 見せる位置（記録のフレーム番号。いちばん新しい 2 フレームの間をなめらかにつなぐ） */
+  get pos(): number {
+    return Math.max(0, this.b.ctx.F.length - 2 + (this.b.over ? 1 : Math.min(1, this.acc)));
+  }
+
+  /** dt 秒ぶん進める。フレームが増えたら true（描画の索引を作り直す合図） */
+  advance(dt: number, hand: Hand): boolean {
+    if (this.b.over) return false;
+    this.acc = Math.min(MAX_STEPS, this.acc + dt * FPS);
+    let stepped = false;
+    while (this.acc >= 1 && !this.b.over) {
+      this.acc -= 1;
+      this.step(hand);
+      stepped = true;
+    }
+    return stepped;
+  }
+
+  /** 途中でやめる: 残りは入力なし（止まったまま）で最後まで計算する */
+  finish(): void {
+    while (stepBattle(this.b));
+  }
+
+  /** 進めている途中の記録（フレームと出来事は、計算が進むと増えていく） */
+  result(): { r: BattleResult; rec: BattleRecord; stats: [SideStats, SideStats] } {
+    const r = battleResult(this.b);
+    return { r, ...recordOf(r, this.m, this.hand) };
+  }
+}

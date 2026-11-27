@@ -50,6 +50,9 @@ export function recordFrame(ctx: World): void {
     };
     // 癖パーツの置き物は、あるときだけ足す（今までの記録の形を変えない）
     if (ctx.decoys.length) fr.dc = ctx.decoys.map((g) => [g.x, g.y, g.o, g.life]);
+    // 衝撃で動く障害物の位置（動く物のあるステージだけ。0.1 刻み）
+    if (ctx.loose.length)
+      fr.ob = ctx.loose.flatMap((L) => [L.i, Math.round(L.o[0] * 10) / 10, Math.round(L.o[1] * 10) / 10]);
     F.push(fr);
   }
 }

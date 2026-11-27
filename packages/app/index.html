@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <!-- 画面は PC（1280×800 前後）向けに作ってある。スマホやタブレットで開いたときは、スマホ用に並べ替えずに、
-         PC と同じ並びを画面の幅に合わせて縮めて見せる（つまんで拡大できる）。PC のブラウザと Electron はこの指定を使わない -->
+         PC と同じ並びを画面の幅に合わせて縮めて見せる（つまんで拡大できる）。PC のブラウザと Electron はこの指定を使わない
+         （PC で窓を 1280 より細くしたときは、src/fit-zoom.ts が同じように縮める） -->
     <meta name="viewport" content="width=1280" />
     <title>Toybot Gambit</title>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
@@ -95,6 +96,7 @@
       <div id="bar">
         <button id="playBtn"></button>
         <input id="seek" type="range" min="0" max="1" step="1" value="0" />
+        <span id="liveHint"></span>
         <span id="clock">0.0</span>
         <button id="speedBtn">1×</button>
         <button id="nextBtn"></button>

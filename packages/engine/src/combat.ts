@@ -1,5 +1,6 @@
 // 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
 import { clamp } from './geometry';
+import { blastProps } from './loose';
 import { qmul } from './quirks';
 import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
@@ -71,6 +72,7 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
     src = ctx.M[p.o];
   if (!(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
     hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash);
+  if (ctx.loose.length) blastProps(ctx, x, y, p.splash);
   if (ctx.rec)
     ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
 }

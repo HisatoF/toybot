@@ -1,5 +1,5 @@
 import type { ActionDef, ActionKey, BattleEvent, Belt, FrameRecord, MotionRules, Obstacle, Role } from '@toybot/types';
-import type { Bomb, Chaff, Decoy, Machine, Magnet, Mine, Shot, Turret } from './state';
+import type { Bomb, Chaff, Decoy, Loose, Machine, Magnet, Mine, Shot, Turret } from './state';
 
 /**
  * 1試合の計算中に共有する状態。sim がフレームごとに各フェーズへ渡す。
@@ -8,9 +8,14 @@ import type { Bomb, Chaff, Decoy, Machine, Magnet, Mine, Shot, Turret } from './
 export interface World {
   /** 2台のマシン（0 = 先手、1 = 後手） */
   M: Machine[];
+  /** 手で動かす向き（このフレームのぶん。マシンの番号で引く。なければ作戦どおり動く） */
+  manual?: readonly (readonly [number, number] | null | undefined)[];
   /** シード付き乱数。対戦計算で使ってよい乱数はこれだけ */
   r: () => number;
   obs: Obstacle[];
+  /** 衝撃で動く障害物（props の mass が付いた物。loose.ts）と、その動き方（rules.loose）。動く物がなければ空 */
+  loose: Loose[];
+  looseRule: { friction: number; push: number; blast: number; shot: number; max: number } | null;
   /** ベルトコンベア（ないステージは空） */
   belts: Belt[];
   /** 1フレームの秒数 */

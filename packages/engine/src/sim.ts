@@ -2,25 +2,96 @@
  * 対戦計算の入口（試作 proto/v013.html の sim を移植し、フェーズごとのファイルに分けたもの）。
  * 画面も Node も知らない。乱数はシード付きの rngF だけを使い、同じ入力なら同じ結果を返す
  * （test/golden.test.ts が試作の結果と記録まで照合する）。
+ *
+ * 試合は 1 フレームずつ進められる（createBattle → stepBattle → battleResult）。sim はそれを最後まで回すだけ。
+ * 1 フレームずつ進める入口は、手で動かす試合のためにある。
+ * hisato:「設定の有無で、バトル中自機を動かせるようにして。」
+ * - 手で動かせるのは移動だけ（攻撃・防御は作戦チップのまま）。向きはフレームごとに外から渡す
+ * - 渡した向きも「入力」の一部。同じ構成・シード・向きの並びなら、同じ結果になる（記録の input.hand に残す）
  */
-import type { ActionKey, BattleEvent, Build, FrameRecord, GameData, Role, StageKey, Winner } from '@toybot/types';
+import type {
+  ActionKey,
+  BattleEvent,
+  Build,
+  FrameRecord,
+  GameData,
+  Obstacle,
+  Role,
+  StageKey,
+  Winner,
+} from '@toybot/types';
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
+import { moveProps } from './loose';
 import { moveMachines } from './motion';
 import { quirkList, specialOf, specialSubOf, tickSpecials } from './quirks';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
-import type { BattleResult, Machine } from './state';
+import type { BattleResult, Loose, Machine } from './state';
 import { thinkAndSteer } from './think';
 import { fireWeapons } from './weapons';
 import type { World } from './world';
 
-export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, seed: number, rec: boolean): BattleResult {
+/** 手で動かす向き [x, y]（場の座標。長さ 1 以下、[0, 0] = 止まる） */
+export type Hand = readonly [number, number];
+/** 進めている途中の 1 試合 */
+export interface Battle {
+  ctx: World;
+  stage: StageKey;
+  /** 決着がついた・時間切れ（これ以上は進まない） */
+  over: boolean;
+}
+const MAX_T = 60;
+
+/**
+ * 手で動かした向きの並び（A のマシン。フレームごとに x, y の順、1/100 刻みの整数）から、f フレーム目の向きを出す。
+ * 整数で持つのは、記録に残した値からまったく同じ試合を計算し直せるようにするため
+ */
+export const handAt = (track: readonly number[], f: number): Hand => [
+  (track[f * 2] ?? 0) / 100,
+  (track[f * 2 + 1] ?? 0) / 100,
+];
+
+/**
+ * 試合を最後まで計算する。hand = A のマシンを手で動かした向きの並び（なければ作戦どおり）。
+ * 並びが終わった後のフレームは、作戦どおりに動く（手で動かす試合を途中でやめたときの続き）
+ */
+export function sim(
+  data: GameData,
+  A: Build,
+  Bb: Build,
+  stageKey: StageKey,
+  seed: number,
+  rec: boolean,
+  hand?: readonly number[],
+): BattleResult {
+  const b = createBattle(data, A, Bb, stageKey, seed, rec);
+  while (stepBattle(b, hand && b.ctx.fi * 2 < hand.length ? [handAt(hand, b.ctx.fi)] : undefined));
+  return battleResult(b);
+}
+
+/** 試合を用意する（最初のフレームを計算する前の状態） */
+export function createBattle(
+  data: GameData,
+  A: Build,
+  Bb: Build,
+  stageKey: StageKey,
+  seed: number,
+  rec: boolean,
+): Battle {
   const stage = data.stages[stageKey];
   if (!stage) throw new Error(`unknown stage: ${stageKey}`);
   const r = rngF(seed),
-    obs = stage.obs;
+    // 障害物は試合ごとの写し（衝撃で動く物は、試合の中で位置が変わる。データの値は書き換えない）
+    obs = stage.obs.map((o): Obstacle => [o[0], o[1], o[2]]),
+    looseRule = data.rules.loose ?? null,
+    loose = looseRule
+      ? obs.flatMap((o, i): Loose[] => {
+          const mass = data.props?.[stage.props?.[i] ?? '']?.mass;
+          return mass ? [{ i, o, vx: 0, vy: 0, mass }] : [];
+        })
+      : [];
   const mk = (b: Build, i: number): Machine => {
     const s = stats(data, b),
       q = quirkList(data, b);
@@ -100,13 +171,14 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
   };
   const M = [mk(A, 0), mk(Bb, 1)],
     dt = 1 / 30,
-    maxT = 60,
     F: FrameRecord[] = [],
     E: BattleEvent[] = [];
   const ctx: World = {
     M,
     r,
     obs,
+    loose,
+    looseRule,
     belts: stage.belts ?? [],
     dt,
     t: 0,
@@ -148,19 +220,36 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
     chaffs: [],
     decoys: [],
   };
-  // 1フレームごとに、判断 → 移動 → 武器 → 弾 → 設置物 → 記録 の順に進める
-  while (ctx.t < maxT) {
-    thinkAndSteer(ctx);
-    moveMachines(ctx);
-    fireWeapons(ctx);
-    updateShots(ctx);
-    updateDevices(ctx);
-    tickSpecials(ctx);
-    recordFrame(ctx);
-    ctx.fi++;
-    ctx.t += dt;
-    if (M[0].hp <= 0 || M[1].hp <= 0) break;
-  }
+  return { ctx, stage: stageKey, over: false };
+}
+
+/**
+ * 1 フレーム進める: 判断 → 移動 → 武器 → 弾 → 設置物 → 記録 の順。まだ続くなら true。
+ * manual[i] = i 番のマシンを手で動かす向き（null・未定義なら作戦どおり）
+ */
+export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined)[]): boolean {
+  if (b.over) return false;
+  const ctx = b.ctx,
+    M = ctx.M;
+  ctx.manual = manual;
+  thinkAndSteer(ctx);
+  moveMachines(ctx);
+  if (ctx.loose.length) moveProps(ctx);
+  fireWeapons(ctx);
+  updateShots(ctx);
+  updateDevices(ctx);
+  tickSpecials(ctx);
+  recordFrame(ctx);
+  ctx.fi++;
+  ctx.t += ctx.dt;
+  b.over = M[0].hp <= 0 || M[1].hp <= 0 || !(ctx.t < MAX_T);
+  return !b.over;
+}
+
+/** 今の時点の勝ち負け（決着の前に呼ぶと、その時点の耐久の割合で決まる） */
+export function battleResult(b: Battle): BattleResult {
+  const ctx = b.ctx,
+    { M, F, E } = ctx;
   const p0 = Math.max(0, M[0].hp) / M[0].s.hp,
     p1 = Math.max(0, M[1].hp) / M[1].s.hp;
   let win: Winner;
@@ -168,5 +257,5 @@ export function sim(data: GameData, A: Build, Bb: Build, stageKey: StageKey, see
   else if (M[1].hp <= 0) win = 0;
   else if (M[0].hp <= 0) win = 1;
   else win = Math.abs(p0 - p1) < 0.005 ? -1 : p0 > p1 ? 0 : 1;
-  return { win, t: Math.min(ctx.t, maxT), M, F, E, ko: M[0].hp <= 0 || M[1].hp <= 0, stage: stageKey };
+  return { win, t: Math.min(ctx.t, MAX_T), M, F, E, ko: M[0].hp <= 0 || M[1].hp <= 0, stage: b.stage };
 }

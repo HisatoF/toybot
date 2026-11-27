@@ -34,6 +34,11 @@ describe('見た目の型', () => {
     for (const [k, sp] of Object.entries(GAME_DATA.specials ?? {}))
       expect([k, specialFxOf(k)]).toEqual([k, want[sp.eff]]);
   });
+  it('場の障害物: 机の上の物（props.json）のどれにも形がある（OBSTACLE_LOOKS）。ステージの障害物には、どれも名前が付いている', () => {
+    expect([...LOOK_KEYS.obstacle].sort()).toEqual(Object.keys(GAME_DATA.props ?? {}).sort());
+    for (const [k, st] of Object.entries(GAME_DATA.stages))
+      expect([k, st.props?.length ?? 0]).toEqual([k, st.obs.length]);
+  });
   it('模様・エンブレム: 選べる名前（i18n）と描き方の表（PATTERNS・EMBLEMS）が同じ', () => {
     expect([...LOOK_KEYS.pattern].sort()).toEqual([...PATTERN_KEYS].sort());
     expect([...LOOK_KEYS.emblem, 'none'].sort()).toEqual([...EMBLEM_KEYS].sort());

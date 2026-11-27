@@ -521,6 +521,10 @@
 }
 .vsside b {
   font-size: var(--fs-lg);
+  /* 名前は 8 文字ぶん（相手のいちばん長い名前）まで 1 行で出す。幅が足りず「マイマ／シン」のように割れていた。
+     それより長い名前（自分のマシンは 12 文字まで）だけ折り返す */
+  width: max-content;
+  max-width: 8.5em;
 }
 .vsside span:not(.vspic) {
   font-size: var(--fs-xs);
@@ -599,11 +603,7 @@
   align-content: center;
 }
 
-/* 店: 品の札（パネル）。絵が主役、下に名前・値段・良い／悪い数値。押すと詳しくの札 */
-#garageScr.shopping .gpanel {
-  flex: 1.6;
-  max-width: none;
-}
+/* 店: 品の札（パネル）。絵が主役、下に名前・値段・良い／悪い数値。押すと詳しくの札。右の面の幅はガレージと同じ（garage.css） */
 .stilehead {
   display: flex;
   align-items: center;

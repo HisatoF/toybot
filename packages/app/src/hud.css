@@ -110,15 +110,6 @@
 .over.focus .tag {
   font-size: var(--fs-md);
 }
-
-@media (max-width: 640px) {
-  .over {
-    --w: 72px;
-  }
-  .over.focus {
-    --w: 104px;
-  }
-}
 @keyframes lowHp {
   to {
     filter: brightness(1.45) saturate(1.2);
@@ -154,4 +145,50 @@
 .telop.turn,
 .telop.clutch {
   font-size: var(--fs-2xl);
+}
+
+/* ---------- 手で動かす試合（設定「自分で動かす」。hand-input.ts・live-battle.ts） ---------- */
+/* 場をなぞって動かすので、なぞっている間は画面を動かさない */
+#stage.driving {
+  touch-action: none;
+}
+/* 計算しながら見せている間は、巻き戻し・早送りはできない。代わりに、動かし方の一言を出す */
+#liveHint {
+  display: none;
+  flex: 1;
+  text-align: center;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  opacity: 0.8;
+}
+#stage.driving ~ #bar #seek,
+#stage.driving ~ #bar #clock,
+#stage.driving ~ #bar #speedBtn {
+  display: none;
+}
+#stage.driving ~ #bar #liveHint {
+  display: block;
+}
+/* なぞっている間の軸（押した所）と つまみ */
+.handstick {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  margin: -56px 0 0 -56px;
+  border-radius: 50%;
+  border: 2px solid var(--fill-5);
+  background: var(--fill-2);
+  pointer-events: none;
+  z-index: 3;
+}
+.handstick i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: var(--a);
+  box-shadow: var(--shadow-card);
 }

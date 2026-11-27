@@ -8,9 +8,24 @@ export type Obstacle = [number, number, number];
 /** ベルトコンベア [左上x, 左上y, 幅, 高さ, 運ぶ速さx, 運ぶ速さy]（ADR-112） */
 export type Belt = [number, number, number, number, number, number];
 
+/**
+ * 障害物になる、机の上の物（文房具など）。鍵（eraser など）が見た目の名前（render の OBSTACLE_LOOKS）。
+ * hisato:「世界観を踏まえて、エリア内の障害物は文房具などにした方が良いと思う。物によっては衝撃で動く物とかあってもよい」
+ */
+export interface StageProp {
+  name: string;
+  /**
+   * 重さ（1 = ふつう）。付いている物は、衝撃で動く（体当たり・爆発・弾。軽いほどよく滑る。エンジンの loose.ts）。
+   * 付いていない物は動かない
+   */
+  mass?: number;
+}
+
 export interface Stage {
   name: string;
   obs: Obstacle[];
+  /** 障害物 1 つずつが何か（obs と同じ順・同じ数。データの props の鍵）。当たりは円（obs の半径）のまま、見た目だけが変わる */
+  props?: string[];
   /** 床の仕掛け: 乗っている間、浮いていないマシンを運ぶ */
   belts?: Belt[];
   /**

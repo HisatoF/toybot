@@ -18,6 +18,7 @@
  */
 import { EMBLEMS, PATTERNS } from './livery';
 import { SPECIAL_LOOKS } from './special-looks';
+import { OBSTACLE_LOOKS } from './stationery';
 import { BODY } from './vehicle';
 import { DEFENSE_LOOKS, MAIN_LOOKS, PACK_LOOKS } from './vehicle-arms';
 import { LEG_LOOKS } from './vehicle-legs';
@@ -32,6 +33,8 @@ export const LOOK_KEYS = {
   pattern: Object.keys(PATTERNS),
   emblem: Object.keys(EMBLEMS),
   special: Object.keys(SPECIAL_LOOKS),
+  /** 場の障害物（机の上の物。stationery.ts） */
+  obstacle: Object.keys(OBSTACLE_LOOKS),
 } as const;
 
 export { BODY, DEFENSE_LOOKS, EMBLEMS, LEG_LOOKS, MAIN_LOOKS, PACK_LOOKS, PATTERNS };

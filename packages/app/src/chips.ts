@@ -2,6 +2,9 @@
  * ガレージの「作戦」タブ: AIチップ（条件×行動）の編集（ADR-014・045〜053）。
  * 役割（移動・攻撃・防御）ごとに上から並べ、上ほど優先。枚数は合計で上限まで（rules.maxChips）。
  * 相手を読む条件は店で買う（ADR-063・097）。持っていない読む条件は選べず、見本も使えない（理由をその場で出す）。
+ * パーツが要る行動（盾を構える・踏み込み など）も、そのパーツを付けていなければ選べない（tactics-needs.ts）。
+ * 言葉は短く: 見本は名前だけ（説明は吹き出しへ）、決まりの説明は 1 行。
+ * hisato:「作戦は説明が長いのでもっとシンプルに(説明なくても良いかも)」
  * ガレージから店へのボタンは置かない（店はホームから入る。選び窓の「店」の札が買える場所を知らせる）。
  */
 import type { Build, Chip, ChipSet, Role } from '@toybot/types';
@@ -12,6 +15,7 @@ import { actionName, condName, getLang, leagueName, presetText, t, type UiKey } 
 import { usesRead } from './guide';
 import type { ShopAccess } from './shop-access';
 import { specialPanel, specialShelf, specialSlot } from './special-ui';
+import { actUsable, lackingActs, needName } from './tactics-needs';
 
 const ROLE_LABEL: Record<Role, UiKey> = { mv: 'roleMv', at: 'roleAt', df: 'roleDf' };
 const ROLE_DEFAULT: Record<Role, UiKey> = { mv: 'dfltMv', at: 'dfltAt', df: 'dfltDf' };
@@ -130,6 +134,9 @@ export function renderChips(
     return out;
   }
 
+  /** その行動に要るパーツの短い呼び名 */
+  const partFor = (k: string): string => needName(D, k, getLang() === 'en');
+
   // 読みチップの一押し: 持っている読みの条件を作戦で1枚も使っていなければ、いちばん素直な1枚を足せるようにする
   // （相手の溜めを見て、盾があれば構える・回避があれば避ける・どちらも無ければ離れる）
   const readKey = Object.keys(D.conditions).find(
@@ -159,29 +166,45 @@ export function renderChips(
   out.push(h('div', 'group', t('presets')));
   const grid = h('div', 'presets');
   let matched = false;
+  /** 今は選べない見本（選べる物の後ろに並べる） */
+  const locked: HTMLElement[] = [];
   for (const p of PRESETS) {
     const from = NPCS.find((x) => x.name === p.from);
     if (!from) continue;
     const [name, d] = presetText(p.name, p.d);
     const on = same(from.chips, b.chips);
     matched ||= on;
-    // 持っていない読む条件を使う見本は選べない。何を買えばよいかをその場で出す（ADR-102）
+    // 持っていない読む条件を使う見本は選べない（ADR-102）。パーツが要る行動を使う見本も、付けていなければ選べない
     const missing = [...new Set(ROLES.flatMap((r) => from.chips[r].map((c) => c.if)))].filter(
       (k) => shop.state(`cond.${k}`) !== 'owned',
     );
+    const lacking = lackingActs(D, from.chips, s.acts);
     const btn = h('button', 'opt' + (on ? ' on' : '')) as HTMLButtonElement;
-    const tp = h('div', 'top');
-    tp.append(h('b', '', name));
-    btn.append(tp);
-    if (d) btn.append(h('small', '', d));
-    if (missing.length) {
-      btn.disabled = true;
-      const names = missing.map((k) => condName(k, D.conditions[k].name)).join('・');
-      btn.append(h('small', 'why', `${t('needCond')}${names}`));
-    }
+    btn.append(h('b', '', name));
+    // 説明は札に書かない（名前だけ）。読みたいときは吹き出しで
+    if (d) btn.title = d;
+    // 足りない物は、短い札で出す: 店で買う読みチップ（1 枚なら名前、2 枚からは枚数）と、付けていないパーツ
+    const need = h('span', 'pneed');
+    if (missing.length)
+      need.append(
+        h(
+          'span',
+          'ptag lock',
+          t('needCond') +
+            (missing.length === 1
+              ? condName(missing[0], D.conditions[missing[0]].name)
+              : `${t('readShelf')} ${missing.length}${t('sheets')}`),
+        ),
+      );
+    for (const k of lacking) need.append(h('span', 'ptag lock', t('needParts') + partFor(k)));
+    if (need.childElementCount) btn.append(need);
+    // 今選んでいる作戦は、パーツを外した後でも選んだままにする（足りない物だけ出す）
+    btn.disabled = !on && need.childElementCount > 0;
     btn.onclick = () => onChips(copy(from.chips));
-    grid.append(btn);
+    if (btn.disabled) locked.push(btn);
+    else grid.append(btn);
   }
+  grid.append(...locked);
   out.push(grid);
 
   const own = h('details', 'own') as HTMLDetailsElement;
@@ -264,12 +287,21 @@ export function renderChips(
     }
     return [...by.entries()];
   };
-  const actGroups = (role: Role): [string, PickItem[]][] => [
+  // パーツが要る行動は、付けていなければ選べない（今入っている行動は、外せるように残す）
+  const actGroups = (role: Role, cur: string): [string, PickItem[]][] => [
     [
       '',
       Object.entries(D.actions)
         .filter(([, a]) => a.role === role)
-        .map(([k, a]) => ({ key: k, label: actionName(k, a.name) })),
+        .map(([k, a]) => {
+          const ok = actUsable(D, k, s.acts);
+          return {
+            key: k,
+            label: actionName(k, a.name),
+            disabled: !ok && k !== cur,
+            tag: ok ? undefined : t('noPart'),
+          };
+        }),
     ],
   ];
   const isRead = (k: string) => D.conditions[k]?.g === '読む';
@@ -302,7 +334,7 @@ export function renderChips(
         `${role}.${i}.do`,
         'do',
         actionName(chip.do, D.actions[chip.do]?.name ?? chip.do),
-        actGroups(role),
+        actGroups(role, chip.do),
         chip.do,
         (k) => change((l) => (l[i] = { ...l[i], do: k })),
       );
@@ -333,25 +365,24 @@ export function renderChips(
           l.splice(i, 1),
         ),
       );
-      // パーツが無くて使えない行動は、試合で飛ばされることを知らせる（ADR-024）
-      const a = D.actions[chip.do];
-      if (a?.need && chip.do !== 'hide' && !s.acts.includes(chip.do)) {
-        const w = h('div', 'need', `${getLang() === 'en' ? 'A required part' : a.need}${t('needPart')}`);
-        row.append(w);
-      }
+      // パーツが無くて使えない行動は、試合で飛ばされる（ADR-024）。何が要るかだけ短く出す
+      if (!actUsable(D, chip.do, s.acts)) row.append(h('div', 'need', t('needParts') + partFor(chip.do)));
       sec.append(row);
       // 選び窓は行の下に全幅で出す
       if (ifPop) sec.append(ifPop);
       if (doPop) sec.append(doPop);
     });
     const add = h('button', 'addchip', t('addChip')) as HTMLButtonElement;
-    add.disabled = n >= max;
+    // 足すチップの最初の行動は、今のパーツで使える物にする。使える行動がない役割（盾も回避もない防御）は足せない
+    const first = Object.entries(D.actions).find(([k, a]) => a.role === role && actUsable(D, k, s.acts))?.[0];
+    add.disabled = n >= max || !first;
+    if (!first) add.title = t('noPart');
     if (refocus === `${role}.add`) {
       refocus = null;
       requestAnimationFrame(() => add.focus({ preventScroll: true }));
     }
     add.onclick = () => {
-      const first = Object.entries(D.actions).find(([, a]) => a.role === role)![0];
+      if (!first) return;
       // 足したチップの条件へ焦点を移す（続けて条件を選べる）
       refocus = `${role}.${list.length}.if`;
       change((l) => l.push({ if: 'always', do: first }));

@@ -20,6 +20,9 @@
 | `CLAUDE.md` | [README](README.md)、[このWikiの育て方](このWikiの育て方.md)、[決定と記録への入口](決定と記録への入口.md)、[手引き-数値を変えたとき](手引き-数値を変えたとき.md)、[全体の構成](全体の構成.md) |
 | `package.json` | [はじめかた](はじめかた.md)、[一覧-コマンドと版](一覧-コマンドと版.md) |
 | `packages/app/package.json` | [はじめかた](はじめかた.md) |
+| `packages/app/src/chips.ts` | [画面とデザインの型](画面とデザインの型.md) |
+| `packages/app/src/fit-zoom.ts` | [画面とデザインの型](画面とデザインの型.md) |
+| `packages/app/src/picker.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/tokens.css` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/data/json/actions.json` | [一覧-作戦チップ](一覧-作戦チップ.md) |
 | `packages/data/json/analysis/README.md` | [よくあるつまずき](よくあるつまずき.md)、[手引き-チップを足す](手引き-チップを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md)、[手引き-数値を変えたとき](手引き-数値を変えたとき.md)、[用語集](用語集.md) |
@@ -30,6 +33,7 @@
 | `packages/data/json/npcs.json` | [一覧-NPC](一覧-NPC.md) |
 | `packages/data/json/parts.json` | [一覧-車体と大きさ](一覧-車体と大きさ.md)、[一覧-パーツ](一覧-パーツ.md)、[一覧-NPC](一覧-NPC.md) |
 | `packages/data/json/presets.json` | [一覧-作戦チップ](一覧-作戦チップ.md) |
+| `packages/data/json/props.json` | [一覧-ステージとリーグ](一覧-ステージとリーグ.md) |
 | `packages/data/json/quirk-combos.json` | [一覧-特殊チップと癖](一覧-特殊チップと癖.md) |
 | `packages/data/json/quirks.json` | [一覧-特殊チップと癖](一覧-特殊チップと癖.md) |
 | `packages/data/json/rules.json` | [一覧-作戦チップ](一覧-作戦チップ.md)、[一覧-特殊チップと癖](一覧-特殊チップと癖.md)、[一覧-決まりの数値](一覧-決まりの数値.md) |
@@ -38,8 +42,10 @@
 | `packages/data/json/specials.json` | [一覧-特殊チップと癖](一覧-特殊チップと癖.md) |
 | `packages/data/json/stages.json` | [一覧-ステージとリーグ](一覧-ステージとリーグ.md) |
 | `packages/data/src/index.ts` | [手引き-ステージとリーグを足す](手引き-ステージとリーグを足す.md)、[手引き-チップを足す](手引き-チップを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md) |
+| `packages/engine/src/sim.ts` | [遊びの決まり](遊びの決まり.md) |
 | `packages/engine/src/version.ts` | [遊びの決まり](遊びの決まり.md)、[一覧-コマンドと版](一覧-コマンドと版.md) |
 | `packages/render/README.md` | [README](README.md)、[画面とデザインの型](画面とデザインの型.md)、[手引き-ステージとリーグを足す](手引き-ステージとリーグを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md)、[手引き-見た目を足す](手引き-見た目を足す.md) |
+| `packages/render/src/motion.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/render/src/special-looks.ts` | [画面とデザインの型](画面とデザインの型.md)、[手引き-チップを足す](手引き-チップを足す.md) |
 | `packages/server/README.md` | [遊びの決まり](遊びの決まり.md)、[用語集](用語集.md) |
 | `packages/tools/src/golden.ts` | [手引き-数値を変えたとき](手引き-数値を変えたとき.md) |

@@ -833,16 +833,6 @@ strong {
   outline-offset: 2px;
 }
 
-/* 幅が狭いときはタブの文字を隠して絵だけにする */
-@media (max-width: 1100px) {
-  .tabs button span {
-    display: none;
-  }
-  .tabs button {
-    padding: 8px 10px;
-  }
-}
-
 /* 動きを減らす設定では、演出の動きを止める */
 /* 設定で「減らさない」を選んだとき（html.full-motion）は端末の設定より優先する */
 @media (prefers-reduced-motion: reduce) {
