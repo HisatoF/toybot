@@ -36,6 +36,18 @@ export interface World {
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */
   leap: { mul: number; cd: number } | null;
   lob: { spd: number } | null;
+  /** クリティカル（rules.crit）。無しなら出ない */
+  crit: { chance: number; mul: number; kinds: string[]; read?: number } | null;
+  /** ため撃ち（rules.subCharge）。無しなら付かない */
+  subCharge: { perSec: number; max: number } | null;
+  /** 装甲で引いても通る割合（rules.armorMin） */
+  armorMin: number;
+  /** 場外のあるステージの「ふち」の幅（stage.fall。0 = 場外なし）。マシンは自分からはふちに入らない */
+  fall: number;
+  /** 押し出しの道具（rules.ringOut）。無しなら今までどおり */
+  ringOut: { throw: { base: number; min: number; max: number; recoil: number } } | null;
+  /** ガードレールのある辺（stage.rails）。地上では越えられず、浮いている間だけ越える */
+  rails: { left: boolean; right: boolean; top: boolean; bottom: boolean };
   defaultAction: Record<Role, ActionKey | null>;
   mines: Mine[];
   turrets: Turret[];

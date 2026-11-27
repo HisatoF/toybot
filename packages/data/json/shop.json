@@ -151,6 +151,10 @@
       "price": 450,
       "league": 2
     },
+    "sub.superball": {
+      "price": 320,
+      "league": 1
+    },
     "sub.lowmissile": {
       "price": 400,
       "league": 2
@@ -232,6 +236,66 @@
     "cond.ejustguard": {
       "price": 300,
       "league": 2
+    },
+    "special.guts": {
+      "price": 0,
+      "league": 0
+    },
+    "special.opening": {
+      "price": 350,
+      "league": 1
+    },
+    "special.brace": {
+      "price": 350,
+      "league": 1
+    },
+    "special.flow": {
+      "price": 450,
+      "league": 2
+    },
+    "special.keen": {
+      "price": 450,
+      "league": 3
+    },
+    "special.steady": {
+      "price": 350,
+      "league": 1
+    },
+    "special.rewind": {
+      "price": 450,
+      "league": 2
+    },
+    "special.late": {
+      "price": 450,
+      "league": 2
+    },
+    "special.grit": {
+      "price": 450,
+      "league": 3
+    },
+    "special.counter": {
+      "price": 350,
+      "league": 1
+    },
+    "special.slip": {
+      "price": 350,
+      "league": 1
+    },
+    "special.rage": {
+      "price": 400,
+      "league": 2
+    },
+    "special.windbreak": {
+      "price": 400,
+      "league": 2
+    },
+    "special.skyhunt": {
+      "price": 450,
+      "league": 3
+    },
+    "special.trap": {
+      "price": 450,
+      "league": 3
     }
   },
   "craft": {
@@ -253,5 +317,6 @@
     "statMin": 0.05,
     "statMax": 0.15,
     "maxQuirks": 3
-  }
+  },
+  "specialRoll": 120
 }

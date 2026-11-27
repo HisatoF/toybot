@@ -60,7 +60,7 @@ export function updateDevices(ctx: World): void {
       if (rec) E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
     }
     if (!(tg.airT > 0) && Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r)
-      hurt(ctx, src, tg, bo.sb.dmg * (0.9 + r() * 0.2), 'bomb');
+      hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), 'bomb');
     if (rec)
       E.push({
         f: ctx.fi,
@@ -87,7 +87,7 @@ export function updateDevices(ctx: World): void {
       const dv = M[m.o].s.p.device;
       hurt(ctx, M[m.o], tg, dv.dmg, 'mine');
       // ばね床：踏んだ相手を浮かせる（癖パーツ）
-      if (dv.spring && tg.dodgeT <= 0) launchUp(ctx, M[m.o], tg, dv.spring);
+      if (dv.spring && tg.dodgeT <= 0) launchUp(ctx, M[m.o], tg, dv.spring, true);
       if (rec)
         E.push({
           f: ctx.fi,

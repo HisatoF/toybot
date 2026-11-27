@@ -43,6 +43,26 @@ describe('SQLite の保存先', () => {
     expect(b.tickets).toEqual(a.tickets);
   });
 
+  it('ランクマッチの成績も、メモリと同じ結果で、閉じて開き直しても残る', () => {
+    const play = (e: ApiEnv) => {
+      const call = (method: string, path: string, token?: string, body?: unknown) =>
+        handle(e, { method, path, token, body: body === undefined ? undefined : JSON.parse(JSON.stringify(body)) });
+      const { token } = call('POST', '/login', undefined, { name: 'あ' }).body as { token: string };
+      for (let i = 0; i < 3; i++)
+        expect(call('POST', '/ranked/play', token, { build: DEFAULT_BUILD }).status).toBe(200);
+      return { token, home: call('GET', '/ranked', token).body };
+    };
+    const mem = play(env(new MemoryStore()));
+    const path = join(dir, 'rank.db');
+    const s1 = new SqliteStore(path);
+    const sq = play(env(s1));
+    expect(sq.home).toEqual(mem.home);
+    s1.close();
+    const s2 = new SqliteStore(path);
+    expect(handle(env(s2), { method: 'GET', path: '/ranked', token: sq.token }).body).toEqual(sq.home);
+    s2.close();
+  });
+
   it('閉じて開き直しても残っている', () => {
     const path = join(dir, 'keep.db');
     const s1 = new SqliteStore(path);

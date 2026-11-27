@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import type { Build } from '@toybot/types';
-import { bake, box, chrome, cyl, mat, setupRenderer } from './look';
+import { bake, box, chrome, cyl, disposeTree, mat, setupRenderer } from './look';
 import { spotTex, standTex } from './tex';
 import { buildVehicle, type VehicleRig } from './vehicle';
 
@@ -23,6 +23,7 @@ export class ShowroomView {
   private baseScale = 1;
   /** 前の構成の形の鍵（塗りだけの変更では大きく弾ませない） */
   private shapeKey = '';
+  private trash: THREE.Material[] = [];
 
   constructor(canvas: HTMLCanvasElement, opts: { pixelRatio?: number } = {}) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -82,7 +83,11 @@ export class ShowroomView {
 
   /** 構成を載せ替える。R は体の半径（データの frames[大きさ].r） */
   setBuild(b: Build, R: number): void {
-    if (this.rig) this.turntable.remove(this.rig.root);
+    if (this.rig) {
+      // 前の車体を片付ける（組み替えるたびに GPU のメモリが溜まらないように。材質は次の描画のあと）
+      disposeTree(this.rig.root, this.trash);
+      this.turntable.remove(this.rig.root);
+    }
     // 展示では大きさの違いが分かるように、半径をそのまま使いつつ全体を拡大して見せる
     this.rig = buildVehicle(b, R, '#FFFFFF');
     this.rig.ring.visible = false;
@@ -143,6 +148,10 @@ export class ShowroomView {
       this.rig.key.rotation.x = this.t * 1.6;
     }
     this.renderer.render(this.scene, this.camera);
+    if (this.trash.length) {
+      for (const mt of this.trash) mt.dispose();
+      this.trash.length = 0;
+    }
   }
 
   dispose(): void {

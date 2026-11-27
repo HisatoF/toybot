@@ -45,6 +45,17 @@ export function toWorld(x: number, y: number, out = new THREE.Vector3()): THREE.
 /** エンジンの向き（atan2(dy, dx)）を 3D の y 軸回りの回転にする */
 export const yaw = (a: number): number => -a;
 
+const hues = new Map<string, THREE.Color>();
+/**
+ * 色の文字列（'#RRGGBB'）を THREE.Color にして使い回す（毎フレーム文字列を読み直さない）。
+ * 返した色は書き換えないこと（copy して使う）
+ */
+export function hue(color: string): THREE.Color {
+  let c = hues.get(color);
+  if (!c) hues.set(color, (c = new THREE.Color(color)));
+  return c;
+}
+
 const cache = new Map<string, THREE.MeshStandardMaterial>();
 /**
  * 同じ色の材質は使い回す（描画の負荷を抑える）。
@@ -65,6 +76,8 @@ export function mat(
       metalness: opts.metal ?? 0,
       emissive: opts.emissive ?? '#000000',
     });
+    // 使い回す材質（試合を読み直しても捨てない。disposeTree が見る印）
+    m.userData.shared = true;
     if (opts.metal) m.envMapIntensity = 2.4;
     else if (!opts.emissive) m.userData.vc = m.roughness;
     cache.set(key, m);
@@ -80,6 +93,7 @@ function vcMat(rough: number): THREE.MeshStandardMaterial {
   let m = vcMats.get(rough);
   if (!m) {
     m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: rough, metalness: 0 });
+    m.userData.shared = true;
     vcMats.set(rough, m);
   }
   return m;
@@ -169,18 +183,70 @@ export function setupRenderer(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
 }
 
 /**
+ * 同じ位置（と色）の頂点を1つにまとめ、三角形は番号で指す形にする（頂点の数と GPU のメモリを減らす）。
+ * 位置と色が完全に同じ頂点だけをまとめるので、形は変わらない。面ごとの陰影（フラットシェーディング）は
+ * 画素の位置から法線を出すので、頂点の法線は持たない。
+ * 影を受ける形には使わない（影を調べる位置を法線の向きへずらす normalBias が、頂点の法線を使うため）。
+ * 今は対戦場の動かない形だけに使う（bake の lean）。車体でも試したが、マットの縁の1画素の線で
+ * 色がごくわずか（最大 5/255）に変わり、原因を特定できなかったので見送った
+ */
+function shareVertices(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const pos = g.attributes.position.array as Float32Array;
+  const col = g.attributes.color ? (g.attributes.color.array as Float32Array) : null;
+  const n = pos.length / 3;
+  // 値そのもの（ビット列）で比べる
+  const pb = new Uint32Array(pos.buffer, pos.byteOffset, pos.length);
+  const cb = col ? new Uint32Array(col.buffer, col.byteOffset, col.length) : null;
+  const seen = new Map<string, number>();
+  const index = new Uint32Array(n);
+  const outP = new Float32Array(pos.length),
+    outC = col ? new Float32Array(col.length) : null;
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const a = i * 3;
+    const key = cb
+      ? `${pb[a]},${pb[a + 1]},${pb[a + 2]},${cb[a]},${cb[a + 1]},${cb[a + 2]}`
+      : `${pb[a]},${pb[a + 1]},${pb[a + 2]}`;
+    let id = seen.get(key);
+    if (id === undefined) {
+      id = m++;
+      seen.set(key, id);
+      outP.set(pos.subarray(a, a + 3), id * 3);
+      if (outC && col) outC.set(col.subarray(a, a + 3), id * 3);
+    }
+    index[i] = id;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(outP.slice(0, m * 3), 3));
+  if (outC) out.setAttribute('color', new THREE.BufferAttribute(outC.slice(0, m * 3), 3));
+  out.setIndex(new THREE.BufferAttribute(m > 65535 ? index : new Uint16Array(index), 1));
+  g.dispose();
+  return out;
+}
+
+/**
  * 動かない形を1つにまとめる（描画回数を減らす、ADR-095）。group の中の形を group から見た位置に焼き込む。
  * - 光らない単色の物は、色を頂点に移して1回で描く（色がいくつあっても1回）
  * - 金属・光る物・塗り（1台ごとの材質）は材質ごとに1つ
  * - keep に入れた物とその中身（動かす部品）、InstancedMesh・線・透明な物・絵を貼った物はそのまま残す
  * - つやは「つやあり・つや消し」の2段に寄せる。oneRough を渡すと単色の物をそのつや1つにまとめる（車輪など小さな部品）
+ * - lean を付けると、影を受けない形の頂点を共有する（shareVertices。対戦場の動かない形で使う）
+ * - 中身のなくなった入れ物は取り除く（毎フレームたどる物を減らす）
  */
-export function bake(group: THREE.Group, keep: readonly THREE.Object3D[] = [], oneRough?: number): THREE.Group {
+export function bake(
+  group: THREE.Group,
+  keep: readonly THREE.Object3D[] = [],
+  oneRough?: number,
+  lean = false,
+): THREE.Group {
   group.updateMatrixWorld(true);
   const inv = group.matrixWorld.clone().invert();
   const rel = new THREE.Matrix4();
   const tint = new THREE.Color();
-  const buckets = new Map<string, { geos: THREE.BufferGeometry[]; m: THREE.Material; cast: boolean; recv: boolean }>();
+  const buckets = new Map<
+    string,
+    { geos: THREE.BufferGeometry[]; m: THREE.Material; cast: boolean; recv: boolean; flat: boolean }
+  >();
   const gone: THREE.Mesh[] = [];
   const walk = (o: THREE.Object3D): void => {
     if (keep.includes(o)) return;
@@ -191,8 +257,10 @@ export function bake(group: THREE.Group, keep: readonly THREE.Object3D[] = [], o
     const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(
       rel.multiplyMatrices(inv, o.matrixWorld),
     );
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-    if (!g.attributes.normal) g.computeVertexNormals();
+    // lean: 面ごとの陰影で影を受けない形は、頂点の法線を使わないので位置（と色）だけ持つ
+    const flat = lean && m.flatShading === true && !o.receiveShadow;
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && (flat || k !== 'normal')) g.deleteAttribute(k);
+    if (!flat && !g.attributes.normal) g.computeVertexNormals();
     const raw = m.userData.vc as number | undefined;
     const vc = raw === undefined ? undefined : (oneRough ?? (raw < 0.55 ? 0.4 : 0.85));
     if (vc !== undefined) {
@@ -205,17 +273,69 @@ export function bake(group: THREE.Group, keep: readonly THREE.Object3D[] = [], o
     const cast = oneRough !== undefined || o.castShadow;
     const key = `${vc !== undefined ? `vc${vc}` : m.uuid}|${cast ? 1 : 0}|${o.receiveShadow ? 1 : 0}`;
     let b = buckets.get(key);
-    if (!b) buckets.set(key, (b = { geos: [], m: vc !== undefined ? vcMat(vc) : m, cast, recv: o.receiveShadow }));
+    if (!b)
+      buckets.set(key, (b = { geos: [], m: vc !== undefined ? vcMat(vc) : m, cast, recv: o.receiveShadow, flat }));
     b.geos.push(g);
     gone.push(o);
   };
   walk(group);
-  for (const o of gone) o.removeFromParent();
+  for (const o of gone) {
+    o.removeFromParent();
+    o.geometry.dispose();
+  }
+  // 中身のなくなった入れ物を取り除く（動かす部品と、その親は残る）
+  const prune = (o: THREE.Object3D): void => {
+    if (keep.includes(o)) return;
+    for (const c of [...o.children]) prune(c);
+    if (o !== (group as THREE.Object3D) && o.type === 'Group' && o.children.length === 0) o.removeFromParent();
+  };
+  prune(group);
   for (const b of buckets.values()) {
-    const mesh = new THREE.Mesh(mergeGeometries(b.geos), b.m);
+    const merged = mergeGeometries(b.geos);
+    for (const g of b.geos) g.dispose();
+    const mesh = new THREE.Mesh(b.flat ? shareVertices(merged) : merged, b.m);
     mesh.castShadow = b.cast;
     mesh.receiveShadow = b.recv;
+    // 焼き込んだ形は group から見て動かない
+    mesh.matrixAutoUpdate = false;
     group.add(mesh);
   }
   return group;
+}
+
+/**
+ * InstancedMesh の今フレームの数を確定する。使った分だけ GPU へ送り、0 個なら描かない
+ * （毎フレーム全部を送らない。0 個の描画呼び出しを出さない）
+ */
+export function flushInstances(im: THREE.InstancedMesh, n: number): void {
+  im.count = n;
+  im.visible = n > 0;
+  if (!n) return;
+  const m = im.instanceMatrix;
+  m.clearUpdateRanges();
+  m.addUpdateRange(0, n * 16);
+  m.needsUpdate = true;
+  const c = im.instanceColor;
+  if (c) {
+    c.clearUpdateRanges();
+    c.addUpdateRange(0, n * 3);
+    c.needsUpdate = true;
+  }
+}
+
+/**
+ * 使い終わった物の GPU のメモリを返す（試合の読み直し・ガレージの組み替えで溜まらないように）。
+ * 形はすぐ捨てる。材質は later に入れて返す（次の描画のあとで捨てる。先に捨てると、同じ作りの
+ * 新しい材質のためにシェーダーを作り直すことになる）。使い回す物（userData.shared）は捨てない
+ */
+export function disposeTree(root: THREE.Object3D, later: THREE.Material[] = []): THREE.Material[] {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.geometry) return;
+    if (!m.geometry.userData.shared) m.geometry.dispose();
+    if (o instanceof THREE.InstancedMesh) o.dispose();
+    for (const mt of Array.isArray(m.material) ? m.material : [m.material])
+      if (mt && !mt.userData.shared && !later.includes(mt)) later.push(mt);
+  });
+  return later;
 }

@@ -14,7 +14,18 @@ import type { MachineSnapshot } from '@toybot/record';
 import type { VehicleRig } from './vehicle';
 
 /** サブ武器の弾の形（data の parts.json の sub・device の形。主武器の形とは重ならない） */
-const SUB_SHAPES = new Set(['rocket', 'net', 'cluster', 'bomblet', 'hook', 'aa', 'shell', 'beacon', 'hack']);
+const SUB_SHAPES = new Set([
+  'rocket',
+  'net',
+  'cluster',
+  'bomblet',
+  'hook',
+  'aa',
+  'shell',
+  'beacon',
+  'hack',
+  'superball',
+]);
 const tmp = new THREE.Vector3();
 
 /** 弾を描く位置（場の座標）と高さ */

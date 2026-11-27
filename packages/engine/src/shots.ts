@@ -110,7 +110,12 @@ export function updateShots(ctx: World): void {
       p.y += (p.vy * dt) / steps;
       p.dist += (Math.hypot(p.vx, p.vy) * dt) / steps;
       if (p.x < 0 || p.x > 600 || p.y < 0 || p.y > 600) {
-        if ((p.bounce ?? 0) > 0) {
+        // 跳ね返るのは壁かガードレールのある辺だけ（場外のあるステージの柵のない辺では、そのまま外へ飛んでいく）
+        const RL = ctx.rails,
+          wall =
+            !ctx.fall ||
+            ((p.x >= 0 || RL.left) && (p.x <= 600 || RL.right) && (p.y >= 0 || RL.top) && (p.y <= 600 || RL.bottom));
+        if ((p.bounce ?? 0) > 0 && wall) {
           p.bounce!--;
           if (p.x < 0 || p.x > 600) {
             p.vx = -p.vx;
@@ -167,7 +172,8 @@ export function updateShots(ctx: World): void {
             tg,
             p.dmg * (0.9 + r() * 0.2) * (p.aa && tg.airT > 0 ? 1.6 : 1),
             p.kind === 'reflect' ? 'reflected' : p.kind,
-            0,
+            // 押す距離: 押し出し用の弾（スーパーボール）は決まった距離。ほかは傷の大きさで決まる
+            p.kb ?? 0,
             p.tele,
             through,
           );

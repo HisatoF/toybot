@@ -25,6 +25,12 @@ export interface ShopAccess {
   locks(): number;
   /** 拾い物を分解する。できたら true */
   scrap(loot: number): boolean;
+  /** 持っている特殊チップ（主）に付いている副（なければ undefined） */
+  specialSub(key: string): string | undefined;
+  /** 副を引く値段（まだ付いていなければ 0） */
+  specialRollCost(key: string): number;
+  /** 副を引く（引き直す）。付いた副、できなければ null（オンラインでは抽選をサーバーが決める） */
+  rollSpecial(key: string): Promise<string | null>;
   /** エンチャントする（lock は固定する枠）。付いた中身、できなければ null（オンラインでは抽選をサーバーが決める） */
   enchant(loot: number, lock: number[]): Promise<Ench[] | null>;
 }

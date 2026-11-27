@@ -9,3 +9,4 @@ export * from './league';
 export * from './solo';
 export * from './ench';
 export * from './craft';
+export * from './special';

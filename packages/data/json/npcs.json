@@ -204,7 +204,7 @@
     "name": "ゴロンゴ",
     "frame": "L",
     "main": "blaster",
-    "sub": "rockets",
+    "sub": "superball",
     "device": "turret",
     "legs": "treads",
     "defense": "armor",
@@ -236,7 +236,8 @@
       "c2": "#F1EDE2",
       "pat": "stripe",
       "em": "ring"
-    }
+    },
+    "tip": "陣取って弾き出す型"
   },
   {
     "name": "カクレンボ",
@@ -1136,7 +1137,7 @@
     "name": "ゴロンゴ改",
     "frame": "L",
     "main": "gatling",
-    "sub": "rockets",
+    "sub": "superball",
     "device": "mine",
     "legs": "treads",
     "defense": "armor",
@@ -1169,7 +1170,7 @@
       "pat": "stripe",
       "em": "ring"
     },
-    "tip": "連射と地雷で陣取る"
+    "tip": "連射と地雷で陣取り、弾き出す"
   },
   {
     "name": "カクレンボ改",

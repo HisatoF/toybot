@@ -4,6 +4,7 @@
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import {
   buy,
+  rollSpecialSub,
   enchant,
   missingItem,
   scrap,
@@ -102,6 +103,10 @@ export function submitSolo(
   if (miss) throw new ServerError(400, `持っていない物を使っている: ${miss}`);
   if (kind !== 'league' && kind !== 'free') throw new ServerError(400, 'kind は league か free');
   if (!rightOpponent(acc.save, kind, rec.input.b)) throw new ServerError(400, '相手がこの試合の相手と違う');
+  // リーグ戦は、リーグごとに決まったステージで戦う（有利なステージを選び直せないように）
+  const lg = LEAGUES[acc.save.progress.league];
+  if (kind === 'league' && lg && rec.input.stage !== lg.stage)
+    throw new ServerError(400, `リーグ戦のステージが違う（${lg.name} は ${lg.stage}）`);
   const x = settleSolo(acc.save, GAME_DATA, SHOP, LEAGUES, rec.result.win, kind, rngF(t.dropSeed));
   store.setSave(account, x.state);
   const opp = NPCS.find((n) => sameBuild(n, rec.input.b));
@@ -156,4 +161,15 @@ export function enchantLoot(store: Store, account: string, lootId: number, lock:
   const save = { ...acc.save, wallet: x.wallet };
   store.setSave(account, save);
   return { save, ench: x.ench };
+}
+
+/** 特殊チップの副を引く（引き直す）。抽選はサーバーが決める。引くたびにコイン（最初の 1 回も無料にしない） */
+export function rollSpecial(store: Store, account: string, key: string, rand: () => number) {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const x = rollSpecialSub(acc.save.wallet, SHOP, GAME_DATA, key, rngF(rand() >>> 0));
+  if (!x) throw new ServerError(409, '副を引けない（その特殊チップを持っていない・コインが足りない）');
+  const save = { ...acc.save, wallet: x.wallet };
+  store.setSave(account, save);
+  return { save, sub: x.sub };
 }

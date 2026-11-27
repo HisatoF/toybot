@@ -50,6 +50,23 @@ const status = (f: () => unknown) => {
 };
 
 describe('一人遊びの確かめ（ADR-125・126）', () => {
+  it('リーグ戦は、リーグごとに決まったステージの記録だけを受け付ける（フリー対戦はどのステージでもよい）', () => {
+    const { store, me, tickets } = setup();
+    const opp = firstOpp();
+    const other = Object.keys(GAME_DATA.stages).find((s) => s !== LEAGUES[0]!.stage)!;
+    const on = (stage: string, t: Ticket) =>
+      createRecord(
+        { engineVersion: ENGINE_VERSION, a: DEFAULT_BUILD, b: opp, stage, seed: t.seed },
+        sim(GAME_DATA, DEFAULT_BUILD, opp, stage, t.seed, false),
+      );
+    // 違うステージのリーグ戦は断る（券は使い切る）
+    expect(status(() => submitSolo(store, me, tickets[0]!.id, on(other, tickets[0]!), 'league'))).toBe(400);
+    // 決まったステージなら通る
+    expect(status(() => submitSolo(store, me, tickets[1]!.id, on(LEAGUES[0]!.stage, tickets[1]!), 'league'))).toBe(200);
+    // フリー対戦はステージを問わない
+    expect(status(() => submitSolo(store, me, tickets[2]!.id, on(other, tickets[2]!), 'free'))).toBe(200);
+  });
+
   it('試合券は上限まで補われ、使うまで同じものが返る', () => {
     const { store, me, tickets } = setup();
     expect(tickets).toHaveLength(MAX_TICKETS);

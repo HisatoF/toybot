@@ -6,6 +6,9 @@
  * 本番での名前の整理は、エンジンが試作と同じ結果を返すことを確かめた後に行う。
  */
 
+import type { Quirk, QuirkCombo, QuirkKey, Special, SpecialKey } from './quirk';
+import type { Stage } from './stage';
+
 /** マシンの大きさ。S=バギー / M=装甲車 / L=重機（ADR-057） */
 export type FrameSize = 'S' | 'M' | 'L';
 
@@ -46,6 +49,12 @@ export interface Frame {
   /** 体の半径 */
   r: number;
   hitMod: number;
+  /**
+   * 装甲: 1発ごとに、受ける傷から引く固定値（無しは 0）。大きさの差は耐久の多さより装甲の厚さで付ける。
+   * 小さい連射は弾かれ、重い一撃は通る。引いても元の傷の rules.armorMin 倍は通る。クリティカル（rules.crit）は装甲を無視する。
+   * hisato:「マシンサイズごとの特徴は、HPの多さではなくて装甲の厚さ(ダメージ減衰)を強めるとか」「装甲は固定値にしてはどうか？」
+   */
+  armor?: number;
 }
 
 /** 大きさごとの武装の倍率 */
@@ -95,6 +104,8 @@ export interface Part {
   bt?: string;
   /** このパーツが足すチップ行動 */
   act?: ActionKey;
+  /** 装甲: 大きさの装甲に足す固定値（厚手アーマー） */
+  armor?: number;
   sh?: ShotSpec;
   range?: number;
   dmg?: number;
@@ -104,6 +115,7 @@ export interface Part {
   beam?: boolean;
   melee?: boolean;
   launch?: number;
+  /** 当てた相手を押す距離（近接の一撃・はじき弾）。傷の大きさで決まる押しの代わりに使う */
   kb?: number;
   lwind?: number;
   spread?: number;
@@ -182,19 +194,6 @@ export interface ActionDef {
   note?: string;
 }
 
-/** 障害物 [x, y, 半径] */
-export type Obstacle = [number, number, number];
-
-/** ベルトコンベア [左上x, 左上y, 幅, 高さ, 運ぶ速さx, 運ぶ速さy]（ADR-112） */
-export type Belt = [number, number, number, number, number, number];
-
-export interface Stage {
-  name: string;
-  obs: Obstacle[];
-  /** 床の仕掛け: 乗っている間、浮いていないマシンを運ぶ */
-  belts?: Belt[];
-}
-
 /** AIチップ1枚 = 条件×行動（ADR-016、ADR-045〜047） */
 export interface Chip {
   if: ConditionKey;
@@ -224,6 +223,10 @@ export interface Build {
   paint?: Paint;
   /** パーツに付いた追加オプション（癖）。枠ごとに最大2つ（ADR-119・120）。ないときは今までと同じ結果 */
   opts?: Partial<Record<Slot, QuirkKey[]>>;
+  /** 特殊チップ（1枚だけ。specials.json の名前）。ないときは今までと同じ結果 */
+  special?: SpecialKey;
+  /** 特殊チップの副の効き目（主とは別の specials.json の名前。持っているチップに抽選で付いた物。弱く効く） */
+  specialSub?: SpecialKey;
   /** パーツに付いたエンチャント。差し込み口ごとに2〜3枠（ADR-131）。ないときは今までと同じ結果 */
   ench?: Partial<Record<Slot, Ench[]>>;
 }
@@ -237,32 +240,6 @@ export type EnchStat = 'dmg' | 'range' | 'cd';
  * plus = 付いている癖の強化（効き目の 1 からの差が rules.ench.plus 倍）
  */
 export type Ench = { k: 'stat'; stat: EnchStat; v: number } | { k: 'quirk'; q: QuirkKey } | { k: 'plus'; q: QuirkKey };
-
-export type QuirkKey = string;
-/** 癖が効くきっかけ（ADR-120）。always は常に、ほかは直後の秒数 dur の間や、その状態の間だけ効く */
-export type QuirkWhen = 'always' | 'hurt' | 'dodge' | 'guarded' | 'chain' | 'low' | 'eair' | 'eslow' | 'ewind';
-/**
- * 癖の効き目。dmg = 与える傷の倍率、armor = 受ける傷の倍率、cd = 再使用待ちの減る速さ、
- * wind = 溜めの進む速さ、slow = 足止めを長くする倍率、place = 置ける数を足す
- */
-export type QuirkEff = 'dmg' | 'armor' | 'cd' | 'wind' | 'slow' | 'place';
-export interface QuirkCombo {
-  a: QuirkKey;
-  b: QuirkKey;
-  name: string;
-  d: string;
-}
-export interface Quirk {
-  name: string;
-  when: QuirkWhen;
-  /** 出来事の直後に効く秒数（hurt・dodge・guarded で使う） */
-  dur?: number;
-  eff: QuirkEff;
-  v: number;
-  /** 使う出力 */
-  o: number;
-  d: string;
-}
 
 /** 作戦の見本（ADR-052） */
 export interface Preset {
@@ -281,6 +258,11 @@ export interface League {
   npcs: string[];
   /** 2 なら制覇後の2周目（同じ相手の強化版「改」、ADR-118） */
   lap?: number;
+  /**
+   * このリーグの試合のステージ（リーグ戦は、リーグごとに決まったステージで戦う。フリー対戦・ランクマッチ・観戦はランダム）。
+   * hisato:「リーグに関しては、リーグごとにステージ固定で良いと思う。ランクマッチなどはランダム（または期間指定）」
+   */
+  stage: StageKey;
 }
 
 /** 店の品物1つ（ADR-097）。league のリーグに上がると店に並ぶ。値段 0 は最初から持っている */
@@ -301,6 +283,8 @@ export interface Shop {
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
   craft?: CraftRule;
+  /** 特殊チップの副を引く値段（コイン。最初の 1 回も引き直しも同じ）。古いデータにはない */
+  specialRoll?: number;
 }
 
 /** 払う額（コインとかけら） */
@@ -363,6 +347,32 @@ export interface Rules {
    * 無しなら見通しが要る
    */
   lob?: { spd: number };
+  /**
+   * クリティカル: kinds の命中（自分で撃った・殴った分）は chance の確率で、与える傷が mul 倍になり、相手の装甲を無視する。
+   * 構えて受けた分（盾・はねかえし板）は無視しない。置いた物（地雷・砲台）・着地の衝撃・はね返した弾は対象外。無しなら出ない。
+   * hisato:「クリティカルも実装したい。(ダメージ1.3倍、ダメージ減衰を無効にするとか)」
+   * read = 読み勝ちの見返り: 読み勝ちからこの秒数のあいだ、読み勝った側の命中は必ずクリティカルになる（運ではなく読みで装甲を抜く）。無しなら見返りなし
+   */
+  crit?: { chance: number; mul: number; kinds: string[]; read?: number };
+  /**
+   * ため撃ち: サブ武器の使いどころを作戦で決めている構成（行動 sub のチップがある）は、撃てるのに撃たずに待った分だけ、次の一発が強くなる。
+   * 1 秒待つごとに傷と押す距離が perSec 増え、max まで（max = 1 なら最大 2 倍）。自動で撃つ構成には付かない（待たないので）。
+   * ねらい: 連射して削るか、ためて決めるか、を作戦で選べるようにする（おもちゃのぜんまいを巻いておく感じ）。無しなら付かない
+   */
+  subCharge?: { perSec: number; max: number };
+  /** 特殊チップの副の効き目の強さ（主の効き目に対する割合。0.3 = 30%）。無しなら副は効かない */
+  specialSub?: number;
+  /** 装甲（固定値）で引いても、元の傷のこの割合は必ず通る（小さい弾がまったく効かなくなるのを防ぐ）。無しは 0 */
+  armorMin?: number;
+  /**
+   * 押し出しの道具（場外のあるステージで効いてくる。飛ぶこと自体はどのステージでも起きる）。無しなら今までどおり。
+   * throw = 打ち上げ（掬い上げ）で相手が飛ぶ距離: base ×（打ち上げた側の重さ ÷ 相手の重さ。min〜max に収める）。向きは打ち上げた側から離れる向き。
+   *   打ち上げた側が軽いときは、反動で自分が下がる（base × recoil ×（重さの比の逆数 − 1））。ばね床は重さ refWeight の物として数え、反動はない
+   * 押し出し用の弾（スーパーボール）は、パーツの kb（決まった距離を押す）で持つ。対空の武器は押さない（浮いている相手への特攻＝傷が増えるだけ）。
+   * hisato:「例えば対空するようなパーツ、相手を弾く弾、相手を浮かす時に重量差などに応じて、方向/距離が変わるなど」
+   *        「対空バルカンは、対空時の敵にヒットした場合に特攻的にダメージが入る武装のイメージ。押し出し用の武装は別で用意したほうがいい」
+   */
+  ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
 }
 
 /** 動き方の数値（ADR-115）。慣性・間合いの遊び幅・向きの切り返し・ノックバックの滑り */
@@ -427,6 +437,8 @@ export interface GameData {
   quirks?: Record<QuirkKey, Quirk>;
   /** 化ける組：同じパーツに a と b が揃うと、両方の効き目が倍になる（ADR-120） */
   quirkCombos?: QuirkCombo[];
+  /** 特殊チップ（1枚だけ付ける切り札） */
+  specials?: Record<SpecialKey, Special>;
 }
 
 /** 勝者。0 = 先手（A）、1 = 後手（B）、-1 = 引き分け */
@@ -458,3 +470,7 @@ export interface BattleEvent {
 
 // パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）
 export * from './analysis';
+// 癖と特殊チップの型
+export * from './quirk';
+// ステージの型
+export * from './stage';

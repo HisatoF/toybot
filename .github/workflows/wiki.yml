@@ -1,0 +1,61 @@
+# Wiki: リポジトリの wiki/ を元にして、GitHub の Wiki へ一方向に反映する（決まりは wiki/このWikiの育て方.md）。
+# - PR では、元になるファイルが変わったのに直していないページを、ジョブの要約に出す（止めない）
+# - main に入ったら、GitHub の Wiki へ反映する
+# 先に GitHub の設定で Wiki を有効にし、画面で最初の 1 ページを作っておく。最初の 1 回は「Run workflow」で force を選ぶ。
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wiki/**'
+      - 'scripts/wiki-*.mjs'
+      - 'packages/data/json/**'
+      - 'packages/engine/src/version.ts'
+      - 'package.json'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: GitHub の画面で直された跡があっても上書きする（最初の 1 回もこれ）
+        type: boolean
+        default: false
+
+jobs:
+  review:
+    name: 見直すページ（PR）
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 元になるファイルが変わったページを要約に出す
+        run: node scripts/wiki-check.mjs --since "origin/${{ github.base_ref }}" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Wiki へ反映
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 反映する
+        run: node scripts/wiki-publish.mjs ${{ inputs.force && '--force' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com

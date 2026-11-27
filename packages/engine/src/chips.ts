@@ -19,6 +19,11 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
     return me.placeCd <= 0 && n < dv.max + qadd(me, 'place');
   }
   if (act === 'hide') return ctx.obs.length > 0;
+  // サブ武器を撃つ: 撃てる状態（再使用待ちが明け、射程の内。爆弾のほかは見通しも要る）のときだけ
+  if (act === 'sub') {
+    const sb = p.sub;
+    return !!sb.range && !sb.noAuto && me.scd <= 0 && d <= sb.range && (!!sb.radius || losOK(ctx, me, ctx.M[1 - me.i]));
+  }
   // 物陰越しの締め：見通しがなくても山なりに撃てる（rules.lob、ADR-144）
   if (act === 'finish')
     return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && (!!ctx.lob || losOK(ctx, me, ctx.M[1 - me.i]));
@@ -26,6 +31,11 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
   if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && (d < me.s.jump.dist + 40 || (!!ctx.leap && !!me.farOn));
   return true;
 }
+/** 壁（場外のあるステージでは、ふちの内側の線）から 60 以内にいるか */
+const nearWall = (ctx: World, m: Machine) => {
+  const W = 60 + ctx.fall;
+  return m.x < W || m.x > 600 - W || m.y < W || m.y > 600 - W;
+};
 export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: number): boolean {
   switch (c) {
     case 'always':
@@ -44,8 +54,12 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return me.farOn ?? d > me.s.p.main.range;
     case 'near':
       return me.nearOn ?? d < 120;
+    // 壁際: 壁（場外のあるステージでは、ふちの内側の線）から 60 以内
     case 'wall':
-      return me.x < 60 || me.x > 540 || me.y < 60 || me.y > 540;
+      return nearWall(ctx, me);
+    // 敵が壁際（場外のあるステージでは、押し出す好機）
+    case 'ewall':
+      return nearWall(ctx, en);
     case 'nolos':
       return !losOK(ctx, me, en);
     case 'ewind':

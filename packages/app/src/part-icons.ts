@@ -41,7 +41,7 @@ export function partKind(slot: string, part: Part): PartKind {
   const p = part as P;
   if (!p.w && !p.o) return 'none';
   if (slot === 'legs') return p.noKB ? 'treads' : p.hover ? 'hover' : p.blink ? 'blink' : p.act ? 'booster' : 'wheels';
-  if (slot === 'defense') return p.hp ? 'armor' : 'shield';
+  if (slot === 'defense') return p.hp || p.armor ? 'armor' : 'shield';
   if (slot === 'device')
     return p.decoy ? 'decoy' : p.spring ? 'spring' : p.sh || p.rate ? 'turret' : p.dmg ? 'mine' : 'field';
   if (p.melee) return p.launch ? 'upper' : p.kb ? 'melee' : 'drill';

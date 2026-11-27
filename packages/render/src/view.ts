@@ -5,13 +5,14 @@
 import * as THREE from 'three';
 import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
-import { ROOM, buildArena, buildLights, type Arena } from './arena';
+import { ROOM, applyMood, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
 import { Effects } from './fx';
-import { drawEffects, type FxEvent } from './fx-director';
-import { SIDE, setupRenderer, yaw } from './look';
+import { drawEffects, type FxEvent, type FxScene } from './fx-director';
+import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { poses, type Pose } from './pose';
+import { FALL_DROP, fallPose } from './fall';
 import { Props } from './props';
 import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
@@ -24,6 +25,8 @@ export interface Match {
   stage: Stage;
   /** ステージの種類（見た目の切り替えに使う。open=プレイマット、blocks=庭） */
   stageKey?: string;
+  /** 机の上の時間帯（arena.ts の MOODS の番号。リーグが進むと変わる） */
+  mood?: number;
   frames: FrameRecord[];
   events: BattleEvent[];
   win: Winner;
@@ -110,6 +113,15 @@ export class BattleView {
   private crowd = new Crowd();
   private arena: Arena | null = null;
   private sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
+  /** 全フレームの車体の記録（読み済み。毎フレーム読み直さない） */
+  private snapAt: MachineSnapshot[][] = [[], []];
+  /** 今のフレームと次のフレームの車体（入れ物を使い回す） */
+  private cur: MachineSnapshot[] = [];
+  private nxt: MachineSnapshot[] = [];
+  /** 演出に渡す再生の状態（入れ物を使い回す） */
+  private fxScene: FxScene | null = null;
+  /** 前の試合の材質（次の描画のあとで捨てる） */
+  private trash: THREE.Material[] = [];
   /** 発射・命中・爆発の照り返し（点の光1つを使い回す。影は落とさない） */
   private flare = new THREE.PointLight('#FFFFFF', 0, 330, 1.6);
   /** 画面の揺れ（0〜1）。大きな命中・爆発・KO で揺らす */
@@ -125,9 +137,12 @@ export class BattleView {
   private head: number[][] = [];
   private roll: number[][] = [];
   private evAt: Ev[][] = [];
+  /** 場外に落ちた側（なければ -1） */
+  private fell = -1;
   private tmp = new THREE.Vector3();
   /** 中継のカメラ: 2台の真ん中を見て、離れるほど引く。急に動かないようになめらかに追う */
   private camLook = new THREE.Vector3(0, 0, 40);
+  private lights = buildLights();
   private camDist = 1;
   private camSnap = true;
   private fit = 1;
@@ -140,7 +155,7 @@ export class BattleView {
     setupRenderer(this.renderer, this.scene);
     this.scene.background = new THREE.Color(ROOM);
     this.scene.fog = new THREE.Fog(ROOM, 900, 2200);
-    this.scene.add(buildLights());
+    this.scene.add(this.lights);
     this.scene.add(this.flare);
     this.scene.add(this.world);
     this.resize(16, 9);
@@ -148,14 +163,18 @@ export class BattleView {
 
   load(match: Match): void {
     this.match = match;
+    this.renderer.toneMappingExposure = applyMood(this.lights, this.scene, match.mood);
+    // 前の試合の物を片付ける（GPU のメモリが試合ごとに溜まらないように）
+    disposeTree(this.world, this.trash);
     this.world.clear();
     this.arena = buildArena(match.stage, match.stageKey);
     this.world.add(this.arena.group);
     this.props = new Props();
     this.world.add(this.props.group);
     this.fx = new Effects();
+    this.fxScene = null;
     this.world.add(this.fx.group);
-    this.crowd = new Crowd();
+    this.crowd = new Crowd(match.stage.fall ? -FALL_DROP : 0);
     this.world.add(this.crowd.group);
     this.rigs = match.builds.map((b, k) => {
       const rig = buildVehicle(b, match.radii[k], SIDE[k]);
@@ -163,6 +182,7 @@ export class BattleView {
       return rig;
     });
     const F = match.frames;
+    this.snapAt = [F.map((f) => readMachine(f.a as unknown[])), F.map((f) => readMachine(f.b as unknown[]))];
     const a0 = F[0].a as number[],
       b0 = F[0].b as number[];
     const toB = Math.atan2(b0[1] - a0[1], b0[0] - a0[0]);
@@ -178,6 +198,7 @@ export class BattleView {
     this.camSnap = true;
     this.evAt = F.map(() => []);
     for (const e of match.events as Ev[]) if (e.f >= 0 && e.f < F.length) this.evAt[e.f].push(e);
+    this.fell = (match.events as (Ev & { out?: boolean })[]).find((e) => e.out)?.from ?? -1;
   }
 
   get frameCount(): number {
@@ -222,8 +243,12 @@ export class BattleView {
       j = Math.min(last, i + 1),
       u = pos - i;
     const t = pos / FPS + post;
-    const snaps: MachineSnapshot[] = [readMachine(F[i].a as unknown[]), readMachine(F[i].b as unknown[])];
-    const nexts: MachineSnapshot[] = [readMachine(F[j].a as unknown[]), readMachine(F[j].b as unknown[])];
+    const snaps = this.cur,
+      nexts = this.nxt;
+    for (let k = 0; k < 2; k++) {
+      snaps[k] = this.snapAt[k][i];
+      nexts[k] = this.snapAt[k][j];
+    }
 
     for (let k = 0; k < 2; k++) {
       const rig = this.rigs[k],
@@ -234,7 +259,9 @@ export class BattleView {
       const x = s.x + (n.x - s.x) * u,
         y = s.y + (n.y - s.y) * u;
       const hgt = s.height + (n.height - s.height) * u;
-      rig.root.position.set(x - 300, 0, y - 300);
+      // 場外に落ちた側は、箱の外へ滑って机に落ちる（fall.ts）
+      const fp = post > 0 && this.fell === k ? fallPose(post, x, y, R) : null;
+      rig.root.position.set((fp?.x ?? x) - 300, fp?.h ?? 0, (fp?.y ?? y) - 300);
       let head = lerpAngle(this.head[k][i], this.head[k][j], u);
       const speed = Math.hypot(n.x - s.x, n.y - s.y) * FPS;
       // 試合後: 勝った方は回って跳ね、負けた方は傾いて止まる
@@ -260,7 +287,7 @@ export class BattleView {
       // ホバーは横すべりするので、曲がりで大きく傾き、止まっていてもゆらゆら揺れる
       const sway = rig.hover && !lost ? Math.sin(t * 1.9 + k) * 0.03 : 0;
       rig.body.rotation.set(
-        lost ? Math.min(0.35, post * 0.4) : lean * (rig.hover ? 1.8 : 1) + sway,
+        fp ? fp.tilt : lost ? Math.min(0.35, post * 0.4) : lean * (rig.hover ? 1.8 : 1) + sway,
         yaw(head),
         pitch * (rig.hover ? 1.4 : 1),
       );
@@ -355,12 +382,16 @@ export class BattleView {
     this.drawFx(i, pos, snaps, post, t);
     this.aimCamera(snaps[0], snaps[1], post, intro, pos + post * FPS, i);
     this.renderer.render(this.scene, this.camera);
+    if (this.trash.length) {
+      for (const mt of this.trash) mt.dispose();
+      this.trash.length = 0;
+    }
   }
 
   /** 手応えの演出（fx-director.ts）。記録と再生位置だけから描くので、巻き戻しても同じ絵になる */
   private drawFx(i: number, pos: number, snaps: MachineSnapshot[], post: number, t: number): void {
     const m = this.match!;
-    const out = drawEffects({
+    const S = (this.fxScene ??= {
       fx: this.fx,
       frames: m.frames,
       builds: m.builds,
@@ -369,12 +400,18 @@ export class BattleView {
       head: this.head,
       evAt: this.evAt as unknown as FxEvent[][],
       snaps,
+      snapAt: this.snapAt,
       i,
       pos,
       post,
       t,
       camera: this.camera,
     });
+    S.i = i;
+    S.pos = pos;
+    S.post = post;
+    S.t = t;
+    const out = drawEffects(S);
     this.shake = out.shake;
     this.crowd.update(t, out.cheer);
     // 照り返し: そのフレームでいちばん強い光を、点の光1つに移す
@@ -413,6 +450,10 @@ export class BattleView {
         lz += (pz - lz) * 0.35 * punch;
       }
     }
+    // 終盤: 両方が残り3割を切ったら少し寄る（どちらが先に倒れるかの場面を大きく見せる）
+    const f0 = this.match!.frames[0];
+    const low = (hp: number, full: unknown[]) => hp < ((full[2] as number) || 1) * 0.3;
+    if (post === 0 && low(a.hp, f0.a) && low(b.hp, f0.b)) want *= 0.9;
     // KO の決着: 倒れた方へぐっと寄る
     const ko = post > 0 ? (a.hp <= 0 ? a : b.hp <= 0 ? b : null) : null;
     if (ko) {
@@ -452,6 +493,7 @@ export class BattleView {
   }
 
   dispose(): void {
+    for (const mt of disposeTree(this.world, this.trash)) mt.dispose();
     this.renderer.dispose();
   }
 }

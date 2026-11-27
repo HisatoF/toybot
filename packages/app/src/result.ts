@@ -4,6 +4,7 @@
  */
 import type { Winner } from '@toybot/types';
 import { t } from './i18n';
+import type { ReviewView } from './review';
 
 /** 1台ぶんの成績（エンジンの結果から作る） */
 export interface SideStats {
@@ -17,12 +18,20 @@ export interface SideStats {
 export interface ResultInfo {
   win: Winner;
   ko: boolean;
+  /** 場外で決まった（机のはし） */
+  out?: boolean;
   mine: boolean;
   /** 2台の名前（表示用に訳したもの） */
   names: [string, string];
   stats: [SideStats, SideStats];
   /** 賞金・昇格などの一言（なければ出さない） */
   note?: string;
+  /** 昇格・制覇の見出し（札の上に大きく出して、紙吹雪を降らせる）。なければ出さない */
+  promo?: string;
+  /** 戻るボタンの文言（ランクマッチなど、戻り先がガレージでないとき） */
+  back?: string;
+  /** 自分の試合の振り返り（何に削られたか・作戦の働き）。なければ出さない */
+  review?: ReviewView;
 }
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -49,7 +58,18 @@ export function renderResult(
   const big =
     r.win === -1 ? t('draw') : r.mine ? t(r.win === 0 ? 'youWin' : 'youLose') : `${r.names[r.win]}${t('win')}`;
   const card = h('div', 'rcard');
-  card.append(h('div', 'rbig', big), h('div', 'rhow', r.ko ? t('ko') : t('timeUp')));
+  if (r.promo) {
+    // 昇格・制覇: リボンの見出しと紙吹雪（ふつうの1勝と見分けが付く節目のごほうび）
+    const bits = h('div', 'rconf');
+    for (let k = 0; k < 18; k++) {
+      const bit = h('i');
+      bit.style.setProperty('--k', String(k));
+      bits.append(bit);
+    }
+    card.append(bits, h('div', 'rpromo', r.promo));
+    card.classList.add('promo');
+  }
+  card.append(h('div', 'rbig', big), h('div', 'rhow', r.out ? t('ringOut') : r.ko ? t('ko') : t('timeUp')));
 
   // 2台の成績を左右に並べる（左が A、右が B）。勝っている方の数字を明るくする
   const table = h('div', 'rstats');
@@ -75,11 +95,12 @@ export function renderResult(
   }
   card.append(table);
   if (r.note) card.append(h('div', 'rnote', r.note));
+  if (r.review) card.append(reviewBox(r.review, outcome !== 'win'));
 
   const btns = h('div', 'rbtns');
   const replay = h('button', 'rreplay', t('replay')) as HTMLButtonElement;
   replay.onclick = onReplay;
-  const next = h('button', 'rnext', r.mine ? t('rebuild') : t('next')) as HTMLButtonElement;
+  const next = h('button', 'rnext', r.back ?? (r.mine ? t('rebuild') : t('next'))) as HTMLButtonElement;
   next.onclick = onNext;
   btns.append(replay, next);
   let main = next;
@@ -93,4 +114,40 @@ export function renderResult(
   card.append(btns);
   root.replaceChildren(card);
   return main;
+}
+
+/**
+ * 振り返りの欄（たたんでおける。負け・引き分けのときは開いて出す）:
+ * 左に「何に削られたか」の棒、右に「作戦の働き」（チップごとの選ばれていた時間。0 のチップは印を付ける）
+ */
+function reviewBox(v: ReviewView, open: boolean): HTMLElement {
+  const box = document.createElement('details');
+  box.className = 'rview';
+  box.open = open;
+  box.append(h('summary', '', t('rvTitle')));
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const bar = (cls: string, label: string, share: number, note = '') => {
+    const row = h('div', 'rvrow ' + cls);
+    const b = h('i', 'rvbar');
+    b.style.setProperty('--w', String(Math.max(0.02, Math.min(1, share))));
+    row.append(h('span', 'rvname', label), b, h('span', 'rvnum', note || pct(share)));
+    return row;
+  };
+  const cols = h('div', 'rvcols');
+  const hurt = h('div', 'rvcol');
+  hurt.append(h('b', '', t('rvHurt')));
+  if (v.hurt.length) for (const x of v.hurt) hurt.append(bar('hurt', x.name, x.share));
+  else hurt.append(h('p', 'rvnone', t('rvNoHurt')));
+  const chips = h('div', 'rvcol');
+  chips.append(h('b', '', t('rvChips')));
+  if (!v.chips.length) chips.append(h('p', 'rvnone', t('rvNoChips')));
+  let role = '';
+  for (const c of v.chips) {
+    if (c.role !== role) chips.append(h('span', 'rvrole', (role = c.role)));
+    const idle = c.share < 0.005;
+    chips.append(bar(idle ? 'chip idle' : 'chip', c.text, c.share, idle ? t('rvIdle') : ''));
+  }
+  cols.append(hurt, chips);
+  box.append(cols);
+  return box;
 }

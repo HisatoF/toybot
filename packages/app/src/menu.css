@@ -2,7 +2,7 @@
 
 .mscreen {
   flex-direction: column;
-  background: radial-gradient(ellipse at 50% 30%, var(--bg-lit), var(--bg) 70%);
+  background: var(--mat-bg), radial-gradient(ellipse at 50% 30%, var(--bg-lit), var(--bg) 70%);
 }
 .sbody {
   flex: 1;
@@ -18,7 +18,7 @@
   padding: 6px 12px 6px 8px;
   border-radius: var(--r-pill);
   background: rgba(255, 200, 69, 0.12);
-  color: var(--glow);
+  color: var(--glow-fg);
   font-weight: 900;
   font-size: var(--fs-base);
   font-variant-numeric: tabular-nums;
@@ -39,14 +39,14 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 2px solid rgba(243, 241, 234, 0.5);
+  border: 2px solid var(--fill-6);
 }
 .mscreen .dots i.done {
   background: var(--glow);
   border-color: var(--glow);
 }
 .mscreen .dots i.now {
-  border-color: var(--paper);
+  border-color: var(--fg);
   box-shadow: 0 0 0 2px rgba(255, 200, 69, 0.45);
 }
 
@@ -64,9 +64,48 @@
   grid-template-areas: 'v g s' 'v w w';
   gap: 16px;
 }
+/* はじめての案内（次の一歩）があるときは、いちばん上に1段足す */
+#homeBody.guided {
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'n n n' 'v g s' 'v w w';
+}
+.hguide {
+  grid-area: n;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--fill-2);
+  border: 1px dashed var(--fill-5);
+  font-size: var(--fs-base);
+}
+.hguide b {
+  flex: none;
+  color: var(--glow-fg);
+}
+.hguide span {
+  flex: 1;
+  min-width: 0;
+}
+.hguide .buy {
+  flex: none;
+  font: inherit;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 8px 16px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--glow-deep);
+}
+.hguide .ghost {
+  flex: none;
+}
 .htile {
   font: inherit;
-  color: var(--paper);
+  color: var(--fg);
   text-align: left;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -74,24 +113,22 @@
   min-height: 0;
   padding: 14px;
   border-radius: var(--r-xl);
-  background: var(--fill-1);
-  border: 1px solid var(--edge);
+  /* マットに置いた紙の札 */
+  background: var(--surface);
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-card);
   cursor: pointer;
   transition:
     transform 0.15s var(--ease-spring),
-    background 0.15s,
     border-color 0.15s;
 }
 .htile:hover,
 .htile:focus-visible {
-  background: var(--fill-2);
   border-color: var(--a);
   transform: translateY(-2px);
 }
 .htile.t-versus {
   grid-area: v;
-  border-color: var(--a);
-  background: var(--fill-2);
 }
 .htile.t-garage {
   grid-area: g;
@@ -185,7 +222,7 @@
   font-size: var(--fs-3xl);
 }
 .hname svg {
-  color: var(--a);
+  color: var(--a-fg);
 }
 .hname .n {
   font-size: var(--fs-xs);
@@ -205,7 +242,7 @@
   color: var(--muted);
 }
 .hsub b {
-  color: var(--paper);
+  color: var(--fg);
 }
 
 /* 対戦: 上にリーグの並び、真ん中にトーナメント表の全体（枠に合わせて縮む）、下の帯に次の試合と挑戦 */
@@ -269,21 +306,22 @@
 .bkpicbg {
   fill: var(--fill-2);
 }
+/* 表は枠に合わせて縮む（1280×800 で 0.7 倍ほど）。縮んでも 12px を下回らない大きさで描く */
 .bkname {
-  fill: var(--paper);
-  font-size: var(--fs-md);
+  fill: var(--fg);
+  font-size: var(--fs-xl);
   font-weight: 800;
 }
 .bkround {
   fill: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xl);
   font-weight: 800;
 }
 .bkround.now {
   fill: var(--glow);
 }
 .bktitle {
-  fill: var(--paper);
+  fill: var(--fg);
   font-size: var(--fs-2xl);
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -341,11 +379,11 @@
 }
 .bkqual .qc.now {
   border-color: var(--glow);
-  color: var(--glow);
+  color: var(--glow-fg);
 }
 .bksub {
   fill: var(--muted);
-  font-size: var(--fs-md);
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 .bkmark {
@@ -354,7 +392,7 @@
 }
 .bkmarkt {
   fill: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xl);
   font-weight: 900;
 }
 .bkc.done {
@@ -404,8 +442,8 @@
   gap: 20px;
   padding: 10px 16px;
   border-radius: var(--r-xl);
-  background: var(--fill-1);
-  border: 1px solid var(--edge);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 .vsinfo {
   flex: 1;
@@ -420,7 +458,7 @@
   font-size: var(--fs-lg);
 }
 .vshead .retry {
-  color: var(--glow);
+  color: var(--glow-fg);
   font-size: var(--fs-xs);
   font-weight: 800;
 }
@@ -457,10 +495,10 @@
   color: var(--muted);
 }
 .vsside.s0 b {
-  color: var(--a);
+  color: var(--a-fg);
 }
 .vsside.s1 b {
-  color: var(--b);
+  color: var(--b-fg);
 }
 .vsstage .mmark {
   font-size: var(--fs-2xl);
@@ -485,7 +523,7 @@
   align-content: center;
 }
 .vsright .why {
-  color: var(--b);
+  color: var(--b-fg);
   font-weight: 800;
   font-size: var(--fs-sm);
 }
@@ -547,10 +585,10 @@
 }
 .stile {
   font: inherit;
-  color: var(--paper);
+  color: var(--fg);
   text-align: left;
   display: grid;
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto 1fr;
   gap: 6px;
   padding: 10px;
   border-radius: var(--r-lg);
@@ -564,7 +602,7 @@
 }
 .stile:hover,
 .stile:focus-visible {
-  border-color: var(--a);
+  border-color: var(--a-fg);
   background: var(--fill-2);
   transform: translateY(-2px);
 }
@@ -593,7 +631,7 @@
 .sart.icon {
   display: grid;
   place-items: center;
-  color: var(--a);
+  color: var(--a-fg);
 }
 .t-versus .hart .hpic:first-child img {
   transform: scale(1.05);
@@ -606,6 +644,26 @@
   flex-wrap: wrap;
   gap: 4px;
 }
+/* 重量と出力の札（付けると増える分。車体は積める上限） */
+.sspec {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.sspec .sicon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+  background: var(--fill-2);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.sspec.bad .sicon {
+  color: var(--b-fg);
+}
 .snums {
   display: flex;
   flex-wrap: wrap;
@@ -615,10 +673,10 @@
   font-weight: 800;
 }
 .snum.up {
-  color: var(--good);
+  color: var(--good-fg);
 }
 .snum.down {
-  color: var(--worse);
+  color: var(--worse-fg);
 }
 
 /* 店の詳しく: モーダルの専用画面（左に品の大きな絵、右に詳しくの札）。外側を押すと閉じる */
@@ -670,4 +728,117 @@
 .ds-bracket {
   height: 420px;
   display: flex;
+}
+
+/* 相手の下見の札（対戦の帯・ガレージの下の帯の上に出す紙の札） */
+.vsbar,
+#gopp {
+  position: relative;
+}
+.scout {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--sp-2));
+  z-index: 3;
+  width: min(340px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  animation: fadeUp 0.2s var(--ease-out) both;
+}
+#gopp .scout {
+  left: 0;
+  right: auto;
+}
+.schead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.scpic img {
+  display: block;
+  width: 84px;
+  height: 84px;
+}
+.scname {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.scname b {
+  font-size: var(--fs-xl);
+}
+.scname span {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.scname em {
+  font-style: normal;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--b-fg);
+}
+.scnums {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr;
+  gap: var(--sp-4);
+  font-size: var(--fs-lg);
+}
+.scnum {
+  display: flex;
+  flex-direction: column;
+}
+.scnum span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.scgear {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.scpart {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.scpart .picon {
+  flex: none;
+  display: grid;
+  opacity: 0.7;
+}
+.scacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.vscout,
+.gscout {
+  flex: none;
+}
+.vscout.on,
+.gscout.on {
+  background: var(--fg);
+  color: var(--on-fg);
+}
+.gscout {
+  margin-top: var(--sp-1);
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* 対戦の帯: リーグ戦のステージ（リーグごとに決まっている） */
+.vshead .vsstg {
+  font-size: var(--fs-sm);
+  color: var(--muted);
 }
