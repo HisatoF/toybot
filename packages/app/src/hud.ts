@@ -6,7 +6,7 @@ import type { BattleEvent, Build } from '@toybot/types';
 import { readMachine } from '@toybot/record';
 import type { BattleView } from '@toybot/render';
 import { actionName, npcName, t } from './i18n';
-import { specialName } from './special-ui';
+import { miniName, specialName } from './special-text';
 import { momentAt, momentsOf, type Moment } from './moments';
 
 export interface HudMatch {
@@ -261,8 +261,8 @@ export class Hud {
       } else if (ev.special) {
         // 特殊チップが効き始めた: 付けたマシンの上に名前を出す
         const me = snaps[ev.from];
-        // 副（弱く効く効き目）は、小さく控えめに
-        text = `${specialName(ev.special)}${ev.sub ? `（${t('spSub')}）` : '！'}`;
+        // おまけ（副。弱く効く効き目）は「ミニ◯◯」と小さく控えめに
+        text = ev.sub ? miniName(ev.special) : `${specialName(ev.special)}！`;
         color = '#FFC845';
         size = ev.sub ? 15 : 22;
         // 主と同じ瞬間に効き始めても文字が重ならないよう、副は一段下に出す

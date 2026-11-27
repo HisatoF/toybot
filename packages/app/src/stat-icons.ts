@@ -4,8 +4,9 @@
  * - 制約の2軸: 重量（分銅）・出力（稲妻）
  * - 車体: 耐久（ハート）・装甲（盾）・速さ（羽の付いた靴）
  * - 武装: 威力（はじける星）・射程（照準）・間隔（ストップウォッチ）
+ * - 特殊チップの効き目: クリティカル（4 つ角のきらめき）。ほかは上の印を使う
  */
-export type StatIcon = 'weight' | 'output' | 'hp' | 'armor' | 'spd' | 'dmg' | 'range' | 'cd';
+export type StatIcon = 'weight' | 'output' | 'hp' | 'armor' | 'spd' | 'dmg' | 'range' | 'cd' | 'crit';
 
 const PATH: Record<StatIcon, string> = {
   // 分銅
@@ -26,6 +27,8 @@ const PATH: Record<StatIcon, string> = {
   range: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/>',
   // ストップウォッチ
   cd: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.8M9.5 2.8h5M12 2.8V6"/>',
+  // 4 つ角のきらめき
+  crit: '<path d="M12 2.5l2.4 7.1 7.1 2.4-7.1 2.4-2.4 7.1-2.4-7.1L2.5 12l7.1-2.4z"/>',
 };
 
 /** 数値の見出しの鍵（文言の鍵）→ 印。印のない見出しは文字のまま出す */

@@ -11,7 +11,7 @@ import { stats } from '@toybot/engine';
 import { actionName, condName, getLang, leagueName, presetText, t, type UiKey } from './i18n';
 import { usesRead } from './guide';
 import type { ShopAccess } from './shop-access';
-import { specialPanel, specialShelf } from './special-ui';
+import { specialPanel, specialShelf, specialSlot } from './special-ui';
 
 const ROLE_LABEL: Record<Role, UiKey> = { mv: 'roleMv', at: 'roleAt', df: 'roleDf' };
 const ROLE_DEFAULT: Record<Role, UiKey> = { mv: 'dfltMv', at: 'dfltAt', df: 'dfltDf' };
@@ -25,6 +25,11 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
 
 const total = (c: ChipSet) => ROLES.reduce((n, r) => n + c[r].length, 0);
 const copy = (c: ChipSet): ChipSet => ({ mv: [...c.mv], at: [...c.at], df: [...c.df] });
+const same = (a: ChipSet, b: ChipSet) => JSON.stringify(a) === JSON.stringify(b);
+/** 作戦タブの中で見ている所（作戦チップ／特殊チップ）。描き直しても保つ */
+let pane: 'tactics' | 'special' = 'tactics';
+const CHIP_ICON =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>';
 /** 「自分で組む」を開いたままにするか（画面を描き直しても閉じないように） */
 let ownOpen = false;
 /** 開いている選び窓（「役割.行.if|do」）。描き直しても開いたままにする */
@@ -48,6 +53,50 @@ interface PickItem {
   tag?: string;
 }
 
+/**
+ * 作戦タブの上の札: 「作戦」と「特殊チップ」。今付けている物を名前で見せ、押すと下の一覧を切り替える
+ * （武装タブの 主武器・サブ武器・装置 と同じ型）
+ */
+function paneBar(b: Build, shop: ShopAccess, refresh: () => void): HTMLElement {
+  const bar = h('div', 'slots two');
+  const tile = (k: typeof pane, icon: HTMLElement, label: string, value: string, mark: HTMLElement | null) => {
+    const btn = h('button', 'slot' + (pane === k ? ' on' : '')) as HTMLButtonElement;
+    btn.setAttribute('aria-pressed', String(pane === k));
+    const tx = h('span', 'stx');
+    tx.append(h('small', '', label), h('b', '', value));
+    btn.append(icon, tx);
+    if (mark) btn.append(mark);
+    btn.onclick = () => {
+      if (pane === k) return;
+      pane = k;
+      refresh();
+      // 中身が入れ替わるので一番上から、タブを替えたときと同じ現れ方で見せる。
+      // 焦点は押した札に残す（キーボード・パッドで続けて操作できるように）
+      const list = document.getElementById('glist');
+      if (list) {
+        list.scrollTo(0, 0);
+        list.classList.remove('enter');
+        void list.offsetWidth;
+        list.classList.add('enter');
+      }
+      document.querySelector<HTMLElement>('.slots.two .slot.on')?.focus();
+    };
+    return btn;
+  };
+  const ic = h('span', 'picon');
+  ic.innerHTML = CHIP_ICON;
+  const cur = PRESETS.find((p) => {
+    const from = NPCS.find((x) => x.name === p.from);
+    return from && same(from.chips, b.chips);
+  });
+  const sp = specialSlot(b, shop);
+  bar.append(
+    tile('tactics', ic, t('tacticsSlot'), cur ? presetText(cur.name, cur.d)[0] : t('tacticsOwn'), null),
+    tile('special', sp.icon, t('spTitle'), sp.value, sp.mark),
+  );
+  return bar;
+}
+
 /** 作戦タブの中身を作る。変えたら onChips で新しいチップ一式を返す。読む条件を買ったり選び窓を開いたら refresh */
 export function renderChips(
   b: Build,
@@ -56,7 +105,7 @@ export function renderChips(
   refresh: () => void,
   /** この作戦で練習試合をする（賞金・進みなし）。渡したときだけボタンを出す */
   onTry?: () => void,
-  /** 特殊チップを付け替える（undefined で外す。sub = そのチップに付いている副）。渡したときだけ選ぶ所を出す */
+  /** 特殊チップを付け替える（undefined で外す。sub = そのチップに付いているおまけ）。渡したときだけ上の札に出す */
   onSpecial?: (key: string | undefined, sub?: string) => void,
 ): HTMLElement[] {
   const D = GAME_DATA;
@@ -64,6 +113,22 @@ export function renderChips(
   const max = D.rules.maxChips;
   const n = total(b.chips);
   const out: HTMLElement[] = [];
+  // 組んだらすぐ確かめる: 次の相手と練習試合（出られない構成のときは押せない）
+  const tryButton = () => {
+    const tryBtn = h('button', 'ghost trybtn', t('practiceBtn')) as HTMLButtonElement;
+    tryBtn.disabled = !s.valid;
+    if (onTry) tryBtn.onclick = onTry;
+    return tryBtn;
+  };
+
+  // 上の札で「作戦」と「特殊チップ」を切り替える。特殊チップを見ている間は、その中身だけを出す
+  const withSpecial = !!onSpecial && Object.keys(D.specials ?? {}).length > 0;
+  if (withSpecial) out.push(paneBar(b, shop, refresh));
+  if (onSpecial && withSpecial && pane === 'special') {
+    out.push(...specialPanel(b, onSpecial, shop, refresh));
+    if (onTry) out.push(tryButton());
+    return out;
+  }
 
   // 読みチップの一押し: 持っている読みの条件を作戦で1枚も使っていなければ、いちばん素直な1枚を足せるようにする
   // （相手の溜めを見て、盾があれば構える・回避があれば避ける・どちらも無ければ離れる）
@@ -88,16 +153,9 @@ export function renderChips(
     out.push(tip);
   }
 
-  // 組んだらすぐ確かめる: 次の相手と練習試合（出られない構成のときは押せない）
-  if (onTry) {
-    const tryBtn = h('button', 'ghost trybtn', t('practiceBtn')) as HTMLButtonElement;
-    tryBtn.disabled = !s.valid;
-    tryBtn.onclick = onTry;
-    out.push(tryBtn);
-  }
+  if (onTry) out.push(tryButton());
 
   // よく使う道を先に（ADR-102）: 見本を選ぶのが先、自分で組むのは開いてから
-  const same = (a: ChipSet, b2: ChipSet) => JSON.stringify(a) === JSON.stringify(b2);
   out.push(h('div', 'group', t('presets')));
   const grid = h('div', 'presets');
   let matched = false;
@@ -133,8 +191,6 @@ export function renderChips(
   sum.append(h('b', '', t('ownTactics')), h('span', 'count' + (n >= max ? ' full' : ''), `${n} / ${max}`));
   own.append(sum, h('p', 'note', t('chipsNote')));
   out.push(own);
-  // 特殊チップ（1枚だけ付ける切り札）は、チップ一式とは別に選ぶ
-  if (onSpecial) out.push(...specialPanel(b, onSpecial, shop, refresh));
 
   /**
    * 選ぶボタンと選び窓（プルダウンの代わり）。押すと下に選択肢を見出しごとに並べ、選ぶと閉じる。

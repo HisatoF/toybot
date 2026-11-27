@@ -62,7 +62,7 @@ export function specialOf(data: GameData, b: Build): Quirk | undefined {
  * 副の効き目: 主とは別の特殊チップの効き目が、自分のきっかけで、弱く（rules.specialSub 倍）効く。
  * 倍率は 1 からの差を縮め（1.35 倍 → 1.105 倍、0.65 倍 → 0.895 倍）、回復は量を縮める。副がない・主と同じ・決まりがないなら undefined
  */
-export function specialSubOf(data: GameData, b: Build): Quirk | undefined {
+export function specialSubOf(data: GameData, b: Pick<Build, 'special' | 'specialSub'>): Quirk | undefined {
   const k = data.rules.specialSub ?? 0;
   if (b.special === undefined || b.specialSub === undefined || b.specialSub === b.special || !(k > 0)) return undefined;
   const sp = data.specials?.[b.specialSub];
