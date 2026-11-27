@@ -1,7 +1,7 @@
 /**
  * 店の品の札（パネル）。パーツの絵が主役で、押すと詳しくの札（part-detail.ts）が開き、そこで確かめて買う（ADR-135）。
- * 絵: 主武器は砲塔と砲身だけを大きく、車体はその車体の機体、サブ・装置は形の絵（機体では小さな箱なので）。
- * 札の下は名前・値段（NEW）・今より良い／悪い数値だけ。
+ * 絵: 主武器は砲塔と砲身だけを大きく、車体はその車体の機体、サブ・装置は背負い物そのものの立体の絵（機体では小さな箱なので）。
+ * 札の下は名前・値段（NEW）・重量と出力（車体は積める上限）・今より良い／悪い数値。
  */
 import type { Build } from '@toybot/types';
 import type { Entry } from './part-detail';
@@ -9,6 +9,7 @@ import { GAME_DATA } from '@toybot/data';
 import { SIDE } from '@toybot/render';
 import { makerOf, portrait } from './menu-panels';
 import { partIcon } from './part-icons';
+import { statIcon, statIconOf, statLabel } from './stat-icons';
 import { t } from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -28,11 +29,17 @@ export function artOf(e: Entry, build: Build): HTMLElement {
   const b = { ...build, ...e.patch };
   if (e.id.startsWith('chassis.')) return portrait(b, 0, 'sart', 240);
   const box = h('span', 'sart');
-  const m = e.id.startsWith('main.') ? makerOf(240) : null;
-  if (m) {
+  const m = makerOf(240);
+  // 主武器は砲塔と砲身、サブ武器・装置は背負い物そのものを立体で（絵が作れなければ線の絵）
+  const src = !m
+    ? ''
+    : e.id.startsWith('main.')
+      ? m.drawMain(b, GAME_DATA.frames[b.frame].r, SIDE[0])
+      : m.drawPack(e.id.startsWith('sub.') ? b.sub : b.device);
+  if (src) {
     const img = document.createElement('img');
     img.alt = '';
-    img.src = m.drawMain(b, GAME_DATA.frames[b.frame].r, SIDE[0]);
+    img.src = src;
     box.append(img);
   } else {
     box.classList.add('icon');
@@ -58,9 +65,24 @@ export function shopTiles(es: Entry[], g: TileHost, open: string | null, keep: P
     // 今より良い・悪い数値だけ（同じなら出さない）
     const nums = h('span', 'snums');
     for (const x of e.nums)
-      if (x.vs)
-        nums.append(h('span', 'snum ' + (x.vs === 1 ? 'up' : 'down'), `${t(x.k)} ${x.txt}${x.vs === 1 ? '▲' : '▼'}`));
-    c.append(art, name, tags, nums);
+      if (x.vs) {
+        // 見出しは印で（一覧と同じ絵）。印のない物は言葉
+        const ic = statIconOf(x.k);
+        const el = h('span', 'snum ' + (x.vs === 1 ? 'up' : 'down'));
+        if (ic) el.innerHTML = statIcon(ic, 13);
+        el.append(`${ic ? '' : t(x.k)} ${x.txt}${x.vs === 1 ? '▲' : '▼'}`);
+        el.title = t(x.k);
+        nums.append(el);
+      }
+    // 重量と出力（付けると増える分）。車体は積める上限。どちらも決める前に知りたい数字なので、札にいつも出す
+    const spec = h('span', 'sspec' + (e.warn ? ' bad' : ''));
+    for (const x of e.cost) spec.append(statLabel(x.k === 'weight' ? 'weight' : 'output', x.txt, false, 13));
+    for (const x of e.nums)
+      if (x.k === 'wcapS' || x.k === 'ocapS')
+        spec.append(statLabel(x.k === 'wcapS' ? 'weight' : 'output', `${t('capS')} ${x.txt}`, false, 13));
+    for (const el of spec.children)
+      (el as HTMLElement).title = (el as HTMLElement).classList.contains('s-weight') ? t('weight') : t('output');
+    c.append(art, name, tags, ...(spec.childElementCount ? [spec] : []), nums);
     if (e.warn) c.title = e.warn;
     c.onmouseenter = c.onfocus = () => g.preview(e.patch);
     c.onmouseleave = c.onblur = () => g.preview(keep);

@@ -19,6 +19,14 @@ export type FxEvent = {
   swap?: boolean;
   hack?: boolean;
   finish?: boolean;
+  /** クリティカル（装甲を抜いた深い当たり）・特殊チップが効き始めた（quiet = 合図なしの付き直し、sub = 副）・効き終わった */
+  crit?: boolean;
+  special?: string;
+  quiet?: boolean;
+  sub?: boolean;
+  spEnd?: string;
+  /** 場外に落ちた（from が落ちた側） */
+  out?: boolean;
   dmg?: number;
   g?: boolean;
   kind?: string;
@@ -43,6 +51,8 @@ export interface FxScene {
   /** f フレーム目の出来事 */
   evAt: FxEvent[][];
   snaps: MachineSnapshot[];
+  /** 全フレームの車体の記録（読み済み。snapAt[陣営][フレーム]）。毎フレーム読み直さない */
+  snapAt: MachineSnapshot[][];
   i: number;
   pos: number;
   post: number;

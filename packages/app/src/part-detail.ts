@@ -2,6 +2,7 @@
  * パーツの「詳しく」の札（一覧の上に重ねて出す）。一覧は絵と数値だけにして、文字で読む物はここに集める。
  * - 大きな絵・名前・札（値段・向き・癖・エンチャント・組）
  * - 数値は大きな数字と棒（今付けている物より良ければ緑の▲、悪ければ赤の▼）
+ * - 細かい数値とレーダーチャート（part-spec.ts）
  * - 説明・使える行動・癖の説明・付けたときの注意
  * - 次の一手のボタン1つ（付ける／買って付ける）。拾ったパーツはエンチャントと分解もここ
  */
@@ -9,8 +10,9 @@ import type { Build } from '@toybot/types';
 import type { Loot } from '@toybot/economy';
 import { enchantRows, type EnchantHost } from './enchant-ui';
 import { partIcon, type PartKind } from './part-icons';
+import { radarChart, type Axis } from './part-spec';
 import { quirkPanel } from './quirk-view';
-import { statLabel } from './stat-icons';
+import { keyLabel } from './stat-icons';
 import { t, type UiKey } from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -50,11 +52,20 @@ export interface Entry {
   loot?: Loot;
   /** 武装の品か（癖の欄を出す。癖なしの品も同じ大きさの空きの欄にして札の大きさを揃える） */
   arm?: boolean;
+  /** 詳しくの札にだけ出す: レーダーチャートの軸と、細かい数値（見出し・値）。開いたときに作る */
+  radar?: () => Axis[];
+  rows?: () => [string, string][];
   /** 一覧の行を押したとき */
   onRow: () => void;
 }
 
-export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLElement {
+/** fav: お気に入りの今の状態と切り替え（持ち物のときだけ渡す。札の見出しに ★ を出す） */
+export function detailSheet(
+  g: EnchantHost,
+  e: Entry,
+  close: () => void,
+  fav: { on: boolean; toggle: () => void } | null = null,
+): HTMLElement {
   const box = h('div', 'psheet' + (e.on ? ' on' : ''));
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', e.title);
@@ -74,7 +85,15 @@ export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLEl
   const x = h('button', 'sclose', '×') as HTMLButtonElement;
   x.title = x.ariaLabel = t('close');
   x.onclick = close;
-  head.append(ic, nm, x);
+  head.append(ic, nm);
+  if (fav) {
+    const star = h('button', 'sfav' + (fav.on ? ' on' : ''), fav.on ? '★' : '☆') as HTMLButtonElement;
+    star.title = star.ariaLabel = t(fav.on ? 'favOff' : 'favOn');
+    star.setAttribute('aria-pressed', String(fav.on));
+    star.onclick = fav.toggle;
+    head.append(star);
+  }
+  head.append(x);
   box.append(head);
 
   // 中身は札の中で流す（札の大きさは中身で変えない）
@@ -84,6 +103,19 @@ export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLEl
   for (const n of e.nums) grid.append(tile(n));
   for (const n of e.cost) grid.append(tile(n, e.warn ? 'bad' : 'cost'));
   if (grid.childElementCount) body.append(grid);
+  // 細かい数値とレーダーチャート（一覧には出さない。全体の中でどのあたりの品かを形で見せる）
+  const axes = e.radar?.() ?? [],
+    rows = e.rows?.() ?? [];
+  if (axes.length >= 3 || rows.length) {
+    const more = h('div', 'sspecs');
+    if (axes.length >= 3) more.append(radarChart(axes, !e.on));
+    if (rows.length) {
+      const dl = h('dl', 'srows');
+      for (const [k, v] of rows) dl.append(h('dt', '', k), h('dd', '', v));
+      more.append(dl);
+    }
+    body.append(more);
+  }
   if (e.arm) body.append(quirkPanel(e.loot, g.build));
 
   if (e.warn) body.append(h('p', 'swarn', `⚠ ${e.warn}`));
@@ -98,7 +130,11 @@ export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLEl
   let main: HTMLButtonElement | null = null;
   if (e.state === 'owned' && !e.on) {
     main = h('button', 'buy pmain', t('equip')) as HTMLButtonElement;
-    main.onclick = () => g.set(e.patch);
+    // 付けたら札を閉じて一覧へ戻る（見てから付ける流れを2手で終える）
+    main.onclick = () => {
+      g.set(e.patch);
+      close();
+    };
   } else if (e.state === 'sale') {
     const price = g.shop.price(e.id);
     main = h('button', 'buy pmain', `${price} ${t('coins')}${t('buyEquip')}`) as HTMLButtonElement;
@@ -122,9 +158,7 @@ export function detailSheet(g: EnchantHost, e: Entry, close: () => void): HTMLEl
 function tile(n: Num, cls = ''): HTMLElement {
   const c = h('div', 'stile' + (cls ? ' ' + cls : '') + (n.vs === 1 ? ' up' : n.vs === -1 ? ' down' : ''));
   const label = h('small', '');
-  if (n.k === 'weight' || n.k === 'output') label.append(statLabel(n.k, t(n.k)));
-  else if (n.k === 'wcapS' || n.k === 'ocapS') label.append(statLabel(n.k === 'wcapS' ? 'weight' : 'output', t(n.k)));
-  else label.textContent = t(n.k);
+  label.append(keyLabel(n.k, t(n.k)));
   c.append(label, h('b', '', n.txt));
   if (n.bar !== undefined) {
     const bar = h('i', 'bar');

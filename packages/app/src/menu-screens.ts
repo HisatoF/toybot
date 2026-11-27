@@ -6,16 +6,20 @@
  * ガレージと店は展示台を使うので garage.ts が描く。
  */
 import type { Build } from '@toybot/types';
-import { GAME_DATA } from '@toybot/data';
+import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
+import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
+import { scoutCard } from './scout';
 import { bracket } from './bracket';
-import { frameName, leagueName, npcName, t } from './i18n';
+import { frameName, getLang, leagueName, npcName, stageName, t } from './i18n';
 
 export type MenuPlace = 'home' | 'versus' | 'watch';
 
 export interface MenuHooks {
+  /** 最初の持ち物より増えたか（店で買った。はじめての案内に使う） */
+  bought: () => boolean;
   build: () => Build;
   next: () => NextMatch;
   money: () => number;
@@ -26,6 +30,8 @@ export interface MenuHooks {
   fight: (kind: 'league' | 'free') => void;
   /** 勝敗予想の窓（オフラインなら null、ADR-123） */
   predict: (() => void) | null;
+  /** ランクマッチの窓（オフラインなら null） */
+  ranked: (() => void) | null;
   watch: () => void;
 }
 
@@ -101,7 +107,25 @@ export class MenuScreens {
     cart.innerHTML = navIcon('shop', 64);
     const newN = this.hk.newCount();
     const lg = n.league;
+    // はじめての案内: 次の一歩を1つだけ（guide.ts）
+    const step = nextStep(me, this.hk.bought(), n.beaten > 0 || !lg || LEAGUES.findIndex((l) => l.key === lg.key) > 0);
+    const guide: HTMLElement[] = [];
+    if (step) {
+      const g = h('div', 'hguide');
+      const go = h('button', 'buy', t(GUIDE[step].go)) as HTMLButtonElement;
+      go.onclick = () => this.hk.go(GUIDE[step].to);
+      const off = h('button', 'ghost', '×') as HTMLButtonElement;
+      off.title = off.ariaLabel = t('gdOff');
+      off.onclick = () => {
+        guideOff();
+        this.home();
+      };
+      g.append(h('b', '', t('gdTitle')), h('span', '', t(GUIDE[step].text)), go, off);
+      guide.push(g);
+    }
+    $('homeBody').classList.toggle('guided', !!step);
     $('homeBody').replaceChildren(
+      ...guide,
       tile(
         'versus',
         art(portrait(me, 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(n.opp, 1, 'hpic', 320)),
@@ -145,6 +169,9 @@ export class MenuScreens {
     return b;
   }
 
+  /** 相手の下見の札を開いているか */
+  private scout = false;
+
   private versus(): void {
     renderHead($('versusLeft'), 'versus', () => this.hk.go('home'));
     const n = this.hk.next();
@@ -154,19 +181,35 @@ export class MenuScreens {
 
     const side = (b: Build, s: 0 | 1, who: string) => {
       const c = h('div', 'vsside s' + s);
+      // 相手は、大きさの横に型の一言（どう戦ってくるか。日本語のデータだけ）
+      const tip = s === 1 && b.tip && getLang() !== 'en' ? ` · ${b.tip}` : '';
       c.append(
         portrait(b, s, 'vspic', 240),
         h('b', '', who),
-        h('span', '', frameName(b.frame, GAME_DATA.frames[b.frame].name)),
+        h('span', '', frameName(b.frame, GAME_DATA.frames[b.frame].name) + tip),
       );
       return c;
     };
     const stage = h('div', 'vsstage');
     stage.append(side(me, 0, me.name), h('span', 'mmark', 'VS'), side(n.opp, 1, npcName(n.opp.name)));
+    // 相手の下見: 押すと、装備・得意な距離・使える行動の札が帯の上に出る
+    const scout = h('button', 'ghost vscout' + (this.scout ? ' on' : ''), t('scoutBtn')) as HTMLButtonElement;
+    scout.setAttribute('aria-expanded', String(this.scout));
+    scout.onclick = () => {
+      this.scout = !this.scout;
+      if (this.scout) guideScouted();
+      this.versus();
+    };
+    stage.append(scout);
 
     const head = h('div', 'vshead');
     head.append(h('b', '', t(lg ? 'nextOpp' : 'freeFight')));
     if (lg) head.append(dots(n));
+    // リーグ戦のステージはリーグごとに決まっている
+    if (lg)
+      head.append(
+        h('span', 'vsstg', `${t('vsStage')} ${stageName(lg.stage, GAME_DATA.stages[lg.stage]?.name ?? lg.stage)}`),
+      );
     if (n.retry) head.append(h('span', 'retry', t('lostLast')));
 
     const act = h('div', 'vsact');
@@ -193,8 +236,24 @@ export class MenuScreens {
     right.append(act);
     if (!ok) right.append(h('span', 'why', t('overO')));
     bar.append(info, right);
+    if (this.scout)
+      bar.append(
+        scoutCard(n.opp, () => {
+          this.scout = false;
+          this.versus();
+        }),
+      );
     const top = h('div', 'vstop');
     top.append(...leagueRow(n));
+    // ランクマッチ（ネットの対人戦）の入口。オフラインのときは押せず、理由を出す
+    const rk = btn(
+      'secondary vsrank',
+      t('rkBtn'),
+      () => this.hk.ranked?.(),
+      t(this.hk.ranked ? 'rkBtnSub' : 'predictOff'),
+    );
+    rk.disabled = !this.hk.ranked;
+    top.append(rk);
     $('versusBody').replaceChildren(top, bracket(n, me), bar);
   }
 

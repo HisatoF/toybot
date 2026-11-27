@@ -13,6 +13,7 @@ import { BattleView, FPS } from '@toybot/render';
 import { Hud } from './hud';
 import { frameName, getLang, npcName, stageName, t, type Lang } from './i18n';
 import { renderResult, type SideStats } from './result';
+import { reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced } from './settings';
 import { pickCues, type CueEvent } from './audio/cues';
@@ -23,11 +24,14 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 /** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
 const INTRO = 2.6;
 /**
- * 決着の直前をゆっくり見せる長さ（フレーム）と速さ。
- * 36（決着の1.2秒前から）では入りが早いと hisato。18（0.6秒前から）にして、とどめの瞬間に寄せる
+ * 決着の直前をゆっくり見せる長さ（画面で見える秒数）と速さ。
+ * 36 フレーム前から（見える長さ 3.4 秒）→ 18 フレーム前から（1.7 秒）でもまだ長いと hisato。
+ * 0.1 秒にして、とどめの一瞬だけ溜める
  */
-const SLOW_FRAMES = 18;
+const SLOW_SEC = 0.1;
 const SLOW_RATE = 0.35;
+/** ゆっくりにする記録のフレーム数（見える秒数 × 速さ） */
+const SLOW_FRAMES = SLOW_SEC * FPS * SLOW_RATE;
 /** 決着から結果カードを出すまで（秒） */
 const RESULT_AT = 1.1;
 /** 大きな当たりで一瞬止める長さ（秒）。読み勝ち・締めは少し長め */
@@ -41,8 +45,13 @@ export interface MatchSetup {
   seed: number;
   /** 自分のマシンが A のとき true（結果を「あなたの勝ち」で出す） */
   mine?: boolean;
-  /** 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す */
-  onResult?: (win: Winner, rec: BattleRecord) => string | undefined;
+  /** 机の上の時間帯（リーグの番号。描画の MOODS。なければ昼下がり） */
+  mood?: number;
+  /**
+   * 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す。
+   * promo は昇格・制覇の見出し（結果の札の上に大きく出す）
+   */
+  onResult?: (win: Winner, rec: BattleRecord) => string | { note?: string; promo?: string } | undefined;
 }
 
 export class BattleScreen {
@@ -70,6 +79,11 @@ export class BattleScreen {
   private clock = $('clock');
   private canvas = $<HTMLCanvasElement>('view');
   private banner = $('banner');
+  /** 机の上の時間帯と、昇格・制覇の見出し */
+  private mood = 0;
+  private promo: string | undefined;
+  /** 自分の試合の振り返り（結果の札に出す） */
+  private review: Review | null = null;
   private introEl: HTMLElement;
   /** 画面全体の光（KO の白い閃光・読み勝ちの紫のふち） */
   private flashEl: HTMLElement;
@@ -171,6 +185,7 @@ export class BattleScreen {
     const { a, b, stage, seed } = m;
     this.mine = !!m.mine;
     this.replaying = false;
+    this.mood = m.mood ?? 0;
     const r = sim(GAME_DATA, a, b, stage, seed, true);
     const rec = createRecord(
       { engineVersion: ENGINE_VERSION, a, b, stage, seed },
@@ -188,22 +203,28 @@ export class BattleScreen {
       reads: reads[k],
     })) as [SideStats, SideStats];
     this.load(rec, [r.M[0].s.hp, r.M[1].s.hp], stats);
-    this.note = m.onResult?.(r.win, rec);
+    // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
+    this.review = m.mine ? reviewOf(r.F, r.E, a, 0) : null;
+    const out = m.onResult?.(r.win, rec);
+    this.note = typeof out === 'string' ? out : out?.note;
+    this.promo = typeof out === 'object' ? out.promo : undefined;
   }
 
   /**
    * 計算済みの試合を再生する（賭け試合の観戦。サーバーが計算し、作戦チップを抜いて渡す、ADR-049）。
-   * note は結果の下に出す一言（配当など）
+   * note は結果の下に出す一言（配当など）。mine = A が自分のマシン（ランクマッチ。結果を自分の勝ち負けで出し、振り返りも付ける）
    */
-  startReplay(r: Replay, note?: string): void {
-    this.mine = false;
+  startReplay(r: Replay, note?: string, mine = false): void {
+    this.mine = mine;
     this.replaying = true;
+    this.mood = 0;
     const rec = createRecord(
       { engineVersion: ENGINE_VERSION, a: r.builds[0], b: r.builds[1], stage: r.stage, seed: 0 },
       { win: r.win, t: r.t, ko: r.ko },
       { frames: r.frames, events: r.events },
     );
     this.load(rec, r.maxHp, r.stats);
+    this.review = mine ? reviewOf(r.frames, r.events, r.builds[0], 0) : null;
     this.note = note;
   }
 
@@ -221,6 +242,7 @@ export class BattleScreen {
       radii: [fr[a.frame].r, fr[b.frame].r],
       stage: GAME_DATA.stages[stage],
       stageKey: stage,
+      mood: this.mood,
       frames: F,
       events: E,
       win: rec.result.win,
@@ -267,7 +289,9 @@ export class BattleScreen {
       const n = document.createElement('b');
       n.textContent = name;
       const s = document.createElement('span');
-      s.textContent = frameName(b.frame, GAME_DATA.frames[b.frame].name);
+      // 大きさと、相手の型の一言（どう戦ってくるか。日本語のデータだけなので、英語では出さない）
+      const tip = b.tip && getLang() !== 'en' ? ` · ${b.tip}` : '';
+      s.textContent = frameName(b.frame, GAME_DATA.frames[b.frame].name) + tip;
       d.append(n, s);
       return d;
     };
@@ -277,7 +301,11 @@ export class BattleScreen {
     const st = document.createElement('div');
     st.className = 'istage';
     const sk = rec.input.stage;
-    st.textContent = stageName(sk, GAME_DATA.stages[sk]?.name ?? sk);
+    // ステージの名前と、机の上の時間帯（リーグが進むと変わる）
+    const mood = (['mood0', 'mood1', 'mood2', 'mood3'] as const)[((this.mood % 4) + 4) % 4];
+    // 場外のあるステージは、決まりを一言添える
+    const fall = GAME_DATA.stages[sk]?.fall ? ` · ${t('fallHint')}` : '';
+    st.textContent = `${stageName(sk, GAME_DATA.stages[sk]?.name ?? sk)} · ${t(mood)}${fall}`;
     const go = document.createElement('div');
     go.className = 'igo';
     go.textContent = t('start');
@@ -299,7 +327,9 @@ export class BattleScreen {
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
-    this.nextBtn.textContent = this.mine || this.replaying ? t('back') : t('next');
+    // ランクマッチ（自分の試合の再生）は、成績の窓へ戻る
+    this.nextBtn.textContent =
+      this.mine && this.replaying ? t('rkBack') : this.mine || this.replaying ? t('back') : t('next');
     const rec = this.rec;
     if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
     if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
@@ -310,7 +340,18 @@ export class BattleScreen {
     if (!rec || !this.stats) return;
     const next = renderResult(
       this.banner,
-      { win: rec.result.win, ko: this.ko, mine: this.mine, names: this.names(), stats: this.stats, note: this.note },
+      {
+        win: rec.result.win,
+        ko: this.ko,
+        out: rec.events?.some((e) => (e as { out?: boolean }).out),
+        mine: this.mine,
+        names: this.names(),
+        stats: this.stats,
+        note: this.note,
+        promo: this.promo,
+        back: this.mine && this.replaying ? t('rkBack') : undefined,
+        review: this.review ? reviewView(this.review, rec.input.b) : undefined,
+      },
       () => this.onNext(),
       () => this.replay(),
       this.mine && !this.replaying && this.onAgain ? () => this.onAgain!() : undefined,

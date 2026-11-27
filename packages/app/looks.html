@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toybot 見た目の型の見本</title>
+    <!-- 開発用（vite で /looks.html）。render の見た目の表から描くので、表に足した物はそのまま並ぶ -->
+    <link rel="stylesheet" href="./src/tokens.css" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/design.css" />
+  </head>
+  <body class="ds">
+    <main>
+      <header>
+        <h1>見た目の型の見本</h1>
+        <p>
+          マシンの見た目は「データの名前 → 見た目」の表で決まる（表の一覧は <code>render/src/looks.ts</code>、足し方は
+          <code>packages/render/README.md</code>）。このページは表をそのまま描いているので、パーツ・模様・エンブレムを
+          足したら、ここに並んだ絵で形・砲口・色を確かめる。表とデータが揃っているかは
+          <code>app/src/looks.test.ts</code> が見る。
+        </p>
+        <div id="lkMissing"></div>
+      </header>
+
+      <section>
+        <h2>塗りの模様</h2>
+        <p class="lead">
+          車体を開いた絵（展開図）に描いて刷る。左の札はガレージで選ぶ絵（上の面だけ）、右は S・M・L
+          に刷った姿。柄が前後・左右の面へ続くこと、丸が潰れないことを見る。
+        </p>
+        <div id="lkPatterns" class="lk-rows"></div>
+      </section>
+
+      <section>
+        <h2>エンブレム</h2>
+        <p class="lead">
+          切り抜きシール。印は2色目、台紙は印が濃い色なら生成り・明るい色なら濃い紺。どの塗りの上でも読めることを見る
+          （左から: 濃い印・明るい印・中間の印）。
+        </p>
+        <div id="lkEmblems" class="lk-grid"></div>
+      </section>
+
+      <section>
+        <h2>主武器</h2>
+        <p class="lead">
+          形と砲口を1か所（MAIN_LOOKS）に書く。発射の光と弾は砲口から出るので、形を直したら砲口も直す。
+          札の下の数字は砲口の位置（R に対する割合、x と左右の z）。
+        </p>
+        <div id="lkMain" class="lk-grid"></div>
+      </section>
+
+      <section>
+        <h2>サブ武器・装置（背負い物）</h2>
+        <p class="lead">色で種類を、形の仲間（発射筒・玉・糸巻き・缶・小箱）で働きを見分ける（PACK_LOOKS）。</p>
+        <div id="lkPack" class="lk-grid"></div>
+      </section>
+
+      <section>
+        <h2>車体 × 足回り</h2>
+        <p class="lead">大きさ（BODY）と足回り（LEG_LOOKS）の組み合わせ。重機は車輪の足回りでも履帯で描く。</p>
+        <div id="lkLegs" class="lk-grid"></div>
+      </section>
+
+      <section>
+        <h2>防御</h2>
+        <p class="lead">構えで前に出す板（盾・はねかえし板）と、左右に張る追加装甲（DEFENSE_LOOKS）。</p>
+        <div id="lkDefense" class="lk-grid"></div>
+      </section>
+    </main>
+    <script type="module" src="./src/looks-page.ts"></script>
+  </body>
+</html>

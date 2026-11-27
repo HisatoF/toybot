@@ -88,8 +88,9 @@ export function thinkAndSteer(ctx: World): void {
         me.uses++;
         if (me.s.p.legs.blink) {
           // テレポ：回避の代わりに相手の背後へ瞬間移動し、一瞬だけ当たらない
-          const R = me.s.r,
-            k = en.s.r + R + 24,
+          // 瞬間移動の行き先も、ふち（場外のあるステージ）には入らない
+          const R = me.s.r + ctx.fall,
+            k = en.s.r + me.s.r + 24,
             sx = me.x,
             sy = me.y;
           me.x = clamp(en.x + ux * k, R, 600 - R);
@@ -186,7 +187,7 @@ export function thinkAndSteer(ctx: World): void {
       if (me.windT > 0) sp *= 0.25;
       [vx, vy] = moveDir(ctx, me, en, d, ux, uy);
     }
-    [vx, vy] = escapeWall(me, mv, vx, vy);
+    [vx, vy] = escapeWall(me, mv, vx, vy, ctx.fall);
     const n = Math.hypot(vx, vy);
     if (n > 1) {
       vx /= n;

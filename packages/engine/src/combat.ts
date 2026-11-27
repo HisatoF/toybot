@@ -52,6 +52,7 @@ export function spawn(
       split: spec.split || 80,
       swap: spec.swap || undefined,
       hack: spec.hack || undefined,
+      kb: spec.kb || undefined,
     });
     src.shots++;
   }
@@ -73,8 +74,36 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
   if (ctx.rec)
     ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
 }
-/** 相手を浮かせる（うちあげアーム・ばね床）。浮いている間は動けず、地上向きの弾が当たらない */
-export function launchUp(ctx: World, src: Machine, en: Machine, t: number) {
+/**
+ * 向き (ux, uy) へ、合計 dist だけ滑るように押す（毎フレーム exp(-kbDecay·dt) 倍に減る速さ）。
+ * 押されない車体（履帯・厚手アーマーの相性）は動かない。ただし浮いている間（air）は踏ん張れないので動く
+ */
+export function shove(ctx: World, m: Machine, ux: number, uy: number, dist: number, air = false): void {
+  if ((m.s.noKB && !air) || !(dist > 0)) return;
+  const v = (dist * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
+  m.kbx += ux * v;
+  m.kby += uy * v;
+  m.shoveT = ctx.t + SHOVE_SEC;
+}
+/** 押す技で押されたあと、押しが端を越えられる長さ（秒。滑りがほぼ止まるまで） */
+const SHOVE_SEC = 0.6;
+/**
+ * 相手を浮かせる（うちあげアーム・ばね床）。浮いている間は動けず、地上向きの弾が当たらない。
+ * 重さの差で飛ぶ向きと距離が変わる（rules.ringOut.throw）: 軽い相手ほど遠くへ飛び、自分より重い相手はあまり動かず、打ち上げた側が反動で下がる。
+ * byDevice = 置いた物（ばね床）で浮かせた（決まった重さの物として数え、反動はない）
+ */
+export function launchUp(ctx: World, src: Machine, en: Machine, t: number, byDevice = false) {
+  const TH = ctx.ringOut?.throw;
+  if (TH) {
+    const from = byDevice ? (ctx.motion.knock?.refWeight ?? 45) : src.s.weight;
+    const ratio = from / Math.max(1, en.s.weight),
+      k = clamp(ratio, TH.min, TH.max);
+    const dx = en.x - src.x,
+      dy = en.y - src.y,
+      d = Math.hypot(dx, dy) || 1;
+    shove(ctx, en, dx / d, dy / d, TH.base * k, true);
+    if (!byDevice && ratio < 1) shove(ctx, src, -dx / d, -dy / d, TH.base * TH.recoil * (1 / k - 1));
+  }
   en.airT = t;
   en.airMax = t;
   en.launched = true;
@@ -153,16 +182,38 @@ export function hurt(
     if (dmg > 0) tgt.evHurt = ctx.t;
     if (blk > 0) tgt.evGuarded = ctx.t;
   }
+  // クリティカル: 自分で撃った・殴った命中がときどき深く入る（傷が mul 倍・装甲を無視）。構えて受けた分は減ったまま
+  const CR = ctx.crit;
+  let crit = false;
+  // 読み勝ちの見返り: 読み勝ちから CR.read 秒のあいだ、読み勝った側の命中は必ずクリティカル（乱数は引かない）
+  let readCrit = false;
+  if (CR && dmg > 0 && CR.kinds.includes(kind)) {
+    readCrit = !!CR.read && ctx.t - (src.evRead ?? -99) <= CR.read;
+    crit = readCrit || ctx.r() < CR.chance * qmul(ctx, src, 'crit');
+    if (crit) dmg *= CR.mul;
+  }
   // 被弾の押し（ADR-129）：武器の種類ごとの押す力 × 傷の大きさ ÷ マシンの重さ。明示の kb（ハンマー・着地）も重さで割る
+  // 明示の kb は「押す技」。場外のあるステージで端を越えられるのは、押す技で押された間だけ
+  const pushy = !!kb;
   const KN = ctx.motion.knock;
   if (KN && dmg > 0) {
     const wk = clamp(KN.refWeight / Math.max(1, tgt.s.weight), KN.minMul, KN.maxMul);
     kb = kb ? kb * wk : (KN.kind[kind] ?? 0) * KN.perDmg * dmg * wk;
     // 詰めている・踏み込んでいる最中は前へ踏ん張るので押されにくい
-    if (KN.charge != null && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
+    // 浮いている間は踏ん張れない
+    if (KN.charge != null && !(tgt.airT > 0) && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
+  // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
+  // クリティカルは装甲を無視する。押す力は装甲で変えない
+  const raw = dmg;
+  if (!crit && tgt.s.armor > 0 && dmg > 0) dmg = Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor);
+  // 装甲で3割以上弾かれた命中（画面で「弾かれた」と分かるように印を残す）
+  const dull = dmg <= raw * 0.7 && raw > 0;
   tgt.hp -= dmg;
+  // 特殊チップのきっかけ: 耐久が初めて3割以下になった時（特殊チップがあるときだけ覚える）
+  if (tgt.sp && tgt.evLow === undefined && tgt.hp > 0 && tgt.hp <= tgt.s.hp * 0.3) tgt.evLow = ctx.t;
+  if (tgt.sp && tgt.evHalf === undefined && tgt.hp > 0 && tgt.hp <= tgt.s.hp * 0.5) tgt.evHalf = ctx.t;
   src.dealt += dmg;
   tgt.taken += dmg;
   tgt.blocked += blk;
@@ -182,7 +233,8 @@ export function hurt(
     src.kbx += (ddx / d) * v;
     src.kby += (ddy / d) * v;
   }
-  if (kb && !tgt.s.noKB) {
+  // 押されない車体も、浮いている間は踏ん張れない
+  if (kb && (!tgt.s.noKB || tgt.airT > 0)) {
     const ddx = tgt.x - src.x,
       ddy = tgt.y - src.y,
       d = Math.hypot(ddx, ddy) || 1;
@@ -190,6 +242,7 @@ export function hurt(
     const v = (kb * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
     tgt.kbx += (ddx / d) * v;
     tgt.kby += (ddy / d) * v;
+    if (pushy) tgt.shoveT = ctx.t + SHOVE_SEC;
   }
   if (ctx.rec)
     ctx.E.push({
@@ -198,6 +251,9 @@ export function hurt(
       hit: true,
       dmg: Math.round(dmg),
       g: blk > 0,
+      crit: crit || undefined,
+      rd: readCrit || undefined,
+      ar: dull || undefined,
       kind,
       sx: src.x,
       sy: src.y,

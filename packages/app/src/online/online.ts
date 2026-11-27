@@ -7,7 +7,7 @@ import type { Ench } from '@toybot/types';
 import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
 import { httpApi, sync, type Api } from './client';
-import type { BetResult, GhostCard, MatchView, Replay } from './predict-api';
+import type { BetResult, GhostCard, MatchView, RankedHome, RankedResult, Replay } from './predict-api';
 import {
   current,
   pendingCoins,
@@ -105,6 +105,24 @@ export class Online {
     }
   }
 
+  /** 特殊チップの副を引く。抽選はサーバーが決める。送り待ち（買い物など）を先に送ってから頼む。できなければ null */
+  async rollSpecial(key: string): Promise<string | null> {
+    await this.flush();
+    if (!this.connected || this.saved.state.queue.length) return null;
+    try {
+      const r = await this.api.call('POST', '/special-roll', { key });
+      if (r.status !== 200) return null;
+      const x = r.body as { save: SoloState; sub: string };
+      this.saved.state = { ...this.saved.state, confirmed: x.save };
+      this.save();
+      this.onChange();
+      return x.sub;
+    } catch {
+      this.connected = false;
+      return null;
+    }
+  }
+
   /** ログインして（まだなら）送り待ちを送り、券を補う。重ねて呼ばれたら前のが終わるのを待つ */
   flush(): Promise<void> {
     if (this.busy) return this.busy;
@@ -146,6 +164,28 @@ export class Online {
       this.save();
       this.onChange();
       return { ok: true, match: x.match };
+    } catch {
+      this.connected = false;
+      return { ok: false, error: 'offline' };
+    }
+  }
+  /** ランクマッチの入口（自分の成績と上位の人）。つながらなければ null */
+  async ranked(): Promise<RankedHome | null> {
+    await this.flush();
+    return this.get<RankedHome>('GET', '/ranked');
+  }
+  /**
+   * ランクマッチを1試合する。相手・ステージ・種はサーバーが決めて計算し、再生用の記録とレートの動きを返す。
+   * 買い物などの送り待ちを先に送ってから（サーバーの持ち物で構成を確かめるため）
+   */
+  async playRanked(build: Build): Promise<{ ok: true; result: RankedResult } | { ok: false; error: string }> {
+    await this.flush();
+    try {
+      const r = await this.api.call('POST', '/ranked/play', { build });
+      this.connected = true;
+      if (r.status !== 200)
+        return { ok: false, error: (r.body as { error?: string } | null)?.error ?? String(r.status) };
+      return { ok: true, result: r.body as RankedResult };
     } catch {
       this.connected = false;
       return { ok: false, error: 'offline' };

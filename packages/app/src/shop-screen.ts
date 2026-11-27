@@ -23,7 +23,7 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
   return e;
 }
 
-/** 店で扱う品の鍵（車体・武装・読む条件） */
+/** 店で扱う品の鍵（車体・武装・読む条件・特殊チップ） */
 function allKeys(): string[] {
   const D = GAME_DATA;
   return [
@@ -32,6 +32,7 @@ function allKeys(): string[] {
     ...Object.entries(D.conditions)
       .filter(([, c]) => c.g === '読む')
       .map(([k]) => `cond.${k}`),
+    ...Object.keys(D.specials ?? {}).map((k) => `special.${k}`),
   ];
 }
 

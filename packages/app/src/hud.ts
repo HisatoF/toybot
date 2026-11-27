@@ -6,6 +6,8 @@ import type { BattleEvent, Build } from '@toybot/types';
 import { readMachine } from '@toybot/record';
 import type { BattleView } from '@toybot/render';
 import { actionName, npcName, t } from './i18n';
+import { specialName } from './special-text';
+import { momentAt, momentsOf, type Moment } from './moments';
 
 export interface HudMatch {
   builds: [Build, Build];
@@ -29,6 +31,20 @@ type Ev = BattleEvent & {
   dmg?: number;
   n?: number;
   g?: boolean;
+  /** クリティカル・装甲で大きく弾かれた命中・特殊チップが効き始めた */
+  crit?: boolean;
+  /** 読み勝ちの見返りで出たクリティカル */
+  rd?: boolean;
+  ar?: boolean;
+  special?: string;
+  /** 特殊チップの副が効き始めた */
+  sub?: boolean;
+  /** 合図なしの付き直し（効いている間の絵のためだけの記録） */
+  quiet?: boolean;
+  /** 場外に落ちた（from が落ちた側） */
+  out?: boolean;
+  /** ため撃ち（待って強くなったサブ武器の一発）の倍率 */
+  charged?: number;
   kind?: string;
   tx: number;
   ty: number;
@@ -42,6 +58,8 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
 };
 
 /** 行動名を出す長さ（試合の 30 フレーム = 1 秒）と、終わりに薄れていく長さ */
+/** 副の特殊チップの合図を、主の合図より下げて出す量（px）。主の文字 1 行ぶん */
+const SUB_POP_DROP = 24;
 const TAG_FRAMES = 18;
 const TAG_FADE = 5;
 
@@ -87,6 +105,9 @@ export class Hud {
   private plates: { box: HTMLElement; name: HTMLElement; sub: HTMLElement }[] = [];
   private overs: Over[] = [];
   private timer: HTMLElement;
+  /** 実況の札（先制・逆転・追い上げ・あとわずか）と、その試合の山場の一覧 */
+  private telop: HTMLElement;
+  private moments: { frames: unknown; list: Moment[] } | null = null;
   private popPool: HTMLElement[] = [];
   private m: HudMatch | null = null;
   /** 大きく見せる1台（自分のマシンなど）。無ければ全員同じ大きさ */
@@ -108,6 +129,8 @@ export class Hud {
       this.overs.push({ box, tag, ghost, bar: el('', track, 'i'), num: el('onum', g) });
     }
     this.timer = el('timer', root);
+    this.telop = el('telop', root);
+    this.telop.hidden = true;
   }
 
   load(m: HudMatch): void {
@@ -167,6 +190,28 @@ export class Hud {
     });
   }
 
+  /** 実況の札: 記録の耐久の動きから拾った山場を、起きてから 1.6 秒だけ時計の下に出す（再生位置から決まる） */
+  private showMoment(frames: readonly { a: unknown[]; b: unknown[] }[], i: number, post: number): void {
+    const m = this.m!;
+    if (this.moments?.frames !== frames) {
+      const hp = frames.map((f) => [f.a[2] as number, f.b[2] as number] as const);
+      this.moments = { frames, list: momentsOf(hp, m.maxHp) };
+    }
+    const hit = post === 0 ? momentAt(this.moments.list, i) : null;
+    this.telop.hidden = !hit;
+    if (!hit) return;
+    const { kind, side } = hit.m;
+    const key = { first: 'mFirst', turn: 'mTurn', chase: 'mChase', clutch: 'mClutch' } as const;
+    const b = side === 1 ? m.builds[1] : m.builds[0];
+    const who = side < 0 ? '' : m.mine && side === 0 ? b.name : npcName(b.name);
+    this.telop.textContent = who ? `${t(key[kind])} ${who}` : t(key[kind]);
+    this.telop.className = `telop ${kind}` + (side < 0 ? '' : side === 0 ? ' a' : ' b');
+    // 出るときに少し弾み、終わりに薄れる
+    const a = hit.age;
+    this.telop.style.opacity = String(Math.min(1, a * 8, (1 - a) * 4));
+    this.telop.style.transform = `translateX(-50%) scale(${(1 + 0.25 * Math.max(0, 1 - a * 6)).toFixed(3)})`;
+  }
+
   update(view: BattleView, frames: readonly { a: unknown[]; b: unknown[] }[], pos: number, post: number): void {
     const m = this.m;
     if (!m) return;
@@ -204,6 +249,7 @@ export class Hud {
       o.box.style.left = `${at[k].x}px`;
       o.box.style.top = `${y}px`;
     });
+    this.showMoment(frames, i, post);
     const sec = Math.max(0, 60 - i / 30);
     this.timer.textContent = sec.toFixed(0);
     this.timer.classList.toggle('hurry', sec <= 10 && post === 0);
@@ -215,7 +261,10 @@ export class Hud {
       let text = '',
         color = '#F3F1EA',
         size = 16,
-        life = 24 / 36;
+        life = 24 / 36,
+        px = ev.tx,
+        py = ev.ty,
+        dy = 0;
       if (ev.read) {
         text = t('readWin');
         color = '#9B8CFF';
@@ -226,11 +275,53 @@ export class Hud {
         color = ev.finish ? '#FFC845' : '#B8F0FF';
         size = 20;
         life = 30 / 36;
+      } else if (ev.charged) {
+        // ため撃ち: 撃った側の上に、倍率つきで
+        const me = snaps[ev.from];
+        text = `${t('chargedPop')} ×${ev.charged}`;
+        color = '#FFC845';
+        size = 18;
+        px = me.x;
+        py = me.y;
+      } else if (ev.out) {
+        text = t('outPop');
+        color = '#FF8A5C';
+        size = 26;
+        life = 1;
+      } else if (ev.special && ev.quiet) continue;
+      else if (ev.special) {
+        // 特殊チップが効き始めた: 付けたマシンの上に名前を出す
+        const me = snaps[ev.from];
+        // 副（もう 1 つの効き目）は、名前だけを小さく控えめに
+        text = ev.sub ? specialName(ev.special) : `${specialName(ev.special)}！`;
+        color = '#FFC845';
+        size = ev.sub ? 15 : 22;
+        // 主と同じ瞬間に効き始めても文字が重ならないよう、副は一段下に出す
+        if (ev.sub) dy = SUB_POP_DROP;
+        life = 1;
+        px = me.x;
+        py = me.y;
       } else if (ev.beam || ev.bank || ev.bounceAt || ev.fire || ev.boom) continue;
-      else {
+      else if (ev.crit) {
+        // クリティカル: 大きく、赤みのある色で
+        // 読み勝ちの見返りで出た分は、読みの紫で「読みクリティカル」
+        text = `${t(ev.rd ? 'readCritPop' : 'critPop')} -${ev.dmg}`;
+        color = ev.rd ? '#B9A8FF' : '#FF8A5C';
+        size = 20;
+        life = 30 / 36;
+      } else {
         text = ev.hit ? `-${ev.dmg}` : t('dodged');
-        color = !ev.hit ? '#F3F1EA' : ev.kind === 'reflected' ? '#8FD3E8' : ev.g ? '#9B8CFF' : '#FFE08A';
-        size = ev.hit ? 20 : 14;
+        // 装甲で弾かれた命中は、くすんだ色で小さく
+        color = !ev.hit
+          ? '#F3F1EA'
+          : ev.kind === 'reflected'
+            ? '#8FD3E8'
+            : ev.g
+              ? '#9B8CFF'
+              : ev.ar
+                ? '#B9C0C8'
+                : '#FFE08A';
+        size = !ev.hit ? 14 : ev.ar ? 15 : 20;
       }
       if (age > life) continue;
       const k = age / life;
@@ -240,13 +331,13 @@ export class Hud {
         this.popPool.push(p);
       }
       used++;
-      const at = view.project(ev.tx, ev.ty, 40);
+      const at = view.project(px, py, 40);
       p.hidden = false;
       p.textContent = text;
       p.style.color = color;
       p.style.fontSize = `${size}px`;
       p.style.left = `${at.x + 14}px`;
-      p.style.top = `${at.y - k * 30}px`;
+      p.style.top = `${at.y - k * 30 + dy}px`;
       p.style.opacity = String(Math.min(1, (1 - k) * 1.6));
       // ぽんと大きく出てから落ち着く
       const sc = k < 0.1 ? 0.5 + (k / 0.1) * 0.8 : Math.max(1, 1.3 - (k - 0.1) * 2);

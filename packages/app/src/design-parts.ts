@@ -45,6 +45,9 @@ const shop: ShopAccess = {
   locks: () => 1,
   scrap: () => false,
   enchant: async () => null,
+  specialSub: () => undefined,
+  specialRollCost: () => 0,
+  rollSpecial: async () => null,
 };
 
 /** 一覧（listId があれば）と、詳しくの札を1枚（open の行を開いた状態） */
@@ -92,6 +95,7 @@ function demoNav(): void {
   const lg = LEAGUES[0];
   const opp = NPCS.find((n) => n.name === lg.npcs[1]) ?? NPCS[0];
   new MenuScreens({
+    bought: () => false,
     build: () => DEFAULT_BUILD,
     next: () => ({ opp, league: lg, beaten: 1, retry: false }),
     money: () => 200,
@@ -100,6 +104,7 @@ function demoNav(): void {
     go: () => {},
     fight: () => {},
     predict: null,
+    ranked: null,
     watch: () => {},
   }).render('home');
   renderHead($('dsHead'), 'shop', () => {});

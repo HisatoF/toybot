@@ -46,9 +46,13 @@
   right: 20px;
   bottom: 18px;
   display: grid;
-  /* 左に耐久・速さ、右に重量と出力を縦2段、その下に使える行動 */
+  /* 左に耐久・速さ、右に重量と出力を縦2段。使える行動と注意は下に全幅で置く（行動が多くても棒の位置が動かない） */
   grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto auto;
+  grid-template-areas:
+    'nums weight'
+    'nums output'
+    'acts acts'
+    'warn warn';
   gap: 8px 20px;
   align-items: center;
   background: var(--panel);
@@ -56,9 +60,15 @@
   padding: 12px 16px;
 }
 #gstats .nums {
-  grid-row: span 3;
+  grid-area: nums;
   display: flex;
   gap: 18px;
+}
+#gstats .m-weight {
+  grid-area: weight;
+}
+#gstats .m-output {
+  grid-area: output;
 }
 #gstats .num {
   display: flex;
@@ -106,31 +116,59 @@
   background: var(--a);
   border-radius: var(--r-xs);
 }
-.meter.over .track i {
+.meter.exceed .track i {
   background: var(--b);
 }
-.meter.over .v {
-  color: var(--b);
+.meter.exceed .v {
+  color: var(--b-fg);
   font-weight: 800;
 }
 #gstats .acts {
-  grid-column: 2;
+  grid-area: acts;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }
 .pill {
+  font: inherit;
   font-size: var(--fs-sm);
   font-weight: 700;
   padding: 2px 9px;
+  border: 0;
   border-radius: var(--r-md);
   background: rgba(155, 140, 255, 0.25);
   color: var(--read-ink);
 }
+/* 使える行動は押すと説明が出る */
+button.pill {
+  cursor: pointer;
+  padding: 4px 10px;
+}
+button.pill:hover,
+button.pill.on {
+  background: rgba(155, 140, 255, 0.45);
+}
+.acthelp {
+  flex-basis: 100%;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.acthelp b {
+  margin-right: var(--sp-2);
+}
+.acthelp small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
 #gstats .warn {
-  grid-column: 1 / -1;
-  color: var(--b);
+  grid-area: warn;
+  color: var(--b-fg);
   font-weight: 800;
   font-size: var(--fs-sm);
 }
@@ -161,7 +199,7 @@
   font: inherit;
   font-weight: 800;
   font-size: var(--fs-base);
-  color: var(--paper);
+  color: var(--fg);
   background: var(--fill-2);
   border: 0;
   border-radius: var(--r-md);
@@ -170,8 +208,8 @@
 }
 .tabs button.on,
 .chip.on {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--fg);
+  color: var(--on-fg);
 }
 .ghost {
   font-size: var(--fs-sm);
@@ -195,7 +233,7 @@
 .opt {
   font: inherit;
   text-align: left;
-  color: var(--paper);
+  color: var(--fg);
   background: var(--fill-1);
   border: 2px solid transparent;
   border-radius: var(--r-lg);
@@ -212,7 +250,7 @@
   background: var(--edge);
 }
 .opt.on {
-  border-color: var(--a);
+  border-color: var(--a-fg);
   background: rgba(79, 209, 197, 0.12);
 }
 .opt .top {
@@ -254,8 +292,55 @@
   cursor: pointer;
 }
 .sw.on {
-  border-color: var(--paper);
+  border-color: var(--fg);
   box-shadow: 0 0 0 3px var(--a);
+}
+/* 模様・エンブレムを選ぶ札（今の色で描いた絵＋名前） */
+.tilerow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.ptile {
+  font: inherit;
+  color: inherit;
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  padding: 6px 6px 5px;
+  background: var(--fill-1);
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.ptile canvas {
+  display: block;
+  height: 44px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.ptile.pt-pat canvas {
+  width: 88px;
+}
+.ptile.pt-em canvas {
+  width: 44px;
+}
+.ptile span {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  opacity: 0.75;
+}
+.ptile:hover {
+  background: var(--fill-2);
+  transform: translateY(-1px);
+}
+.ptile.on {
+  border-color: var(--a-fg);
+  background: var(--fill-3);
+}
+.ptile.on span {
+  opacity: 1;
 }
 .chip {
   font-size: var(--fs-sm);
@@ -265,11 +350,11 @@ input.name {
   font: inherit;
   font-size: var(--fs-xl);
   font-weight: 800;
-  color: var(--ink);
-  background: var(--paper);
-  border: 0;
+  color: var(--fg);
+  background: var(--surface-sunk);
+  border: 2px solid var(--edge);
   border-radius: var(--r-md);
-  padding: 9px 12px;
+  padding: 7px 12px;
 }
 .note {
   font-size: var(--fs-xs);
@@ -335,14 +420,13 @@ button:focus-visible {
     min-height: 0;
   }
   #gstats {
-    grid-template-columns: auto 1fr;
-  }
-  #gstats .nums {
-    grid-row: auto;
-    grid-column: span 2;
-  }
-  #gstats .acts {
-    grid-column: span 2;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'nums'
+      'weight'
+      'output'
+      'acts'
+      'warn';
   }
 }
 
@@ -393,8 +477,8 @@ button:focus-visible {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--fg);
+  color: var(--on-fg);
   font-size: var(--fs-xs);
   font-weight: 900;
   display: grid;
@@ -406,11 +490,12 @@ button:focus-visible {
 .mini {
   font: inherit;
   font-size: var(--fs-xs);
-  width: 28px;
-  height: 28px;
+  /* 入れ替え・外すの押す所（指でも押しやすい大きさ） */
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: var(--r-sm);
-  color: var(--paper);
+  color: var(--fg);
   background: var(--fill-2);
   cursor: pointer;
 }
@@ -421,14 +506,14 @@ button:focus-visible {
 .need {
   flex-basis: 100%;
   font-size: var(--fs-xs);
-  color: var(--b);
+  color: var(--b-fg);
   padding-left: 28px;
 }
 .addchip {
   font: inherit;
   font-size: var(--fs-sm);
   font-weight: 800;
-  color: var(--paper);
+  color: var(--fg);
   background: transparent;
   border: 1px dashed var(--fill-4);
   border-radius: var(--r-md);
@@ -457,11 +542,11 @@ button:focus-visible {
   margin: 2px 0 0;
 }
 .delta.up {
-  color: var(--good);
+  color: var(--good-fg);
   background: rgba(127, 224, 176, 0.14);
 }
 .delta.down {
-  color: var(--b);
+  color: var(--b-fg);
   background: rgba(255, 122, 107, 0.14);
 }
 #gstats.previewing {
@@ -476,7 +561,7 @@ button:focus-visible {
   opacity: 0.45;
 }
 #gopp .why {
-  color: var(--b);
+  color: var(--b-fg);
   font-size: var(--fs-xs);
   font-weight: 800;
   margin-top: 2px;
@@ -542,18 +627,18 @@ details.own .role {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 2px solid rgba(243, 241, 234, 0.5);
+  border: 2px solid var(--fill-6);
 }
 #gopp .dots i.done {
   background: var(--glow);
   border-color: var(--glow);
 }
 #gopp .dots i.now {
-  border-color: var(--paper);
+  border-color: var(--fg);
   box-shadow: 0 0 0 2px rgba(255, 200, 69, 0.45);
 }
 #gopp .retry {
-  color: var(--glow);
+  color: var(--glow-fg);
   font-size: var(--fs-xs);
   font-weight: 800;
   margin-top: 2px;
@@ -563,7 +648,7 @@ details.own .role {
   margin-right: 10px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  color: var(--glow);
+  color: var(--glow-fg);
   white-space: nowrap;
 }
 /* 確認待ちのコイン（オンラインで、まだサーバーが確かめていない分、ADR-126） */
@@ -583,7 +668,7 @@ details.own .role {
 }
 .opt .ptag.price {
   background: rgba(255, 200, 69, 0.16);
-  color: var(--glow);
+  color: var(--glow-fg);
 }
 .opt .ptag.lock {
   background: var(--fill-2);
@@ -591,7 +676,7 @@ details.own .role {
 }
 .opt .ptag.lock.reward {
   background: rgba(127, 224, 176, 0.14);
-  color: var(--good);
+  color: var(--good-fg);
 }
 .opt.locked b {
   opacity: 0.5;
@@ -619,7 +704,7 @@ details.own .role {
   cursor: default;
 }
 .buyrow .why {
-  color: var(--b);
+  color: var(--b-fg);
   font-size: var(--fs-xs);
   font-weight: 800;
 }
@@ -632,7 +717,7 @@ details.own .role {
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  color: var(--paper);
+  color: var(--fg);
   background: var(--fill-2);
   border: 1px solid var(--fill-4);
   border-radius: var(--r-md);
@@ -645,7 +730,7 @@ details.own .role {
 }
 .secondary small {
   font-size: var(--fs-xs);
-  color: var(--glow);
+  color: var(--glow-fg);
   font-weight: 800;
 }
 .secondary:disabled {
@@ -699,10 +784,43 @@ details.own .role {
 }
 .shelfrow .why,
 .presets .opt .why {
-  color: var(--b);
+  color: var(--b-fg);
   font-weight: 800;
 }
 .presets .opt:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* 作戦タブ: 持っている読みチップを使っていないときの一押し */
+.readtry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: rgba(155, 140, 255, 0.14);
+  border: 1px dashed var(--read);
+  font-size: var(--fs-sm);
+}
+.readtry span {
+  grid-column: 1 / -1;
+}
+.readtry b {
+  color: var(--read-ink);
+}
+.readtry .buy {
+  font: inherit;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--glow);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 6px 16px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--glow-deep);
+}
+.trybtn {
+  align-self: flex-start;
 }

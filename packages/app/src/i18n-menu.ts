@@ -3,7 +3,11 @@
  */
 export const MENU = {
   navHome: { ja: 'ホーム', en: 'Home' },
-  shopSub: { ja: '車体・武装・作戦の条件を買う', en: 'Buy chassis, weapons and conditions' },
+  shopSub: { ja: '車体・武装・読みチップを買う', en: 'Buy chassis, weapons and read chips' },
+  readHelp: {
+    ja: '相手の溜めやスキを見て動くためのチップです。買うと、作戦の「もし◯◯なら」で選べるようになります。読み勝ちすると、直後 1.5 秒の攻撃が必ずクリティカルになります。',
+    en: 'Chips that react to the rival\'s wind-ups and openings. Buy one to pick it as the "if" of a tactic. After you win a read, your hits are guaranteed crits for 1.5 seconds.',
+  },
   shopNewSub: { ja: '新しい品が並んでいます', en: 'New items in stock' },
   watchSub: { ja: '勝敗予想・NPC どうしの試合', en: 'Predictions and NPC matches' },
   toWatch: { ja: '予想・観戦へ', en: 'Back to Watch' },
@@ -45,7 +49,7 @@ export const MENU = {
     en: 'Watch league rivals fight each other for ideas.',
   },
   watchGo: { ja: '観戦する', en: 'Watch' },
-  rebuild: { ja: '組み直す', en: 'Rebuild' },
+  rebuild: { ja: 'ガレージに戻る', en: 'Back to garage' },
   nextMatch: { ja: '次の試合', en: 'Next match' },
   toGarage: { ja: 'ガレージへ', en: 'Garage' },
 } as const;

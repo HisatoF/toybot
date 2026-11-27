@@ -1,0 +1,65 @@
+/**
+ * はじめての案内: ホームの上に「次の一歩」を1つだけ出す（試合 → 相手の下見 → 読みチップ → 買い物）。
+ * 説明を読ませるのではなく、押すとその場所へ行けるようにする。全部済むか、閉じたら二度と出さない。
+ * 済んだかどうかは、できるだけ実際の状態（作戦・持ち物）から決め、覚えるのは「試合をした」「下見をした」だけ。
+ */
+import { GAME_DATA } from '@toybot/data';
+import type { Build } from '@toybot/types';
+import { ROLES } from '@toybot/types';
+import type { UiKey } from './i18n';
+
+const KEY = 'toybot.guide.v1';
+interface Saved {
+  played?: number;
+  scouted?: boolean;
+  off?: boolean;
+}
+function load(): Saved {
+  try {
+    return (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Saved) ?? {};
+  } catch {
+    return {};
+  }
+}
+function save(x: Saved): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(x));
+  } catch {
+    /* 保存できなくても遊べる */
+  }
+}
+
+/** 自分の試合を1つ終えた */
+export const guidePlayed = (): void => save({ ...load(), played: (load().played ?? 0) + 1 });
+/** 相手の下見の札を開いた */
+export const guideScouted = (): void => save({ ...load(), scouted: true });
+/** 案内を閉じた（もう出さない） */
+export const guideOff = (): void => save({ ...load(), off: true });
+
+/** 読みの条件（店の棚「読みチップ」）を作戦で使っているか */
+export const usesRead = (b: Build): boolean =>
+  ROLES.some((r) => b.chips[r].some((c) => GAME_DATA.conditions[c.if]?.g === '読む'));
+
+export type GuideStep = 'fight' | 'scout' | 'read' | 'shop';
+/** 案内の1歩: 文と、押したときの行き先 */
+export const GUIDE: Record<GuideStep, { text: UiKey; go: UiKey; to: 'versus' | 'garage' | 'shop' }> = {
+  fight: { text: 'gdFight', go: 'gdToVersus', to: 'versus' },
+  scout: { text: 'gdScout', go: 'gdToVersus', to: 'versus' },
+  read: { text: 'gdRead', go: 'gdToGarage', to: 'garage' },
+  shop: { text: 'gdShop', go: 'gdToShop', to: 'shop' },
+};
+
+/**
+ * 次の一歩（全部済んでいれば null）。bought は「最初の持ち物より増えたか」（店で買った）、
+ * started は「リーグで1人でも倒したか」
+ */
+export function nextStep(b: Build, bought: boolean, started = false): GuideStep | null {
+  const s = load();
+  if (s.off) return null;
+  // started: リーグがもう進んでいる（案内を入れる前から遊んでいる人に「まず1試合」は出さない）
+  if (!s.played && !started) return 'fight';
+  if (!s.scouted) return 'scout';
+  if (!usesRead(b)) return 'read';
+  if (!bought) return 'shop';
+  return null;
+}
