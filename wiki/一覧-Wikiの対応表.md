@@ -45,6 +45,7 @@
 | `packages/engine/src/sim.ts` | [遊びの決まり](遊びの決まり.md) |
 | `packages/engine/src/version.ts` | [遊びの決まり](遊びの決まり.md)、[一覧-コマンドと版](一覧-コマンドと版.md) |
 | `packages/render/README.md` | [README](README.md)、[画面とデザインの型](画面とデザインの型.md)、[手引き-ステージとリーグを足す](手引き-ステージとリーグを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md)、[手引き-見た目を足す](手引き-見た目を足す.md) |
+| `packages/render/src/motion.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/render/src/special-looks.ts` | [画面とデザインの型](画面とデザインの型.md)、[手引き-チップを足す](手引き-チップを足す.md) |
 | `packages/server/README.md` | [遊びの決まり](遊びの決まり.md)、[用語集](用語集.md) |
 | `packages/tools/src/golden.ts` | [手引き-数値を変えたとき](手引き-数値を変えたとき.md) |
