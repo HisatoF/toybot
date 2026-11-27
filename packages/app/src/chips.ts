@@ -11,6 +11,7 @@ import { stats } from '@toybot/engine';
 import { actionName, condName, getLang, leagueName, presetText, t, type UiKey } from './i18n';
 import { usesRead } from './guide';
 import type { ShopAccess } from './shop-access';
+import { specialPanel, specialShelf } from './special-ui';
 
 const ROLE_LABEL: Record<Role, UiKey> = { mv: 'roleMv', at: 'roleAt', df: 'roleDf' };
 const ROLE_DEFAULT: Record<Role, UiKey> = { mv: 'dfltMv', at: 'dfltAt', df: 'dfltDf' };
@@ -55,6 +56,8 @@ export function renderChips(
   refresh: () => void,
   /** この作戦で練習試合をする（賞金・進みなし）。渡したときだけボタンを出す */
   onTry?: () => void,
+  /** 特殊チップを付け替える（undefined で外す）。渡したときだけ選ぶ所を出す */
+  onSpecial?: (key: string | undefined) => void,
 ): HTMLElement[] {
   const D = GAME_DATA;
   const s = stats(D, b);
@@ -130,6 +133,8 @@ export function renderChips(
   sum.append(h('b', '', t('ownTactics')), h('span', 'count' + (n >= max ? ' full' : ''), `${n} / ${max}`));
   own.append(sum, h('p', 'note', t('chipsNote')));
   out.push(own);
+  // 特殊チップ（1枚だけ付ける切り札）は、チップ一式とは別に選ぶ
+  if (onSpecial) out.push(...specialPanel(b, onSpecial, shop));
 
   /**
    * 選ぶボタンと選び窓（プルダウンの代わり）。押すと下に選択肢を見出しごとに並べ、選ぶと閉じる。
@@ -330,5 +335,5 @@ export function condShelf(shop: ShopAccess, refresh: () => void, isNew: (key: st
     }
     box.append(row);
   }
-  return [box];
+  return [box, specialShelf(shop, refresh, isNew)];
 }

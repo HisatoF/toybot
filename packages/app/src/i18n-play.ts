@@ -66,4 +66,25 @@ export const PLAY = {
   scoutMid: { ja: '中くらい', en: 'Mid' },
   scoutFar: { ja: '遠い', en: 'Long' },
   scoutGear: { ja: '装備', en: 'Loadout' },
+  // 特殊チップ（1枚だけ付ける切り札）
+  spTitle: { ja: '特殊チップ（1枚だけ）', en: 'Special chip (one only)' },
+  spNote: {
+    ja: '移動・攻撃・防御のチップとは別の枠。きっかけが来ると、数秒だけ効きます。',
+    en: 'A separate slot from move / attack / defend chips. When its trigger comes, it works for a few seconds.',
+  },
+  spNone: { ja: 'なし', en: 'None' },
+  spShelf: { ja: '特殊チップ', en: 'Special chips' },
+  spShelfHelp: {
+    ja: '作戦に1枚だけ付けられる切り札です。買ったらガレージの「作戦」で付けます。',
+    en: 'A trump card: one per machine. After buying, equip it under Garage > Tactics.',
+  },
+  spInShop: { ja: '店で買える', en: 'In shop' },
+  scoutSpecial: { ja: '特殊チップ', en: 'Special chip' },
+  // クリティカルと装甲
+  critPop: { ja: 'クリティカル', en: 'Critical' },
+  armorS: { ja: '装甲', en: 'Armor' },
+  armorHelp: {
+    ja: '装甲: 1発ごとに受ける傷をこの数だけ減らします（半分までは必ず通る）。クリティカルは装甲を無視します。',
+    en: 'Armor: each hit you take is reduced by this much (at least half always gets through). Critical hits ignore armor.',
+  },
 } as const;

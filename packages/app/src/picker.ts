@@ -59,7 +59,7 @@ const ARM_COLS: Record<ArmSlot, UiKey[]> = {
   sub: ['dmgK', 'rangeK', 'cdK'],
   device: ['dmgK', 'cdK'],
 };
-const CHASSIS_COLS: UiKey[] = ['hp', 'spd', 'wcapS', 'ocapS'];
+const CHASSIS_COLS: UiKey[] = ['hp', 'armorS', 'spd', 'wcapS', 'ocapS'];
 
 /** 「これから並ぶ」を開いたままにするか（描き直しても閉じない） */
 let laterOpen = false;
@@ -129,7 +129,11 @@ export class PartPicker {
           title: chassisName(k, c.name),
           nums: compare(chassisNums(s), baseNums),
           cost: [],
-          lines: [descText(c.d), acts.length ? `${t('acts')}: ${acts.join('・')}` : ''],
+          lines: [
+            descText(c.d),
+            acts.length ? `${t('acts')}: ${acts.join('・')}` : '',
+            s.armor > 0 ? t('armorHelp') : '',
+          ],
           warn: k === cur ? null : warnOf(s),
           patch,
           rows: () => chassisRows(c.frame, c.legs, c.defense),

@@ -824,3 +824,21 @@ details.own .role {
 .trybtn {
   align-self: flex-start;
 }
+
+/* 特殊チップ（1枚だけ付ける切り札）: 作戦タブの選ぶ所と、店の棚 */
+.sppick .opt .top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+}
+.sprow .cname {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.sprow .cname small {
+  font-weight: 400;
+  font-size: var(--fs-sm);
+  opacity: 0.8;
+}

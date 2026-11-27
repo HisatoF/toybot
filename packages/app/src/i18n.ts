@@ -186,7 +186,7 @@ const UI = {
   favOn: { ja: 'お気に入りにする（上に並ぶ）', en: 'Add to favorites (listed first)' },
   favOff: { ja: 'お気に入りから外す', en: 'Remove from favorites' },
   shop: { ja: '店', en: 'Shop' },
-  shopCond: { ja: '読みチップ', en: 'Read chips' },
+  shopCond: { ja: 'チップ', en: 'Chips' },
   capS: { ja: '上限', en: 'Max' },
   wcapS: { ja: '重量上限', en: 'Max wt' },
   ocapS: { ja: '出力上限', en: 'Max pw' },

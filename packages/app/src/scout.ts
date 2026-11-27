@@ -46,6 +46,7 @@ export function scoutCard(opp: Build, close: () => void): HTMLElement {
   const nums = h('div', 'scnums');
   for (const [k, v] of [
     [t('hp'), String(s.hp)],
+    [t('armorS'), String(s.armor)],
     [t('spd'), String(s.spd)],
     [t('scoutRange'), rangeOf(opp)],
   ]) {

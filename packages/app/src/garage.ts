@@ -198,6 +198,7 @@ export class GarageScreen {
           this.shop,
           () => this.render(),
           () => this.onFight(this.build, 'practice'),
+          (special) => this.set({ special }),
         ),
       );
     else this.list.replaceChildren(...paintPanel(b, (p) => this.set(p)));
@@ -435,6 +436,7 @@ export class GarageScreen {
     const nums = h('div', 'nums');
     for (const [k, v, nv] of [
       ['hp', s.hp, n?.hp],
+      ['armorS', s.armor, n?.armor],
       ['spd', s.spd, n?.spd],
     ] as [UiKey, number, number | undefined][]) {
       const box = h('div', 'num');

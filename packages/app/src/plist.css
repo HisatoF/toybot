@@ -84,6 +84,9 @@
 }
 .phead.nocost,
 .opt.pcard.nocost {
+  /* 車体は数値が5つ（耐久・装甲・速さ・上限2つ）。名前が切れないよう升を詰める */
+  --cell: 44px;
+  column-gap: 5px;
   grid-template-columns: 34px minmax(0, 1fr) repeat(var(--n), var(--cell));
 }
 

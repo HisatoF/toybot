@@ -19,6 +19,9 @@ export type FxEvent = {
   swap?: boolean;
   hack?: boolean;
   finish?: boolean;
+  /** クリティカル（装甲を抜いた深い当たり）・特殊チップが効き始めた */
+  crit?: boolean;
+  special?: string;
   dmg?: number;
   g?: boolean;
   kind?: string;

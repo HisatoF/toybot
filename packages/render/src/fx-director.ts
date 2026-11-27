@@ -5,7 +5,7 @@
  * 決まりごと（ADR-111）:
  * - 記録（フレームと出来事）と再生位置だけから決める。状態を持たないので、巻き戻し・スロー・観戦で同じ絵
  * - 大きいことほど大きく: 小さな命中は火花と小さな星、大きな命中は大きな星・破片・揺れ、KO は閃光・歯車とばね・紙吹雪
- * - 色は陣営の色・溜めの黄・読みの紫・白と、マシンの塗りの色（破片）だけ
+ * - 色は陣営の色・溜めの黄・読みの紫・クリティカルの朱・白と、マシンの塗りの色（破片）だけ
  * - 山場では観客（crowd.ts）が跳ねる。盛り上がりもここで出来事から決める
  */
 import * as THREE from 'three';
@@ -17,6 +17,8 @@ import { GLOW, SIDE } from './look';
 import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
 
 const READ = '#9B8CFF';
+/** クリティカル（装甲を抜いた深い当たり）の朱 */
+const CRIT = '#FF8A5C';
 
 export type { FxEvent, FxScene } from './fx-event';
 
@@ -47,8 +49,8 @@ export function drawEffects(S: FxScene): FxOut {
     if (e.hit && !e.boom && e.dmg) {
       const R = S.rigs[tgt]?.R ?? 17,
         h = R * 1.3;
-      const col = sparkColor(!!e.g, e.kind === 'reflected');
-      const big = e.dmg >= 20;
+      const col = e.crit ? CRIT : sparkColor(!!e.g, e.kind === 'reflected');
+      const big = e.dmg >= 20 || !!e.crit;
       X.sparkBurst(
         e.tx,
         e.ty,
@@ -67,6 +69,8 @@ export function drawEffects(S: FxScene): FxOut {
       X.flare(e.tx, e.ty, h + 12, col, Math.min(1, 0.25 + e.dmg / 50) * Math.max(0, 1 - ago / 5));
       // 盾で受けた: 紫の輪が体の前に立つ
       if (e.g) X.ring(e.tx, e.ty, R * 2.2, ago / 8, READ, h * 0.6);
+      // クリティカル: 装甲を抜いた印に、赤みのある輪を二重に開く
+      if (e.crit) X.ring(e.tx, e.ty, 20 + e.dmg * 0.5, ago / 6, CRIT, 1.8);
       if (big) {
         X.ring(e.tx, e.ty, 26 + e.dmg * 0.7, ago / 9, '#FFFFFF');
         X.debris(e.tx, e.ty, h, ago / 26, seed, Math.min(6, 2 + Math.floor(e.dmg / 12)), paintsOf(S.builds[tgt]), 2.6);
@@ -122,6 +126,12 @@ export function drawEffects(S: FxScene): FxOut {
       X.glow(e.tx, e.ty, 1.6, 220, GLOW, Math.max(0, 1 - ago / 10) * 0.6, true);
       X.flare(e.tx, e.ty, 34, GLOW, Math.max(0, 1 - ago / 8));
       bump(0.5 * Math.max(0, 1 - ago / 8));
+    } else if (e.special !== undefined && e.from !== undefined) {
+      // 特殊チップが効き始めた: 付けたマシンの足もとから溜めの黄の輪が開き、光の柱が立つ
+      const m = S.snaps[e.from];
+      X.ring(m.x, m.y, 56, ago / 14, GLOW, 2);
+      if (ago < 10) X.streak(m.x, m.y, 0, 0, 80 * (1 - ago / 10), 5 * (1 - ago / 10), GLOW, true);
+      X.glow(m.x, m.y, 1.6, 130, GLOW, Math.max(0, 1 - ago / 12) * 0.5, true);
     }
   });
 

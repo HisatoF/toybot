@@ -6,6 +6,7 @@ import type { BattleEvent, Build } from '@toybot/types';
 import { readMachine } from '@toybot/record';
 import type { BattleView } from '@toybot/render';
 import { actionName, npcName, t } from './i18n';
+import { specialName } from './special-ui';
 import { momentAt, momentsOf, type Moment } from './moments';
 
 export interface HudMatch {
@@ -30,6 +31,10 @@ type Ev = BattleEvent & {
   dmg?: number;
   n?: number;
   g?: boolean;
+  /** クリティカル・装甲で大きく弾かれた命中・特殊チップが効き始めた */
+  crit?: boolean;
+  ar?: boolean;
+  special?: string;
   kind?: string;
   tx: number;
   ty: number;
@@ -216,7 +221,9 @@ export class Hud {
       let text = '',
         color = '#F3F1EA',
         size = 16,
-        life = 24 / 36;
+        life = 24 / 36,
+        px = ev.tx,
+        py = ev.ty;
       if (ev.read) {
         text = t('readWin');
         color = '#9B8CFF';
@@ -227,11 +234,35 @@ export class Hud {
         color = ev.finish ? '#FFC845' : '#B8F0FF';
         size = 20;
         life = 30 / 36;
+      } else if (ev.special) {
+        // 特殊チップが効き始めた: 付けたマシンの上に名前を出す
+        const me = snaps[ev.from];
+        text = `${specialName(ev.special)}！`;
+        color = '#FFC845';
+        size = 22;
+        life = 1;
+        px = me.x;
+        py = me.y;
       } else if (ev.beam || ev.bank || ev.bounceAt || ev.fire || ev.boom) continue;
-      else {
+      else if (ev.crit) {
+        // クリティカル: 大きく、赤みのある色で
+        text = `${t('critPop')} -${ev.dmg}`;
+        color = '#FF8A5C';
+        size = 20;
+        life = 30 / 36;
+      } else {
         text = ev.hit ? `-${ev.dmg}` : t('dodged');
-        color = !ev.hit ? '#F3F1EA' : ev.kind === 'reflected' ? '#8FD3E8' : ev.g ? '#9B8CFF' : '#FFE08A';
-        size = ev.hit ? 20 : 14;
+        // 装甲で弾かれた命中は、くすんだ色で小さく
+        color = !ev.hit
+          ? '#F3F1EA'
+          : ev.kind === 'reflected'
+            ? '#8FD3E8'
+            : ev.g
+              ? '#9B8CFF'
+              : ev.ar
+                ? '#B9C0C8'
+                : '#FFE08A';
+        size = !ev.hit ? 14 : ev.ar ? 15 : 20;
       }
       if (age > life) continue;
       const k = age / life;
@@ -241,7 +272,7 @@ export class Hud {
         this.popPool.push(p);
       }
       used++;
-      const at = view.project(ev.tx, ev.ty, 40);
+      const at = view.project(px, py, 40);
       p.hidden = false;
       p.textContent = text;
       p.style.color = color;
