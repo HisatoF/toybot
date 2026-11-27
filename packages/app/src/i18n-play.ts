@@ -79,6 +79,7 @@ export const PLAY = {
     en: 'One more effect can ride along, at reduced strength.',
   },
   spSubNone: { ja: 'もう 1 つの効き目は、まだ引いていない', en: 'Second effect not drawn yet' },
+  spSubNot: { ja: 'まだ引いていない', en: 'Not drawn yet' },
   spDraw: { ja: '引く', en: 'Draw' },
   spRedraw: { ja: '引き直す', en: 'Redraw' },
   spSwap: { ja: '入れ替える', en: 'Swap it' },

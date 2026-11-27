@@ -83,7 +83,7 @@
 .spitem .qtext,
 .sphero .qtext,
 .sprow .qtext {
-  --qt: var(--good-fg);
+  --qt: var(--good-ink);
 }
 .spitem .qtext.e-dmg,
 .sphero .qtext.e-dmg,
@@ -285,6 +285,23 @@
 }
 .spitem .qtext {
   opacity: 0.85;
+}
+/* 行の 3 段目: 副の小さい絵と名前 */
+.spi-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+.spi-sub .spicon.sm {
+  --ps: 18px;
+  border-radius: var(--r-xs);
+}
+.spi-sub.none {
+  color: var(--muted);
+  font-weight: 500;
 }
 .opt.spitem.locked {
   cursor: default;

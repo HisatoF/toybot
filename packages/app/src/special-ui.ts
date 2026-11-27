@@ -42,9 +42,6 @@ let landed: string | null = null;
 /** 「まだ持っていない」を開いているか（null = まだ触っていない。持ち物が少ない間は開いておく） */
 let laterOpen: boolean | null = null;
 
-/** 付け替え・引き直しで描き直すときは、一覧の「下から現れる」動き（タブを替えたときの物）を繰り返さない */
-const settle = () => document.getElementById('glist')?.classList.remove('enter');
-
 const all = () => Object.keys(GAME_DATA.specials ?? {});
 const hasSub = () => (GAME_DATA.rules.specialSub ?? 0) > 0;
 
@@ -156,7 +153,6 @@ function subRow(key: string, onPick: OnPick, shop: ShopAccess, refresh: () => vo
     const [got] = await Promise.all([shop.rollSpecial(key), wait(calm ? 0 : SHUFFLE_MS)]);
     window.clearInterval(spin);
     rolling = null;
-    settle();
     if (got) {
       landed = key;
       onPick(key, got);
@@ -181,10 +177,7 @@ function hero(b: Build, onPick: OnPick, shop: ShopAccess, refresh: () => void): 
   const tx = h('div', 'sph-tx');
   tx.append(h('b', 'sph-name', specialName(key)), sentence(sp));
   const off = h('button', 'ghost sph-off', t('remove')) as HTMLButtonElement;
-  off.onclick = () => {
-    settle();
-    onPick(undefined);
-  };
+  off.onclick = () => onPick(undefined);
   main.append(medal(key, sp, 'lg'), tx, off);
   box.append(main);
   if (hasSub()) box.append(subRow(key, onPick, shop, refresh));
@@ -218,18 +211,16 @@ export function specialPanel(
     btn.setAttribute('aria-pressed', String(on));
     const tx = h('span', 'spi-tx');
     tx.append(h('b', '', specialName(k)), sentence(sp));
-    btn.append(medal(k, sp), tx);
+    // 副は、小さい絵と名前を 1 行で添える（絵だけだと、パッド・タッチでは何か分からない）
     if (hasSub()) {
-      const m = subMedal(sub);
-      m.title = sub ? `＋ ${specialName(sub)}` : t('spSubNone');
-      btn.append(m);
+      const line = h('span', 'spi-sub' + (sub ? '' : ' none'));
+      line.append(subMedal(sub), h('span', '', sub ? specialName(sub) : t('spSubNot')));
+      tx.append(line);
     }
+    btn.append(medal(k, sp), tx);
     const more = !hasSub() ? '' : sub ? `、＋ ${specialName(sub)}` : `、${t('spSubNone')}`;
     btn.setAttribute('aria-label', `${specialName(k)}、${specialDesc(k)}${more}`);
-    btn.onclick = () => {
-      settle();
-      onPick(k, sub);
-    };
+    btn.onclick = () => onPick(k, sub);
     out.push(btn);
   }
 

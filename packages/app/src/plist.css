@@ -602,6 +602,8 @@
 }
 .qcard {
   --qc: var(--good);
+  /* 強調する数字の色。帯の色（--qc）のままだと紙の面で読めないので、面に合わせた濃さの色を使う */
+  --qt: var(--good-ink);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -613,10 +615,12 @@
 /* 効き目の種類で色を分ける（攻め=黄、速さ=緑、守り=青紫） */
 .qcard.e-dmg {
   --qc: var(--glow);
+  --qt: var(--glow-fg);
 }
 .qcard.e-armor,
 .qcard.e-slow {
   --qc: var(--read);
+  --qt: var(--read-ink);
 }
 .qcard.in {
   background: rgba(255, 200, 69, 0.1);
@@ -656,7 +660,7 @@
 .qtext b {
   font-size: var(--fs-md);
   font-weight: 900;
-  color: var(--qc);
+  color: var(--qt);
   margin: 0 1px;
 }
 .qcombo {
