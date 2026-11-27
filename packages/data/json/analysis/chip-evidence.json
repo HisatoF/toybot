@@ -1,31 +1,31 @@
 {
   "meta": {
-    "engine": "0.26.0",
+    "engine": "0.26.1",
     "seeds": 1,
     "minFire": 0.2
   },
   "chips": {
     "always>hold": {
-      "lift": -0.13,
+      "lift": -0.12,
       "fireRate": 1,
       "fires": 1.23,
       "needs": "",
       "byTag": {
-        "armor": 0,
+        "armor": 0.01,
         "device": 0,
         "evasive": -0.13,
-        "frame.L": 0.01,
-        "frame.M": 0.08,
+        "frame.L": 0.03,
+        "frame.M": 0.07,
         "frame.S": -0.17,
-        "guard": 0.09,
+        "guard": 0.08,
         "melee": 0.06,
         "ranged": -0.02,
-        "stage.blocks": 0.05,
+        "stage.blocks": 0.04,
         "stage.corridor": 0.02,
         "stage.desk": 0,
-        "stage.factory": -0.02,
+        "stage.factory": 0,
         "stage.open": -0.06,
-        "treads": 0.01
+        "treads": 0.03
       }
     },
     "hp50>hold": {
@@ -146,24 +146,24 @@
     "far>hold": {
       "lift": -0.1,
       "fireRate": 1,
-      "fires": 1.79,
+      "fires": 1.81,
       "needs": "",
       "byTag": {
-        "armor": 0.09,
-        "device": -0.02,
+        "armor": 0.1,
+        "device": -0.01,
         "evasive": -0.12,
-        "frame.L": 0.12,
+        "frame.L": 0.14,
         "frame.M": 0.05,
-        "frame.S": -0.21,
+        "frame.S": -0.22,
         "guard": 0.06,
         "melee": 0.15,
         "ranged": -0.05,
         "stage.blocks": 0.08,
-        "stage.corridor": 0.03,
-        "stage.desk": -0.04,
-        "stage.factory": 0,
-        "stage.open": -0.06,
-        "treads": 0.12
+        "stage.corridor": 0.02,
+        "stage.desk": -0.05,
+        "stage.factory": 0.01,
+        "stage.open": -0.07,
+        "treads": 0.14
       }
     },
     "near>hold": {
@@ -238,7 +238,7 @@
     "nolos>hold": {
       "lift": 0.04,
       "fireRate": 0.68,
-      "fires": 7.39,
+      "fires": 7.53,
       "needs": "",
       "byTag": {
         "armor": 0.06,
@@ -250,10 +250,10 @@
         "guard": 0.03,
         "melee": 0.01,
         "ranged": 0,
-        "stage.blocks": 0.11,
-        "stage.corridor": 0.01,
-        "stage.desk": -0.08,
-        "stage.factory": -0.02,
+        "stage.blocks": 0.09,
+        "stage.corridor": 0.03,
+        "stage.desk": -0.1,
+        "stage.factory": 0,
         "stage.open": -0.02,
         "treads": 0.08
       }
@@ -261,7 +261,7 @@
     "ewind>hold": {
       "lift": -0.01,
       "fireRate": 0.75,
-      "fires": 6.87,
+      "fires": 6.9,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -307,7 +307,7 @@
     "ejustatk>hold": {
       "lift": -0.05,
       "fireRate": 0.77,
-      "fires": 7.14,
+      "fires": 7.13,
       "needs": "",
       "byTag": {
         "armor": -0.04,
@@ -353,7 +353,7 @@
     "eslow>hold": {
       "lift": -0.03,
       "fireRate": 1,
-      "fires": 4.83,
+      "fires": 4.81,
       "needs": "sub.net",
       "byTag": {
         "armor": 0,
@@ -376,7 +376,7 @@
     "epulled>hold": {
       "lift": -0.03,
       "fireRate": 1,
-      "fires": 5.85,
+      "fires": 5.88,
       "needs": "sub.wire",
       "byTag": {
         "armor": 0.03,
@@ -398,8 +398,8 @@
     },
     "eair>hold": {
       "lift": -0.04,
-      "fireRate": 0.62,
-      "fires": 2.06,
+      "fireRate": 0.63,
+      "fires": 2.08,
       "needs": "device.spring",
       "byTag": {
         "armor": -0.03,
@@ -411,41 +411,41 @@
         "guard": -0.01,
         "melee": -0.16,
         "ranged": 0.05,
-        "stage.blocks": 0.05,
+        "stage.blocks": 0.03,
         "stage.corridor": 0,
         "stage.desk": -0.02,
-        "stage.factory": -0.03,
+        "stage.factory": -0.01,
         "stage.open": -0.01,
         "treads": 0
       }
     },
     "chain3>hold": {
-      "lift": -0.11,
+      "lift": -0.1,
       "fireRate": 1,
-      "fires": 4.89,
+      "fires": 4.91,
       "needs": "",
       "byTag": {
-        "armor": -0.03,
-        "device": 0.03,
-        "evasive": -0.07,
-        "frame.L": -0.01,
-        "frame.M": 0.03,
-        "frame.S": -0.04,
-        "guard": 0.04,
+        "armor": -0.01,
+        "device": 0.04,
+        "evasive": -0.08,
+        "frame.L": 0,
+        "frame.M": 0.02,
+        "frame.S": -0.05,
+        "guard": 0.03,
         "melee": 0.02,
         "ranged": -0.01,
         "stage.blocks": 0.06,
         "stage.corridor": -0.03,
         "stage.desk": 0.03,
-        "stage.factory": 0,
-        "stage.open": -0.07,
-        "treads": -0.01
+        "stage.factory": 0.02,
+        "stage.open": -0.08,
+        "treads": 0
       }
     },
     "chain5>hold": {
       "lift": -0.08,
       "fireRate": 0.99,
-      "fires": 3.15,
+      "fires": 3.19,
       "needs": "",
       "byTag": {
         "armor": -0.04,
@@ -537,7 +537,7 @@
     "ehp50>approach": {
       "lift": -0.11,
       "fireRate": 0.85,
-      "fires": 0.91,
+      "fires": 0.9,
       "needs": "",
       "byTag": {
         "armor": 0.04,
@@ -606,7 +606,7 @@
     "far>approach": {
       "lift": -0.03,
       "fireRate": 1,
-      "fires": 8.42,
+      "fires": 8.57,
       "needs": "",
       "byTag": {
         "armor": 0.04,
@@ -652,24 +652,24 @@
     "wall>approach": {
       "lift": -0.03,
       "fireRate": 0.96,
-      "fires": 16.47,
+      "fires": 16.39,
       "needs": "",
       "byTag": {
-        "armor": 0.01,
-        "device": -0.02,
+        "armor": 0,
+        "device": -0.03,
         "evasive": -0.03,
-        "frame.L": 0.01,
-        "frame.M": 0.02,
-        "frame.S": -0.06,
-        "guard": 0.02,
+        "frame.L": -0.01,
+        "frame.M": 0.03,
+        "frame.S": -0.05,
+        "guard": 0.03,
         "melee": 0.01,
         "ranged": 0,
         "stage.blocks": 0.05,
-        "stage.corridor": 0,
+        "stage.corridor": -0.02,
         "stage.desk": -0.01,
         "stage.factory": -0.01,
         "stage.open": -0.01,
-        "treads": 0.01
+        "treads": -0.01
       }
     },
     "ewall>approach": {
@@ -698,7 +698,7 @@
     "nolos>approach": {
       "lift": -0.03,
       "fireRate": 0.68,
-      "fires": 15.32,
+      "fires": 14.93,
       "needs": "",
       "byTag": {
         "armor": 0.07,
@@ -767,7 +767,7 @@
     "ejustatk>approach": {
       "lift": -0.06,
       "fireRate": 0.77,
-      "fires": 6.95,
+      "fires": 7.01,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -858,8 +858,8 @@
     },
     "eair>approach": {
       "lift": -0.09,
-      "fireRate": 0.62,
-      "fires": 1.91,
+      "fireRate": 0.63,
+      "fires": 1.93,
       "needs": "device.spring",
       "byTag": {
         "armor": -0.11,
@@ -882,7 +882,7 @@
     "chain3>approach": {
       "lift": -0.14,
       "fireRate": 1,
-      "fires": 6.35,
+      "fires": 6.39,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -926,26 +926,26 @@
       }
     },
     "always>retreat": {
-      "lift": 0.11,
+      "lift": 0.12,
       "fireRate": 1,
       "fires": 1.12,
       "needs": "",
       "byTag": {
-        "armor": -0.07,
-        "device": -0.03,
-        "evasive": 0.18,
-        "frame.L": -0.03,
-        "frame.M": 0.03,
-        "frame.S": -0.05,
-        "guard": 0.05,
-        "melee": -0.02,
+        "armor": -0.03,
+        "device": -0.02,
+        "evasive": 0.17,
+        "frame.L": 0.02,
+        "frame.M": 0.02,
+        "frame.S": -0.06,
+        "guard": 0.04,
+        "melee": -0.03,
         "ranged": 0.01,
-        "stage.blocks": 0.12,
-        "stage.corridor": 0.08,
-        "stage.desk": -0.11,
-        "stage.factory": -0.03,
-        "stage.open": -0.07,
-        "treads": -0.03
+        "stage.blocks": 0.11,
+        "stage.corridor": 0.11,
+        "stage.desk": -0.12,
+        "stage.factory": -0.04,
+        "stage.open": -0.06,
+        "treads": 0.02
       }
     },
     "hp50>retreat": {
@@ -1000,21 +1000,21 @@
       "fires": 0.9,
       "needs": "",
       "byTag": {
-        "armor": 0.03,
-        "device": -0.04,
+        "armor": 0.01,
+        "device": -0.05,
         "evasive": 0.07,
-        "frame.L": 0.05,
+        "frame.L": 0.03,
         "frame.M": 0.01,
-        "frame.S": -0.06,
-        "guard": 0.01,
-        "melee": 0.04,
-        "ranged": -0.01,
-        "stage.blocks": 0.03,
-        "stage.corridor": 0.04,
+        "frame.S": -0.05,
+        "guard": 0.02,
+        "melee": 0.05,
+        "ranged": -0.02,
+        "stage.blocks": 0.04,
+        "stage.corridor": 0.02,
         "stage.desk": -0.07,
         "stage.factory": 0.01,
         "stage.open": -0.01,
-        "treads": 0.05
+        "treads": 0.03
       }
     },
     "eguard>retreat": {
@@ -1066,24 +1066,24 @@
     "far>retreat": {
       "lift": 0.07,
       "fireRate": 1,
-      "fires": 1.76,
+      "fires": 1.81,
       "needs": "",
       "byTag": {
-        "armor": -0.06,
+        "armor": -0.05,
         "device": -0.01,
         "evasive": 0.16,
-        "frame.L": -0.03,
-        "frame.M": 0.01,
-        "frame.S": 0.01,
+        "frame.L": -0.01,
+        "frame.M": 0,
+        "frame.S": 0,
         "guard": 0.02,
         "melee": -0.01,
         "ranged": 0,
-        "stage.blocks": 0.09,
-        "stage.corridor": 0.05,
+        "stage.blocks": 0.06,
+        "stage.corridor": 0.06,
         "stage.desk": -0.13,
-        "stage.factory": 0,
-        "stage.open": 0,
-        "treads": -0.03
+        "stage.factory": -0.01,
+        "stage.open": 0.01,
+        "treads": -0.01
       }
     },
     "near>retreat": {
@@ -1110,15 +1110,15 @@
       }
     },
     "wall>retreat": {
-      "lift": 0.05,
+      "lift": 0.06,
       "fireRate": 0.96,
-      "fires": 2.39,
+      "fires": 2.37,
       "needs": "",
       "byTag": {
-        "armor": 0.08,
+        "armor": 0.09,
         "device": -0.02,
-        "evasive": 0.05,
-        "frame.L": 0.13,
+        "evasive": 0.04,
+        "frame.L": 0.14,
         "frame.M": -0.01,
         "frame.S": -0.09,
         "guard": 0,
@@ -1126,10 +1126,10 @@
         "ranged": -0.03,
         "stage.blocks": 0.03,
         "stage.corridor": 0,
-        "stage.desk": -0.03,
-        "stage.factory": -0.01,
+        "stage.desk": -0.04,
+        "stage.factory": 0.01,
         "stage.open": 0.01,
-        "treads": 0.13
+        "treads": 0.14
       }
     },
     "ewall>retreat": {
@@ -1158,7 +1158,7 @@
     "nolos>retreat": {
       "lift": -0.01,
       "fireRate": 0.68,
-      "fires": 3.64,
+      "fires": 3.65,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -1181,7 +1181,7 @@
     "ewind>retreat": {
       "lift": 0.01,
       "fireRate": 0.75,
-      "fires": 7.54,
+      "fires": 7.48,
       "needs": "",
       "byTag": {
         "armor": 0.06,
@@ -1227,24 +1227,24 @@
     "ejustatk>retreat": {
       "lift": 0.04,
       "fireRate": 0.77,
-      "fires": 8.13,
+      "fires": 8.19,
       "needs": "",
       "byTag": {
-        "armor": 0.04,
+        "armor": 0.06,
         "device": -0.04,
         "evasive": 0,
-        "frame.L": 0.06,
-        "frame.M": 0.03,
+        "frame.L": 0.08,
+        "frame.M": 0.02,
         "frame.S": -0.11,
         "guard": 0.03,
-        "melee": 0.08,
-        "ranged": -0.03,
-        "stage.blocks": 0.09,
-        "stage.corridor": -0.07,
+        "melee": 0.07,
+        "ranged": -0.02,
+        "stage.blocks": 0.1,
+        "stage.corridor": -0.08,
         "stage.desk": -0.06,
         "stage.factory": 0,
         "stage.open": 0.04,
-        "treads": 0.06
+        "treads": 0.08
       }
     },
     "ejustguard>retreat": {
@@ -1273,7 +1273,7 @@
     "eslow>retreat": {
       "lift": 0.02,
       "fireRate": 1,
-      "fires": 5.56,
+      "fires": 5.57,
       "needs": "sub.net",
       "byTag": {
         "armor": 0.01,
@@ -1296,7 +1296,7 @@
     "epulled>retreat": {
       "lift": 0,
       "fireRate": 1,
-      "fires": 5.95,
+      "fires": 5.97,
       "needs": "sub.wire",
       "byTag": {
         "armor": 0.01,
@@ -1318,8 +1318,8 @@
     },
     "eair>retreat": {
       "lift": 0.05,
-      "fireRate": 0.62,
-      "fires": 2.12,
+      "fireRate": 0.63,
+      "fires": 2.13,
       "needs": "device.spring",
       "byTag": {
         "armor": 0.04,
@@ -1340,32 +1340,32 @@
       }
     },
     "chain3>retreat": {
-      "lift": 0.08,
+      "lift": 0.07,
       "fireRate": 1,
-      "fires": 6.61,
+      "fires": 6.57,
       "needs": "",
       "byTag": {
-        "armor": 0.03,
-        "device": -0.03,
-        "evasive": 0.02,
-        "frame.L": 0.07,
-        "frame.M": 0.04,
-        "frame.S": -0.15,
-        "guard": 0.06,
-        "melee": 0.05,
+        "armor": 0,
+        "device": -0.04,
+        "evasive": 0.03,
+        "frame.L": 0.04,
+        "frame.M": 0.05,
+        "frame.S": -0.14,
+        "guard": 0.07,
+        "melee": 0.06,
         "ranged": -0.02,
-        "stage.blocks": 0.04,
+        "stage.blocks": 0.05,
         "stage.corridor": 0.09,
-        "stage.desk": -0.07,
-        "stage.factory": -0.04,
-        "stage.open": -0.02,
-        "treads": 0.07
+        "stage.desk": -0.08,
+        "stage.factory": -0.05,
+        "stage.open": -0.01,
+        "treads": 0.04
       }
     },
     "chain5>retreat": {
       "lift": 0.03,
       "fireRate": 0.99,
-      "fires": 4.36,
+      "fires": 4.32,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -1377,35 +1377,35 @@
         "guard": 0.07,
         "melee": 0.03,
         "ranged": -0.01,
-        "stage.blocks": 0.05,
+        "stage.blocks": 0.03,
         "stage.corridor": -0.03,
         "stage.desk": -0.03,
-        "stage.factory": 0.07,
+        "stage.factory": 0.09,
         "stage.open": -0.05,
         "treads": 0.05
       }
     },
     "always>strafe": {
-      "lift": 0.16,
+      "lift": 0.15,
       "fireRate": 1,
       "fires": 1.19,
       "needs": "",
       "byTag": {
-        "armor": -0.02,
+        "armor": -0.05,
         "device": 0.02,
-        "evasive": 0.04,
-        "frame.L": 0.04,
-        "frame.M": 0.02,
-        "frame.S": -0.07,
-        "guard": 0.05,
-        "melee": -0.14,
-        "ranged": 0.05,
-        "stage.blocks": 0.03,
-        "stage.corridor": 0.02,
-        "stage.desk": -0.05,
-        "stage.factory": -0.01,
-        "stage.open": 0.01,
-        "treads": 0.04
+        "evasive": 0.05,
+        "frame.L": 0.01,
+        "frame.M": 0.03,
+        "frame.S": -0.06,
+        "guard": 0.06,
+        "melee": -0.13,
+        "ranged": 0.04,
+        "stage.blocks": 0.04,
+        "stage.corridor": 0.01,
+        "stage.desk": -0.06,
+        "stage.factory": 0,
+        "stage.open": 0.02,
+        "treads": 0.01
       }
     },
     "hp50>strafe": {
@@ -1457,7 +1457,7 @@
     "ehp50>strafe": {
       "lift": 0.05,
       "fireRate": 0.85,
-      "fires": 0.92,
+      "fires": 0.91,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -1526,7 +1526,7 @@
     "far>strafe": {
       "lift": 0.07,
       "fireRate": 1,
-      "fires": 5.83,
+      "fires": 6.03,
       "needs": "",
       "byTag": {
         "armor": 0.08,
@@ -1572,24 +1572,24 @@
     "wall>strafe": {
       "lift": 0.02,
       "fireRate": 0.96,
-      "fires": 5.61,
+      "fires": 5.64,
       "needs": "",
       "byTag": {
         "armor": 0.07,
-        "device": -0.04,
+        "device": -0.05,
         "evasive": 0.07,
-        "frame.L": 0.09,
-        "frame.M": 0,
-        "frame.S": -0.09,
+        "frame.L": 0.08,
+        "frame.M": 0.01,
+        "frame.S": -0.08,
         "guard": 0.01,
-        "melee": 0.06,
+        "melee": 0.07,
         "ranged": -0.02,
         "stage.blocks": -0.01,
-        "stage.corridor": 0,
+        "stage.corridor": -0.01,
         "stage.desk": -0.06,
-        "stage.factory": 0.02,
-        "stage.open": 0.04,
-        "treads": 0.09
+        "stage.factory": 0.03,
+        "stage.open": 0.05,
+        "treads": 0.08
       }
     },
     "ewall>strafe": {
@@ -1618,7 +1618,7 @@
     "nolos>strafe": {
       "lift": 0.01,
       "fireRate": 0.68,
-      "fires": 6.3,
+      "fires": 6.33,
       "needs": "",
       "byTag": {
         "armor": 0.05,
@@ -1641,7 +1641,7 @@
     "ewind>strafe": {
       "lift": 0.09,
       "fireRate": 0.75,
-      "fires": 7.38,
+      "fires": 7.37,
       "needs": "",
       "byTag": {
         "armor": 0.11,
@@ -1653,9 +1653,9 @@
         "guard": -0.04,
         "melee": 0,
         "ranged": 0,
-        "stage.blocks": 0.09,
+        "stage.blocks": 0.07,
         "stage.corridor": -0.01,
-        "stage.desk": -0.07,
+        "stage.desk": -0.05,
         "stage.factory": -0.05,
         "stage.open": 0.04,
         "treads": 0.15
@@ -1687,7 +1687,7 @@
     "ejustatk>strafe": {
       "lift": 0.05,
       "fireRate": 0.77,
-      "fires": 7.21,
+      "fires": 7.23,
       "needs": "",
       "byTag": {
         "armor": 0.04,
@@ -1733,7 +1733,7 @@
     "eslow>strafe": {
       "lift": 0.03,
       "fireRate": 1,
-      "fires": 5.26,
+      "fires": 5.23,
       "needs": "sub.net",
       "byTag": {
         "armor": 0.02,
@@ -1756,7 +1756,7 @@
     "epulled>strafe": {
       "lift": -0.02,
       "fireRate": 1,
-      "fires": 5.99,
+      "fires": 6,
       "needs": "sub.wire",
       "byTag": {
         "armor": 0.02,
@@ -1778,8 +1778,8 @@
     },
     "eair>strafe": {
       "lift": 0.01,
-      "fireRate": 0.62,
-      "fires": 2.12,
+      "fireRate": 0.63,
+      "fires": 2.13,
       "needs": "device.spring",
       "byTag": {
         "armor": 0.04,
@@ -1917,7 +1917,7 @@
     "ehp50>keep": {
       "lift": -0.05,
       "fireRate": 0.85,
-      "fires": 0.94,
+      "fires": 0.93,
       "needs": "",
       "byTag": {
         "armor": 0.06,
@@ -1986,7 +1986,7 @@
     "far>keep": {
       "lift": 0.01,
       "fireRate": 1,
-      "fires": 3.95,
+      "fires": 3.99,
       "needs": "",
       "byTag": {
         "armor": 0.08,
@@ -2032,7 +2032,7 @@
     "wall>keep": {
       "lift": -0.02,
       "fireRate": 0.96,
-      "fires": 6.65,
+      "fires": 6.35,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -2078,7 +2078,7 @@
     "nolos>keep": {
       "lift": 0.01,
       "fireRate": 0.68,
-      "fires": 7.65,
+      "fires": 7.73,
       "needs": "",
       "byTag": {
         "armor": 0.04,
@@ -2101,7 +2101,7 @@
     "ewind>keep": {
       "lift": -0.02,
       "fireRate": 0.75,
-      "fires": 6.93,
+      "fires": 6.98,
       "needs": "",
       "byTag": {
         "armor": -0.02,
@@ -2147,7 +2147,7 @@
     "ejustatk>keep": {
       "lift": -0.01,
       "fireRate": 0.77,
-      "fires": 7.03,
+      "fires": 7.04,
       "needs": "",
       "byTag": {
         "armor": -0.04,
@@ -2216,7 +2216,7 @@
     "epulled>keep": {
       "lift": -0.01,
       "fireRate": 1,
-      "fires": 5.94,
+      "fires": 5.97,
       "needs": "sub.wire",
       "byTag": {
         "armor": 0.01,
@@ -2238,8 +2238,8 @@
     },
     "eair>keep": {
       "lift": -0.01,
-      "fireRate": 0.62,
-      "fires": 2.1,
+      "fireRate": 0.63,
+      "fires": 2.12,
       "needs": "device.spring",
       "byTag": {
         "armor": 0.01,
@@ -2262,7 +2262,7 @@
     "chain3>keep": {
       "lift": -0.03,
       "fireRate": 1,
-      "fires": 4.42,
+      "fires": 4.44,
       "needs": "",
       "byTag": {
         "armor": 0.08,
@@ -2285,7 +2285,7 @@
     "chain5>keep": {
       "lift": -0.01,
       "fireRate": 0.99,
-      "fires": 2.71,
+      "fires": 2.73,
       "needs": "",
       "byTag": {
         "armor": 0.06,
@@ -2446,7 +2446,7 @@
     "far>hide": {
       "lift": 0.02,
       "fireRate": 0.8,
-      "fires": 4.43,
+      "fires": 4.42,
       "needs": "",
       "byTag": {
         "armor": 0,
@@ -2492,7 +2492,7 @@
     "wall>hide": {
       "lift": 0.01,
       "fireRate": 0.77,
-      "fires": 13.35,
+      "fires": 13.11,
       "needs": "",
       "byTag": {
         "armor": 0.04,
@@ -2538,7 +2538,7 @@
     "nolos>hide": {
       "lift": 0.03,
       "fireRate": 0.68,
-      "fires": 1.7,
+      "fires": 1.59,
       "needs": "",
       "byTag": {
         "armor": 0.01,
@@ -2559,26 +2559,26 @@
       }
     },
     "ewind>hide": {
-      "lift": 0.03,
+      "lift": 0.04,
       "fireRate": 0.6,
-      "fires": 6.26,
+      "fires": 6.5,
       "needs": "",
       "byTag": {
-        "armor": 0.02,
-        "device": -0.03,
-        "evasive": 0.07,
-        "frame.L": 0.03,
-        "frame.M": 0,
-        "frame.S": -0.03,
-        "guard": 0,
-        "melee": 0.01,
+        "armor": 0.06,
+        "device": -0.02,
+        "evasive": 0.06,
+        "frame.L": 0.08,
+        "frame.M": -0.01,
+        "frame.S": -0.04,
+        "guard": -0.01,
+        "melee": -0.01,
         "ranged": 0,
         "stage.blocks": 0.06,
-        "stage.corridor": 0,
-        "stage.desk": -0.03,
-        "stage.factory": -0.03,
-        "stage.open": -0.01,
-        "treads": 0.03
+        "stage.corridor": 0.01,
+        "stage.desk": -0.04,
+        "stage.factory": -0.02,
+        "stage.open": -0.02,
+        "treads": 0.08
       }
     },
     "ejustdodge>hide": {
@@ -2607,24 +2607,24 @@
     "ejustatk>hide": {
       "lift": 0.04,
       "fireRate": 0.62,
-      "fires": 6.95,
+      "fires": 6.97,
       "needs": "",
       "byTag": {
-        "armor": -0.03,
+        "armor": -0.02,
         "device": -0.05,
         "evasive": 0.1,
-        "frame.L": -0.03,
+        "frame.L": -0.02,
         "frame.M": 0.04,
         "frame.S": -0.07,
         "guard": 0.05,
-        "melee": -0.05,
+        "melee": -0.06,
         "ranged": 0.02,
-        "stage.blocks": 0.07,
-        "stage.corridor": -0.02,
+        "stage.blocks": 0.06,
+        "stage.corridor": -0.01,
         "stage.desk": 0.02,
         "stage.factory": -0.06,
         "stage.open": -0.02,
-        "treads": -0.03
+        "treads": -0.02
       }
     },
     "ejustguard>hide": {
@@ -2653,7 +2653,7 @@
     "eslow>hide": {
       "lift": -0.01,
       "fireRate": 0.8,
-      "fires": 4.1,
+      "fires": 4.12,
       "needs": "sub.net",
       "byTag": {
         "armor": 0,
@@ -2699,7 +2699,7 @@
     "eair>hide": {
       "lift": 0.01,
       "fireRate": 0.48,
-      "fires": 1.62,
+      "fires": 1.63,
       "needs": "device.spring",
       "byTag": {
         "armor": -0.04,
@@ -2720,32 +2720,32 @@
       }
     },
     "chain3>hide": {
-      "lift": 0.03,
+      "lift": 0.02,
       "fireRate": 0.8,
-      "fires": 6.63,
+      "fires": 6.59,
       "needs": "",
       "byTag": {
-        "armor": -0.05,
-        "device": -0.04,
-        "evasive": 0.13,
-        "frame.L": -0.05,
-        "frame.M": 0.05,
-        "frame.S": -0.07,
-        "guard": 0.06,
-        "melee": -0.06,
+        "armor": -0.07,
+        "device": -0.05,
+        "evasive": 0.14,
+        "frame.L": -0.08,
+        "frame.M": 0.06,
+        "frame.S": -0.06,
+        "guard": 0.07,
+        "melee": -0.05,
         "ranged": 0.02,
-        "stage.blocks": 0.03,
-        "stage.corridor": -0.01,
-        "stage.desk": 0.03,
-        "stage.factory": -0.05,
-        "stage.open": -0.01,
-        "treads": -0.05
+        "stage.blocks": 0.04,
+        "stage.corridor": -0.02,
+        "stage.desk": 0.04,
+        "stage.factory": -0.06,
+        "stage.open": 0,
+        "treads": -0.08
       }
     },
     "chain5>hide": {
       "lift": 0.03,
       "fireRate": 0.79,
-      "fires": 4.12,
+      "fires": 4.13,
       "needs": "",
       "byTag": {
         "armor": -0.06,
@@ -2766,32 +2766,32 @@
       }
     },
     "always>focus": {
-      "lift": -0.03,
+      "lift": -0.02,
       "fireRate": 1,
-      "fires": 6.47,
+      "fires": 6.45,
       "needs": "",
       "byTag": {
-        "armor": 0.04,
-        "device": -0.02,
-        "evasive": -0.05,
-        "frame.L": 0.09,
+        "armor": 0.06,
+        "device": -0.01,
+        "evasive": -0.06,
+        "frame.L": 0.1,
         "frame.M": 0,
-        "frame.S": -0.07,
+        "frame.S": -0.08,
         "guard": 0.01,
-        "melee": 0.03,
+        "melee": 0.02,
         "ranged": -0.01,
         "stage.blocks": 0.09,
-        "stage.corridor": -0.03,
-        "stage.desk": 0.05,
+        "stage.corridor": -0.01,
+        "stage.desk": 0.04,
         "stage.factory": -0.1,
-        "stage.open": -0.01,
-        "treads": 0.09
+        "stage.open": -0.02,
+        "treads": 0.1
       }
     },
     "hp50>focus": {
       "lift": 0.04,
       "fireRate": 0.96,
-      "fires": 3.68,
+      "fires": 3.65,
       "needs": "",
       "byTag": {
         "armor": 0.01,
@@ -2840,21 +2840,21 @@
       "fires": 3.01,
       "needs": "",
       "byTag": {
-        "armor": 0.02,
+        "armor": 0.03,
         "device": -0.02,
         "evasive": -0.01,
-        "frame.L": 0.05,
+        "frame.L": 0.06,
         "frame.M": 0,
         "frame.S": -0.04,
         "guard": 0.01,
         "melee": 0,
         "ranged": 0,
         "stage.blocks": 0.01,
-        "stage.corridor": 0.02,
-        "stage.desk": -0.03,
-        "stage.factory": -0.03,
+        "stage.corridor": 0.03,
+        "stage.desk": -0.04,
+        "stage.factory": -0.04,
         "stage.open": 0.04,
-        "treads": 0.05
+        "treads": 0.06
       }
     },
     "eguard>focus": {
@@ -2906,7 +2906,7 @@
     "far>focus": {
       "lift": 0.02,
       "fireRate": 1,
-      "fires": 3.62,
+      "fires": 3.64,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -2952,7 +2952,7 @@
     "wall>focus": {
       "lift": 0.01,
       "fireRate": 0.96,
-      "fires": 3.6,
+      "fires": 3.64,
       "needs": "",
       "byTag": {
         "armor": 0.07,
@@ -2998,7 +2998,7 @@
     "nolos>focus": {
       "lift": -0.01,
       "fireRate": 0.67,
-      "fires": 2.71,
+      "fires": 2.72,
       "needs": "",
       "byTag": {
         "armor": 0.04,
@@ -3021,7 +3021,7 @@
     "ewind>focus": {
       "lift": 0.03,
       "fireRate": 0.73,
-      "fires": 2.9,
+      "fires": 2.91,
       "needs": "",
       "byTag": {
         "armor": 0.07,
@@ -3033,8 +3033,8 @@
         "guard": 0.01,
         "melee": 0.07,
         "ranged": -0.03,
-        "stage.blocks": 0.1,
-        "stage.corridor": -0.05,
+        "stage.blocks": 0.08,
+        "stage.corridor": -0.03,
         "stage.desk": -0.05,
         "stage.factory": -0.05,
         "stage.open": 0.04,
@@ -3065,26 +3065,26 @@
       }
     },
     "ejustatk>focus": {
-      "lift": 0.03,
+      "lift": 0.04,
       "fireRate": 0.77,
-      "fires": 3.54,
+      "fires": 3.53,
       "needs": "",
       "byTag": {
-        "armor": 0.07,
+        "armor": 0.08,
         "device": -0.05,
-        "evasive": 0.01,
-        "frame.L": 0.09,
+        "evasive": 0,
+        "frame.L": 0.1,
         "frame.M": 0,
-        "frame.S": -0.08,
-        "guard": 0.01,
-        "melee": 0.07,
+        "frame.S": -0.09,
+        "guard": 0,
+        "melee": 0.06,
         "ranged": -0.02,
-        "stage.blocks": -0.03,
-        "stage.corridor": 0.02,
+        "stage.blocks": -0.04,
+        "stage.corridor": 0.04,
         "stage.desk": 0.01,
-        "stage.factory": -0.03,
+        "stage.factory": -0.04,
         "stage.open": 0.03,
-        "treads": 0.09
+        "treads": 0.1
       }
     },
     "ejustguard>focus": {
@@ -3113,7 +3113,7 @@
     "eslow>focus": {
       "lift": 0.05,
       "fireRate": 1,
-      "fires": 3.03,
+      "fires": 3.04,
       "needs": "sub.net",
       "byTag": {
         "armor": -0.03,
@@ -3136,7 +3136,7 @@
     "epulled>focus": {
       "lift": 0,
       "fireRate": 1,
-      "fires": 3.44,
+      "fires": 3.46,
       "needs": "sub.wire",
       "byTag": {
         "armor": 0.04,
@@ -3158,8 +3158,8 @@
     },
     "eair>focus": {
       "lift": 0.06,
-      "fireRate": 0.62,
-      "fires": 1.6,
+      "fireRate": 0.63,
+      "fires": 1.61,
       "needs": "device.spring",
       "byTag": {
         "armor": -0.01,
@@ -3208,27 +3208,27 @@
       "fires": 3.55,
       "needs": "",
       "byTag": {
-        "armor": 0.03,
+        "armor": 0.02,
         "device": -0.01,
         "evasive": -0.02,
-        "frame.L": 0.08,
-        "frame.M": -0.01,
+        "frame.L": 0.06,
+        "frame.M": 0,
         "frame.S": -0.05,
-        "guard": 0.01,
+        "guard": 0.02,
         "melee": 0,
         "ranged": 0,
-        "stage.blocks": 0.03,
+        "stage.blocks": 0.04,
         "stage.corridor": 0.01,
         "stage.desk": -0.02,
-        "stage.factory": 0,
+        "stage.factory": -0.02,
         "stage.open": -0.02,
-        "treads": 0.08
+        "treads": 0.06
       }
     },
     "always>lunge": {
       "lift": 0,
       "fireRate": 0.99,
-      "fires": 5.99,
+      "fires": 6.01,
       "needs": "main.hammer",
       "byTag": {
         "armor": -0.04,
@@ -3251,7 +3251,7 @@
     "hp50>lunge": {
       "lift": -0.03,
       "fireRate": 0.97,
-      "fires": 2.63,
+      "fires": 2.65,
       "needs": "main.hammer",
       "byTag": {
         "armor": -0.05,
@@ -3274,7 +3274,7 @@
     "hp30>lunge": {
       "lift": -0.01,
       "fireRate": 0.84,
-      "fires": 1.31,
+      "fires": 1.3,
       "needs": "main.hammer",
       "byTag": {
         "armor": -0.02,
@@ -3366,7 +3366,7 @@
     "far>lunge": {
       "lift": 0,
       "fireRate": 0.99,
-      "fires": 5.99,
+      "fires": 6.01,
       "needs": "main.hammer",
       "byTag": {
         "armor": -0.04,
@@ -3389,7 +3389,7 @@
     "near>lunge": {
       "lift": -0.07,
       "fireRate": 0.99,
-      "fires": 4.46,
+      "fires": 4.47,
       "needs": "main.hammer",
       "byTag": {
         "armor": 0,
@@ -3411,8 +3411,8 @@
     },
     "wall>lunge": {
       "lift": 0.03,
-      "fireRate": 0.83,
-      "fires": 2.5,
+      "fireRate": 0.84,
+      "fires": 2.52,
       "needs": "main.hammer",
       "byTag": {
         "armor": -0.03,
@@ -3435,7 +3435,7 @@
     "ewall>lunge": {
       "lift": 0.02,
       "fireRate": 0.83,
-      "fires": 3.33,
+      "fires": 3.32,
       "needs": "main.hammer",
       "byTag": {
         "armor": -0.05,
@@ -3481,7 +3481,7 @@
     "ewind>lunge": {
       "lift": -0.02,
       "fireRate": 0.76,
-      "fires": 2.25,
+      "fires": 2.24,
       "needs": "main.hammer",
       "byTag": {
         "armor": -0.03,
@@ -3527,7 +3527,7 @@
     "ejustatk>lunge": {
       "lift": 0.03,
       "fireRate": 0.84,
-      "fires": 3.47,
+      "fires": 3.5,
       "needs": "main.hammer",
       "byTag": {
         "armor": -0.08,
@@ -3619,7 +3619,7 @@
     "eair>lunge": {
       "lift": 0.01,
       "fireRate": 0.6,
-      "fires": 1.36,
+      "fires": 1.39,
       "needs": "main.hammer device.spring",
       "byTag": {
         "armor": -0.05,
@@ -3641,8 +3641,8 @@
     },
     "chain3>lunge": {
       "lift": -0.03,
-      "fireRate": 0.59,
-      "fires": 1.03,
+      "fireRate": 0.58,
+      "fires": 1.02,
       "needs": "main.hammer",
       "byTag": {
         "armor": 0.01,
@@ -3686,95 +3686,95 @@
       }
     },
     "always>jump": {
-      "lift": 0.17,
+      "lift": 0.18,
       "fireRate": 1,
-      "fires": 7.13,
+      "fires": 7.14,
       "needs": "",
       "byTag": {
-        "armor": 0.07,
+        "armor": 0.08,
         "device": -0.02,
         "evasive": -0.05,
-        "frame.L": 0.16,
+        "frame.L": 0.18,
         "frame.M": -0.01,
         "frame.S": -0.12,
-        "guard": 0.03,
+        "guard": 0.02,
         "melee": 0.01,
         "ranged": 0,
-        "stage.blocks": 0.06,
-        "stage.corridor": 0.01,
+        "stage.blocks": 0.05,
+        "stage.corridor": 0.02,
         "stage.desk": -0.13,
-        "stage.factory": 0.01,
-        "stage.open": 0.06,
-        "treads": 0.16
+        "stage.factory": 0,
+        "stage.open": 0.05,
+        "treads": 0.18
       }
     },
     "hp50>jump": {
       "lift": 0.17,
       "fireRate": 0.95,
-      "fires": 4.04,
+      "fires": 4.06,
       "needs": "",
       "byTag": {
-        "armor": 0.13,
+        "armor": 0.12,
         "device": -0.04,
         "evasive": 0.01,
-        "frame.L": 0.19,
-        "frame.M": -0.02,
+        "frame.L": 0.17,
+        "frame.M": -0.01,
         "frame.S": -0.12,
         "guard": 0,
-        "melee": 0.06,
+        "melee": 0.07,
         "ranged": -0.02,
-        "stage.blocks": 0.11,
-        "stage.corridor": -0.04,
-        "stage.desk": -0.03,
-        "stage.factory": -0.07,
+        "stage.blocks": 0.09,
+        "stage.corridor": -0.03,
+        "stage.desk": -0.02,
+        "stage.factory": -0.06,
         "stage.open": 0.02,
-        "treads": 0.19
+        "treads": 0.17
       }
     },
     "hp30>jump": {
-      "lift": 0.07,
+      "lift": 0.08,
       "fireRate": 0.85,
       "fires": 2.76,
       "needs": "",
       "byTag": {
-        "armor": 0.03,
+        "armor": 0.04,
         "device": -0.02,
-        "evasive": -0.02,
-        "frame.L": 0.05,
-        "frame.M": 0.01,
+        "evasive": -0.03,
+        "frame.L": 0.06,
+        "frame.M": 0,
         "frame.S": -0.06,
         "guard": 0.01,
-        "melee": -0.02,
+        "melee": -0.03,
         "ranged": 0.01,
         "stage.blocks": 0.05,
         "stage.corridor": 0,
-        "stage.desk": -0.03,
+        "stage.desk": -0.01,
         "stage.factory": 0.01,
-        "stage.open": -0.03,
-        "treads": 0.05
+        "stage.open": -0.04,
+        "treads": 0.06
       }
     },
     "ehp50>jump": {
-      "lift": 0.12,
+      "lift": 0.13,
       "fireRate": 0.85,
-      "fires": 3.08,
+      "fires": 3.1,
       "needs": "",
       "byTag": {
-        "armor": 0.11,
+        "armor": 0.13,
         "device": -0.05,
-        "evasive": 0,
-        "frame.L": 0.16,
-        "frame.M": -0.01,
-        "frame.S": -0.1,
-        "guard": 0,
+        "evasive": -0.01,
+        "frame.L": 0.18,
+        "frame.M": -0.02,
+        "frame.S": -0.11,
+        "guard": -0.01,
         "melee": 0.06,
         "ranged": -0.02,
-        "stage.blocks": 0.03,
+        "stage.blocks": 0.02,
         "stage.corridor": 0.02,
         "stage.desk": -0.04,
         "stage.factory": -0.02,
-        "stage.open": 0,
-        "treads": 0.16
+        "stage.open": 0.02,
+        "treads": 0.18
       }
     },
     "eguard>jump": {
@@ -3824,26 +3824,26 @@
       }
     },
     "far>jump": {
-      "lift": 0.07,
+      "lift": 0.08,
       "fireRate": 1,
-      "fires": 3.63,
+      "fires": 3.66,
       "needs": "",
       "byTag": {
-        "armor": 0.04,
+        "armor": 0.05,
         "device": -0.03,
-        "evasive": -0.01,
-        "frame.L": 0.1,
-        "frame.M": -0.01,
+        "evasive": -0.02,
+        "frame.L": 0.11,
+        "frame.M": -0.02,
         "frame.S": -0.06,
         "guard": 0.01,
-        "melee": 0.03,
+        "melee": 0.02,
         "ranged": -0.01,
-        "stage.blocks": 0.09,
-        "stage.corridor": -0.02,
-        "stage.desk": -0.1,
-        "stage.factory": 0,
+        "stage.blocks": 0.07,
+        "stage.corridor": 0,
+        "stage.desk": -0.11,
+        "stage.factory": 0.02,
         "stage.open": 0.03,
-        "treads": 0.1
+        "treads": 0.11
       }
     },
     "near>jump": {
@@ -3875,21 +3875,21 @@
       "fires": 3.88,
       "needs": "",
       "byTag": {
-        "armor": 0.14,
+        "armor": 0.13,
         "device": -0.03,
         "evasive": -0.06,
-        "frame.L": 0.2,
+        "frame.L": 0.18,
         "frame.M": 0,
         "frame.S": -0.16,
         "guard": 0.01,
         "melee": 0.21,
         "ranged": -0.07,
         "stage.blocks": 0.03,
-        "stage.corridor": -0.09,
-        "stage.desk": 0.04,
-        "stage.factory": -0.03,
+        "stage.corridor": -0.1,
+        "stage.desk": 0.06,
+        "stage.factory": -0.04,
         "stage.open": 0.05,
-        "treads": 0.2
+        "treads": 0.18
       }
     },
     "ewall>jump": {
@@ -3918,7 +3918,7 @@
     "nolos>jump": {
       "lift": 0.03,
       "fireRate": 0.67,
-      "fires": 2.6,
+      "fires": 2.58,
       "needs": "",
       "byTag": {
         "armor": 0.03,
@@ -3941,24 +3941,24 @@
     "ewind>jump": {
       "lift": 0.18,
       "fireRate": 0.73,
-      "fires": 3.06,
+      "fires": 3.07,
       "needs": "",
       "byTag": {
-        "armor": 0.21,
-        "device": -0.07,
+        "armor": 0.22,
+        "device": -0.06,
         "evasive": 0.04,
-        "frame.L": 0.28,
-        "frame.M": -0.04,
-        "frame.S": -0.14,
-        "guard": -0.03,
+        "frame.L": 0.3,
+        "frame.M": -0.05,
+        "frame.S": -0.15,
+        "guard": -0.04,
         "melee": 0.07,
         "ranged": -0.02,
         "stage.blocks": -0.01,
-        "stage.corridor": -0.06,
+        "stage.corridor": -0.05,
         "stage.desk": 0.01,
         "stage.factory": 0.03,
         "stage.open": 0.03,
-        "treads": 0.28
+        "treads": 0.3
       }
     },
     "ejustdodge>jump": {
@@ -3985,26 +3985,26 @@
       }
     },
     "ejustatk>jump": {
-      "lift": 0.17,
+      "lift": 0.18,
       "fireRate": 0.77,
-      "fires": 3.82,
+      "fires": 3.83,
       "needs": "",
       "byTag": {
-        "armor": 0.08,
-        "device": -0.03,
+        "armor": 0.11,
+        "device": -0.02,
         "evasive": -0.01,
-        "frame.L": 0.13,
-        "frame.M": 0.02,
-        "frame.S": -0.15,
+        "frame.L": 0.17,
+        "frame.M": 0.01,
+        "frame.S": -0.16,
         "guard": 0.03,
         "melee": 0.13,
         "ranged": -0.04,
-        "stage.blocks": 0,
-        "stage.corridor": -0.01,
-        "stage.desk": 0.03,
-        "stage.factory": -0.04,
-        "stage.open": 0.02,
-        "treads": 0.13
+        "stage.blocks": -0.01,
+        "stage.corridor": -0.02,
+        "stage.desk": 0.04,
+        "stage.factory": -0.05,
+        "stage.open": 0.03,
+        "treads": 0.17
       }
     },
     "ejustguard>jump": {
@@ -4033,7 +4033,7 @@
     "eslow>jump": {
       "lift": 0.06,
       "fireRate": 0.99,
-      "fires": 4.01,
+      "fires": 4.02,
       "needs": "sub.net",
       "byTag": {
         "armor": 0.04,
@@ -4056,7 +4056,7 @@
     "epulled>jump": {
       "lift": 0.08,
       "fireRate": 1,
-      "fires": 4.72,
+      "fires": 4.71,
       "needs": "sub.wire",
       "byTag": {
         "armor": -0.06,
@@ -4078,8 +4078,8 @@
     },
     "eair>jump": {
       "lift": 0,
-      "fireRate": 0.62,
-      "fires": 2,
+      "fireRate": 0.63,
+      "fires": 2.02,
       "needs": "device.spring",
       "byTag": {
         "armor": -0.11,
@@ -4102,7 +4102,7 @@
     "chain3>jump": {
       "lift": 0.14,
       "fireRate": 1,
-      "fires": 5.27,
+      "fires": 5.28,
       "needs": "",
       "byTag": {
         "armor": 0.03,
@@ -4125,30 +4125,30 @@
     "chain5>jump": {
       "lift": 0.06,
       "fireRate": 0.99,
-      "fires": 3.99,
+      "fires": 3.98,
       "needs": "",
       "byTag": {
-        "armor": -0.01,
+        "armor": 0.01,
         "device": -0.04,
         "evasive": 0.02,
-        "frame.L": 0.02,
+        "frame.L": 0.04,
         "frame.M": 0.03,
         "frame.S": -0.09,
-        "guard": 0.05,
+        "guard": 0.04,
         "melee": 0.06,
         "ranged": -0.02,
         "stage.blocks": 0.09,
-        "stage.corridor": 0.04,
-        "stage.desk": 0.01,
-        "stage.factory": -0.08,
+        "stage.corridor": 0.03,
+        "stage.desk": 0,
+        "stage.factory": -0.06,
         "stage.open": -0.06,
-        "treads": 0.02
+        "treads": 0.04
       }
     },
     "always>finish": {
       "lift": 0.34,
       "fireRate": 1,
-      "fires": 5.85,
+      "fires": 5.88,
       "needs": "sub.shime",
       "byTag": {
         "armor": 0.08,
@@ -4161,40 +4161,40 @@
         "melee": -0.06,
         "ranged": 0.02,
         "stage.blocks": -0.05,
-        "stage.corridor": 0.01,
-        "stage.desk": -0.08,
+        "stage.corridor": 0.04,
+        "stage.desk": -0.1,
         "stage.factory": 0.04,
         "stage.open": 0.08,
         "treads": 0.08
       }
     },
     "hp50>finish": {
-      "lift": 0.16,
+      "lift": 0.17,
       "fireRate": 0.99,
-      "fires": 3.15,
+      "fires": 3.12,
       "needs": "sub.shime",
       "byTag": {
-        "armor": -0.03,
+        "armor": -0.02,
         "device": -0.09,
-        "evasive": 0.16,
-        "frame.L": -0.06,
-        "frame.M": 0.07,
+        "evasive": 0.15,
+        "frame.L": -0.05,
+        "frame.M": 0.06,
         "frame.S": -0.09,
         "guard": 0.06,
-        "melee": -0.01,
-        "ranged": 0,
+        "melee": -0.02,
+        "ranged": 0.01,
         "stage.blocks": -0.04,
-        "stage.corridor": 0.08,
-        "stage.desk": -0.08,
+        "stage.corridor": 0.07,
+        "stage.desk": -0.06,
         "stage.factory": -0.02,
         "stage.open": 0.06,
-        "treads": -0.06
+        "treads": -0.05
       }
     },
     "hp30>finish": {
       "lift": 0.11,
       "fireRate": 0.96,
-      "fires": 2.21,
+      "fires": 2.23,
       "needs": "sub.shime",
       "byTag": {
         "armor": -0.03,
@@ -4216,8 +4216,8 @@
     },
     "ehp50>finish": {
       "lift": 0.1,
-      "fireRate": 0.6,
-      "fires": 1.48,
+      "fireRate": 0.59,
+      "fires": 1.47,
       "needs": "sub.shime",
       "byTag": {
         "armor": -0.05,
@@ -4284,26 +4284,26 @@
       }
     },
     "far>finish": {
-      "lift": 0.13,
+      "lift": 0.14,
       "fireRate": 0.76,
-      "fires": 2.58,
+      "fires": 2.6,
       "needs": "sub.shime",
       "byTag": {
-        "armor": -0.07,
-        "device": -0.04,
-        "evasive": 0.15,
-        "frame.L": -0.05,
-        "frame.M": 0.04,
-        "frame.S": -0.03,
-        "guard": 0.06,
-        "melee": -0.15,
+        "armor": -0.04,
+        "device": -0.03,
+        "evasive": 0.14,
+        "frame.L": -0.02,
+        "frame.M": 0.03,
+        "frame.S": -0.04,
+        "guard": 0.05,
+        "melee": -0.16,
         "ranged": 0.05,
-        "stage.blocks": -0.05,
-        "stage.corridor": 0.03,
-        "stage.desk": -0.01,
-        "stage.factory": -0.07,
-        "stage.open": 0.1,
-        "treads": -0.05
+        "stage.blocks": -0.04,
+        "stage.corridor": 0.07,
+        "stage.desk": -0.02,
+        "stage.factory": -0.08,
+        "stage.open": 0.07,
+        "treads": -0.02
       }
     },
     "near>finish": {
@@ -4332,7 +4332,7 @@
     "wall>finish": {
       "lift": 0.16,
       "fireRate": 0.93,
-      "fires": 2.96,
+      "fires": 2.98,
       "needs": "sub.shime",
       "byTag": {
         "armor": 0.09,
@@ -4344,18 +4344,18 @@
         "guard": 0.03,
         "melee": 0.09,
         "ranged": -0.03,
-        "stage.blocks": -0.04,
+        "stage.blocks": -0.06,
         "stage.corridor": 0.11,
         "stage.desk": 0.02,
-        "stage.factory": -0.07,
+        "stage.factory": -0.05,
         "stage.open": -0.02,
         "treads": 0.06
       }
     },
     "ewall>finish": {
       "lift": 0.13,
-      "fireRate": 0.85,
-      "fires": 2.88,
+      "fireRate": 0.84,
+      "fires": 2.87,
       "needs": "sub.shime",
       "byTag": {
         "armor": 0.07,
@@ -4376,49 +4376,49 @@
       }
     },
     "nolos>finish": {
-      "lift": 0,
-      "fireRate": 0.62,
-      "fires": 1.96,
+      "lift": 0.01,
+      "fireRate": 0.63,
+      "fires": 1.95,
       "needs": "sub.shime",
       "byTag": {
-        "armor": 0,
-        "device": 0,
-        "evasive": 0,
-        "frame.L": 0,
-        "frame.M": 0.01,
-        "frame.S": -0.02,
-        "guard": 0.01,
-        "melee": -0.03,
+        "armor": 0.03,
+        "device": 0.01,
+        "evasive": -0.01,
+        "frame.L": 0.03,
+        "frame.M": 0,
+        "frame.S": -0.03,
+        "guard": 0,
+        "melee": -0.04,
         "ranged": 0.01,
-        "stage.blocks": 0.02,
-        "stage.corridor": 0.02,
-        "stage.desk": 0.04,
-        "stage.factory": -0.08,
-        "stage.open": 0,
-        "treads": 0
+        "stage.blocks": 0.03,
+        "stage.corridor": 0.03,
+        "stage.desk": 0.03,
+        "stage.factory": -0.09,
+        "stage.open": -0.01,
+        "treads": 0.03
       }
     },
     "ewind>finish": {
-      "lift": 0.17,
+      "lift": 0.16,
       "fireRate": 0.66,
-      "fires": 2.32,
+      "fires": 2.33,
       "needs": "sub.shime",
       "byTag": {
-        "armor": -0.03,
-        "device": -0.05,
-        "evasive": 0.27,
-        "frame.L": -0.01,
+        "armor": -0.05,
+        "device": -0.06,
+        "evasive": 0.28,
+        "frame.L": -0.02,
         "frame.M": 0.03,
         "frame.S": -0.05,
-        "guard": 0.04,
+        "guard": 0.05,
         "melee": -0.13,
         "ranged": 0.04,
-        "stage.blocks": -0.03,
-        "stage.corridor": 0.01,
+        "stage.blocks": -0.05,
+        "stage.corridor": -0.01,
         "stage.desk": -0.04,
-        "stage.factory": -0.02,
-        "stage.open": 0.08,
-        "treads": -0.01
+        "stage.factory": 0,
+        "stage.open": 0.09,
+        "treads": -0.02
       }
     },
     "ejustdodge>finish": {
@@ -4445,26 +4445,26 @@
       }
     },
     "ejustatk>finish": {
-      "lift": 0.17,
+      "lift": 0.16,
       "fireRate": 0.73,
-      "fires": 3,
+      "fires": 2.98,
       "needs": "sub.shime",
       "byTag": {
-        "armor": 0.05,
-        "device": -0.02,
-        "evasive": 0.11,
-        "frame.L": 0.09,
-        "frame.M": 0.01,
-        "frame.S": -0.09,
-        "guard": 0.03,
-        "melee": -0.12,
+        "armor": 0.01,
+        "device": -0.03,
+        "evasive": 0.12,
+        "frame.L": 0.04,
+        "frame.M": 0.02,
+        "frame.S": -0.08,
+        "guard": 0.04,
+        "melee": -0.11,
         "ranged": 0.04,
-        "stage.blocks": -0.02,
-        "stage.corridor": 0.04,
-        "stage.desk": 0.02,
-        "stage.factory": -0.07,
-        "stage.open": 0.04,
-        "treads": 0.09
+        "stage.blocks": -0.01,
+        "stage.corridor": 0.03,
+        "stage.desk": 0.01,
+        "stage.factory": -0.05,
+        "stage.open": 0.03,
+        "treads": 0.04
       }
     },
     "ejustguard>finish": {
@@ -4583,47 +4583,47 @@
       }
     },
     "chain5>finish": {
-      "lift": 0.35,
+      "lift": 0.34,
       "fireRate": 0.94,
-      "fires": 3.02,
+      "fires": 3.01,
       "needs": "sub.shime",
       "byTag": {
-        "armor": 0.1,
-        "device": -0.09,
-        "evasive": 0.03,
-        "frame.L": 0.11,
-        "frame.M": 0.07,
-        "frame.S": -0.24,
+        "armor": 0.07,
+        "device": -0.1,
+        "evasive": 0.04,
+        "frame.L": 0.08,
+        "frame.M": 0.08,
+        "frame.S": -0.23,
         "guard": 0.09,
-        "melee": -0.09,
+        "melee": -0.08,
         "ranged": 0.03,
-        "stage.blocks": -0.06,
-        "stage.corridor": 0.06,
-        "stage.desk": -0.06,
-        "stage.factory": -0.01,
-        "stage.open": 0.06,
-        "treads": 0.11
+        "stage.blocks": -0.01,
+        "stage.corridor": 0.05,
+        "stage.desk": -0.07,
+        "stage.factory": -0.02,
+        "stage.open": 0.05,
+        "treads": 0.08
       }
     },
     "always>place": {
-      "lift": 0.23,
+      "lift": 0.24,
       "fireRate": 1,
-      "fires": 4.51,
+      "fires": 4.53,
       "needs": "device.mine",
       "byTag": {
-        "armor": 0.05,
+        "armor": 0.06,
         "device": 0,
-        "evasive": 0.09,
+        "evasive": 0.08,
         "frame.L": 0.01,
         "frame.M": 0.05,
         "frame.S": -0.12,
         "guard": -0.01,
         "melee": 0.38,
         "ranged": -0.13,
-        "stage.blocks": 0.16,
+        "stage.blocks": 0.14,
         "stage.corridor": -0.08,
-        "stage.desk": 0,
-        "stage.factory": 0.04,
+        "stage.desk": -0.01,
+        "stage.factory": 0.07,
         "stage.open": -0.12,
         "treads": 0.01
       }
@@ -4652,49 +4652,49 @@
       }
     },
     "hp30>place": {
-      "lift": 0.07,
+      "lift": 0.06,
       "fireRate": 0.85,
-      "fires": 2.38,
+      "fires": 2.36,
       "needs": "device.mine",
       "byTag": {
-        "armor": 0.05,
-        "device": -0.01,
-        "evasive": 0.05,
-        "frame.L": 0.07,
-        "frame.M": -0.01,
-        "frame.S": -0.04,
+        "armor": 0.02,
+        "device": -0.02,
+        "evasive": 0.06,
+        "frame.L": 0.04,
+        "frame.M": 0,
+        "frame.S": -0.03,
         "guard": 0,
-        "melee": 0.06,
+        "melee": 0.07,
         "ranged": -0.02,
-        "stage.blocks": 0.01,
-        "stage.corridor": -0.01,
-        "stage.desk": -0.01,
-        "stage.factory": 0.03,
-        "stage.open": -0.03,
-        "treads": 0.07
+        "stage.blocks": 0,
+        "stage.corridor": -0.02,
+        "stage.desk": 0,
+        "stage.factory": 0.04,
+        "stage.open": -0.02,
+        "treads": 0.04
       }
     },
     "ehp50>place": {
       "lift": 0.08,
       "fireRate": 0.86,
-      "fires": 2.46,
+      "fires": 2.44,
       "needs": "device.mine",
       "byTag": {
-        "armor": 0,
+        "armor": -0.01,
         "device": -0.02,
         "evasive": 0.1,
-        "frame.L": 0.02,
-        "frame.M": -0.01,
+        "frame.L": 0,
+        "frame.M": 0,
         "frame.S": 0,
         "guard": 0,
-        "melee": 0.03,
+        "melee": 0.04,
         "ranged": -0.01,
         "stage.blocks": -0.02,
-        "stage.corridor": -0.03,
+        "stage.corridor": -0.05,
         "stage.desk": 0.02,
-        "stage.factory": 0.08,
+        "stage.factory": 0.09,
         "stage.open": -0.05,
-        "treads": 0.02
+        "treads": 0
       }
     },
     "eguard>place": {
@@ -4749,21 +4749,21 @@
       "fires": 2.53,
       "needs": "device.mine",
       "byTag": {
-        "armor": -0.03,
-        "device": -0.05,
+        "armor": -0.05,
+        "device": -0.06,
         "evasive": 0.15,
-        "frame.L": -0.03,
-        "frame.M": 0.02,
-        "frame.S": -0.01,
-        "guard": 0.02,
+        "frame.L": -0.07,
+        "frame.M": 0.03,
+        "frame.S": 0,
+        "guard": 0.03,
         "melee": -0.04,
         "ranged": 0.01,
-        "stage.blocks": -0.01,
+        "stage.blocks": 0,
         "stage.corridor": -0.12,
-        "stage.desk": 0.05,
-        "stage.factory": 0.05,
-        "stage.open": 0.03,
-        "treads": -0.03
+        "stage.desk": 0.06,
+        "stage.factory": 0.04,
+        "stage.open": 0.02,
+        "treads": -0.07
       }
     },
     "near>place": {
@@ -4790,32 +4790,32 @@
       }
     },
     "wall>place": {
-      "lift": 0.15,
+      "lift": 0.14,
       "fireRate": 0.95,
-      "fires": 3.28,
+      "fires": 3.27,
       "needs": "device.mine",
       "byTag": {
-        "armor": 0.04,
-        "device": 0,
-        "evasive": 0.03,
-        "frame.L": 0.05,
+        "armor": 0.02,
+        "device": -0.01,
+        "evasive": 0.04,
+        "frame.L": 0.04,
         "frame.M": 0.02,
         "frame.S": -0.08,
-        "guard": 0.02,
+        "guard": 0.03,
         "melee": 0.22,
         "ranged": -0.07,
         "stage.blocks": 0.06,
-        "stage.corridor": -0.03,
+        "stage.corridor": -0.05,
         "stage.desk": -0.04,
         "stage.factory": 0.02,
         "stage.open": 0,
-        "treads": 0.05
+        "treads": 0.04
       }
     },
     "ewall>place": {
       "lift": 0.12,
-      "fireRate": 0.86,
-      "fires": 2.9,
+      "fireRate": 0.85,
+      "fires": 2.89,
       "needs": "device.mine",
       "byTag": {
         "armor": 0.04,
@@ -4836,49 +4836,49 @@
       }
     },
     "nolos>place": {
-      "lift": 0.07,
+      "lift": 0.06,
       "fireRate": 0.67,
-      "fires": 1.8,
+      "fires": 1.78,
       "needs": "device.mine",
       "byTag": {
-        "armor": -0.04,
-        "device": -0.02,
-        "evasive": 0.13,
-        "frame.L": -0.05,
-        "frame.M": 0,
-        "frame.S": 0.05,
-        "guard": -0.01,
-        "melee": -0.07,
+        "armor": -0.07,
+        "device": -0.03,
+        "evasive": 0.14,
+        "frame.L": -0.1,
+        "frame.M": 0.01,
+        "frame.S": 0.06,
+        "guard": 0.01,
+        "melee": -0.06,
         "ranged": 0.02,
-        "stage.blocks": 0.13,
-        "stage.corridor": -0.03,
+        "stage.blocks": 0.12,
+        "stage.corridor": -0.04,
         "stage.desk": 0.01,
-        "stage.factory": -0.05,
-        "stage.open": -0.07,
-        "treads": -0.05
+        "stage.factory": -0.04,
+        "stage.open": -0.06,
+        "treads": -0.1
       }
     },
     "ewind>place": {
-      "lift": 0.14,
+      "lift": 0.13,
       "fireRate": 0.73,
-      "fires": 2.48,
+      "fires": 2.47,
       "needs": "device.mine",
       "byTag": {
-        "armor": 0.07,
-        "device": -0.01,
-        "evasive": 0.12,
-        "frame.L": 0.12,
-        "frame.M": -0.03,
-        "frame.S": -0.03,
-        "guard": -0.02,
-        "melee": 0.11,
+        "armor": 0.02,
+        "device": -0.02,
+        "evasive": 0.13,
+        "frame.L": 0.05,
+        "frame.M": -0.02,
+        "frame.S": -0.01,
+        "guard": -0.01,
+        "melee": 0.12,
         "ranged": -0.04,
-        "stage.blocks": 0.15,
+        "stage.blocks": 0.14,
         "stage.corridor": -0.04,
-        "stage.desk": -0.02,
+        "stage.desk": 0,
         "stage.factory": 0.01,
-        "stage.open": -0.1,
-        "treads": 0.12
+        "stage.open": -0.11,
+        "treads": 0.05
       }
     },
     "ejustdodge>place": {
@@ -4905,26 +4905,26 @@
       }
     },
     "ejustatk>place": {
-      "lift": 0.15,
+      "lift": 0.13,
       "fireRate": 0.76,
-      "fires": 2.83,
+      "fires": 2.82,
       "needs": "device.mine",
       "byTag": {
-        "armor": 0.09,
-        "device": -0.01,
-        "evasive": -0.01,
-        "frame.L": 0.13,
-        "frame.M": 0.01,
-        "frame.S": -0.13,
-        "guard": 0.02,
-        "melee": 0.2,
+        "armor": 0.04,
+        "device": -0.03,
+        "evasive": 0.01,
+        "frame.L": 0.07,
+        "frame.M": 0.02,
+        "frame.S": -0.11,
+        "guard": 0.04,
+        "melee": 0.22,
         "ranged": -0.07,
-        "stage.blocks": 0.1,
-        "stage.corridor": -0.06,
-        "stage.desk": 0.02,
+        "stage.blocks": 0.08,
+        "stage.corridor": -0.07,
+        "stage.desk": 0.04,
         "stage.factory": 0,
-        "stage.open": -0.06,
-        "treads": 0.13
+        "stage.open": -0.05,
+        "treads": 0.07
       }
     },
     "ejustguard>place": {
@@ -4976,7 +4976,7 @@
     "epulled>place": {
       "lift": 0.18,
       "fireRate": 1,
-      "fires": 3.95,
+      "fires": 3.94,
       "needs": "sub.wire device.mine",
       "byTag": {
         "armor": -0.06,
@@ -5025,27 +5025,27 @@
       "fires": 4.15,
       "needs": "device.mine",
       "byTag": {
-        "armor": 0.09,
+        "armor": 0.08,
         "device": 0.02,
         "evasive": -0.06,
-        "frame.L": 0.08,
-        "frame.M": 0.04,
-        "frame.S": -0.16,
-        "guard": 0.02,
-        "melee": 0.29,
+        "frame.L": 0.06,
+        "frame.M": 0.05,
+        "frame.S": -0.15,
+        "guard": 0.03,
+        "melee": 0.3,
         "ranged": -0.1,
-        "stage.blocks": 0.11,
+        "stage.blocks": 0.1,
         "stage.corridor": -0.06,
-        "stage.desk": 0.03,
+        "stage.desk": 0.04,
         "stage.factory": -0.03,
         "stage.open": -0.05,
-        "treads": 0.08
+        "treads": 0.06
       }
     },
     "chain5>place": {
       "lift": 0.14,
       "fireRate": 1,
-      "fires": 3.45,
+      "fires": 3.47,
       "needs": "device.mine",
       "byTag": {
         "armor": 0.1,
@@ -5059,45 +5059,45 @@
         "ranged": -0.07,
         "stage.blocks": 0.05,
         "stage.corridor": 0,
-        "stage.desk": 0.01,
-        "stage.factory": -0.01,
+        "stage.desk": 0.03,
+        "stage.factory": -0.03,
         "stage.open": -0.04,
         "treads": 0.13
       }
     },
     "always>guard": {
-      "lift": -0.04,
+      "lift": -0.03,
       "fireRate": 1,
-      "fires": 20.89,
+      "fires": 20.86,
       "needs": "",
       "byTag": {
-        "armor": -0.08,
-        "device": -0.01,
-        "evasive": 0.14,
-        "frame.L": -0.06,
+        "armor": -0.06,
+        "device": 0,
+        "evasive": 0.13,
+        "frame.L": -0.04,
         "frame.M": -0.01,
-        "frame.S": 0.07,
+        "frame.S": 0.06,
         "guard": 0,
-        "melee": -0.03,
+        "melee": -0.04,
         "ranged": 0.01,
-        "stage.blocks": 0.08,
+        "stage.blocks": 0.07,
         "stage.corridor": -0.01,
-        "stage.desk": 0,
-        "stage.factory": -0.05,
-        "stage.open": -0.01,
-        "treads": -0.06
+        "stage.desk": -0.01,
+        "stage.factory": -0.03,
+        "stage.open": -0.02,
+        "treads": -0.04
       }
     },
     "hp50>guard": {
       "lift": 0,
       "fireRate": 0.96,
-      "fires": 10.89,
+      "fires": 10.96,
       "needs": "",
       "byTag": {
-        "armor": 0.05,
-        "device": -0.03,
+        "armor": 0.07,
+        "device": -0.02,
         "evasive": -0.03,
-        "frame.L": 0.06,
+        "frame.L": 0.08,
         "frame.M": -0.01,
         "frame.S": -0.04,
         "guard": -0.01,
@@ -5107,37 +5107,37 @@
         "stage.corridor": -0.02,
         "stage.desk": 0,
         "stage.factory": 0.02,
-        "stage.open": -0.02,
-        "treads": 0.06
+        "stage.open": 0,
+        "treads": 0.08
       }
     },
     "hp30>guard": {
-      "lift": -0.02,
+      "lift": -0.01,
       "fireRate": 0.86,
-      "fires": 7.32,
+      "fires": 7.36,
       "needs": "",
       "byTag": {
-        "armor": 0,
-        "device": 0,
-        "evasive": 0,
-        "frame.L": 0,
-        "frame.M": 0,
+        "armor": 0.03,
+        "device": 0.01,
+        "evasive": -0.01,
+        "frame.L": 0.03,
+        "frame.M": -0.01,
         "frame.S": 0,
-        "guard": 0,
+        "guard": -0.01,
         "melee": 0,
         "ranged": 0,
-        "stage.blocks": -0.01,
-        "stage.corridor": -0.03,
-        "stage.desk": 0.02,
-        "stage.factory": -0.02,
-        "stage.open": 0.04,
-        "treads": 0
+        "stage.blocks": -0.02,
+        "stage.corridor": -0.02,
+        "stage.desk": 0.01,
+        "stage.factory": -0.01,
+        "stage.open": 0.03,
+        "treads": 0.03
       }
     },
     "ehp50>guard": {
       "lift": -0.01,
       "fireRate": 0.85,
-      "fires": 9.14,
+      "fires": 9.07,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -5206,24 +5206,24 @@
     "far>guard": {
       "lift": -0.02,
       "fireRate": 1,
-      "fires": 8.95,
+      "fires": 9.08,
       "needs": "",
       "byTag": {
-        "armor": 0.04,
-        "device": -0.01,
+        "armor": 0.05,
+        "device": 0,
         "evasive": 0.06,
-        "frame.L": 0.08,
+        "frame.L": 0.1,
         "frame.M": -0.05,
         "frame.S": 0.04,
         "guard": -0.04,
         "melee": 0.07,
         "ranged": -0.02,
-        "stage.blocks": 0.11,
-        "stage.corridor": -0.03,
+        "stage.blocks": 0.1,
+        "stage.corridor": -0.01,
         "stage.desk": -0.04,
-        "stage.factory": -0.08,
+        "stage.factory": -0.09,
         "stage.open": 0.04,
-        "treads": 0.08
+        "treads": 0.1
       }
     },
     "near>guard": {
@@ -5252,7 +5252,7 @@
     "wall>guard": {
       "lift": -0.02,
       "fireRate": 0.96,
-      "fires": 9.69,
+      "fires": 9.67,
       "needs": "",
       "byTag": {
         "armor": 0.05,
@@ -5298,7 +5298,7 @@
     "nolos>guard": {
       "lift": -0.01,
       "fireRate": 0.67,
-      "fires": 6.26,
+      "fires": 6.16,
       "needs": "",
       "byTag": {
         "armor": 0.05,
@@ -5321,7 +5321,7 @@
     "ewind>guard": {
       "lift": -0.03,
       "fireRate": 0.75,
-      "fires": 7.14,
+      "fires": 7.22,
       "needs": "",
       "byTag": {
         "armor": 0.02,
@@ -5367,7 +5367,7 @@
     "ejustatk>guard": {
       "lift": 0.07,
       "fireRate": 0.77,
-      "fires": 9.64,
+      "fires": 9.69,
       "needs": "",
       "byTag": {
         "armor": -0.06,
@@ -5413,7 +5413,7 @@
     "eslow>guard": {
       "lift": -0.02,
       "fireRate": 1,
-      "fires": 5.75,
+      "fires": 5.74,
       "needs": "sub.net",
       "byTag": {
         "armor": 0.01,
@@ -5436,7 +5436,7 @@
     "epulled>guard": {
       "lift": -0.04,
       "fireRate": 1,
-      "fires": 5.93,
+      "fires": 5.91,
       "needs": "sub.wire",
       "byTag": {
         "armor": 0.04,
@@ -5458,7 +5458,7 @@
     },
     "eair>guard": {
       "lift": 0.01,
-      "fireRate": 0.62,
+      "fireRate": 0.63,
       "fires": 2.23,
       "needs": "device.spring",
       "byTag": {
@@ -5480,49 +5480,49 @@
       }
     },
     "chain3>guard": {
-      "lift": -0.02,
+      "lift": -0.04,
       "fireRate": 1,
-      "fires": 12.72,
+      "fires": 12.66,
       "needs": "",
       "byTag": {
-        "armor": -0.01,
-        "device": 0.01,
-        "evasive": 0.05,
-        "frame.L": 0.03,
-        "frame.M": 0,
-        "frame.S": -0.03,
-        "guard": 0.02,
-        "melee": -0.02,
-        "ranged": 0.01,
+        "armor": -0.06,
+        "device": -0.01,
+        "evasive": 0.07,
+        "frame.L": -0.03,
+        "frame.M": 0.02,
+        "frame.S": -0.01,
+        "guard": 0.04,
+        "melee": -0.01,
+        "ranged": 0,
         "stage.blocks": 0.03,
-        "stage.corridor": 0.01,
-        "stage.desk": 0.02,
-        "stage.factory": -0.06,
-        "stage.open": 0.01,
-        "treads": 0.03
+        "stage.corridor": 0,
+        "stage.desk": 0.01,
+        "stage.factory": -0.05,
+        "stage.open": 0,
+        "treads": -0.03
       }
     },
     "chain5>guard": {
-      "lift": 0.01,
+      "lift": 0,
       "fireRate": 0.99,
-      "fires": 7.01,
+      "fires": 7,
       "needs": "",
       "byTag": {
-        "armor": 0.01,
-        "device": -0.01,
-        "evasive": 0.05,
-        "frame.L": 0.04,
-        "frame.M": 0.02,
-        "frame.S": -0.08,
-        "guard": 0.03,
-        "melee": 0.01,
-        "ranged": 0,
+        "armor": -0.02,
+        "device": -0.02,
+        "evasive": 0.06,
+        "frame.L": -0.01,
+        "frame.M": 0.03,
+        "frame.S": -0.06,
+        "guard": 0.04,
+        "melee": 0.03,
+        "ranged": -0.01,
         "stage.blocks": 0.11,
-        "stage.corridor": 0.02,
-        "stage.desk": -0.01,
-        "stage.factory": -0.08,
-        "stage.open": -0.04,
-        "treads": 0.04
+        "stage.corridor": 0.01,
+        "stage.desk": -0.02,
+        "stage.factory": -0.07,
+        "stage.open": -0.03,
+        "treads": -0.01
       }
     },
     "always>dodge": {
@@ -5540,10 +5540,10 @@
         "guard": 0.03,
         "melee": 0.11,
         "ranged": -0.04,
-        "stage.blocks": 0.02,
+        "stage.blocks": 0,
         "stage.corridor": -0.09,
         "stage.desk": 0.02,
-        "stage.factory": 0,
+        "stage.factory": 0.02,
         "stage.open": 0.04,
         "treads": 0.03
       }
@@ -5554,10 +5554,10 @@
       "fires": 8.34,
       "needs": "legs.booster",
       "byTag": {
-        "armor": 0.04,
-        "device": 0.01,
+        "armor": 0.06,
+        "device": 0.02,
         "evasive": -0.04,
-        "frame.L": 0,
+        "frame.L": 0.02,
         "frame.M": 0.02,
         "frame.S": -0.05,
         "guard": 0,
@@ -5566,55 +5566,55 @@
         "stage.blocks": -0.07,
         "stage.corridor": -0.04,
         "stage.desk": 0.09,
-        "stage.factory": 0.02,
-        "stage.open": 0,
-        "treads": 0
+        "stage.factory": 0.01,
+        "stage.open": 0.01,
+        "treads": 0.02
       }
     },
     "hp30>dodge": {
       "lift": 0.11,
       "fireRate": 0.83,
-      "fires": 5.96,
+      "fires": 6,
       "needs": "legs.booster",
       "byTag": {
-        "armor": 0.06,
-        "device": 0.01,
+        "armor": 0.07,
+        "device": 0.02,
         "evasive": -0.09,
-        "frame.L": 0.03,
+        "frame.L": 0.05,
         "frame.M": 0.01,
         "frame.S": -0.06,
         "guard": 0,
         "melee": 0.03,
         "ranged": -0.01,
-        "stage.blocks": -0.05,
+        "stage.blocks": -0.03,
         "stage.corridor": -0.05,
-        "stage.desk": 0.04,
-        "stage.factory": -0.01,
-        "stage.open": 0.07,
-        "treads": 0.03
+        "stage.desk": 0.03,
+        "stage.factory": -0.04,
+        "stage.open": 0.09,
+        "treads": 0.05
       }
     },
     "ehp50>dodge": {
       "lift": 0.09,
       "fireRate": 0.87,
-      "fires": 6.22,
+      "fires": 6.17,
       "needs": "legs.booster",
       "byTag": {
         "armor": 0.05,
         "device": -0.02,
         "evasive": -0.07,
-        "frame.L": 0.04,
+        "frame.L": 0.03,
         "frame.M": 0,
         "frame.S": -0.04,
-        "guard": -0.01,
-        "melee": 0.04,
-        "ranged": -0.01,
+        "guard": 0,
+        "melee": 0.05,
+        "ranged": -0.02,
         "stage.blocks": -0.03,
         "stage.corridor": -0.05,
-        "stage.desk": 0.05,
+        "stage.desk": 0.07,
         "stage.factory": 0.01,
-        "stage.open": 0.01,
-        "treads": 0.04
+        "stage.open": 0,
+        "treads": 0.03
       }
     },
     "eguard>dodge": {
@@ -5664,26 +5664,26 @@
       }
     },
     "far>dodge": {
-      "lift": 0.05,
+      "lift": 0.06,
       "fireRate": 1,
-      "fires": 6.83,
+      "fires": 6.87,
       "needs": "legs.booster",
       "byTag": {
-        "armor": -0.09,
-        "device": -0.02,
-        "evasive": 0.06,
-        "frame.L": -0.09,
-        "frame.M": 0.01,
+        "armor": -0.06,
+        "device": -0.01,
+        "evasive": 0.05,
+        "frame.L": -0.06,
+        "frame.M": 0,
         "frame.S": 0.05,
-        "guard": 0.02,
-        "melee": -0.12,
+        "guard": 0.01,
+        "melee": -0.13,
         "ranged": 0.04,
-        "stage.blocks": 0.03,
-        "stage.corridor": 0.05,
-        "stage.desk": 0.05,
-        "stage.factory": -0.04,
+        "stage.blocks": 0.04,
+        "stage.corridor": 0.04,
+        "stage.desk": 0.04,
+        "stage.factory": -0.03,
         "stage.open": -0.09,
-        "treads": -0.09
+        "treads": -0.06
       }
     },
     "near>dodge": {
@@ -5710,26 +5710,26 @@
       }
     },
     "wall>dodge": {
-      "lift": 0.19,
+      "lift": 0.2,
       "fireRate": 0.97,
-      "fires": 7.7,
+      "fires": 7.75,
       "needs": "legs.booster",
       "byTag": {
-        "armor": 0.12,
+        "armor": 0.14,
         "device": 0.03,
-        "evasive": -0.13,
-        "frame.L": 0.05,
+        "evasive": -0.14,
+        "frame.L": 0.06,
         "frame.M": 0.03,
         "frame.S": -0.11,
         "guard": -0.01,
-        "melee": 0.26,
-        "ranged": -0.09,
-        "stage.blocks": 0,
-        "stage.corridor": 0.04,
-        "stage.desk": 0.07,
+        "melee": 0.25,
+        "ranged": -0.08,
+        "stage.blocks": 0.01,
+        "stage.corridor": 0.03,
+        "stage.desk": 0.06,
         "stage.factory": -0.04,
         "stage.open": -0.07,
-        "treads": 0.05
+        "treads": 0.06
       }
     },
     "ewall>dodge": {
@@ -5781,24 +5781,24 @@
     "ewind>dodge": {
       "lift": 0.12,
       "fireRate": 0.73,
-      "fires": 5.43,
+      "fires": 5.49,
       "needs": "legs.booster",
       "byTag": {
-        "armor": 0.1,
+        "armor": 0.11,
         "device": 0.03,
         "evasive": -0.11,
-        "frame.L": 0.14,
+        "frame.L": 0.16,
         "frame.M": -0.03,
         "frame.S": -0.06,
         "guard": -0.02,
         "melee": -0.09,
         "ranged": 0.03,
-        "stage.blocks": 0.01,
-        "stage.corridor": 0,
-        "stage.desk": 0.05,
-        "stage.factory": -0.01,
+        "stage.blocks": 0.02,
+        "stage.corridor": -0.01,
+        "stage.desk": 0.04,
+        "stage.factory": -0.02,
         "stage.open": -0.04,
-        "treads": 0.14
+        "treads": 0.16
       }
     },
     "ejustdodge>dodge": {
@@ -5827,7 +5827,7 @@
     "ejustatk>dodge": {
       "lift": 0.2,
       "fireRate": 0.77,
-      "fires": 6.48,
+      "fires": 6.46,
       "needs": "legs.booster",
       "byTag": {
         "armor": 0.09,
@@ -5839,10 +5839,10 @@
         "guard": 0,
         "melee": 0.05,
         "ranged": -0.02,
-        "stage.blocks": 0.01,
+        "stage.blocks": 0.03,
         "stage.corridor": -0.07,
         "stage.desk": 0.03,
-        "stage.factory": 0.01,
+        "stage.factory": -0.01,
         "stage.open": 0.01,
         "treads": 0.14
       }
@@ -5873,7 +5873,7 @@
     "eslow>dodge": {
       "lift": 0.12,
       "fireRate": 0.98,
-      "fires": 6.2,
+      "fires": 6.15,
       "needs": "sub.net legs.booster",
       "byTag": {
         "armor": 0.11,
@@ -5896,76 +5896,76 @@
     "epulled>dodge": {
       "lift": 0.07,
       "fireRate": 1,
-      "fires": 6.75,
+      "fires": 6.79,
       "needs": "sub.wire legs.booster",
       "byTag": {
-        "armor": -0.01,
+        "armor": -0.02,
         "device": -0.03,
         "evasive": 0.03,
-        "frame.L": 0.01,
-        "frame.M": -0.03,
+        "frame.L": -0.01,
+        "frame.M": -0.02,
         "frame.S": 0.06,
-        "guard": -0.01,
-        "melee": -0.01,
+        "guard": 0,
+        "melee": 0,
         "ranged": 0,
         "stage.blocks": 0.03,
-        "stage.corridor": -0.01,
+        "stage.corridor": -0.03,
         "stage.desk": -0.07,
         "stage.factory": 0.03,
         "stage.open": 0.03,
-        "treads": 0.01
+        "treads": -0.01
       }
     },
     "eair>dodge": {
-      "lift": 0.03,
+      "lift": 0.04,
       "fireRate": 0.65,
       "fires": 2.23,
       "needs": "device.spring legs.booster",
       "byTag": {
-        "armor": -0.02,
+        "armor": 0,
         "device": 0.02,
-        "evasive": -0.01,
-        "frame.L": -0.07,
+        "evasive": -0.02,
+        "frame.L": -0.06,
         "frame.M": 0.04,
-        "frame.S": -0.03,
+        "frame.S": -0.04,
         "guard": 0.03,
         "melee": 0.03,
         "ranged": -0.01,
-        "stage.blocks": 0.01,
-        "stage.corridor": 0.03,
-        "stage.desk": -0.03,
-        "stage.factory": 0.01,
-        "stage.open": -0.01,
-        "treads": -0.07
+        "stage.blocks": 0,
+        "stage.corridor": 0.02,
+        "stage.desk": -0.04,
+        "stage.factory": 0.02,
+        "stage.open": -0.02,
+        "treads": -0.06
       }
     },
     "chain3>dodge": {
       "lift": 0.24,
       "fireRate": 1,
-      "fires": 9.27,
+      "fires": 9.25,
       "needs": "legs.booster",
       "byTag": {
-        "armor": 0.11,
+        "armor": 0.1,
         "device": 0.01,
         "evasive": -0.08,
-        "frame.L": 0.04,
+        "frame.L": 0.02,
         "frame.M": 0.06,
         "frame.S": -0.16,
         "guard": 0.02,
-        "melee": 0.19,
-        "ranged": -0.06,
-        "stage.blocks": -0.09,
-        "stage.corridor": -0.09,
-        "stage.desk": 0.09,
-        "stage.factory": 0.04,
-        "stage.open": 0.05,
-        "treads": 0.04
+        "melee": 0.2,
+        "ranged": -0.07,
+        "stage.blocks": -0.11,
+        "stage.corridor": -0.07,
+        "stage.desk": 0.08,
+        "stage.factory": 0.05,
+        "stage.open": 0.06,
+        "treads": 0.02
       }
     },
     "chain5>dodge": {
       "lift": 0.16,
       "fireRate": 0.99,
-      "fires": 7.11,
+      "fires": 7.15,
       "needs": "legs.booster",
       "byTag": {
         "armor": 0.04,
@@ -5977,11 +5977,11 @@
         "guard": 0.05,
         "melee": 0.05,
         "ranged": -0.02,
-        "stage.blocks": -0.04,
-        "stage.corridor": -0.09,
+        "stage.blocks": -0.02,
+        "stage.corridor": -0.07,
         "stage.desk": 0.12,
-        "stage.factory": 0.05,
-        "stage.open": -0.04,
+        "stage.factory": 0.03,
+        "stage.open": -0.06,
         "treads": -0.01
       }
     }
