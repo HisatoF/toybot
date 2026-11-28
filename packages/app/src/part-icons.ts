@@ -60,14 +60,21 @@ export function partKind(slot: string, part: Part): PartKind {
   return 'gun';
 }
 
+/**
+ * 絵の出どころ: 意味がそのまま合う絵は、フリーの一式の物をそのまま使う（stat-icons.ts と同じ決まり）。
+ * - Lucide（v1.82.0、ISC License）: beam = laser、melee = hammer、drill = drill、rocket = rocket、bomb = bomb、net = grid-3x3、hook = fishing-hook、beacon = radio-tower、hack = square-terminal、field = circle-dot-dashed、decoy = person-standing、shield = shield、none = ban
+ * - Tabler Icons（v3.52.0、MIT License）: wheels = wheel、booster = jetpack
+ * - 手描きのまま（合う絵がどちらの一式にもない）: gun・shotgun・rifle・cannon・upper・curve・mine・turret・spring・treads・hover・blink・armor
+ */
 const PATHS: Record<PartKind, string> = {
-  none: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>',
-  drill: '<path d="M3 12h5"/><path d="M8 8v8l13-4z"/><path d="M12 9.5l1.5 4M16 10.5l1 2.5"/>',
+  none: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
+  drill:
+    '<path d="M10 18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a3 3 0 0 1-3-3 1 1 0 0 1 1-1z"/><path d="M13 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1l-.81 3.242a1 1 0 0 1-.97.758H8"/><path d="M14 4h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3"/><path d="M18 6h4"/><path d="m5 10-2 8"/><path d="m7 18 2-8"/>',
   curve: '<path d="M3 18c4 0 6-12 12-12"/><path d="M12 4l3 2-2 3"/><circle cx="19" cy="6" r="2"/>',
   beacon:
-    '<path d="M12 21v-9"/><path d="M8 21h8"/><circle cx="12" cy="9" r="2"/><path d="M7.5 4.5a6.5 6.5 0 0 0 0 9M16.5 4.5a6.5 6.5 0 0 1 0 9"/>',
-  hack: '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 10l2 2-2 2M12 14h4"/><path d="M9 21h6"/>',
-  decoy: '<circle cx="12" cy="6" r="3"/><path d="M12 9v7M8 12h8M9 21l3-5 3 5"/>',
+    '<path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/>',
+  hack: '<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>',
+  decoy: '<circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/>',
   spring: '<path d="M4 20h16M4 4h16"/><path d="M8 20l8-2.7-8-2.6 8-2.7-8-2.6 8-2.7-8-2.7"/>',
   blink:
     '<circle cx="6" cy="12" r="2.5" stroke-dasharray="2 2"/><circle cx="18" cy="12" r="3"/><path d="M9 12h5M12 9.5l2.5 2.5L12 14.5"/>',
@@ -75,22 +82,28 @@ const PATHS: Record<PartKind, string> = {
   shotgun: '<path d="M3 11h10v3H3z"/><path d="M15 12.5h2M18 9.5l3-2M18 12.5h3.5M18 15.5l3 2"/>',
   rifle: '<path d="M2 12h15l1-2h4"/><path d="M5 12v4h4l1-4"/><circle cx="13" cy="9" r="1.5"/>',
   cannon: '<path d="M4 15l11-6 2 4-11 6z"/><circle cx="7" cy="18" r="2.5"/><circle cx="20" cy="9" r="1.6"/>',
-  beam: '<path d="M3 10h7v4H3z"/><path d="M10 12h11"/><path d="M14 9l2 3-2 3"/>',
-  melee: '<path d="M5 19l9-9"/><path d="M12 4l8 8-3 3-8-8z"/>',
+  beam: '<path d="m13 8 .95-.95"/><path d="M13.95 16.95 13 16"/><path d="M22 12h-9"/><path d="M4 12H2"/><path d="M4.05 16.95 5 16"/><path d="m5 8-.95-.95"/><path d="M9 12h.01"/><path d="M9 19v-2"/><path d="M9 7V5"/>',
+  melee:
+    '<path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/>',
   upper: '<path d="M8 21v-6l-2-2V8a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v6l-2 2v6"/><path d="M12 3V1"/>',
-  rocket: '<path d="M4 20l3-3"/><path d="M7 17l-2-2 9-9c2-2 5-2 6-2 0 1 0 4-2 6z"/><path d="M14 6l4 4"/>',
-  bomb: '<circle cx="10" cy="15" r="6"/><path d="M9 9V7h3v2"/><path d="M10.5 7c0-3 4-4 6-2"/><path d="M19 2.5v2M21.5 5h-2M20.8 3.2l-1.3 1.3"/>',
-  net: '<path d="M4 4h16v16H4z"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>',
-  hook: '<path d="M14 3v9a4 4 0 0 1-8 0v-2"/><path d="M4 12l2-2 2 2"/><path d="M14 3h4"/>',
+  rocket:
+    '<path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/>',
+  bomb: '<circle cx="11" cy="13" r="9"/><path d="M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95"/><path d="m22 2-1.5 1.5"/>',
+  net: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
+  hook: '<path d="m17.586 11.414-5.93 5.93a1 1 0 0 1-8-8l3.137-3.137a.707.707 0 0 1 1.207.5V10"/><path d="M20.414 8.586 22 7"/><circle cx="19" cy="10" r="2"/>',
   mine: '<path d="M4 17h16"/><path d="M6 17a6 6 0 0 1 12 0"/><path d="M12 8V5M8 9.5L6.5 7.5M16 9.5l1.5-2"/>',
-  field: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="2.5 2.5"/>',
+  field:
+    '<path d="M10.1 2.18a9.93 9.93 0 0 1 3.8 0"/><path d="M17.6 3.71a9.95 9.95 0 0 1 2.69 2.7"/><path d="M21.82 10.1a9.93 9.93 0 0 1 0 3.8"/><path d="M20.29 17.6a9.95 9.95 0 0 1-2.7 2.69"/><path d="M13.9 21.82a9.94 9.94 0 0 1-3.8 0"/><path d="M6.4 20.29a9.95 9.95 0 0 1-2.69-2.7"/><path d="M2.18 13.9a9.93 9.93 0 0 1 0-3.8"/><path d="M3.71 6.4a9.95 9.95 0 0 1 2.7-2.69"/><circle cx="12" cy="12" r="1"/>',
   turret: '<path d="M5 20h14"/><path d="M7 20v-4h10v4"/><path d="M9 16v-3h6v3"/><path d="M15 14.5h6"/>',
-  wheels: '<circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M4 12h16l-2-4H7z"/>',
+  wheels:
+    '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0m-6 0h6m6 0h6m-7.4-2.6L17 4.6m-6.6 10L7 19.4M7 4.6l3.4 4.8m3.2 5.2l3.4 4.8"/>',
   treads:
     '<rect x="3" y="11" width="18" height="8" rx="4"/><circle cx="7.5" cy="15" r="1.5"/><circle cx="16.5" cy="15" r="1.5"/><path d="M6 11l2-4h8l2 4"/>',
   hover: '<path d="M4 12h16l-3-4H7z"/><path d="M6 16h3M10.5 18h3M15 16h3"/>',
-  booster: '<path d="M4 9h11l3 3-3 3H4z"/><path d="M1 10.5h2M1 13.5h2"/><path d="M18 12h4"/>',
-  shield: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+  booster:
+    '<path d="M10 6a3 3 0 1 0-6 0v7h6zm4 7h6V6a3 3 0 0 0-6 0zm-9 3q0 3.5 2 5q2-1.5 2-5m6 0q0 3.5 2 5q2-1.5 2-5m-9-8h4m-4 3h4"/>',
+  shield:
+    '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
   armor: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M4 14h16M12 5v14"/>',
 };
 

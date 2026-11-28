@@ -13,7 +13,7 @@
  *
  * 絵は Lucide（https://lucide.dev、v1.82.0）の物をそのまま使っている（各行のかっこの中が Lucide での名前）。
  * ライセンスは ISC License（target だけ Feather 由来で MIT License）。全文はアプリに同梱する
- * packages/app/public/licenses/lucide.txt。設定の窓の「クレジット」にも出す（SPECIAL_ICON_CREDITS）。
+ * packages/app/public/licenses/lucide.txt。設定の窓の「クレジット」にも出す（ICON_CREDITS）。
  * チップを足したら、同じ名前でこの表に 1 つ足す（抜けは packages/app/src/looks.test.ts が止める）。
  */
 export type SpecialFx = 'flame' | 'spark' | 'shield' | 'wind' | 'heal';
@@ -110,8 +110,11 @@ export const FX_COLOR: Record<SpecialFx, string> = {
   heal: '#8BEA7A',
 };
 
-/** 絵の素材の記録（音の credits.ts と同じ考え方: 出どころ・ライセンス・取得日を残す） */
-export const SPECIAL_ICON_CREDITS = [
+/**
+ * 絵の素材の記録（音の credits.ts と同じ考え方: 出どころ・ライセンス・取得日を残す）。
+ * 特殊チップの絵に加えて、数値の印・パーツの絵・ガレージのタブの絵（app の stat-icons.ts・part-icons.ts・garage.ts）も含む
+ */
+export const ICON_CREDITS = [
   {
     title: 'Lucide',
     author: 'Lucide Icons and Contributors',
@@ -134,7 +137,38 @@ export const SPECIAL_ICON_CREDITS = [
       'telescope',
       'snail',
       'eye',
+      // 数値の印・パーツの絵・タブの絵（2026-11-28 に足した分）
+      'ban',
+      'bomb',
+      'brush',
+      'car',
+      'circle-dot-dashed',
+      'cpu',
+      'crosshair',
+      'drill',
+      'fishing-hook',
+      'grid-3x3',
+      'hammer',
+      'heart',
+      'laser',
+      'person-standing',
+      'radio-tower',
+      'rocket',
+      'shield',
+      'sparkle',
+      'square-terminal',
+      'timer',
+      'weight',
+      'zap',
     ],
+  },
+  {
+    title: 'Tabler Icons',
+    author: 'Paweł Kuna',
+    url: 'https://tabler.io/icons',
+    license: 'MIT License',
+    got: '2026-11-28',
+    icons: ['boom', 'wheel', 'jetpack'],
   },
 ];
 

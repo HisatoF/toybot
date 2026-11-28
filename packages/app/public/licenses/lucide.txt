@@ -1,5 +1,6 @@
 Lucide (https://lucide.dev) v1.82.0
-Used for: special chip icons (packages/app/src/special-icons.ts)
+Used for: special chip icons (packages/render/src/special-looks.ts), stat icons (packages/app/src/stat-icons.ts),
+part icons (packages/app/src/part-icons.ts) and garage tab icons (packages/app/src/garage.ts)
 
 ISC License
 
