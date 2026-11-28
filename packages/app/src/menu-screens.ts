@@ -1,6 +1,6 @@
 /**
  * 入り口（ホーム）と、対戦・予想と観戦の画面（ADR-137 を更新: 入り口を独立した画面にする）。
- * - ホーム: 4つの行き先を大きな札で。対戦の札がいちばん大きい（よく使う道を先に、ADR-102 の 3）
+ * - ホーム: 行き先を大きな札で。対戦の札がいちばん大きい（よく使う道を先に、ADR-102 の 3）。となりに勝ち抜き戦（試作）
  * - 対戦: 自分と次の相手を向かい合わせ、挑戦は大きなボタン1つ。右にリーグの表
  * - 予想・観戦: 勝敗予想と NPC どうしの観戦を、2台の絵の札で
  * ガレージと店は展示台を使うので garage.ts が描く。
@@ -85,12 +85,12 @@ export class MenuScreens {
     const n = this.hk.next();
     const me = this.hk.build();
     $('homeLeft').replaceChildren(h('h1', 'hlogo', t('title')));
-    const tile = (d: Dest, art: HTMLElement, sub: (string | HTMLElement)[], badge = 0) => {
+    const tile = (d: Dest, art: HTMLElement, sub: (string | HTMLElement)[], badge: number | string = 0) => {
       const b = h('button', `htile t-${d}`) as HTMLButtonElement;
       const name = h('span', 'hname');
       name.innerHTML = navIcon(d, 22);
       name.append(h('span', '', t(DEST_LABEL[d])));
-      if (badge) name.append(h('span', 'n', `NEW ${badge}`));
+      if (badge) name.append(h('span', 'n', typeof badge === 'string' ? badge : `NEW ${badge}`));
       const s = h('span', 'hsub');
       s.append(...sub);
       b.append(art, name, s);
@@ -137,6 +137,8 @@ export class MenuScreens {
             ]
           : [h('b', '', t('allClear'))],
       ),
+      // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）
+      tile('run', art(portrait(me, 0, 'hpic', 320)), [h('span', '', t('runSub'))], t('runBadge')),
       tile('garage', art(portrait(me, 0, 'hpic', 320)), [h('span', '', me.name)]),
       tile('shop', art(cart), [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
       this.freeTile(),

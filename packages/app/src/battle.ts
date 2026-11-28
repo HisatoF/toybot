@@ -55,6 +55,8 @@ export interface MatchSetup {
    * promo は昇格・制覇の見出し（結果の札の上に大きく出す）
    */
   onResult?: (win: Winner, rec: BattleRecord) => string | { note?: string; promo?: string } | undefined;
+  /** 戻るボタンの言葉（勝ち抜き戦は「つぎへ」）。あれば、結果の札に「次の試合」は出さない */
+  backLabel?: string;
 }
 
 export class BattleScreen {
@@ -259,6 +261,7 @@ export class BattleScreen {
   startReplay(r: Replay, note?: string, mine = false): void {
     this.mine = mine;
     this.replaying = true;
+    this.setup = null;
     this.mood = 0;
     const rec = createRecord(
       { engineVersion: ENGINE_VERSION, a: r.builds[0], b: r.builds[1], stage: r.stage, seed: 0 },
@@ -343,7 +346,8 @@ export class BattleScreen {
     this.liveHint(this.drove, true);
     // ランクマッチ（自分の試合の再生）は、成績の窓へ戻る
     this.nextBtn.textContent =
-      this.mine && this.replaying ? t('rkBack') : this.mine || this.replaying ? t('back') : t('next');
+      this.setup?.backLabel ??
+      (this.mine && this.replaying ? t('rkBack') : this.mine || this.replaying ? t('back') : t('next'));
     const rec = this.rec;
     if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
     if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
@@ -363,12 +367,12 @@ export class BattleScreen {
         stats: this.stats,
         note: this.note,
         promo: this.promo,
-        back: this.mine && this.replaying ? t('rkBack') : undefined,
+        back: this.mine && this.replaying ? t('rkBack') : this.setup?.backLabel,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
       },
       () => this.onNext(),
       () => this.replay(),
-      this.mine && !this.replaying && this.onAgain ? () => this.onAgain!() : undefined,
+      this.mine && !this.replaying && this.onAgain && !this.setup?.backLabel ? () => this.onAgain!() : undefined,
     );
     this.banner.hidden = false;
     this.resultShown = true;

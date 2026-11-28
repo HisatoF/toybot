@@ -40,6 +40,9 @@ import { renderPadHints, routePad, type PadContext } from './padnav';
 import { loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { applyZoom } from './fit-zoom';
+import { devStats } from './dev-stats';
+import { RunScreen } from './run-screen';
+import { runFoe, type RunState } from './run';
 import { sound } from './audio/player';
 import { guidePlayed } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
@@ -65,7 +68,7 @@ const randomSeed = () => Math.floor(Math.random() * 1e9);
 // 言語: URL > 保存 > 端末の言語
 setLang((q.get('lang') || loadLang() || (navigator.language.startsWith('ja') ? 'ja' : 'en')) as Lang);
 
-type Screen = 'title' | MenuPlace | 'garage' | 'battle';
+type Screen = 'title' | MenuPlace | 'run' | 'garage' | 'battle';
 const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'versus' || s === 'watch';
 let screen: Screen = 'title';
 const watching = q.has('a') || q.has('b');
@@ -267,6 +270,22 @@ function startFight(me: Build, kind: Kind): void {
   });
   show('battle');
 }
+/** 勝ち抜き戦（試作。run-screen.ts）の次の試合。結果は勝ち抜き戦の画面が受け取り、戻る先も勝ち抜き戦 */
+function startRun(r: RunState): void {
+  backTo = 'run';
+  battle.start({
+    a: r.build,
+    b: runFoe(r)!,
+    stage: r.stages[r.step],
+    seed: r.seeds[r.step],
+    mine: true,
+    mood: r.step,
+    backLabel: t('runNext'),
+    onResult: (win) => runScr.result(win),
+  });
+  show('battle');
+}
+const runScr = new RunScreen({ mine: () => garage.build, fight: startRun, home: () => show('home') });
 const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, startFight, () => show('home'));
 // ホーム・対戦・予想と観戦（menu-screens.ts）
 const menus = new MenuScreens({
@@ -328,8 +347,10 @@ function show(s: Screen): void {
   screen = s;
   if (s !== 'battle') watchFromMenu = false;
   $('homeBtn').hidden = !watchFromMenu;
-  for (const k of ['title', 'home', 'versus', 'watch', 'garage', 'battle'] as const) $(`${k}Scr`).hidden = s !== k;
+  for (const k of ['title', 'home', 'versus', 'watch', 'run', 'garage', 'battle'] as const)
+    $(`${k}Scr`).hidden = s !== k;
   if (isMenu(s)) menus.render(s);
+  else if (s === 'run') runScr.render();
   // 切り替えは短くふわっと出す（動きを減らす設定なら CSS 側で止める）
   const el = $(`${s}Scr`);
   el.classList.remove('enter');
@@ -354,6 +375,7 @@ function labels(): void {
   battle.labels();
   garage.render();
   if (isMenu(screen)) menus.render(screen);
+  else if (screen === 'run') runScr.render();
   title.labels();
 }
 // 設定の窓（タイトルとガレージの歯車から）
@@ -440,8 +462,8 @@ const padCtx: PadContext = {
   back,
   cycleTab: (d) => garage.cycleTab(d),
   cycleSlot: (d) => garage.cycleSlot(d),
-  fight: () => (isMenu(screen) ? menus.start(screen) : garage.fight()),
-  first: () => (isMenu(screen) ? menus.first(screen) : null),
+  fight: () => (isMenu(screen) ? menus.start(screen) : screen === 'run' ? runScr.first()?.click() : garage.fight()),
+  first: () => (isMenu(screen) ? menus.first(screen) : screen === 'run' ? runScr.first() : null),
 };
 const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
 
@@ -455,19 +477,11 @@ function back(): void {
   show(screen === 'home' ? 'title' : 'home');
 }
 
-// 速さの計測（?dev=1 のときだけ表示）。起動から最初の描画までと、直近1秒の fps
-const devEl = $('dev');
-devEl.hidden = !dev;
-const stats = { startupMs: 0, fps: 0, worstFrameMs: 0, drawCalls: 0, triangles: 0 };
-(window as unknown as { __toybot: typeof stats }).__toybot = stats;
-let last = performance.now(),
-  frames = 0,
-  fpsAt = last;
+// 速さの計測（?dev=1 のときだけ表示。dev-stats.ts）
+const frameStats = devStats($('dev'), dev);
 
 function tick(now: number): void {
-  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
-  if (stats.startupMs) stats.worstFrameMs = Math.max(stats.worstFrameMs, now - last);
-  last = now;
+  const dt = frameStats(now, screen, () => (screen === 'garage' ? garage : screen === 'battle' ? battle : title).view);
   const presses = pad.poll(dt);
   if (presses.length) {
     sound.unlock(); // パッドのボタンでも音を鳴らし始める
@@ -477,19 +491,6 @@ function tick(now: number): void {
   if (screen === 'garage') garage.tick(dt);
   else if (screen === 'title') title.tick(dt);
   else if (screen === 'battle') battle.tick(dt);
-  if (!stats.startupMs) stats.startupMs = Math.round(now); // ページを開いてから最初の描画まで
-  frames++;
-  if (now - fpsAt >= 1000) {
-    stats.fps = Math.round((frames * 1000) / (now - fpsAt));
-    const info = (screen === 'garage' ? garage.view : screen === 'battle' ? battle.view : title.view).renderer.info
-      .render;
-    stats.drawCalls = Math.max(stats.drawCalls, info.calls);
-    stats.triangles = Math.max(stats.triangles, info.triangles);
-    frames = 0;
-    fpsAt = now;
-    if (dev)
-      devEl.textContent = `${stats.fps} fps · start ${stats.startupMs} ms · ${stats.drawCalls} calls · ${screen}`;
-  }
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);

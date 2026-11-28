@@ -25,6 +25,7 @@
 | `packages/app/src/hud.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/nav.css` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/picker.ts` | [画面とデザインの型](画面とデザインの型.md) |
+| `packages/app/src/run.ts` | [遊びの決まり](遊びの決まり.md) |
 | `packages/app/src/tokens.css` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/data/json/actions.json` | [一覧-作戦チップ](一覧-作戦チップ.md) |
 | `packages/data/json/analysis/README.md` | [よくあるつまずき](よくあるつまずき.md)、[手引き-チップを足す](手引き-チップを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md)、[手引き-数値を変えたとき](手引き-数値を変えたとき.md)、[用語集](用語集.md) |

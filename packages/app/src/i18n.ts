@@ -6,6 +6,7 @@ import { GAME_DATA } from '@toybot/data';
 import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
+import { RUN } from './i18n-run';
 import { ACT_HELP, SPEC } from './i18n-spec';
 import { ACTIONS_EN, CONDS_EN } from './i18n-en';
 
@@ -13,6 +14,7 @@ export type Lang = 'ja' | 'en';
 
 const UI = {
   ...MENU,
+  ...RUN,
   ...SPEC,
   ...PLAY,
   title: { ja: 'トイボット・ギャンビット（仮）', en: 'Toybot Gambit (working title)' },
