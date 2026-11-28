@@ -59,15 +59,16 @@
 }
 #homeBody {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr;
+  /* 左から: 対戦（いちばん大きい）・勝ち抜き戦（試作）・ガレージと店。右下に観戦とフリー対戦 */
+  grid-template-columns: 1.25fr 1fr 0.9fr 0.9fr;
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: 'v g s' 'v w f';
+  grid-template-areas: 'v r g s' 'v r w f';
   gap: 16px;
 }
 /* はじめての案内（次の一歩）があるときは、いちばん上に1段足す */
 #homeBody.guided {
   grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: 'n n n' 'v g s' 'v w f';
+  grid-template-areas: 'n n n n' 'v r g s' 'v r w f';
 }
 .hguide {
   grid-area: n;
@@ -129,6 +130,9 @@
 }
 .htile.t-versus {
   grid-area: v;
+}
+.htile.t-run {
+  grid-area: r;
 }
 .htile.t-garage {
   grid-area: g;
@@ -675,6 +679,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  min-width: 0;
+}
+/* 長い札（「◯◯リーグを勝ち抜くともらえる」）は、品の札の幅からはみ出さないように折り返す */
+.stile .ptags .ptag {
+  max-width: 100%;
+  white-space: normal;
+  border-radius: var(--r-md);
 }
 /* 重量と出力の札（付けると増える分。車体は積める上限） */
 .sspec {

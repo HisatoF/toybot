@@ -13,7 +13,8 @@ describe('設定の読み込み', () => {
         motion: 'on',
         shake: false,
         intent: false,
-        manual: true,
+        manual: false,
+        manualPicked: true,
         master: 25,
         bgm: 0,
         se: 100,
@@ -23,7 +24,8 @@ describe('設定の読み込み', () => {
       motion: 'on',
       shake: false,
       intent: false,
-      manual: true,
+      manual: false,
+      manualPicked: true,
       master: 25,
       bgm: 0,
       se: 100,
@@ -31,5 +33,10 @@ describe('設定の読み込み', () => {
     expect(
       sanitizeSettings({ quality: 'ultra', motion: 1, shake: 'no', master: 33, bgm: -1, se: '75', extra: true }),
     ).toEqual(DEFAULT_SETTINGS);
+  });
+  it('「自分で動かす」は、自分で選んだ値だけを使う（最初の状態が切だった頃の保存は、入に戻す）', () => {
+    expect(sanitizeSettings({ manual: false }).manual).toBe(true);
+    expect(sanitizeSettings({ manual: false, manualPicked: true }).manual).toBe(false);
+    expect(sanitizeSettings({ manual: true, manualPicked: true }).manual).toBe(true);
   });
 });

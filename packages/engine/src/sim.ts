@@ -6,7 +6,9 @@
  * 試合は 1 フレームずつ進められる（createBattle → stepBattle → battleResult）。sim はそれを最後まで回すだけ。
  * 1 フレームずつ進める入口は、手で動かす試合のためにある。
  * hisato:「設定の有無で、バトル中自機を動かせるようにして。」
- * - 手で動かせるのは移動だけ（攻撃・防御は作戦チップのまま）。向きはフレームごとに外から渡す
+ * - 手で動かせるのは移動だけ（攻撃・防御は作戦チップのまま）。向きはフレームごとに外から渡す。
+ *   向きを渡さないフレーム（手を離している間）は、作戦どおりに動く
+ *   hisato:「デフォルトは操作できるようにしておこう。自分で動かすの作り込みもして。」
  * - 渡した向きも「入力」の一部。同じ構成・シード・向きの並びなら、同じ結果になる（記録の input.hand に残す）
  */
 import type {
@@ -46,16 +48,19 @@ const MAX_T = 60;
 
 /**
  * 手で動かした向きの並び（A のマシン。フレームごとに x, y の順、1/100 刻みの整数）から、f フレーム目の向きを出す。
+ * (0, 0) と、並びが終わった後のフレームは「手を離している」= null（作戦どおりに動く）。
+ * その場で止まりたいときは、ごく小さい向き（1/100）を入れる（速さがほぼ 0 の「留まる」になる）。
  * 整数で持つのは、記録に残した値からまったく同じ試合を計算し直せるようにするため
  */
-export const handAt = (track: readonly number[], f: number): Hand => [
-  (track[f * 2] ?? 0) / 100,
-  (track[f * 2 + 1] ?? 0) / 100,
-];
+export const handAt = (track: readonly number[], f: number): Hand | null => {
+  const x = track[f * 2] ?? 0,
+    y = track[f * 2 + 1] ?? 0;
+  return x || y ? [x / 100, y / 100] : null;
+};
 
 /**
  * 試合を最後まで計算する。hand = A のマシンを手で動かした向きの並び（なければ作戦どおり）。
- * 並びが終わった後のフレームは、作戦どおりに動く（手で動かす試合を途中でやめたときの続き）
+ * 手を離していたフレーム・並びが終わった後のフレームは、作戦どおりに動く
  */
 export function sim(
   data: GameData,
@@ -67,7 +72,7 @@ export function sim(
   hand?: readonly number[],
 ): BattleResult {
   const b = createBattle(data, A, Bb, stageKey, seed, rec);
-  while (stepBattle(b, hand && b.ctx.fi * 2 < hand.length ? [handAt(hand, b.ctx.fi)] : undefined));
+  while (stepBattle(b, hand ? [handAt(hand, b.ctx.fi)] : undefined));
   return battleResult(b);
 }
 

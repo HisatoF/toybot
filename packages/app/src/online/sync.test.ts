@@ -5,7 +5,15 @@ import { createRecord } from '@toybot/record';
 import { handle, MemoryStore, type ApiEnv } from '@toybot/server';
 import { describe, expect, it } from 'vitest';
 import { sync, type Api } from './client';
-import { current, pendingCoins, takeTicket, type OnlineState, type Queued, type TicketView } from './queue';
+import {
+  current,
+  mergeTickets,
+  pendingCoins,
+  takeTicket,
+  type OnlineState,
+  type Queued,
+  type TicketView,
+} from './queue';
 
 function server() {
   let n = 0;
@@ -100,5 +108,21 @@ describe('オンラインの送り待ち（ADR-126）', () => {
     expect(pendingCoins(o)).toBeLessThan(0);
     const r = await sync(api, o);
     expect(r.state.confirmed!.wallet.owned).toContain(key);
+  });
+});
+
+describe('試合券の並び', () => {
+  const tk = (id: string): TicketView => ({ id, seed: 1 }) as TicketView;
+  it('取り出したのに結果を送れなかった券（試合の途中で落ちた）は、渡した順の元の位置に戻る', () => {
+    // t1 を取り出したまま落ちた: 手元には t2・t3 だけが残っている
+    const local: OnlineState = { confirmed: null, queue: [], tickets: [tk('t2'), tk('t3')] };
+    const merged = mergeTickets(local, [tk('t1'), tk('t2'), tk('t3')]);
+    expect(merged.tickets.map((t) => t.id)).toEqual(['t1', 't2', 't3']);
+  });
+  it('送り待ちの試合で使った券は、戻さない', () => {
+    const used = { type: 'match', ticket: tk('t1') } as unknown as Queued;
+    const local: OnlineState = { confirmed: null, queue: [used], tickets: [tk('t2')] };
+    const merged = mergeTickets(local, [tk('t1'), tk('t2'), tk('t3')]);
+    expect(merged.tickets.map((t) => t.id)).toEqual(['t2', 't3']);
   });
 });

@@ -62,14 +62,14 @@ export function takeTicket(o: OnlineState): { state: OnlineState; ticket: Ticket
   return ticket ? { state: { ...o, tickets: rest }, ticket } : { state: o, ticket: null };
 }
 
-/** サーバーから届いた券の一覧を取り込む（手元で使った券・送り待ちの券は除く） */
+/**
+ * サーバーから届いた券の一覧を取り込む（送り待ちの試合で使った券は除く）。
+ * 並びは、サーバーの順（渡した順）にそろえる。サーバーは渡した順にしか受け付けないので、
+ * 取り出したのに結果を送れなかった券（試合の途中でアプリが落ちた）が戻ってきたとき、後ろに足すと順番がずれて進めなくなる
+ */
 export function mergeTickets(o: OnlineState, fromServer: readonly TicketView[]): OnlineState {
   const used = new Set(o.queue.flatMap((q) => (q.type === 'match' ? [q.ticket.id] : [])));
-  const taken = new Set(o.tickets.map((t) => t.id));
-  // 手元に残っている券の順を保ち、知らない券を後ろに足す
-  const add = fromServer.filter((t) => !used.has(t.id) && !taken.has(t.id));
-  const keep = o.tickets.filter((t) => fromServer.some((x) => x.id === t.id));
-  return { ...o, tickets: [...keep, ...add] };
+  return { ...o, tickets: fromServer.filter((t) => !used.has(t.id)) };
 }
 
 /** 保存から読んだ値を確かめる */

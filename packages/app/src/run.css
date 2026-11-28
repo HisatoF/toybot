@@ -1,0 +1,304 @@
+/* ---------- 勝ち抜き戦（試作。run-screen.ts） ---------- */
+/* 場面は 4 つ: はじめる前（.run-intro）・つぎの相手（.run-next）・3 択の強化（.run-offer）・終わり（.run-over） */
+.runbody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.runbody > * {
+  width: 100%;
+  max-width: 1080px;
+}
+
+/* 何戦目まで来たか: 番号の付いた点（勝った = 緑、今 = 黄の輪、負けた所 = 赤） */
+.runladder {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.runladder i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-pill);
+  font-style: normal;
+  font-weight: 900;
+  font-size: var(--fs-md);
+  background: var(--fill-2);
+  color: var(--muted);
+  border: 2px solid var(--edge);
+}
+.runladder i.done {
+  background: var(--good);
+  color: var(--ink);
+  border-color: var(--good);
+}
+.runladder i.now {
+  border-color: var(--glow);
+  color: var(--glow-fg);
+  box-shadow: 0 0 0 3px rgba(255, 200, 69, 0.2);
+}
+.runladder i.lost {
+  background: var(--b);
+  color: var(--ink);
+  border-color: var(--b);
+}
+
+/* 紙の札（今のマシン・つぎの相手・強化の札・はじめる前と終わりの札） */
+.runside,
+.runpick,
+.runmine,
+.runcard {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  padding: 14px 16px;
+}
+.runlabel {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+.runsub {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.runtag {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  white-space: nowrap;
+}
+.runpic {
+  display: block;
+  width: 150px;
+  height: 150px;
+}
+.runpic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.runside.foe .runpic img {
+  transform: scaleX(-1);
+}
+
+/* つぎの相手: 左に今のマシン、右に相手 */
+.runvs {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+.runvs .mmark {
+  align-self: center;
+  font-size: var(--fs-5xl);
+}
+.runside {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  grid-template-rows: auto auto 1fr;
+  column-gap: 14px;
+  row-gap: 4px;
+  align-content: start;
+}
+.runside .runlabel {
+  grid-column: 1 / -1;
+}
+.runside .runpic {
+  grid-row: 2 / 4;
+  width: 200px;
+  height: 200px;
+}
+.runside.foe {
+  grid-template-rows: auto auto auto 1fr;
+}
+.runside.foe .runpic {
+  grid-row: 2 / 5;
+}
+.runname {
+  font-size: var(--fs-3xl);
+  font-weight: 900;
+}
+.runlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+.runlist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.runlist .runk {
+  width: 5.5em;
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+.runlist b {
+  font-size: var(--fs-md);
+}
+.runbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+.runbar .primary {
+  min-width: 200px;
+}
+
+/* 3 択の強化 */
+.runq {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: var(--fs-3xl);
+  font-weight: 900;
+}
+.runq .runwon {
+  margin-right: 12px;
+  color: var(--glow-fg);
+}
+.runpicks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.runpick {
+  font: inherit;
+  color: var(--fg);
+  text-align: left;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  min-height: 180px;
+  border: 3px solid transparent;
+  cursor: pointer;
+}
+.runpick:hover,
+.runpick:focus-visible {
+  border-color: var(--a);
+  transform: translateY(-2px);
+}
+.runpick b {
+  font-size: var(--fs-3xl);
+  font-weight: 900;
+  line-height: 1.25;
+}
+.runkind {
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+}
+.runkind.k-special {
+  background: var(--glow);
+  color: var(--ink);
+}
+.runkind.k-quirk,
+.runkind.k-ench {
+  background: var(--a);
+  color: var(--ink);
+}
+.runfrom {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.rundesc {
+  font-size: var(--fs-md);
+  color: var(--muted);
+  line-height: 1.5;
+}
+.runcombo {
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+}
+.runmine {
+  display: grid;
+  gap: 6px;
+}
+.runmine .runlist {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+}
+
+/* はじめる前・終わり・つぎの相手は、画面のまん中に置く */
+.runbody.run-intro,
+.runbody.run-over,
+.runbody.run-next {
+  justify-content: center;
+}
+.runbody > .runcard {
+  max-width: 560px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+.runtitle {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-4xl);
+  font-weight: 900;
+}
+.runbadge {
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+}
+.runrules {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  font-size: var(--fs-base);
+}
+.runbest {
+  margin: 0;
+  font-weight: 800;
+  color: var(--muted);
+}
+.runcard .runbig {
+  font-size: var(--fs-6xl);
+  font-weight: 900;
+}
+.runcard.clear .runbig {
+  color: var(--good-fg);
+}
+.runcard.lost .runbig {
+  color: var(--b-fg);
+}
+.runtaken {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.runcard .runbar {
+  justify-content: center;
+}

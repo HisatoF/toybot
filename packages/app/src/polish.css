@@ -846,14 +846,6 @@ strong {
 }
 
 /* ガレージの上の帯: タブ・コイン・言語が 1280 幅で収まるように詰める */
-.ghead {
-  gap: 6px;
-  padding: 12px 14px 8px;
-}
-.ghead .tabs button {
-  padding: 8px 10px;
-  font-size: var(--fs-md);
-}
 .ghead #gmoney {
   margin-right: 0;
   font-size: var(--fs-base);

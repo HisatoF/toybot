@@ -2,9 +2,12 @@
  * 手で動かす試合: エンジンを 1 フレームずつ進めながら見せる。
  * hisato:「設定の有無で、バトル中自機を動かせるようにして。」
  * - 動かせるのは自分のマシン（A）の移動だけ。攻撃・防御は作戦チップのまま
+ * - 手を離している間は、作戦どおりに動く（動かしたいときだけ動かせる。設定は最初から入）。
+ *   なぞりで押したまま動かさなければ、その場で止まる
+ *   hisato:「デフォルトは操作できるようにしておこう。自分で動かすの作り込みもして。」
  * - 動かした向きは 1/100 刻みの整数にして記録の入力（input.hand）に残す。同じ並びから同じ試合を計算し直せる
  *   （オンラインでは、サーバーがこの並びごと計算し直して確かめる）
- * - 途中でやめたら、残りは入力なし（止まったまま）で最後まで計算して結果にする
+ * - 途中でやめたら、残りは作戦どおりに動いた物として最後まで計算して結果にする
  *   （試合券は使った順に送るので、結果のない試合を作らない）
  */
 import type { BattleEvent, Build, StageKey } from '@toybot/types';
@@ -23,8 +26,10 @@ import type { SideStats } from './result';
 
 /** エンジンの 1 フレーム（1/30 秒） */
 const FPS = 30;
-/** 1 回の描画で進める上限（タブを離れて戻ったときに、一気に進めない） */
+/** 1 回の描画で進める上限（タブを離れて戻ったときに、一気に進めない）。早送りの倍率を掛ける */
 const MAX_STEPS = 3;
+/** 「その場で止まる」の印（ごく小さい向き。並びの (0, 0) は「手を離している」に使うので、それと分ける） */
+const STOP = 1;
 
 export interface MatchInput {
   a: Build;
@@ -64,18 +69,29 @@ export class LiveBattle {
   readonly hand: number[] = [];
   /** 次のフレームまでの進み（0〜1） */
   private acc = 0;
+  /** いちばん新しいフレームを、手で動かしたか（下の帯の一言の切り替えに使う） */
+  driving = false;
 
   constructor(private m: MatchInput) {
     this.b = createBattle(GAME_DATA, m.a, m.b, m.stage, m.seed, true);
     // 最初のフレームは入力なしで作る（描画は、少なくとも 1 フレームの記録が要る）
-    this.step([0, 0]);
+    this.step(null);
   }
 
-  private step(hand: Hand): void {
+  /** 1 フレーム進める。hand = 動かす向き（null = 手を離している → 作戦どおりに動く） */
+  private step(hand: Hand | null): void {
+    this.driving = !!hand;
+    if (!hand) {
+      this.hand.push(0, 0);
+      stepBattle(this.b);
+      return;
+    }
     // 長さを 1 以下にそろえてから、1/100 刻みの整数に丸める（丸めた値で計算し、同じ値を記録に残す）
     const n = Math.max(1, Math.hypot(hand[0], hand[1]));
-    const x = Math.round((hand[0] / n) * 100),
-      y = Math.round((hand[1] / n) * 100);
+    let x = Math.round((hand[0] / n) * 100);
+    const y = Math.round((hand[1] / n) * 100);
+    // 押したまま動かしていない = その場で止まる（(0, 0) は「手を離している」なので、止まる印に替える）
+    if (!x && !y) x = STOP;
     this.hand.push(x, y);
     stepBattle(this.b, [[x / 100, y / 100]]);
   }
@@ -92,10 +108,10 @@ export class LiveBattle {
     return Math.max(0, this.b.ctx.F.length - 2 + (this.b.over ? 1 : Math.min(1, this.acc)));
   }
 
-  /** dt 秒ぶん進める。フレームが増えたら true（描画の索引を作り直す合図） */
-  advance(dt: number, hand: Hand): boolean {
+  /** dt 秒ぶん進める（speed = 早送りの倍率）。フレームが増えたら true（描画の索引を作り直す合図） */
+  advance(dt: number, hand: Hand | null, speed = 1): boolean {
     if (this.b.over) return false;
-    this.acc = Math.min(MAX_STEPS, this.acc + dt * FPS);
+    this.acc = Math.min(MAX_STEPS * speed, this.acc + dt * FPS * speed);
     let stepped = false;
     while (this.acc >= 1 && !this.b.over) {
       this.acc -= 1;
@@ -105,7 +121,7 @@ export class LiveBattle {
     return stepped;
   }
 
-  /** 途中でやめる: 残りは入力なし（止まったまま）で最後まで計算する */
+  /** 途中でやめる: 残りは作戦どおりに動いた物として、最後まで計算する */
   finish(): void {
     while (stepBattle(this.b));
   }

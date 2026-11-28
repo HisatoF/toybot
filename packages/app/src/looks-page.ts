@@ -135,6 +135,17 @@ for (const f of FRAMES)
   for (const legs of LOOK_KEYS.legs)
     card('lkLegs', `${f} × ${legs}`, LEG_LOOKS[legs].base, picture({ ...base(f), legs, paint: PLAIN }));
 
+// 場の障害物（机の上の物）: 色や向きを変える物は、2 つめも並べる
+for (const k of LOOK_KEYS.obstacle) {
+  const p = GAME_DATA.props?.[k];
+  const pic = (i: number) => {
+    const img = new Image();
+    img.src = pm.drawProp(k, 30, i);
+    return img;
+  };
+  card('lkProps', `${k} ${p?.name ?? ''}`, p?.mass ? `動く（重さ ${p.mass}）` : '動かない', pic(0), pic(1));
+}
+
 // 防御
 for (const d of LOOK_KEYS.defense)
   for (const f of FRAMES)

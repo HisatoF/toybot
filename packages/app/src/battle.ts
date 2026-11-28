@@ -55,6 +55,8 @@ export interface MatchSetup {
    * promo は昇格・制覇の見出し（結果の札の上に大きく出す）
    */
   onResult?: (win: Winner, rec: BattleRecord) => string | { note?: string; promo?: string } | undefined;
+  /** 戻るボタンの言葉（勝ち抜き戦は「つぎへ」）。あれば、結果の札に「次の試合」は出さない */
+  backLabel?: string;
 }
 
 export class BattleScreen {
@@ -102,6 +104,7 @@ export class BattleScreen {
   private hand = new HandInput($('stage'));
   private setup: MatchSetup | null = null;
   private shown: Match | null = null;
+  private drove = false;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ）。onAgain: 自分の試合の後の「次の試合」 */
   constructor(
@@ -131,6 +134,13 @@ export class BattleScreen {
     this.seek.oninput = () => this.jump(Number(this.seek.value));
     // 手で動かす試合の途中で画面を閉じても、結果のない試合を残さない
     window.addEventListener('pagehide', () => this.live && this.endLive());
+  }
+
+  /** 下の帯の一言: 自分で動かしている間と、手を離している間（作戦どおり）で言い分ける */
+  private liveHint(driving: boolean, force = false): void {
+    if (driving === this.drove && !force) return;
+    this.drove = driving;
+    $('liveHint').textContent = t(driving ? 'liveOn' : 'liveHint');
   }
 
   /** 試合の画面を出る。手で動かす試合の途中なら、残りを作戦どおりに計算して結果にしてから出る */
@@ -251,6 +261,7 @@ export class BattleScreen {
   startReplay(r: Replay, note?: string, mine = false): void {
     this.mine = mine;
     this.replaying = true;
+    this.setup = null;
     this.mood = 0;
     const rec = createRecord(
       { engineVersion: ENGINE_VERSION, a: r.builds[0], b: r.builds[1], stage: r.stage, seed: 0 },
@@ -332,10 +343,11 @@ export class BattleScreen {
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
-    $('liveHint').textContent = t('liveHint');
+    this.liveHint(this.drove, true);
     // ランクマッチ（自分の試合の再生）は、成績の窓へ戻る
     this.nextBtn.textContent =
-      this.mine && this.replaying ? t('rkBack') : this.mine || this.replaying ? t('back') : t('next');
+      this.setup?.backLabel ??
+      (this.mine && this.replaying ? t('rkBack') : this.mine || this.replaying ? t('back') : t('next'));
     const rec = this.rec;
     if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
     if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
@@ -355,12 +367,12 @@ export class BattleScreen {
         stats: this.stats,
         note: this.note,
         promo: this.promo,
-        back: this.mine && this.replaying ? t('rkBack') : undefined,
+        back: this.mine && this.replaying ? t('rkBack') : this.setup?.backLabel,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
       },
       () => this.onNext(),
       () => this.replay(),
-      this.mine && !this.replaying && this.onAgain ? () => this.onAgain!() : undefined,
+      this.mine && !this.replaying && this.onAgain && !this.setup?.backLabel ? () => this.onAgain!() : undefined,
     );
     this.banner.hidden = false;
     this.resultShown = true;
@@ -433,7 +445,8 @@ export class BattleScreen {
     }
     // 手で動かす試合: 入力を読んで 1 フレームずつ計算し、いちばん新しいフレームを見せる
     if (this.playing && this.live) {
-      if (this.live.advance(dt, this.hand.read())) this.view.reindex();
+      if (this.live.advance(dt, this.hand.read(), this.speed)) this.view.reindex();
+      this.liveHint(this.live.driving);
       this.pos = this.live.pos;
       this.listen();
       if (this.live.over) this.endLive();

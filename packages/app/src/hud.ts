@@ -100,6 +100,36 @@ export function belowBand(x: number, y: number, w: number, h: number, bands: rea
   return y;
 }
 
+/** 行動名の札の高さ（頭上の札の上に出るぶん。すき間こみ） */
+const TAG_H = 32;
+/** 時計をよけるときに見る札の横幅（いちばん長い行動名の札こみ） */
+const CLOCK_W = 320;
+
+/**
+ * 残り時間の時計（上の真ん中）に重なる札は、時計の下へずらす（時計が読めなくならないように）。
+ * clock = 時計の左・右・下の端。札は (x, y) が下の辺の真ん中。w は、行動名の札こみの横幅で渡す。
+ * 行動名が時計に重なる高さの札には true を返す（行動名を札の下に出す）。2 台とも時計の下なら、縦に並べる
+ */
+export function clearClock(
+  at: { x: number; y: number }[],
+  clock: { l: number; r: number; b: number },
+  w = 140,
+  h = 44,
+): boolean[] {
+  const moved = at.map(() => false);
+  // 札（と、その上の行動名）の上の端が、ここより上なら避ける（画面の上にある札から順に見る）
+  let floor = clock.b + 6;
+  for (const k of at.map((_, n) => n).sort((p, q) => at[p].y - at[q].y)) {
+    const p = at[k];
+    if (p.x + w / 2 > clock.l && p.x - w / 2 < clock.r && p.y - h - TAG_H < floor) {
+      p.y = Math.max(p.y, floor + h);
+      floor = p.y;
+      moved[k] = true;
+    }
+  }
+  return moved;
+}
+
 export class Hud {
   /** 上の端の名札（誰がどちらかだけ。耐久は頭上で見る） */
   private plates: { box: HTMLElement; name: HTMLElement; sub: HTMLElement }[] = [];
@@ -221,6 +251,11 @@ export class Hud {
     const at = snaps.map((s) => view.project(s.x, s.y, 70 + s.height * 60));
     unstack(at);
     const bands = this.bands();
+    // 時計は left: 50% から左へ半分ずらして置いてある（offsetLeft は、ずらす前の左の端）
+    const tm = this.timer,
+      tl = tm.offsetLeft - tm.offsetWidth / 2;
+    // 横幅は、いちばん長い行動名の札に合わせて広めに見る
+    const under = clearClock(at, { l: tl, r: tl + tm.offsetWidth, b: tm.offsetTop + tm.offsetHeight }, CLOCK_W);
     const before = frames[Math.max(0, i - 14)];
     const prev = [readMachine(before.a), readMachine(before.b)];
     snaps.forEach((s, k) => {
@@ -232,6 +267,7 @@ export class Hud {
       o.num.textContent = String(Math.ceil(hp));
       o.box.classList.toggle('low', ratio > 0 && ratio < 0.3);
       o.box.classList.toggle('down', hp <= 0);
+      o.box.classList.toggle('under', under[k]);
       // 注目の1台は手前に重ねる
       o.box.style.zIndex = k === this.focus ? '2' : '1';
       // 行動名は作戦が切り替わったときだけ短く出す（hisato: 0.6秒くらい）

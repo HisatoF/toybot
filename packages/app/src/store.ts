@@ -1,5 +1,5 @@
 /**
- * 手元の保存（自分のマシン・リーグの進み・お金と持ち物・言語）。保存できない環境（プライベートウィンドウなど）でも動くようにする。
+ * 手元の保存（自分のマシン・リーグの進み・お金と持ち物・言語・勝ち抜き戦の途中と成績）。保存できない環境（プライベートウィンドウなど）でも動くようにする。
  * サーバーへの保存は段階4（ADR-092・093）。
  */
 import type { Build } from '@toybot/types';
@@ -82,6 +82,48 @@ export function loadWallet(using: string[]): Wallet {
 export function saveWallet(w: Wallet): void {
   try {
     localStorage.setItem(WALLET, JSON.stringify(w));
+  } catch {
+    /* 保存できなくても遊べる */
+  }
+}
+
+// 勝ち抜き戦（試作。run.ts）: 途中のランと、成績（いちばん多く勝った数・勝ち抜いた回数・挑んだ回数）
+const RUN = 'toybot.run.v1';
+const RUN_BEST = 'toybot.runBest.v1';
+export interface RunBest {
+  best: number;
+  clears: number;
+  runs: number;
+}
+
+/** 途中のラン（形の確かめは run.ts の sanitizeRun） */
+export function loadRun(): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(RUN) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+export function saveRun(r: object | null): void {
+  try {
+    if (r) localStorage.setItem(RUN, JSON.stringify(r));
+    else localStorage.removeItem(RUN);
+  } catch {
+    /* 保存できなくても遊べる */
+  }
+}
+export function loadRunBest(): RunBest {
+  try {
+    const x = JSON.parse(localStorage.getItem(RUN_BEST) ?? 'null') as Partial<RunBest> | null;
+    const n = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.floor(v) : 0);
+    return { best: n(x?.best), clears: n(x?.clears), runs: n(x?.runs) };
+  } catch {
+    return { best: 0, clears: 0, runs: 0 };
+  }
+}
+export function saveRunBest(b: RunBest): void {
+  try {
+    localStorage.setItem(RUN_BEST, JSON.stringify(b));
   } catch {
     /* 保存できなくても遊べる */
   }

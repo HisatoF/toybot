@@ -4,7 +4,7 @@
  * 決まり（Steam Deck・Xbox の並び）:
  * - どの画面でも: 十字キー/左スティック=焦点の移動、A=決定、Y=設定、B=戻る
  * - タイトル: Start=はじめる
- * - ホーム・対戦・予想と観戦: 焦点を動かして行き先やボタンを選ぶ。Start=対戦へ／挑戦、B=1つ上へ（ADR-137）
+ * - ホーム・対戦・予想と観戦・勝ち抜き戦: 焦点を動かして行き先やボタンを選ぶ。Start=対戦へ／挑戦、B=1つ上へ（ADR-137）
  * - ガレージ・店: LB/RB=タブ（見出しの下の段）、Start=挑戦
  * - 試合: A/Start=再生・停止、左右=1秒戻す/進める、RB=速さ、B=次へ（結果が出たら焦点の移動と決定）
  * 試合中はキーボードの操作（battle.ts の key）と同じ動きになるよう、キーの押下として渡す。
@@ -12,7 +12,7 @@
 import { t, type UiKey } from './i18n';
 import { focusEl, focusables, moveFocus, pressFocused, type Dir, type PadButton } from './pad';
 
-export type PadScreen = 'title' | 'home' | 'versus' | 'watch' | 'garage' | 'battle';
+export type PadScreen = 'title' | 'home' | 'versus' | 'watch' | 'run' | 'garage' | 'battle';
 
 export interface PadContext {
   screen: () => PadScreen;
@@ -117,7 +117,7 @@ function hintsFor(c: PadContext): Hint[] {
     ];
   if (s === 'home' || s === 'versus')
     return [A, ['start', s === 'home' ? 'navVersus' : 'padFight'], ['b', 'padBack'], ['y', 'padSettings']];
-  if (s === 'watch') return [A, ['b', 'padBack'], ['y', 'padSettings']];
+  if (s === 'watch' || s === 'run') return [A, ['b', 'padBack'], ['y', 'padSettings']];
   if (!$('banner').hidden) return [A, ['b', 'padNext']];
   return [
     ['a', 'padPlay'],

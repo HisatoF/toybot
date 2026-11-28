@@ -85,8 +85,10 @@ export function thinkAndSteer(ctx: World): void {
       if (dfa === 'dodge') {
         me.dodgeT = 0.35;
         me.dodgeCd = me.s.p.legs.dodgeCd;
-        me.dx = -uy * me.dir;
-        me.dy = ux * me.dir;
+        // 回避の向き: 作戦で動くときは相手に対して横へ。手で動かしているときは、動かしている向きへ
+        const hn = hand ? Math.hypot(hand[0], hand[1]) : 0;
+        me.dx = hn > 0.05 ? hand![0] / hn : -uy * me.dir;
+        me.dy = hn > 0.05 ? hand![1] / hn : ux * me.dir;
         me.evDodge = ctx.t;
         me.uses++;
         if (me.s.p.legs.blink) {
