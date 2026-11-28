@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { belowBand, unstack } from './hud';
+import { belowBand, clearClock, unstack } from './hud';
 
 describe('頭上の札の重なりよけ', () => {
   it('離れていれば動かさない', () => {
@@ -30,5 +30,36 @@ describe('上の名札・時間の下に札を潜らせない', () => {
   });
   it('時間の真下に来た札は帯の下まで下げる', () => {
     expect(belowBand(640, 60, 150, 30, bands)).toBe(106);
+  });
+});
+
+describe('時計との重なりよけ', () => {
+  const clock = { l: 600, r: 680, b: 70 };
+  it('時計に重なる札は、時計の下へずらす', () => {
+    const at = [{ x: 640, y: 60 }];
+    expect(clearClock(at, clock)).toEqual([true]);
+    expect(at[0].y).toBe(70 + 44 + 6);
+  });
+  it('2 台とも時計の下なら、縦に並べる（札どうしも重ならない）', () => {
+    const at = [
+      { x: 650, y: 66 },
+      { x: 630, y: 58 },
+    ];
+    expect(clearClock(at, clock)).toEqual([true, true]);
+    expect(at.map((p) => p.y)).toEqual([70 + 6 + 88, 70 + 6 + 44]);
+  });
+  it('札は時計より下でも、上に出る行動名が重なる高さなら、行動名を下に出す（札は動かさない）', () => {
+    const at = [{ x: 640, y: 130 }];
+    expect(clearClock(at, clock)).toEqual([true]);
+    expect(at[0].y).toBe(130);
+  });
+  it('横に離れている札・時計より下の札は動かさない', () => {
+    const at = [
+      { x: 300, y: 60 },
+      { x: 640, y: 200 },
+      { x: 760, y: 60 },
+    ];
+    expect(clearClock(at, clock)).toEqual([false, false, false]);
+    expect(at.map((p) => p.y)).toEqual([60, 200, 60]);
   });
 });

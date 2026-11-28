@@ -110,6 +110,14 @@
 .over.focus .tag {
   font-size: var(--fs-md);
 }
+/* 時計の下へずらした札は、行動名を札の下に出す（上に出すと時計に重なる） */
+.over.under .tag {
+  position: absolute;
+  top: calc(100% + var(--sp-1));
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+}
 @keyframes lowHp {
   to {
     filter: brightness(1.45) saturate(1.2);
