@@ -62,29 +62,31 @@
       <div id="watchBody" class="sbody"></div>
     </section>
     <section id="garageScr" class="screen">
-      <div class="gview">
-        <canvas id="showroom"></canvas>
-        <div id="gname"></div>
-        <div id="gstats"></div>
-        <div id="ghint"></div>
+      <header class="scrhead ghead">
+        <div id="gnav" class="sleft"></div>
+        <div id="gmoney"></div>
+        <button class="setBtn ghost icon" aria-label="Settings"></button>
+      </header>
+      <div class="gbody">
+        <div class="gview">
+          <canvas id="showroom"></canvas>
+          <div id="gname"></div>
+          <div id="gstats"></div>
+          <div id="ghint"></div>
+        </div>
+        <aside class="gpanel">
+          <div class="gsub"><div id="gtabs" class="tabs"></div></div>
+          <div class="glistwrap">
+            <div id="glist"></div>
+            <div id="gdetail" hidden></div>
+          </div>
+          <div class="gfoot">
+            <div id="gopp"></div>
+            <button id="freeBtn" class="secondary"></button>
+            <button id="fightBtn" class="primary"></button>
+          </div>
+        </aside>
       </div>
-      <aside class="gpanel">
-        <div class="ghead">
-          <div id="gnav" class="sleft"></div>
-          <div id="gmoney"></div>
-          <button class="setBtn ghost icon" aria-label="Settings"></button>
-        </div>
-        <div class="gsub"><div id="gtabs" class="tabs"></div></div>
-        <div class="glistwrap">
-          <div id="glist"></div>
-          <div id="gdetail" hidden></div>
-        </div>
-        <div class="gfoot">
-          <div id="gopp"></div>
-          <button id="freeBtn" class="secondary"></button>
-          <button id="fightBtn" class="primary"></button>
-        </div>
-      </aside>
     </section>
     <section id="battleScr" class="screen" hidden>
       <div id="stage">

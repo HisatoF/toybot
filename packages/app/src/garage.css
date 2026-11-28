@@ -1,4 +1,13 @@
-/* ガレージ（ADR-098）。左に展示台、右に組み替えの一覧。Deck の 1280×800 で収まる大きさを基準にする */
+/* ガレージ（ADR-098）。上に見出しの帯（左端から右端まで。ほかの画面と同じ形・同じ位置）、
+   その下の左に展示台、右に組み替えの一覧。Deck の 1280×800 で収まる大きさを基準にする */
+#garageScr {
+  flex-direction: column;
+}
+.gbody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
 .gview {
   position: relative;
   flex: 1.35;
@@ -174,8 +183,8 @@ button.pill.on {
 }
 
 .gpanel {
-  /* ガレージと店で同じ幅にする（ヘッダーの幅がページごとに変わらないように。長い方＝店の幅に合わせた）。
-     基準の幅 1280 で 694px。広い画面では 760px まで */
+  /* ガレージと店で同じ幅にする（ページを移るたびに右の面の幅が変わらないように。長い方＝店の幅に合わせた）。
+     基準の幅 1280 で 694px。広い画面では 760px まで。見出しの帯は、この面の外（画面の上の端）にある */
   flex: 1.6;
   min-width: 340px;
   max-width: 760px;
@@ -183,12 +192,6 @@ button.pill.on {
   flex-direction: column;
   background: var(--surface);
   border-left: 1px solid var(--fill-1);
-}
-.ghead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 16px 10px;
 }
 .tabs {
   display: flex;
