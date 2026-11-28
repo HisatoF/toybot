@@ -7,6 +7,7 @@ import type { Build } from '@toybot/types';
 import { disposeTree, setupRenderer } from './look';
 import { buildVehicle } from './vehicle';
 import { backPack } from './vehicle-arms';
+import { obstacle } from './stationery';
 
 export class PortraitMaker {
   private renderer: THREE.WebGLRenderer;
@@ -111,6 +112,30 @@ export class PortraitMaker {
     root.scale.setScalar(84 / Math.max(size.x, size.z, size.y * 1.25));
     root.updateMatrixWorld(true);
     const c = new THREE.Box3().setFromObject(pack).getCenter(new THREE.Vector3());
+    root.position.set(-c.x, 6 - c.y, -c.z);
+    this.scene.add(root);
+    this.renderer.render(this.scene, this.camera);
+    const url = this.renderer.domElement.toDataURL('image/png');
+    this.scene.remove(root);
+    this.release(root);
+    this.cache.set(id, url);
+    return url;
+  }
+
+  /** 場の障害物（机の上の物。stationery.ts）だけの絵（開発用の見本ページで、形を確かめる）。r = 当たりの半径 */
+  drawProp(key: string, r = 30, i = 0): string {
+    const id = JSON.stringify(['prop', key, r, i]);
+    const hit = this.cache.get(id);
+    if (hit !== undefined) return hit;
+    const prop = obstacle(key, 0, 0, r, i);
+    const root = new THREE.Group();
+    root.add(prop);
+    root.rotation.y = -0.4;
+    root.updateMatrixWorld(true);
+    const size = new THREE.Box3().setFromObject(prop).getSize(new THREE.Vector3());
+    root.scale.setScalar(84 / Math.max(size.x, size.z, size.y * 1.25));
+    root.updateMatrixWorld(true);
+    const c = new THREE.Box3().setFromObject(prop).getCenter(new THREE.Vector3());
     root.position.set(-c.x, 6 - c.y, -c.z);
     this.scene.add(root);
     this.renderer.render(this.scene, this.camera);
