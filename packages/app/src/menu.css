@@ -675,6 +675,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  min-width: 0;
+}
+/* 長い札（「◯◯リーグを勝ち抜くともらえる」）は、品の札の幅からはみ出さないように折り返す */
+.stile .ptags .ptag {
+  max-width: 100%;
+  white-space: normal;
+  border-radius: var(--r-md);
 }
 /* 重量と出力の札（付けると増える分。車体は積める上限） */
 .sspec {
