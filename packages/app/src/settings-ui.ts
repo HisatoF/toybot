@@ -132,7 +132,7 @@ export class SettingsPanel {
           [false, t('optOff')],
         ],
         get: () => s.manual,
-        set: (v) => put({ manual: v as boolean }),
+        set: (v) => put({ manual: v as boolean, manualPicked: true }),
       },
       {
         label: 'setIntent',

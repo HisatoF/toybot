@@ -18,6 +18,11 @@ export interface Settings {
    * hisato:「設定の有無で、バトル中自機を動かせるようにして。」「デフォルトは操作できるようにしておこう。」
    */
   manual: boolean;
+  /**
+   * 「自分で動かす」を、設定の窓で自分で選んだか。
+   * 最初の状態が「切」だった頃に保存された値は、自分で選んだ物とは限らないので使わない（最初の状態 = 入にする）
+   */
+  manualPicked: boolean;
   /** 音量（0・25・50・75・100）。全体・BGM・効果音。実際の大きさは 全体×各項目 */
   master: number;
   bgm: number;
@@ -35,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   shake: true,
   intent: true,
   manual: true,
+  manualPicked: false,
   master: 100,
   bgm: 50,
   se: 75,
@@ -48,7 +54,8 @@ export function sanitizeSettings(x: unknown): Settings {
     motion: o.motion === 'on' || o.motion === 'off' || o.motion === 'auto' ? o.motion : DEFAULT_SETTINGS.motion,
     shake: typeof o.shake === 'boolean' ? o.shake : DEFAULT_SETTINGS.shake,
     intent: typeof o.intent === 'boolean' ? o.intent : DEFAULT_SETTINGS.intent,
-    manual: typeof o.manual === 'boolean' ? o.manual : DEFAULT_SETTINGS.manual,
+    manual: o.manualPicked === true && typeof o.manual === 'boolean' ? o.manual : DEFAULT_SETTINGS.manual,
+    manualPicked: o.manualPicked === true,
     master: isStep(o.master) ? o.master : DEFAULT_SETTINGS.master,
     bgm: isStep(o.bgm) ? o.bgm : DEFAULT_SETTINGS.bgm,
     se: isStep(o.se) ? o.se : DEFAULT_SETTINGS.se,
