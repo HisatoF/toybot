@@ -152,7 +152,7 @@
 #stage.driving {
   touch-action: none;
 }
-/* 計算しながら見せている間は、巻き戻し・早送りはできない。代わりに、動かし方の一言を出す */
+/* 計算しながら見せている間は、巻き戻しはできない（早送りと一時停止はできる）。代わりに、動かし方の一言を出す */
 #liveHint {
   display: none;
   flex: 1;
@@ -162,19 +162,18 @@
   opacity: 0.8;
 }
 #stage.driving ~ #bar #seek,
-#stage.driving ~ #bar #clock,
-#stage.driving ~ #bar #speedBtn {
+#stage.driving ~ #bar #clock {
   display: none;
 }
 #stage.driving ~ #bar #liveHint {
   display: block;
 }
-/* なぞっている間の軸（押した所）と つまみ */
+/* なぞっている間の軸（押した所）と つまみ。--k = 画面の 1px が並びの何 px か（スマホでも指に合う大きさにする） */
 .handstick {
   position: absolute;
-  width: 112px;
-  height: 112px;
-  margin: -56px 0 0 -56px;
+  width: calc(112px * var(--k, 1));
+  height: calc(112px * var(--k, 1));
+  margin: calc(-56px * var(--k, 1)) 0 0 calc(-56px * var(--k, 1));
   border-radius: 50%;
   border: 2px solid var(--fill-5);
   background: var(--fill-2);
@@ -185,9 +184,9 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
+  width: calc(44px * var(--k, 1));
+  height: calc(44px * var(--k, 1));
+  margin: calc(-22px * var(--k, 1)) 0 0 calc(-22px * var(--k, 1));
   border-radius: 50%;
   background: var(--a);
   box-shadow: var(--shadow-card);

@@ -128,8 +128,8 @@ export class SettingsPanel {
         label: 'setManual',
         note: 'setManualNote',
         options: [
-          [false, t('optOff')],
           [true, t('optOn')],
+          [false, t('optOff')],
         ],
         get: () => s.manual,
         set: (v) => put({ manual: v as boolean }),

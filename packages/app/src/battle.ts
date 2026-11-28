@@ -102,6 +102,7 @@ export class BattleScreen {
   private hand = new HandInput($('stage'));
   private setup: MatchSetup | null = null;
   private shown: Match | null = null;
+  private drove = false;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ）。onAgain: 自分の試合の後の「次の試合」 */
   constructor(
@@ -131,6 +132,13 @@ export class BattleScreen {
     this.seek.oninput = () => this.jump(Number(this.seek.value));
     // 手で動かす試合の途中で画面を閉じても、結果のない試合を残さない
     window.addEventListener('pagehide', () => this.live && this.endLive());
+  }
+
+  /** 下の帯の一言: 自分で動かしている間と、手を離している間（作戦どおり）で言い分ける */
+  private liveHint(driving: boolean, force = false): void {
+    if (driving === this.drove && !force) return;
+    this.drove = driving;
+    $('liveHint').textContent = t(driving ? 'liveOn' : 'liveHint');
   }
 
   /** 試合の画面を出る。手で動かす試合の途中なら、残りを作戦どおりに計算して結果にしてから出る */
@@ -332,7 +340,7 @@ export class BattleScreen {
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
-    $('liveHint').textContent = t('liveHint');
+    this.liveHint(this.drove, true);
     // ランクマッチ（自分の試合の再生）は、成績の窓へ戻る
     this.nextBtn.textContent =
       this.mine && this.replaying ? t('rkBack') : this.mine || this.replaying ? t('back') : t('next');
@@ -433,7 +441,8 @@ export class BattleScreen {
     }
     // 手で動かす試合: 入力を読んで 1 フレームずつ計算し、いちばん新しいフレームを見せる
     if (this.playing && this.live) {
-      if (this.live.advance(dt, this.hand.read())) this.view.reindex();
+      if (this.live.advance(dt, this.hand.read(), this.speed)) this.view.reindex();
+      this.liveHint(this.live.driving);
       this.pos = this.live.pos;
       this.listen();
       if (this.live.over) this.endLive();

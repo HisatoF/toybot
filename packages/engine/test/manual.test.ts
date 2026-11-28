@@ -92,19 +92,48 @@ describe('手で動かす', () => {
     expect(JSON.stringify(sim(D, A, B, 'blocks', 5, true).F)).not.toBe(JSON.stringify(x.F));
   });
 
-  it('並びが終わった後のフレームは、作戦どおりに動く（途中でやめた試合の続き）', () => {
+  it('手を離しているフレーム（並びの 0, 0）と、並びが終わった後は、作戦どおりに動く', () => {
     expect(handAt([100, -50], 0)).toEqual([1, -0.5]);
-    // 並びが空なら、最初から作戦どおり = ふつうの試合と同じ
-    const auto = sim(D, A, B, 'open', 9, true),
-      empty = sim(D, A, B, 'open', 9, true, []);
-    expect(JSON.stringify(empty.F)).toBe(JSON.stringify(auto.F));
-    // 30 フレームだけ動かして、あとは作戦どおり: 1 フレームずつ進めても同じ
-    const track: number[] = [];
+    expect(handAt([0, 0, 100, 0], 0)).toBeNull();
+    expect(handAt([100, -50], 3)).toBeNull();
+    // 並びが空・全部 (0, 0) なら、最初から作戦どおり = ふつうの試合と同じ
+    const auto = sim(D, A, B, 'open', 9, true);
+    expect(JSON.stringify(sim(D, A, B, 'open', 9, true, []).F)).toBe(JSON.stringify(auto.F));
+    expect(JSON.stringify(sim(D, A, B, 'open', 9, true, new Array(400).fill(0)).F)).toBe(JSON.stringify(auto.F));
+    // 30 フレーム手を離す → 30 フレーム動かす → あとは作戦どおり: 1 フレームずつ進めても同じ
+    const track: number[] = new Array(60).fill(0);
     for (let f = 0; f < 30; f++) track.push(0, 100);
     const whole = sim(D, A, B, 'open', 9, true, track);
     const b = createBattle(D, A, B, 'open', 9, true);
-    while (stepBattle(b, b.ctx.fi < 30 ? [[0, 1]] : undefined));
+    while (stepBattle(b, b.ctx.fi >= 30 && b.ctx.fi < 60 ? [[0, 1]] : undefined));
     expect(JSON.stringify(battleResult(b).F)).toBe(JSON.stringify(whole.F));
     expect(JSON.stringify(whole.F)).not.toBe(JSON.stringify(auto.F));
+  });
+
+  it('その場で止まりたいときは、ごく小さい向きを入れる（記録は「留まる」、ほとんど動かない）', () => {
+    const b = run('open', [0.01, 0], 20);
+    const start = run('open', [0.01, 0], 1).ctx.M[0];
+    expect(b.ctx.M[0].act.mv).toBe('hold');
+    expect(Math.hypot(b.ctx.M[0].x - start.x, b.ctx.M[0].y - start.y)).toBeLessThan(12);
+  });
+
+  it('回避は、手で動かしている間は、動かしている向きへ出る', () => {
+    // 回避（ブースター）を持ち、近づかれたら回避する相手の構成を自分で使う
+    const dodger = NPCS.find((n) => n.chips.df.some((c) => c.do === 'dodge'))!;
+    const dirOf = (hand: Hand | null) => {
+      const x = createBattle(D, dodger, B, 'open', 4, true);
+      for (let i = 0; i < 600 && !x.over; i++) {
+        stepBattle(x, hand ? [hand] : undefined);
+        const m = x.ctx.M[0];
+        if (m.dodgeT > 0) return [m.dx, m.dy];
+      }
+      return null;
+    };
+    const up = dirOf([0, -1]);
+    expect(up).not.toBeNull();
+    expect(up![0]).toBeCloseTo(0, 5);
+    expect(up![1]).toBeCloseTo(-1, 5);
+    const down = dirOf([0, 1]);
+    expect(down![1]).toBeCloseTo(1, 5);
   });
 });
