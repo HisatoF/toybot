@@ -3,7 +3,7 @@
  * エンジンは 30 フレーム/秒で記録するので、描画は間を補って 60fps でなめらかに見せる。
  */
 import * as THREE from 'three';
-import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
+import type { BattleEvent, Build, FrameRecord, ShrinkRule, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
 import { ROOM, applyMood, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
@@ -13,6 +13,7 @@ import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { poses, type Pose } from './pose';
 import { FALL_DROP, fallPose } from './fall';
+import { Fence } from './fence';
 import { Props } from './props';
 import { headings, lerpAngle, rolls } from './track';
 import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
@@ -31,6 +32,8 @@ export interface Match {
   frames: FrameRecord[];
   events: BattleEvent[];
   win: Winner;
+  /** 終盤に場が縮む規則（rules.shrink、ADR-167）。無ければ柵を描かない */
+  shrink?: ShrinkRule;
 }
 
 export interface ViewOptions {
@@ -73,6 +76,7 @@ export class BattleView {
   private props = new Props();
   private fx = new Effects();
   private crowd = new Crowd();
+  private fence = new Fence(undefined);
   private arena: Arena | null = null;
   private sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
   /** 全フレームの車体の記録（読み済み。毎フレーム読み直さない） */
@@ -139,6 +143,8 @@ export class BattleView {
     this.world.add(this.arena.group);
     this.props = new Props();
     this.world.add(this.props.group);
+    this.fence = new Fence(match.shrink);
+    this.world.add(this.fence.group);
     this.fx = new Effects();
     this.fxScene = null;
     this.world.add(this.fx.group);
@@ -323,6 +329,7 @@ export class BattleView {
     for (const rig of this.rigs) rig.root.updateMatrixWorld(true);
     this.arena?.tick(t, F[i].ob, F[j].ob, u);
     const f = F[i];
+    this.fence.update(pos / FPS);
     const P = this.props;
     P.beginFrame();
     for (const q of f.pr) {

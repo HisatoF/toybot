@@ -20,7 +20,7 @@ export function fireWeapons(ctx: World): void {
     me.scd -= dt * cdk;
     const w = p.main,
       reach = w.melee ? w.range + en.s.r : w.range,
-      busy = me.guard || me.dodgeT > 0 || me.windT > 0 || me.focusRec > 0 || me.launched || !!me.stagT;
+      busy = me.guard || me.dodgeT > 0 || me.windT > 0 || me.focusRec > 0 || me.launched;
     const sb = p.sub;
     // おとり人形があれば狙いがそちらへ向く（なければ相手そのもの）
     const tgM = aimPoint(ctx, me, en, w.range, w.sh?.spd),

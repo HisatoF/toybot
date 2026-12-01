@@ -29,7 +29,6 @@ export function thinkAndSteer(ctx: World): void {
     me.placeCd -= dt;
     me.focusCd -= dt;
     me.turnCd -= dt;
-    if (me.stagT) me.stagT = Math.max(0, me.stagT - dt);
     if (me.focusT > 0) {
       me.focusT -= dt;
       if (me.focusT <= 0) {
@@ -67,7 +66,7 @@ export function thinkAndSteer(ctx: World): void {
       }
     }
     updateRangeConds(ctx, me, d);
-    const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0 || !!me.stagT;
+    const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0;
     if (!locked) {
       // 防御 → 攻撃 → 移動 の順に、それぞれの役割の中で上から1枚選ぶ（役割どうしは同時に効く）
       const [dfa, dfk] = pick(ctx, me, en, d, 'df');
@@ -95,7 +94,7 @@ export function thinkAndSteer(ctx: World): void {
         if (me.s.p.legs.blink) {
           // テレポ：回避の代わりに相手の背後へ瞬間移動し、一瞬だけ当たらない
           // 瞬間移動の行き先も、ふち（場外のあるステージ）には入らない
-          const R = me.s.r + ctx.fall,
+          const R = me.s.r + ctx.fall + ctx.edge,
             k = en.s.r + me.s.r + 24,
             sx = me.x,
             sy = me.y;
@@ -195,7 +194,7 @@ export function thinkAndSteer(ctx: World): void {
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
-    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall);
+    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge);
     const n = Math.hypot(vx, vy);
     if (n > 1) {
       vx /= n;

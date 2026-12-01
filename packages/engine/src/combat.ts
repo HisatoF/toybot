@@ -184,8 +184,6 @@ export function hurt(
     if (dmg > 0) tgt.evHurt = ctx.t;
     if (blk > 0) tgt.evGuarded = ctx.t;
   }
-  const SW = ctx.swing;
-  if (SW?.rb) dmg *= 1 + SW.rb * Math.max(0, tgt.hp / tgt.s.hp - src.hp / src.s.hp);
   // クリティカル: 自分で撃った・殴った命中がときどき深く入る（傷が mul 倍・装甲を無視）。構えて受けた分は減ったまま
   const CR = ctx.crit;
   let crit = false;
@@ -215,10 +213,6 @@ export function hurt(
   // 装甲で3割以上弾かれた命中（画面で「弾かれた」と分かるように印を残す）
   const dull = dmg <= raw * 0.7 && raw > 0;
   tgt.hp -= dmg;
-  if (SW?.white && dmg > 0) {
-    tgt.white = (tgt.white ?? 0) + dmg * SW.white.share;
-    tgt.hurtT = ctx.t;
-  }
   // 特殊チップのきっかけ: 耐久が初めて3割以下になった時（特殊チップがあるときだけ覚える）
   if (tgt.sp && tgt.evLow === undefined && tgt.hp > 0 && tgt.hp <= tgt.s.hp * 0.3) tgt.evLow = ctx.t;
   if (tgt.sp && tgt.evHalf === undefined && tgt.hp > 0 && tgt.hp <= tgt.s.hp * 0.5) tgt.evHalf = ctx.t;

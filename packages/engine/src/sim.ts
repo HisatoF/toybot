@@ -30,7 +30,6 @@ import { quirkList, specialOf, specialSubOf, tickSpecials } from './quirks';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
-import { tickSwing } from './swing';
 import type { BattleResult, Loose, Machine } from './state';
 import { thinkAndSteer } from './think';
 import { fireWeapons } from './weapons';
@@ -205,7 +204,8 @@ export function createBattle(
     subCharge: data.rules.subCharge ?? null,
     fall: stage.fall ?? 0,
     ringOut: data.rules.ringOut ?? null,
-    swing: data.rules.swing ?? null,
+    shrink: data.rules.shrink ?? null,
+    edge: 0,
     rails: {
       left: !!stage.rails?.includes('left'),
       right: !!stage.rails?.includes('right'),
@@ -239,6 +239,10 @@ export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined
   const ctx = b.ctx,
     M = ctx.M;
   ctx.manual = manual;
+  // 終盤に場が縮む（ADR-167）: t 秒から ramp 秒かけて、柵が inset まで寄る
+  const SR = ctx.shrink;
+  // 場外のあるステージ（箱の上）は縮めない: 落とし合いの間合いを保つ
+  if (SR && !ctx.fall && ctx.t >= SR.t) ctx.edge = SR.inset * Math.min(1, (ctx.t - SR.t) / SR.ramp);
   thinkAndSteer(ctx);
   moveMachines(ctx);
   if (ctx.loose.length) moveProps(ctx);
@@ -246,7 +250,6 @@ export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined
   updateShots(ctx);
   updateDevices(ctx);
   tickSpecials(ctx);
-  if (ctx.swing) tickSwing(ctx);
   recordFrame(ctx);
   ctx.fi++;
   ctx.t += ctx.dt;

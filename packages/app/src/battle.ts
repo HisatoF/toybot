@@ -293,6 +293,7 @@ export class BattleScreen {
         frames: F,
         events: E,
         win: rec.result.win,
+        shrink: GAME_DATA.rules.shrink,
       }),
     );
     this.hud.load({

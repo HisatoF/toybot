@@ -57,6 +57,7 @@ export class TitleScreen {
       frames: r.F,
       events: r.E,
       win: r.win,
+      shrink: GAME_DATA.rules.shrink,
     });
     this.pos = 0;
     this.post = 0;

@@ -103,10 +103,6 @@ export interface Machine {
   spSt?: { on?: boolean; healed?: boolean; evT?: number }[];
   /** いちばん新しい読み勝ちの時刻と、数え終えた読み勝ちの数 */
   evRead?: number;
-  /** 山場の試し: 崩れている残り秒・白い傷・最後に傷を受けた時刻 */
-  stagT?: number;
-  white?: number;
-  hurtT?: number;
   readsSeen?: number;
   /** 試作の sim が参照しているが、どこでも設定されない（常に未定義） */
   dead?: boolean;
