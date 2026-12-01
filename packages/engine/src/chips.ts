@@ -78,6 +78,9 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return en.airT > 0;
     case 'chain3':
       return me.chainN >= 3 && ctx.t - me.lastHit <= 1.5;
+    // 終盤（場が縮み始めてから。rules.swing.late）
+    case 'late':
+      return !!ctx.swing?.late && ctx.t >= ctx.swing.late.t;
     case 'chain5':
       return me.chainN >= 5 && ctx.t - me.lastHit <= 1.5;
   }

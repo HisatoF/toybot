@@ -29,6 +29,7 @@ export function thinkAndSteer(ctx: World): void {
     me.placeCd -= dt;
     me.focusCd -= dt;
     me.turnCd -= dt;
+    if (me.stagT) me.stagT = Math.max(0, me.stagT - dt);
     if (me.focusT > 0) {
       me.focusT -= dt;
       if (me.focusT <= 0) {
@@ -66,7 +67,7 @@ export function thinkAndSteer(ctx: World): void {
       }
     }
     updateRangeConds(ctx, me, d);
-    const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0;
+    const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0 || !!me.stagT;
     if (!locked) {
       // 防御 → 攻撃 → 移動 の順に、それぞれの役割の中で上から1枚選ぶ（役割どうしは同時に効く）
       const [dfa, dfk] = pick(ctx, me, en, d, 'df');

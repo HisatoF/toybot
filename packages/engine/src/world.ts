@@ -49,6 +49,7 @@ export interface World {
   armorMin: number;
   /** 場外のあるステージの「ふち」の幅（stage.fall。0 = 場外なし）。マシンは自分からはふちに入らない */
   fall: number;
+  swing: import('@toybot/types').SwingRule | null;
   /** 押し出しの道具（rules.ringOut）。無しなら今までどおり */
   ringOut: { throw: { base: number; min: number; max: number; recoil: number } } | null;
   /** ガードレールのある辺（stage.rails）。地上では越えられず、浮いている間だけ越える */

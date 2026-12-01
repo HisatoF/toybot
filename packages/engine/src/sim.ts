@@ -30,6 +30,7 @@ import { quirkList, specialOf, specialSubOf, tickSpecials } from './quirks';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
+import { tickSwing } from './swing';
 import type { BattleResult, Loose, Machine } from './state';
 import { thinkAndSteer } from './think';
 import { fireWeapons } from './weapons';
@@ -204,6 +205,7 @@ export function createBattle(
     subCharge: data.rules.subCharge ?? null,
     fall: stage.fall ?? 0,
     ringOut: data.rules.ringOut ?? null,
+    swing: data.rules.swing ?? null,
     rails: {
       left: !!stage.rails?.includes('left'),
       right: !!stage.rails?.includes('right'),
@@ -244,6 +246,7 @@ export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined
   updateShots(ctx);
   updateDevices(ctx);
   tickSpecials(ctx);
+  if (ctx.swing) tickSwing(ctx);
   recordFrame(ctx);
   ctx.fi++;
   ctx.t += ctx.dt;
