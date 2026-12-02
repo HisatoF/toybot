@@ -135,6 +135,8 @@ export interface MachineSnapshot {
   chain: number;
   /** 照準レーザーの狙い先 */
   aim: [number, number] | null;
+  /** 砲の向き（ラジアン、atan2(dy, dx)）。向きの規則（ADR-169）がある記録だけ。なければ null（砲は相手を向く） */
+  face: number | null;
 }
 
 /** フレーム記録のマシンの配列（エンジンの出力の形）を名前付きの形にする */
@@ -157,6 +159,7 @@ export function readMachine(t: readonly unknown[]): MachineSnapshot {
     pulled: t[16] === 1,
     chain: t[17] as number,
     aim: (t[18] as [number, number] | null) ?? null,
+    face: typeof t[19] === 'number' ? (t[19] as number) : null,
   };
 }
 

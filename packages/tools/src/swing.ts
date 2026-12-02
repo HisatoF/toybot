@@ -6,12 +6,14 @@
  * - リード交代: 差が 1 割を越えて入れ替わった回数（1 試合あたり）
  * - 山場: 勝負が決まった時刻（負けた側が最後に 1 割差の内にいた時刻）が試合の後ろ 3 割にある割合
  * - 一方的な組: 勝率 85% 以上の組の割合
- * 環境変数 SWING_RULES に JSON を渡すと rules に重ねて測る（案の試し用）。
+ * 環境変数 SWING_RULES に JSON を渡すと rules に重ねて測る。SWING_DATA はデータ全体に重ねる（案の試し用）。
+ * SWING_DUMP にファイル名を渡すと、1 試合ずつの結果を書き出す。
  */
 import { fork } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { GAME_DATA, NPCS } from '@toybot/data';
+import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { battleResult, createBattle, stepBattle } from '@toybot/engine';
 import type { GameData } from '@toybot/types';
 
@@ -20,10 +22,20 @@ const LEAD = 0.1;
 
 function data(): GameData {
   const extra = process.env.SWING_RULES ? JSON.parse(process.env.SWING_RULES) : {};
-  return { ...GAME_DATA, rules: { ...GAME_DATA.rules, ...extra } };
+  const over = process.env.SWING_DATA ? JSON.parse(process.env.SWING_DATA) : {};
+  return merge({ ...GAME_DATA, rules: { ...GAME_DATA.rules, ...extra } }, over) as GameData;
+}
+
+/** 案の試し用: データの一部だけを重ねる（例 SWING_DATA='{"frames":{"S":{"hp":440}}}'）。 */
+function merge(a: unknown, b: unknown): unknown {
+  if (!b || typeof b !== 'object' || Array.isArray(b) || !a || typeof a !== 'object') return b ?? a;
+  const o: Record<string, unknown> = { ...(a as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(b)) o[k] = merge(o[k], v);
+  return o;
 }
 
 interface Row {
+  st: string;
   i: number;
   j: number;
   win: number;
@@ -60,6 +72,7 @@ function one(D: GameData, i: number, j: number, st: string, seed: number): Row {
   }
   const w = r.win === 1 ? 1 : 0;
   return {
+    st,
     i,
     j,
     win: r.win,
@@ -154,8 +167,105 @@ function report(rows: Row[]) {
     逆転_一方的_85以上: band(0.85, 1.01),
     一方的な組_85以上: pct(lop, rates.length),
     本命の平均勝率: pct(fav, 1),
+    ...leagueSplit(pair),
+    大きさごとの勝率: frameRates(rows),
+    NPCの勝率の散らばり_標準偏差: spread(rows),
+    ...answers(pair),
     逆転試合の読み勝ち_勝者vs敗者: `${avg(cb.map((r) => r.readsW)).toFixed(2)} / ${avg(cb.map((r) => r.readsL)).toFixed(2)}`,
     全試合の読み勝ち_勝者vs敗者: `${avg(dec.map((r) => r.readsW)).toFixed(2)} / ${avg(dec.map((r) => r.readsL)).toFixed(2)}`,
   };
   console.log(JSON.stringify(out, null, 1));
+  if (process.env.SWING_DUMP) writeFileSync(process.env.SWING_DUMP, JSON.stringify(rows));
+}
+
+/** 一方的な組を、リーグの内と外に分ける（同じリーグの中で当たる組が、遊びで実際に出会う組）。 */
+function leagueSplit(pair: Map<string, { w: number; n: number }>) {
+  const lg = NPCS.map((n) => LEAGUES.findIndex((l) => l.npcs.includes(n.name)));
+  const pick = (f: (a: number, b: number) => boolean) => {
+    const rs = [...pair.entries()]
+      .filter(([k]) => {
+        const [a, b] = k.split('-').map(Number);
+        return f(lg[a], lg[b]);
+      })
+      .map(([, p]) => p.w / p.n);
+    const lop = rs.filter((v) => v >= 0.85 || v <= 0.15).length;
+    return `${((lop / Math.max(1, rs.length)) * 100).toFixed(1)}%（${rs.length}組）`;
+  };
+  return {
+    一方的な組_同じリーグ: pick((a, b) => a === b),
+    一方的な組_同じ周の別リーグ: pick((a, b) => a !== b && a >> 2 === b >> 2),
+    一方的な組_1周目と2周目: pick((a, b) => a >> 2 !== b >> 2),
+  };
+}
+
+/** 大きさ（S・M・L）ごとの勝率。同じ大きさどうしは数えない。 */
+function frameRates(rows: Row[]) {
+  const t: Record<string, { w: number; n: number }> = {};
+  for (const r of rows) {
+    const fa = NPCS[r.i].frame,
+      fb = NPCS[r.j].frame;
+    if (fa === fb) continue;
+    const s = r.win === 0 ? 1 : r.win === 1 ? 0 : 0.5;
+    for (const [f, v] of [
+      [fa, s],
+      [fb, 1 - s],
+    ] as const) {
+      const x = (t[f] ??= { w: 0, n: 0 });
+      x.w += v;
+      x.n++;
+    }
+  }
+  return Object.keys(t)
+    .sort()
+    .map((f) => `${f} ${((t[f].w / t[f].n) * 100).toFixed(0)}%`)
+    .join(' / ');
+}
+
+/** NPC ごとの勝率（総当たり）の散らばり。小さいほど、どの NPC にも勝ち目がある。 */
+function spread(rows: Row[]) {
+  const w = NPCS.map(() => 0),
+    n = NPCS.map(() => 0);
+  for (const r of rows) {
+    const s = r.win === 0 ? 1 : r.win === 1 ? 0 : 0.5;
+    w[r.i] += s;
+    w[r.j] += 1 - s;
+    n[r.i]++;
+    n[r.j]++;
+  }
+  const v = w.map((x, k) => x / Math.max(1, n[k]) - 0.5);
+  return `${(Math.sqrt(v.reduce((s, x) => s + x * x, 0) / v.length) * 100).toFixed(1)}pt`;
+}
+
+/**
+ * 組み直せば返せるか: NPC を「組み方の見本」とみて、どの NPC にも 6 割以上勝てる相手（返し手）がいるか。
+ * 尖ったビルドが一方的に勝つのはよいが、返し手がいない・誰にも勝てないのは偏り。
+ * 相性勝ち＝一方的な組のうち、総当たりの勝率が低いほうが勝つ組（強さの順ではなく相性で決まる組）。
+ */
+function answers(pair: Map<string, { w: number; n: number }>) {
+  const N = NPCS.length,
+    m = NPCS.map(() => NPCS.map(() => 0.5));
+  for (const [k, p] of pair) {
+    const [a, b] = k.split('-').map(Number);
+    m[a][b] = p.w / p.n;
+    m[b][a] = 1 - p.w / p.n;
+  }
+  const str = m.map((r) => r.reduce((s, v) => s + v, 0) / (N - 1));
+  const noAnswer = NPCS.filter((_, x) => !m.some((r, y) => y !== x && r[x] >= 0.6)).map((n) => n.name);
+  const noWin = NPCS.filter((_, x) => !m[x].some((v, y) => y !== x && v >= 0.6)).map((n) => n.name);
+  const answersOf = NPCS.map((_, x) => m.filter((r, y) => y !== x && r[x] >= 0.6).length);
+  let lop = 0,
+    upset = 0;
+  for (let a = 0; a < N; a++)
+    for (let b = a + 1; b < N; b++) {
+      const v = m[a][b];
+      if (v < 0.85 && v > 0.15) continue;
+      lop++;
+      if (v >= 0.85 !== str[a] > str[b]) upset++;
+    }
+  return {
+    返し手のいないNPC: noAnswer.join('・') || 'なし',
+    誰にも勝てないNPC: noWin.join('・') || 'なし',
+    返し手の数_最少と中央: `${Math.min(...answersOf)} / ${[...answersOf].sort((a, b) => a - b)[N >> 1]}`,
+    一方的な組のうち相性勝ち: `${((upset / Math.max(1, lop)) * 100).toFixed(1)}%`,
+  };
 }

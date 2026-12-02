@@ -21,6 +21,8 @@ export type FxEvent = {
   finish?: boolean;
   /** クリティカル（装甲を抜いた深い当たり）・特殊チップが効き始めた（quiet = 合図なしの付き直し、sub = 副）・効き終わった */
   crit?: boolean;
+  /** 横（1）・背後（2）から入った当たり（ADR-169） */
+  fc?: 1 | 2;
   special?: string;
   quiet?: boolean;
   sub?: boolean;
