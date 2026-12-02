@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA } from '@toybot/data';
-import { FMT, TIPS_LIST, TIP_CATS, tips } from './tips';
+import { FMT, TIPS_LIST, TIP_CATS, TIP_ORDER, tips } from './tips';
 import { tipArt } from './tips-art';
 import { TIPS } from './i18n-tips';
 
@@ -72,6 +72,10 @@ describe('ヒント集（ADR-170）', () => {
   });
   it('分類ごとに 1 件以上。同じ id は 2 度出さない。あわせて読む先は在る物', () => {
     for (const c of TIP_CATS) expect(tips().some((x) => x.cat === c)).toBe(true);
+    // 分類の中の並びに、どのヒントもちょうど 1 回、自分の分類で出る
+    const ordered = TIP_CATS.flatMap((c) => TIP_ORDER[c].map((id) => [c, id] as const));
+    expect(ordered.map(([, id]) => id).sort()).toEqual(TIPS_LIST.map((x) => x.id).sort());
+    for (const [c, id] of ordered) expect(TIPS_LIST.find((x) => x.id === id)!.cat).toBe(c);
     const ids = TIPS_LIST.map((x) => x.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const x of TIPS_LIST) for (const s of x.see ?? []) expect(ids).toContain(s);

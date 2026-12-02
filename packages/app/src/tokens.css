@@ -176,7 +176,7 @@
 .htile,
 .mcard,
 .vsbar,
-.tipdetail,
+.tipbox,
 .on-paper {
   --fg: var(--ink);
   --on-fg: var(--card);

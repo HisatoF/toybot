@@ -1,13 +1,15 @@
 /**
- * ヒント集（tips.ts・tips-screen.ts）の文言。i18n.ts の表に混ぜて使う。
+ * ヒント集（tips.ts・tips-panel.ts）の文言。i18n.ts の表に混ぜて使う。
  * 本文の {名前} には、データ（rules・frames）から計算した数字が太字で入る（数字を文言に直書きしない）。
  * 試合は決まった手順で進むので「運」とは書かない（確率は「◯回に 1 回」）。
  */
 export const TIPS = {
   navTips: { ja: 'ヒント集', en: 'Tips' },
-  tipsCatFight: { ja: '試合', en: 'Battle' },
+  tipsCatBattle: { ja: '戦闘', en: 'Combat' },
+  tipsCatStats: { ja: 'ステータス', en: 'Stats' },
+  tipsCatStage: { ja: 'ステージ', en: 'Stages' },
   tipsCatTactics: { ja: '作戦', en: 'Tactics' },
-  tipsCatBuild: { ja: '組み立て', en: 'Building' },
+  tipsCatParts: { ja: 'パーツ', en: 'Parts' },
   tipsCatPlay: { ja: '遊び方', en: 'Playing' },
   tipsNew: { ja: 'NEW', en: 'NEW' },
   tipsRelated: { ja: 'あわせて読む', en: 'See also' },

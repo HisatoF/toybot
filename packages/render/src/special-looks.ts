@@ -161,7 +161,7 @@ export const ICON_CREDITS = [
       'weight',
       'zap',
       // ヒント集の入口の絵（2026-12-02）
-      'lightbulb',
+      'info',
     ],
   },
   {

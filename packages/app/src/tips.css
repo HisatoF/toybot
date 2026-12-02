@@ -1,10 +1,71 @@
 /* ---------- ヒント集（tips-screen.ts、ADR-170） ---------- */
-/* 左は細い一覧（見つける）、右は選んだヒントの詳しく（分かる）を広く。右の板の大きさは中身で変えない */
-#tipsBody {
+/* 窓の地（設定の窓と同じ） */
+#tipsModal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: 20px;
-  overflow: hidden;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 13, 22, 0.55);
+  backdrop-filter: blur(4px);
+  animation: setFade var(--dur) var(--ease-out);
+}
+#tipsModal[hidden] {
+  display: none;
+}
+/* 窓: 上に名前と閉じる、下に左の細い一覧（見つける）と右の広い詳しく（分かる）。大きさは中身で変えない */
+.tipbox {
+  width: min(1160px, 100%);
+  height: min(720px, calc(100vh - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 18px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: setPop 0.26s var(--ease-spring);
+}
+.tiphead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tiphead h2 {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 900;
+}
+.tiphead h2 svg {
+  color: var(--a-fg);
+}
+.tipclose {
+  font-size: var(--fs-xl);
+  line-height: 1;
+  padding: 6px 12px;
+}
+.tipmain {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+}
+/* 歯車の横の i のボタン（未読があれば右上に黄の点） */
+.tipsBtn {
+  position: relative;
+  padding: 6px 8px;
+  line-height: 0;
+}
+.tipsBtn .tdotnew {
+  position: absolute;
+  top: 2px;
+  right: 2px;
 }
 /* まだ読んでいない物がある印（一覧の行・ホームの入口） */
 .tdotnew {
@@ -23,18 +84,47 @@
   gap: 4px;
   padding: 2px 6px 8px 2px;
 }
-/* 分類の見出し */
+/* 分類の見出し（押すと開く・閉じる。開いている物は覚える） */
 .tgroup {
+  font: inherit;
+  color: var(--fg);
+  text-align: left;
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 10px 4px 2px;
-  font-size: var(--fs-xs);
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  font-size: var(--fs-md);
   font-weight: 900;
-  color: var(--muted);
+  cursor: pointer;
 }
 .tgroup:first-child {
   margin-top: 0;
+}
+.tgroup:hover,
+.tgroup:focus-visible {
+  background: var(--fill-3);
+}
+.tgroup small {
+  flex: 1;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+/* 開閉の印（閉じている = 右向き、開いている = 下向き） */
+.tchev {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--dur-fast);
+}
+.tgroup.open .tchev {
+  transform: rotate(45deg) translate(-2px, -2px);
 }
 /* 1 行: 小さな絵・見出し・要の数字・未読の点 */
 .trow {
@@ -106,10 +196,9 @@
   gap: 12px;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 22px;
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
+  padding: 16px 20px;
+  border-radius: var(--r-lg);
+  background: var(--surface-sunk);
 }
 .tdart {
   flex: 1 1 auto;
@@ -169,24 +258,6 @@
 }
 .tdsee .chip {
   font-size: var(--fs-sm);
-}
-
-/* ホームの見出しの入口 */
-#homeMoney {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.htips {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  position: relative;
-}
-.htips .tdotnew {
-  position: absolute;
-  top: 2px;
-  right: 2px;
 }
 
 /* ---------- ヒントの絵（tips-art.ts）。マットの窓に、試合の画面と同じ意味の色で ---------- */
@@ -499,8 +570,10 @@
   stroke-width: 2;
 }
 
-/* デザインの見本ページ */
-.ds-tips #tipsScr {
-  height: 640px;
-  display: flex;
+/* デザインの見本ページ: 窓をページの中に置く */
+.ds-tips #tipsModal {
+  position: static;
+  background: none;
+  backdrop-filter: none;
+  padding: 0;
 }

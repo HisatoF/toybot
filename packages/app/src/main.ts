@@ -41,7 +41,7 @@ import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { applyZoom } from './fit-zoom';
 import { devStats } from './dev-stats';
 import { RunScreen } from './run-screen';
-import { TipsScreen } from './tips-screen';
+import { TipsPanel } from './tips-panel';
 import { runFoe, type RunState } from './run';
 import { sound } from './audio/player';
 import { guidePlayed } from './guide';
@@ -67,7 +67,7 @@ const randomSeed = () => Math.floor(Math.random() * 1e9);
 // 言語: URL > 保存 > 端末の言語
 setLang((q.get('lang') || loadLang() || (navigator.language.startsWith('ja') ? 'ja' : 'en')) as Lang);
 
-type Screen = 'title' | MenuPlace | 'run' | 'tips' | 'garage' | 'battle';
+type Screen = 'title' | MenuPlace | 'run' | 'garage' | 'battle';
 const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'versus' || s === 'watch';
 let screen: Screen = 'title';
 const watching = q.has('a') || q.has('b');
@@ -285,9 +285,6 @@ function startRun(r: RunState): void {
   show('battle');
 }
 const runScr = new RunScreen({ mine: () => garage.build, fight: startRun, home: () => show('home') });
-/** メニューの仲間でない、見出し付きの画面（勝ち抜き戦・ヒント集）: 描き直しと、パッドの最初の焦点 */
-const tipsScr = new TipsScreen(() => show('home'));
-const pages: Partial<Record<Screen, RunScreen | TipsScreen>> = { run: runScr, tips: tipsScr };
 const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, startFight, () => show('home'));
 // ホーム・対戦・予想と観戦（menu-screens.ts）
 const menus = new MenuScreens({
@@ -349,10 +346,10 @@ function show(s: Screen): void {
   screen = s;
   if (s !== 'battle') watchFromMenu = false;
   $('homeBtn').hidden = !watchFromMenu;
-  for (const k of ['title', 'home', 'versus', 'watch', 'run', 'tips', 'garage', 'battle'] as const)
+  for (const k of ['title', 'home', 'versus', 'watch', 'run', 'garage', 'battle'] as const)
     $(`${k}Scr`).hidden = s !== k;
   if (isMenu(s)) menus.render(s);
-  else pages[s]?.render();
+  else if (s === 'run') runScr.render();
   // 切り替えは短くふわっと出す（動きを減らす設定なら CSS 側で止める）
   const el = $(`${s}Scr`);
   el.classList.remove('enter');
@@ -377,8 +374,9 @@ function labels(): void {
   battle.labels();
   garage.render();
   if (isMenu(screen)) menus.render(screen);
-  else pages[screen]?.render();
+  else if (screen === 'run') runScr.render();
   title.labels();
+  tips.labels();
 }
 // 設定の窓（タイトルとガレージの歯車から）
 function applySettings(s: Settings): void {
@@ -427,7 +425,9 @@ const rank = online
     })
   : null;
 /** 開いている窓（ランクマッチ・予想が上） */
-const modal = () => (rank?.isOpen ? rank : predict?.isOpen ? predict : panel);
+// ヒント集の窓（どの画面でも、歯車の横の i から。tips-panel.ts、ADR-170）
+const tips = new TipsPanel($('tipsModal'));
+const modal = () => (tips.isOpen ? tips : rank?.isOpen ? rank : predict?.isOpen ? predict : panel);
 // ボタンを押したときの軽い音（どの画面のボタンでも）
 document.addEventListener('click', (e) => {
   if ((e.target as Element | null)?.closest?.('button')) sound.play('click');
@@ -465,7 +465,7 @@ const padCtx: PadContext = {
   cycleTab: (d) => garage.cycleTab(d),
   cycleSlot: (d) => garage.cycleSlot(d),
   fight: () => (isMenu(screen) ? menus.start(screen) : screen === 'run' ? runScr.first()?.click() : garage.fight()),
-  first: () => (isMenu(screen) ? menus.first(screen) : (pages[screen]?.first() ?? null)),
+  first: () => (isMenu(screen) ? menus.first(screen) : screen === 'run' ? runScr.first() : null),
 };
 const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
 applySettings(settings());

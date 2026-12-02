@@ -11,7 +11,8 @@ import { shopTabs } from './shop-screen';
 import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
 import { bracket } from './bracket';
-import { TipsScreen } from './tips-screen';
+import { TipsPanel } from './tips-panel';
+import { GEAR_SVG } from './settings-ui';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -118,6 +119,7 @@ function demoNav(): void {
 demo('dsList', 'dsSheetQuirk', 'loot:1');
 demoShop();
 demoNav();
-// ヒント集（本番の TipsScreen をそのまま）
-new TipsScreen(() => {}).render();
+// ヒント集（本番の TipsPanel をそのまま、ページの中に開いた形で）
+for (const b of document.querySelectorAll<HTMLElement>('.ds-tips .setBtn')) b.innerHTML = GEAR_SVG;
+new TipsPanel($('tipsModal')).render();
 demo(null, 'dsSheetPlain', 'main.scatter');

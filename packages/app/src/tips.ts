@@ -11,13 +11,28 @@ import { MATCH_SEC } from '@toybot/engine';
 import type { ShrinkRule } from '@toybot/types';
 import { stageName, t, type UiKey } from './i18n';
 
-export type TipCat = 'fight' | 'tactics' | 'build' | 'play';
-export const TIP_CATS: TipCat[] = ['fight', 'tactics', 'build', 'play'];
+/**
+ * 分類（左の一覧の開閉する見出し）。遊ぶ人が引く入口で分ける（hisato「カテゴリ(戦闘, ステータスみたいな)ごとに整理」）:
+ * 戦闘 = 撃ち合いの決まり、ステータス = 大きさごとの数値、ステージ = 場の決まり、作戦・パーツ・遊び方
+ */
+export type TipCat = 'battle' | 'stats' | 'stage' | 'tactics' | 'parts' | 'play';
+export const TIP_CATS: TipCat[] = ['battle', 'stats', 'stage', 'tactics', 'parts', 'play'];
 export const CAT_LABEL: Record<TipCat, UiKey> = {
-  fight: 'tipsCatFight',
+  battle: 'tipsCatBattle',
+  stats: 'tipsCatStats',
+  stage: 'tipsCatStage',
   tactics: 'tipsCatTactics',
-  build: 'tipsCatBuild',
+  parts: 'tipsCatParts',
   play: 'tipsCatPlay',
+};
+/** 分類の中の並び（よく効く物・基本を先に） */
+export const TIP_ORDER: Record<TipCat, TipId[]> = {
+  battle: ['facing', 'read', 'arc', 'crit', 'time'],
+  stats: ['size', 'turn', 'armor', 'load'],
+  stage: ['shrink', 'ring', 'cover'],
+  tactics: ['order', 'readChip', 'charge'],
+  parts: ['fit', 'combo', 'special'],
+  play: ['scout', 'hand', 'free'],
 };
 
 export type TipId =
@@ -110,7 +125,7 @@ export const halfTurn = (deg: number | undefined) => 180 / (deg ?? 360);
 export const TIPS_LIST: Tip[] = [
   {
     id: 'facing',
-    cat: 'fight',
+    cat: 'battle',
     title: 'tipFacingT',
     body: 'tipFacingB',
     vals: (f) => ({ side: f.mul(R().facing!.side), back: f.mul(R().facing!.back) }),
@@ -120,7 +135,7 @@ export const TIPS_LIST: Tip[] = [
   },
   {
     id: 'read',
-    cat: 'fight',
+    cat: 'battle',
     title: 'tipReadT',
     body: 'tipReadB',
     vals: (f) => ({ sec: f.sec(R().crit?.read ?? 0) }),
@@ -130,7 +145,7 @@ export const TIPS_LIST: Tip[] = [
   },
   {
     id: 'turn',
-    cat: 'fight',
+    cat: 'stats',
     title: 'tipTurnT',
     body: 'tipTurnB',
     vals: (f) => ({
@@ -143,7 +158,7 @@ export const TIPS_LIST: Tip[] = [
   },
   {
     id: 'arc',
-    cat: 'fight',
+    cat: 'battle',
     title: 'tipArcT',
     body: 'tipArcB',
     vals: (f) => ({ arc: f.deg(R().facing!.arc), pm: `±${f.deg(R().facing!.arc)}` }),
@@ -153,7 +168,7 @@ export const TIPS_LIST: Tip[] = [
   },
   {
     id: 'crit',
-    cat: 'fight',
+    cat: 'battle',
     title: 'tipCritT',
     body: 'tipCritB',
     vals: (f) => ({ often: f.often(Math.round(1 / R().crit!.chance)), mul: f.mul(R().crit!.mul) }),
@@ -163,7 +178,7 @@ export const TIPS_LIST: Tip[] = [
   },
   {
     id: 'armor',
-    cat: 'fight',
+    cat: 'stats',
     title: 'tipArmorT',
     body: 'tipArmorB',
     vals: (f) => ({
@@ -176,7 +191,7 @@ export const TIPS_LIST: Tip[] = [
   },
   {
     id: 'shrink',
-    cat: 'fight',
+    cat: 'stage',
     title: 'tipShrinkT',
     body: 'tipShrinkB',
     vals: (f) => {
@@ -194,15 +209,15 @@ export const TIPS_LIST: Tip[] = [
   },
   {
     id: 'time',
-    cat: 'fight',
+    cat: 'battle',
     title: 'tipTimeT',
     body: 'tipTimeB',
     vals: (f) => ({ len: f.sec(MATCH_SEC) }),
     key: 'len',
     see: ['shrink'],
   },
-  { id: 'ring', cat: 'fight', title: 'tipRingT', body: 'tipRingB', see: ['load'] },
-  { id: 'cover', cat: 'fight', title: 'tipCoverT', body: 'tipCoverB' },
+  { id: 'ring', cat: 'stage', title: 'tipRingT', body: 'tipRingB', see: ['load'] },
+  { id: 'cover', cat: 'stage', title: 'tipCoverT', body: 'tipCoverB' },
   {
     id: 'order',
     cat: 'tactics',
@@ -229,12 +244,12 @@ export const TIPS_LIST: Tip[] = [
     key: 'max',
     on: () => !!R().subCharge,
   },
-  { id: 'load', cat: 'build', title: 'tipLoadT', body: 'tipLoadB', see: ['size'] },
-  { id: 'size', cat: 'build', title: 'tipSizeT', body: 'tipSizeB', see: ['turn', 'armor', 'load'] },
-  { id: 'fit', cat: 'build', title: 'tipFitT', body: 'tipFitB', see: ['size'] },
+  { id: 'load', cat: 'stats', title: 'tipLoadT', body: 'tipLoadB', see: ['size'] },
+  { id: 'size', cat: 'stats', title: 'tipSizeT', body: 'tipSizeB', see: ['turn', 'armor', 'load'] },
+  { id: 'fit', cat: 'parts', title: 'tipFitT', body: 'tipFitB', see: ['size'] },
   {
     id: 'combo',
-    cat: 'build',
+    cat: 'parts',
     title: 'tipComboT',
     body: 'tipComboB',
     vals: () => ({ n: String(GAME_DATA.quirkCombos?.length ?? 0) }),
@@ -242,7 +257,7 @@ export const TIPS_LIST: Tip[] = [
   },
   {
     id: 'special',
-    cat: 'build',
+    cat: 'parts',
     title: 'tipSpecialT',
     body: 'tipSpecialB',
     on: () => !!Object.keys(GAME_DATA.specials ?? {}).length,
