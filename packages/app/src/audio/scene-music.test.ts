@@ -3,11 +3,12 @@ import { LEAGUES } from '@toybot/data';
 import { MUSIC } from './sounds';
 import { leagueMusic, menuMusic, runMusic } from './scene-music';
 
-describe('場面ごとの BGM', () => {
-  it('ガレージだけ別の曲、ほかの画面はメニューの曲', () => {
+describe('場面ごとの BGM（ADR-173）', () => {
+  it('タイトルとガレージは別の曲、ほかの画面はメニューの曲', () => {
     expect(menuMusic('garage')).toBe('garage');
+    expect(menuMusic('title')).toBe('title');
     expect(menuMusic('home')).toBe('menu');
-    expect(menuMusic('title')).toBe('menu');
+    expect(menuMusic('watch')).toBe('menu');
   });
   it('1周目は battle、改は kai、どちらもリーグの最後の相手は大一番', () => {
     const first = LEAGUES.find((l) => (l.lap ?? 1) === 1)!;

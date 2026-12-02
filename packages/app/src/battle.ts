@@ -58,7 +58,7 @@ export interface MatchSetup {
   onResult?: (win: Winner, rec: BattleRecord) => string | { note?: string; promo?: string } | undefined;
   /** 戻るボタンの言葉（勝ち抜き戦は「つぎへ」）。あれば、結果の札に「次の試合」は出さない */
   backLabel?: string;
-  /** 流す BGM（audio/scene-music.ts）。なければ 1周目の対戦の曲 */
+  /** 流す BGM（ADR-173、audio/scene-music.ts）。なければ 1周目の対戦の曲 */
   music?: MusicKey;
 }
 

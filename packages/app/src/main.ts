@@ -253,7 +253,7 @@ function startFight(me: Build, kind: Kind): void {
     seed: ticket?.seed ?? randomSeed(),
     mine: true,
     mood: progress.league,
-    // 場面ごとの BGM: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
+    // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
     music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], progress.beaten),
     onResult: (win, rec) => onResult(win, k, ticket, rec),
   });

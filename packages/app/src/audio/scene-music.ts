@@ -1,12 +1,12 @@
 /**
- * どの場面でどの BGM を流すか。画面やリーグの進みから決める。
+ * どの場面でどの BGM を流すか（ADR-173）。画面やリーグの進みから決める。
  * 曲そのもの（ファイル・大きさ）は sounds.ts の MUSIC。
  */
 import type { MusicKey } from './sounds';
 
-/** 対戦以外の画面。ガレージ（店も同じ画面）だけ落ち着いた曲、ほかはメニューの曲 */
+/** 対戦以外の画面。タイトルとガレージ（店も同じ画面）はそれぞれの曲、ほかはメニューの曲 */
 export function menuMusic(screen: string): MusicKey {
-  return screen === 'garage' ? 'garage' : 'menu';
+  return screen === 'title' ? 'title' : screen === 'garage' ? 'garage' : 'menu';
 }
 
 /**
