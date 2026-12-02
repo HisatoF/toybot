@@ -9,7 +9,7 @@ const npc = (name: string): Build => NPCS.find((n) => n.name === name)!;
 const subFires = (E: readonly unknown[]) => (E as Fire[]).filter((e) => e.fire && e.from === 0 && e.kind === 'missile');
 /** 終盤に場が縮むときの柵の寄り（ADR-167。エンジンと同じ式） */
 const edgeAt = (f: number) => {
-  const S = GAME_DATA.rules.shrink,
+  const S = GAME_DATA.stages.open.shrink,
     t = f / 30;
   return S && t >= S.t ? S.inset * Math.min(1, (t - S.t) / S.ramp) : 0;
 };
