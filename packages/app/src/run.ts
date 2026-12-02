@@ -12,7 +12,7 @@
  * 相手の並びや強化の重みは、試作の間はここに置く（形が固まったら data の JSON へ移す）。
  */
 import type { Build, EnchStat, Slot, StageKey, Winner } from '@toybot/types';
-import { DEFAULT_BUILD, GAME_DATA as D, LEAGUES, NPCS, PRESETS, validateBuild } from '@toybot/data';
+import { DEFAULT_BUILD, GAME_DATA as D, LEAGUES, NPCS, PRESETS, presetChips, validateBuild } from '@toybot/data';
 import { comboOf, stats } from '@toybot/engine';
 import { lackingActs } from './tactics-needs';
 
@@ -137,8 +137,9 @@ export function applyOffer(b: Build, o: Offer): Build {
     return nb;
   }
   if (o.kind === 'tactics') {
-    const from = NPCS.find((n) => n.name === PRESETS.find((p) => p.name === o.key)?.from);
-    return from ? { ...b, chips: structuredClone(from.chips) } : b;
+    const p = PRESETS.find((x) => x.name === o.key);
+    const chips = p && presetChips(p);
+    return chips ? { ...b, chips: structuredClone(chips) } : b;
   }
   const slot = o.slot!;
   if (o.kind === 'part') return { ...b, [slot]: o.key };
@@ -192,8 +193,8 @@ export function candidates(b: Build): Record<OfferKind, Offer[]> {
 
   const now = JSON.stringify(b.chips);
   const tactics = PRESETS.filter((p) => {
-    const from = NPCS.find((n) => n.name === p.from);
-    return from && JSON.stringify(from.chips) !== now && !lackingActs(D, from.chips, acts).length;
+    const chips = presetChips(p);
+    return chips && JSON.stringify(chips) !== now && !lackingActs(D, chips, acts).length;
   }).map((p): Offer => ({ kind: 'tactics', key: p.name }));
 
   return { special, quirk, ench, part, tactics };

@@ -1,21 +1,23 @@
 /**
  * ガレージの「作戦」タブ: AIチップ（条件×行動）の編集（ADR-014・045〜053）。
  * 役割（移動・攻撃・防御）ごとに上から並べ、上ほど優先。枚数は合計で上限まで（rules.maxChips）。
- * 相手を読む条件は店で買う（ADR-063・097）。持っていない読む条件は選べず、見本も使えない（理由をその場で出す）。
- * パーツが要る行動（盾を構える・踏み込み など）も、そのパーツを付けていなければ選べない（tactics-needs.ts）。
+ * 見本の作戦と読む条件は最初から全部使える（ADR-176）。店で買うのは特殊チップ（special-ui.ts）。
+ * パーツが要る行動（盾を構える・踏み込み など）は、そのパーツを付けていなければ選べない（tactics-needs.ts）。
+ * 見本はそのまま選べ、足りないパーツを短い札で出す。
  * 言葉は短く: 見本は名前だけ（説明は吹き出しへ）、決まりの説明は 1 行。
  * hisato:「作戦は説明が長いのでもっとシンプルに(説明なくても良いかも)」
  * ガレージから店へのボタンは置かない（店はホームから入る。選び窓の「店」の札が買える場所を知らせる）。
  */
 import type { Build, Chip, ChipSet, Role } from '@toybot/types';
 import { ROLES } from '@toybot/types';
-import { GAME_DATA, LEAGUES, NPCS, PRESETS } from '@toybot/data';
+import { GAME_DATA, PRESETS, presetChips } from '@toybot/data';
 import { stats } from '@toybot/engine';
-import { actionName, condName, getLang, leagueName, presetText, t, type UiKey } from './i18n';
+import { actionName, condName, getLang, presetText, t, type UiKey } from './i18n';
 import { usesRead } from './guide';
 import type { ShopAccess } from './shop-access';
 import { specialPanel, specialShelf, specialSlot } from './special-ui';
 import { actUsable, lackingActs, needName } from './tactics-needs';
+import { unlockTag } from './unlock-tag';
 
 const ROLE_LABEL: Record<Role, UiKey> = { mv: 'roleMv', at: 'roleAt', df: 'roleDf' };
 const ROLE_DEFAULT: Record<Role, UiKey> = { mv: 'dfltMv', at: 'dfltAt', df: 'dfltDf' };
@@ -90,8 +92,8 @@ function paneBar(b: Build, shop: ShopAccess, refresh: () => void): HTMLElement {
   const ic = h('span', 'picon');
   ic.innerHTML = CHIP_ICON;
   const cur = PRESETS.find((p) => {
-    const from = NPCS.find((x) => x.name === p.from);
-    return from && same(from.chips, b.chips);
+    const c = presetChips(p);
+    return c && same(c, b.chips);
   });
   const sp = specialSlot(b, shop);
   bar.append(
@@ -166,45 +168,31 @@ export function renderChips(
   out.push(h('div', 'group', t('presets')));
   const grid = h('div', 'presets');
   let matched = false;
-  /** 今は選べない見本（選べる物の後ろに並べる） */
-  const locked: HTMLElement[] = [];
+  /** 今のパーツでは一部が空振りする見本（そのまま選べる。使えるものの後ろに並べる） */
+  const later: HTMLElement[] = [];
+  // 見本はどれも最初から選べる（ADR-176）。パーツが要る行動は、付けていなければ試合で飛ばされる（ADR-024）ので、
+  // 何が要るかを短い札で知らせるだけにする
   for (const p of PRESETS) {
-    const from = NPCS.find((x) => x.name === p.from);
-    if (!from) continue;
+    const chips = presetChips(p);
+    if (!chips) continue;
     const [name, d] = presetText(p.name, p.d);
-    const on = same(from.chips, b.chips);
+    const on = same(chips, b.chips);
     matched ||= on;
-    // 持っていない読む条件を使う見本は選べない（ADR-102）。パーツが要る行動を使う見本も、付けていなければ選べない
-    const missing = [...new Set(ROLES.flatMap((r) => from.chips[r].map((c) => c.if)))].filter(
-      (k) => shop.state(`cond.${k}`) !== 'owned',
-    );
-    const lacking = lackingActs(D, from.chips, s.acts);
-    const btn = h('button', 'opt' + (on ? ' on' : '')) as HTMLButtonElement;
+    const lacking = lackingActs(D, chips, s.acts);
+    const btn = h('button', 'opt' + (on ? ' on' : '') + (lacking.length ? ' partial' : '')) as HTMLButtonElement;
     btn.append(h('b', '', name));
     // 説明は札に書かない（名前だけ）。読みたいときは吹き出しで
     if (d) btn.title = d;
-    // 足りない物は、短い札で出す: 店で買う読みチップ（1 枚なら名前、2 枚からは枚数）と、付けていないパーツ
-    const need = h('span', 'pneed');
-    if (missing.length)
-      need.append(
-        h(
-          'span',
-          'ptag lock',
-          t('needCond') +
-            (missing.length === 1
-              ? condName(missing[0], D.conditions[missing[0]].name)
-              : `${t('readShelf')} ${missing.length}${t('sheets')}`),
-        ),
-      );
-    for (const k of lacking) need.append(h('span', 'ptag lock', t('needParts') + partFor(k)));
-    if (need.childElementCount) btn.append(need);
-    // 今選んでいる作戦は、パーツを外した後でも選んだままにする（足りない物だけ出す）
-    btn.disabled = !on && need.childElementCount > 0;
-    btn.onclick = () => onChips(copy(from.chips));
-    if (btn.disabled) locked.push(btn);
+    if (lacking.length) {
+      const need = h('span', 'pneed');
+      for (const k of lacking) need.append(h('span', 'ptag', t('needParts') + partFor(k)));
+      btn.append(need);
+    }
+    btn.onclick = () => onChips(copy(chips));
+    if (lacking.length) later.push(btn);
     else grid.append(btn);
   }
-  grid.append(...locked);
+  grid.append(...later);
   out.push(grid);
 
   const own = h('details', 'own') as HTMLDetailsElement;
@@ -394,23 +382,22 @@ export function renderChips(
 }
 
 /**
- * 店の画面の「作戦の条件」: まだ持っていない読む条件を、値段・並ぶリーグつきで並べる（ADR-097）。
- * 見ていない並んでいる品には NEW の印。
+ * 店の画面の「チップ」の棚。読みチップは最初から全部持っているので（ADR-176）、並ぶのは特殊チップだけ。
+ * まだ持っていない読みチップがある古いデータのときだけ、読みチップの棚も出す
  */
 export function condShelf(shop: ShopAccess, refresh: () => void, isNew: (key: string) => boolean): HTMLElement[] {
   const D = GAME_DATA;
   const shelf = Object.entries(D.conditions).filter(([k, c]) => c.g === '読む' && shop.state(`cond.${k}`) !== 'owned');
+  const out = [specialShelf(shop, refresh, isNew)];
+  if (!shelf.length) return out;
   const box = h('div', 'shelf');
   box.append(h('div', 'group', t('readShelf')), h('p', 'note', t('readHelp')));
-  if (!shelf.length) box.append(h('p', 'pempty', t('noSale')));
   for (const [k, c] of shelf) {
     const key = `cond.${k}`;
     const row = h('div', 'shelfrow');
     row.append(h('span', 'cname', condName(k, c.name)));
-    if (shop.state(key) === 'locked') {
-      const lg = LEAGUES[shop.league(key)];
-      row.append(h('span', 'ptag lock', `${lg ? leagueName(lg.key, lg.name) : ''}${t('unlockAt')}`));
-    } else {
+    if (shop.state(key) === 'locked') row.append(unlockTag(shop, key));
+    else {
       if (isNew(key)) row.append(h('span', 'ptag new', 'NEW'));
       const price = shop.price(key);
       const btn = h('button', 'buy', `${price} ${t('coins')}${t('buyOnly')}`) as HTMLButtonElement;
@@ -422,5 +409,5 @@ export function condShelf(shop: ShopAccess, refresh: () => void, isNew: (key: st
     }
     box.append(row);
   }
-  return [box, specialShelf(shop, refresh, isNew)];
+  return [...out, box];
 }

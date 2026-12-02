@@ -21,10 +21,16 @@ describe('作戦が、今の構成のパーツで使えるか', () => {
   });
 
   it('見本の作戦は、元になった相手の構成でなら全部使える（見本そのものが使えない物を持たない）', () => {
-    for (const p of PRESETS) {
+    for (const p of PRESETS.filter((x) => x.from)) {
       const from = NPCS.find((x) => x.name === p.from)!;
       expect([p.name, lackingActs(D, from.chips, stats(D, from).acts)]).toEqual([p.name, []]);
     }
+  });
+
+  it('見本だけの作戦（chips を直に書いた物）は、最初の構成のパーツで全部使える（ADR-176）', () => {
+    const own = PRESETS.filter((x) => x.chips);
+    expect(own.length).toBeGreaterThanOrEqual(6);
+    for (const p of own) expect([p.name, lackingActs(D, p.chips!, acts)]).toEqual([p.name, []]);
   });
 
   it('足りない行動は、重なりなしで返す', () => {
