@@ -77,6 +77,11 @@ export function drawEffects(S: FxScene): FxOut {
       if (e.g) X.ring(e.tx, e.ty, R * 2.2, ago / 8, READ, h * 0.6);
       // クリティカル: 装甲を抜いた印に、赤みのある輪を二重に開く
       if (e.crit) X.ring(e.tx, e.ty, 20 + e.dmg * 0.5, ago / 6, CRIT, 1.8);
+      // 壁ばさみ（ADR-171）: 挟まれた側に、壁へ押し付ける白い輪を 2 つ重ねて縮める
+      if (e.kind === 'pin') {
+        X.ring(e.tx, e.ty, R * 3 * (1 - Math.min(1, ago / 8)) + R, ago / 8, '#FFFFFF', h * 0.5);
+        bump(0.25 * Math.max(0, 1 - ago / 6));
+      }
       // 横・背後から入った: 黄色の輪を開く（背後は二重で大きく、画面も少し揺らす）
       if (e.fc) {
         X.ring(e.tx, e.ty, R * (e.fc === 2 ? 3.2 : 2.4), ago / 7, FLANK, h * 0.4);
