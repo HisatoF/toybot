@@ -74,7 +74,7 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
       over = Math.max(0, Math.abs(e) - MO.keepBand);
     let k = clamp((Math.sign(e) * over) / 40, -1, 1);
     // 下がる先に壁が迫っていたら下がるのを弱め、そのぶん横へ流れる（隅へ下がり続けて固まらない。ADR-142）
-    if (k < 0 && MO.keepRoom) k *= clamp(roomBehind(me, ux, uy, ctx.fall) / MO.keepRoom, 0, 1);
+    if (k < 0 && MO.keepRoom) k *= clamp(roomBehind(me, ux, uy, ctx.fall + ctx.edge) / MO.keepRoom, 0, 1);
     const side = MO.keepDrift * (1 - Math.abs(k));
     vx = ux * k - uy * me.dir * side;
     vy = uy * k + ux * me.dir * side;

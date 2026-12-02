@@ -7,13 +7,20 @@ type Fire = { f: number; from: number; fire?: boolean; kind?: string };
 const npc = (name: string): Build => NPCS.find((n) => n.name === name)!;
 /** サブ武器（スーパーボール）を撃ったフレーム */
 const subFires = (E: readonly unknown[]) => (E as Fire[]).filter((e) => e.fire && e.from === 0 && e.kind === 'missile');
+/** 終盤に場が縮むときの柵の寄り（ADR-167。エンジンと同じ式） */
+const edgeAt = (f: number) => {
+  const S = GAME_DATA.stages.open.shrink,
+    t = f / 30;
+  return S && t >= S.t ? S.inset * Math.min(1, (t - S.t) / S.ramp) : 0;
+};
 /** そのフレームに、相手（B）が壁から 60 以内にいたか（条件「敵が壁際」と同じ境目に、判定の1フレームのずれぶんの余裕） */
 const foeAtWall = (F: readonly { b: unknown[] }[], f: number) =>
   [f - 1, f].some((k) => {
     const m = F[Math.max(0, k)].b,
       x = m[0] as number,
-      y = m[1] as number;
-    return Math.min(x, y, 600 - x, 600 - y) < 60 + 6;
+      y = m[1] as number,
+      e = edgeAt(Math.max(0, k));
+    return Math.min(x, y, 600 - x, 600 - y) - e < 60 + 6;
   });
 
 /**

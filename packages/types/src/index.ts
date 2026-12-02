@@ -23,6 +23,7 @@ export const ROLES: readonly Role[] = ['mv', 'at', 'df'];
 export type StageKey = string;
 export type PartKey = string;
 export type ConditionKey = string;
+export type { ShrinkRule } from './shrink';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */

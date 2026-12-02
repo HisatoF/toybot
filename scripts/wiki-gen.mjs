@@ -31,6 +31,7 @@ export const COMMANDS = {
   quirks: '癖の「化ける組」が、1 つずつより大きく効くかを見る',
   motion: '試合の動きの物差し（止まっている時間・急な折り返しなど）',
   loops: '同じ動きの繰り返しの物差し（数分かかる）',
+  swing: '試合の山場と逆転の物差し（逆転率・リード交代・一方的な組。約30秒）',
   'data:extract': '試作（proto/）からデータを書き出す',
   app: '画面をブラウザで動かす（http://localhost:5173/）',
   'app:build': '画面を組み立てる（vite build）',
