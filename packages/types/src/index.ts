@@ -25,6 +25,8 @@ export type PartKey = string;
 export type ConditionKey = string;
 import type { ShrinkRule } from './shrink';
 export type { ShrinkRule } from './shrink';
+import type { FacingRule } from './facing';
+export type { FacingRule } from './facing';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */
@@ -57,6 +59,8 @@ export interface Frame {
    * hisato:「マシンサイズごとの特徴は、HPの多さではなくて装甲の厚さ(ダメージ減衰)を強めるとか」「装甲は固定値にしてはどうか？」
    */
   armor?: number;
+  /** 向き直る速さ（度/秒）。rules.facing があるときだけ使う（ADR-169） */
+  turn?: number;
 }
 
 /** 大きさごとの武装の倍率 */
@@ -376,6 +380,8 @@ export interface Rules {
    */
   /** 終盤に場が縮む（ADR-167） */
   shrink?: ShrinkRule;
+  /** 向きと背後（ADR-169） */
+  facing?: FacingRule;
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。

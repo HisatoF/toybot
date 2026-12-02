@@ -43,6 +43,14 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     mv = me.act.mv;
   let vx = 0,
     vy = 0;
+  // 向きと背後（ADR-169）: 回り込む・くっついて回るときは、相手の砲が向き直るのと逆の側へ回る（背後を取りに行く）
+  if (ctx.facing && en.face !== undefined && (mv === 'strafe' || mv === 'approach')) {
+    const a = Math.atan2(me.y - en.y, me.x - en.x);
+    let df = (a - en.face) % (2 * Math.PI);
+    if (df > Math.PI) df -= 2 * Math.PI;
+    if (df < -Math.PI) df += 2 * Math.PI;
+    if (Math.abs(df) > 0.17) me.dir = df > 0 ? -1 : 1;
+  }
   // 見通しのない相手には、射程を保つ・回り込むは横へ回って見通しを取りに行く（障害物越しに撃てない武器だけ。ADR-128）
   if ((mv === 'keep' || mv === 'strafe') && MO.flank && !(w.beam || w.curve || w.bounce) && !losOK(ctx, me, en)) {
     const k = d > w.range * 0.6 ? MO.flank : 0;

@@ -37,6 +37,8 @@ export function recordFrame(ctx: World): void {
       m.pullT > 0 ? 1 : 0,
       ctx.t - m.lastHit <= 1.5 && m.chainN >= 2 ? m.chainN : 0,
       m.windAct === 'fire' && m.s.p.main.beam ? [m.aimX, m.aimY] : null,
+      // 砲の向き（向きと背後、ADR-169）。向きの規則がないときは入れない（今までの記録の形のまま）
+      ...(m.face !== undefined ? [Math.round(m.face * 1000) / 1000] : []),
     ];
     const fr: FrameRecord = {
       a: snap(M[0]),

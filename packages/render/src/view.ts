@@ -292,7 +292,13 @@ export class BattleView {
       // 砲塔は相手を向く（照準レーザー中は狙い先）
       const ax = s.aim ? s.aim[0] : o.x,
         ay = s.aim ? s.aim[1] : o.y;
-      rig.turret.rotation.y = yaw(Math.atan2(ay - y, ax - x)) - yaw(head);
+      // 向きの規則（ADR-169）がある記録では、砲はエンジンの向きのとおりにゆっくり向き直る（背後を取られると遅れが見える）
+      let aimAng = Math.atan2(ay - y, ax - x);
+      if (!s.aim && s.face !== null) {
+        const f1 = n.face ?? s.face;
+        aimAng = s.face + Math.atan2(Math.sin(f1 - s.face), Math.cos(f1 - s.face)) * u;
+      }
+      rig.turret.rotation.y = yaw(aimAng) - yaw(head);
       // 撃った反動・被弾の光り
       let recoil = 0,
         flash = 0;

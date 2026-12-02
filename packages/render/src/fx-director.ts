@@ -21,6 +21,8 @@ import { FX_COLOR, specialFxOf } from './special-looks';
 const READ = '#9B8CFF';
 /** クリティカル（装甲を抜いた深い当たり）の朱 */
 const CRIT = '#FF8A5C';
+/** 横・背後からの当たり（ADR-169）: 体のまわりに、来た向きへ開く白黄の輪 */
+const FLANK = '#FFE46A';
 /** 回復の特殊チップの演出を出しておく長さ（フレーム。1.2 秒） */
 const HEAL_SHOW = 36;
 
@@ -75,6 +77,14 @@ export function drawEffects(S: FxScene): FxOut {
       if (e.g) X.ring(e.tx, e.ty, R * 2.2, ago / 8, READ, h * 0.6);
       // クリティカル: 装甲を抜いた印に、赤みのある輪を二重に開く
       if (e.crit) X.ring(e.tx, e.ty, 20 + e.dmg * 0.5, ago / 6, CRIT, 1.8);
+      // 横・背後から入った: 黄色の輪を開く（背後は二重で大きく、画面も少し揺らす）
+      if (e.fc) {
+        X.ring(e.tx, e.ty, R * (e.fc === 2 ? 3.2 : 2.4), ago / 7, FLANK, h * 0.4);
+        if (e.fc === 2) {
+          X.ring(e.tx, e.ty, R * 4.4, ago / 10, FLANK, h * 0.4);
+          bump(0.35 * Math.max(0, 1 - ago / 6));
+        }
+      }
       if (big) {
         X.ring(e.tx, e.ty, 26 + e.dmg * 0.7, ago / 9, '#FFFFFF');
         X.debris(e.tx, e.ty, h, ago / 26, seed, Math.min(6, 2 + Math.floor(e.dmg / 12)), paintsOf(S.builds[tgt]), 2.6);

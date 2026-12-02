@@ -1,0 +1,42 @@
+// 向きと背後（rules.facing、ADR-169）
+import type { Machine } from './state';
+import type { World } from './world';
+
+const DEG = Math.PI / 180;
+
+/** a と b の角度の差（-π〜π） */
+function diff(a: number, b: number): number {
+  let d = (a - b) % (2 * Math.PI);
+  if (d > Math.PI) d -= 2 * Math.PI;
+  if (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+}
+
+/** 砲の向きを、狙う所（tx, ty）へ大きさごとの旋回の速さで寄せる。向きの規則がなければ何もしない */
+export function turnFace(ctx: World, me: Machine, tx: number, ty: number): void {
+  if (!ctx.facing || me.face === undefined) return;
+  const want = Math.atan2(ty - me.y, tx - me.x),
+    d = diff(want, me.face),
+    step = (me.s.f.turn ?? 360) * DEG * ctx.dt;
+  me.face = Math.abs(d) <= step ? want : me.face + Math.sign(d) * step;
+}
+
+/** 狙う所が、主武器を撃てる向きの内にあるか（向きの規則がなければいつも撃てる） */
+export function facingOK(ctx: World, me: Machine, tx: number, ty: number): boolean {
+  if (!ctx.facing || me.face === undefined) return true;
+  return Math.abs(diff(Math.atan2(ty - me.y, tx - me.x), me.face)) <= ctx.facing.arc * DEG;
+}
+
+/**
+ * 当たった向きで変わる傷の倍率と、その印（0 = 正面、1 = 横、2 = 背後）。
+ * fx, fy = 傷が来た所（撃った位置・弾の来た向き・爆発の真ん中）。真下からの傷（地雷など）は正面と同じ
+ */
+export function faceMul(ctx: World, tgt: Machine, fx: number, fy: number): [number, 0 | 1 | 2] {
+  const F = ctx.facing;
+  if (!F || tgt.face === undefined) return [1, 0];
+  const dx = fx - tgt.x,
+    dy = fy - tgt.y;
+  if (Math.hypot(dx, dy) < tgt.s.r * 0.5) return [1, 0];
+  const a = Math.abs(diff(Math.atan2(dy, dx), tgt.face)) / DEG;
+  return a > F.backDeg ? [F.back, 2] : a > F.sideDeg ? [F.side, 1] : [1, 0];
+}

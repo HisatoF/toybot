@@ -172,6 +172,8 @@ export function createBattle(
     }
     // サブ武器の使いどころを作戦で決める構成（行動 sub のチップがある）は、自動では撃たない
     if (b.chips.at.some((c) => c.do === 'sub')) m.subHold = true;
+    // 向きと背後（ADR-169）: 始めは相手の方（左の台は右、右の台は左）を向く
+    if (data.rules.facing) m.face = i ? Math.PI : 0;
     return m;
   };
   const M = [mk(A, 0), mk(Bb, 1)],
@@ -206,6 +208,7 @@ export function createBattle(
     ringOut: data.rules.ringOut ?? null,
     shrink: data.rules.shrink ?? null,
     edge: 0,
+    facing: data.rules.facing ?? null,
     rails: {
       left: !!stage.rails?.includes('left'),
       right: !!stage.rails?.includes('right'),
