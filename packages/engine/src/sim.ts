@@ -207,7 +207,7 @@ export function createBattle(
     subCharge: data.rules.subCharge ?? null,
     fall: stage.fall ?? 0,
     ringOut: data.rules.ringOut ?? null,
-    shrink: data.rules.shrink ?? null,
+    shrink: stage.shrink ?? null,
     edge: 0,
     facing: data.rules.facing ?? null,
     rails: {

@@ -49,7 +49,7 @@ export interface World {
   armorMin: number;
   /** 場外のあるステージの「ふち」の幅（stage.fall。0 = 場外なし）。マシンは自分からはふちに入らない */
   fall: number;
-  /** 終盤に場が縮む規則（rules.shrink、ADR-167）と、今の柵の寄り（端からの幅。縮む前は 0） */
+  /** 終盤に場が縮む規則（ステージの shrink、ADR-167）と、今の柵の寄り（端からの幅。縮む前は 0） */
   shrink: import('@toybot/types').ShrinkRule | null;
   edge: number;
   /** 向きと背後（rules.facing、ADR-169）。無しなら向きはない */

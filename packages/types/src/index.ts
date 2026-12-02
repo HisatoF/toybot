@@ -23,7 +23,6 @@ export const ROLES: readonly Role[] = ['mv', 'at', 'df'];
 export type StageKey = string;
 export type PartKey = string;
 export type ConditionKey = string;
-import type { ShrinkRule } from './shrink';
 export type { ShrinkRule } from './shrink';
 import type { FacingRule } from './facing';
 export type { FacingRule } from './facing';
@@ -378,8 +377,6 @@ export interface Rules {
    * hisato:「例えば対空するようなパーツ、相手を弾く弾、相手を浮かす時に重量差などに応じて、方向/距離が変わるなど」
    *        「対空バルカンは、対空時の敵にヒットした場合に特攻的にダメージが入る武装のイメージ。押し出し用の武装は別で用意したほうがいい」
    */
-  /** 終盤に場が縮む（ADR-167） */
-  shrink?: ShrinkRule;
   /** 向きと背後（ADR-169） */
   facing?: FacingRule;
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
