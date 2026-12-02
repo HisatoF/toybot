@@ -54,20 +54,21 @@ describe('ヒント集（ADR-170）', () => {
       GAME_DATA.rules.facing = was;
     }
   });
-  it('場が縮む札は、縮むステージの名前を出す（ステージの決まりに移った後の形）', () => {
-    const was = GAME_DATA.rules.shrink;
-    const st = GAME_DATA.stages.factory as { shrink?: unknown };
-    delete GAME_DATA.rules.shrink;
+  it('場が縮む札は、縮むステージの名前と、そのステージの数字を出す。縮むステージが無ければ出さない', () => {
+    const st = GAME_DATA.stages.factory;
+    const was = st.shrink;
+    expect(was).toBeDefined();
     st.shrink = { t: 20, ramp: 5, inset: 150 };
     try {
       const v = tips().find((x) => x.id === 'shrink')!.vals!(ja);
-      expect(v.where).toBe(GAME_DATA.stages.factory.name);
+      expect(v.where).toBe(st.name);
       expect(v.t).toBe('20 秒');
       expect(v.left).toBe('50%');
       expect(tipArt('shrink', ja)).toContain('20 秒');
-    } finally {
-      GAME_DATA.rules.shrink = was;
       delete st.shrink;
+      expect(tips().map((x) => x.id)).not.toContain('shrink');
+    } finally {
+      st.shrink = was;
     }
   });
   it('分類ごとに 1 件以上。同じ id は 2 度出さない。あわせて読む先は在る物', () => {

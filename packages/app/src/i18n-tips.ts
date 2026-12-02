@@ -13,7 +13,6 @@ export const TIPS = {
   tipsCatPlay: { ja: '遊び方', en: 'Playing' },
   tipsNew: { ja: 'NEW', en: 'NEW' },
   tipsRelated: { ja: 'あわせて読む', en: 'See also' },
-  tipsAllStages: { ja: 'すべてのステージ', en: 'every stage' },
   tipsUnread: { ja: 'まだ読んでいないヒントがあります', en: 'You have unread tips' },
 
   tipFacingT: { ja: '背後を取ると傷が増える', en: 'Hit them from behind' },

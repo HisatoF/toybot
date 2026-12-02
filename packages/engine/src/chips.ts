@@ -78,7 +78,7 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return en.airT > 0;
     case 'chain3':
       return me.chainN >= 3 && ctx.t - me.lastHit <= 1.5;
-    // 場が縮み始めた（rules.shrink、ADR-167）
+    // 場が縮み始めた（ステージの shrink、ADR-167）
     case 'shrink':
       return !!ctx.shrink && !ctx.fall && ctx.t >= ctx.shrink.t;
     case 'chain5':

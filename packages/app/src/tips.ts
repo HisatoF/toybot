@@ -107,17 +107,11 @@ const R = () => GAME_DATA.rules;
 const F = () => GAME_DATA.frames;
 /** 場の一辺（遊びの決まり: 場は 600 × 600） */
 export const FIELD = 600;
-/**
- * 場が縮む決まり（ADR-167）と、縮むステージの名前。ステージの決まり（stages の shrink）を先に見て、
- * 無ければ全部の試合の決まり（rules.shrink、前の形）。どちらにも無ければ null
- */
-export function shrinkOf(): { rule: ShrinkRule; where: string | null } | null {
-  for (const [k, st] of Object.entries(GAME_DATA.stages)) {
-    const rule = (st as { shrink?: ShrinkRule }).shrink;
-    if (rule) return { rule, where: stageName(k, st.name) };
-  }
-  const rule = R().shrink;
-  return rule ? { rule, where: null } : null;
+/** 場が縮むステージ（stages の shrink、ADR-167）の決まりと名前。縮むステージが無ければ null */
+export function shrinkOf(): { rule: ShrinkRule; where: string } | null {
+  for (const [k, st] of Object.entries(GAME_DATA.stages))
+    if (st.shrink) return { rule: st.shrink, where: stageName(k, st.name) };
+  return null;
 }
 /** 半回転（180°）にかかる秒 */
 export const halfTurn = (deg: number | undefined) => 180 / (deg ?? 360);
@@ -197,7 +191,7 @@ export const TIPS_LIST: Tip[] = [
     vals: (f) => {
       const { rule, where } = shrinkOf()!;
       return {
-        where: where ?? t('tipsAllStages'),
+        where,
         t: f.sec(rule.t),
         ramp: f.sec(rule.ramp),
         left: f.pct((FIELD - 2 * rule.inset) / FIELD),
