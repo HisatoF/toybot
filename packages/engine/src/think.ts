@@ -188,7 +188,10 @@ export function thinkAndSteer(ctx: World): void {
         vx = 0;
         vy = 0;
       }
-      if (me.lungeT <= 0) me.evAtk = ctx.t;
+      if (me.lungeT <= 0) {
+        me.evAtk = ctx.t;
+        me.lungeEnd = ctx.t;
+      }
     } else {
       if (me.windT > 0) sp *= 0.25;
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);

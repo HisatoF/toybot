@@ -38,6 +38,8 @@ export interface World {
   dodgeThrough: { net: boolean; hack: boolean; splash: boolean };
   /** 鈍っている間は回避を出せない（rules.slowNoDodge、ADR-143） */
   slowNoDodge: boolean;
+  /** 読みの時機（rules.readThreat、ADR-172）。無しなら「敵が溜め中」は溜めている間だけ */
+  readThreat: { dodgeAt: number } | null;
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */
   leap: { mul: number; cd: number } | null;
   lob: { spd: number } | null;

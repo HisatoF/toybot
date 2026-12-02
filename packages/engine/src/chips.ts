@@ -63,7 +63,7 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
     case 'nolos':
       return !losOK(ctx, me, en);
     case 'ewind':
-      return en.windT > 0;
+      return ctx.readThreat ? threat(ctx, me, en, Infinity) : en.windT > 0;
     case 'ejustdodge':
       return ctx.t - en.evDodge <= ctx.justWindow;
     case 'ejustatk':
@@ -102,7 +102,12 @@ export function pick(ctx: World, me: Machine, en: Machine, d: number, role: Role
     // ハッキング中は一番上のチップが止まる（癖パーツ）
     if (k === 0 && me.hackT) continue;
     const c = list[k];
-    if (ctx.acts[c.do].role === role && cond(ctx, c.if, me, en, d) && usable(ctx, me, c.do, d)) return [c.do, k];
+    // 「敵が溜め中→回避」は、溜めた攻撃が届く直前まで待って出す（早く出すと無敵が届く前に切れる。ADR-172）
+    const ok =
+      ctx.readThreat && c.if === 'ewind' && c.do === 'dodge'
+        ? threat(ctx, me, en, ctx.readThreat.dodgeAt)
+        : cond(ctx, c.if, me, en, d);
+    if (ctx.acts[c.do].role === role && ok && usable(ctx, me, c.do, d)) return [c.do, k];
   }
   return [ctx.defaultAction[role], -1];
 }
@@ -110,4 +115,35 @@ export function setRule(ctx: World, me: Machine, role: Role, k: number, act: Act
   if (k !== me.rule[role] && k >= 0) me.fired[role][k]++;
   me.rule[role] = k;
   me.act[role] = act;
+}
+
+/**
+ * 読みの時機（rules.readThreat、ADR-172）: 相手の溜めた攻撃が、within 秒以内に自分へ届くか。
+ * 溜め中（届くのは溜めの残り）・踏み込み中・跳んでいる間（着地まで）・溜めて撃った弾が飛んでいる間（届くまで）
+ */
+function threat(ctx: World, me: Machine, en: Machine, within: number): boolean {
+  // 届くまでの秒: 溜めの残り＋（踏み込みなら踏み込みの長さ、弾なら飛ぶ時間）
+  const d = Math.hypot(me.x - en.x, me.y - en.y);
+  const fly = (sh?: { spd: number; home?: number }) => (sh && sh.spd ? Math.max(0, d - me.s.r) / sh.spd : 0);
+  if (en.windT > 0 && en.windAct && en.windAct !== 'place') {
+    const p = en.s.p,
+      eta =
+        en.windAct === 'lunge'
+          ? en.windT + 0.5
+          : en.windAct === 'missile'
+            ? en.windT + fly(p.sub.sh)
+            : en.windAct === 'fire'
+              ? en.windT + (p.main.beam ? 0 : fly(p.main.sh))
+              : en.windT + (en.s.jump?.air ?? 0);
+    return eta <= within;
+  }
+  if (en.lungeT > 0) return en.lungeT <= within;
+  if (en.airT > 0 && !en.launched && en.s.jump) return en.airT <= within;
+  for (const p of ctx.shots) {
+    if (p.o !== en.i || !p.tele || p.dodged) continue;
+    const dd = Math.hypot(me.x - p.x, me.y - p.y) - me.s.r - p.size - (p.splash || 0),
+      v = Math.hypot(p.vx, p.vy) || 1;
+    if (dd / v <= within) return true;
+  }
+  return false;
 }
