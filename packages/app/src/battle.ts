@@ -21,6 +21,7 @@ import type { Replay } from './online/predict-api';
 import { motionReduced, settings } from './settings';
 import { pickCues, type CueEvent } from './audio/cues';
 import { sound } from './audio/player';
+import type { MusicKey } from './audio/sounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -57,6 +58,8 @@ export interface MatchSetup {
   onResult?: (win: Winner, rec: BattleRecord) => string | { note?: string; promo?: string } | undefined;
   /** 戻るボタンの言葉（勝ち抜き戦は「つぎへ」）。あれば、結果の札に「次の試合」は出さない */
   backLabel?: string;
+  /** 流す BGM（audio/scene-music.ts）。なければ 1周目の対戦の曲 */
+  music?: MusicKey;
 }
 
 export class BattleScreen {
@@ -312,7 +315,8 @@ export class BattleScreen {
     this.playing = true;
     this.hideResult();
     this.intro = motionReduced() ? 0 : INTRO;
-    sound.music('battle');
+    // ランクマッチ（自分の試合の再生）は大一番の曲
+    sound.music(this.setup?.music ?? (this.replaying && this.mine ? 'final' : 'battle'));
     sound.play(this.intro > 0 ? 'intro' : 'go');
     this.renderIntro();
     this.labels();

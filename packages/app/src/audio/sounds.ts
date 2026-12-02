@@ -29,7 +29,12 @@ export type SoundKey =
   | 'click'
   | 'buy';
 
-export type MusicKey = 'menu' | 'battle';
+/**
+ * BGM。menu = タイトル・ホーム・対戦の選択など、garage = ガレージと店、battle = 1周目のリーグ・フリー対戦・観戦、
+ * kai = 2周目（「改」リーグ）の対戦、final = 大一番（リーグの最後の相手・勝ち抜き戦の最後・ランクマッチ）。
+ * どの場面でどれを流すかは scene-music.ts
+ */
+export type MusicKey = 'menu' | 'garage' | 'battle' | 'kai' | 'final';
 
 export interface SoundDef {
   /** public/sounds/ からの場所。候補が複数あれば毎回どれかを選ぶ（同じ音の繰り返しを避ける） */
@@ -72,5 +77,10 @@ export interface MusicDef {
 
 export const MUSIC: Record<MusicKey, MusicDef> = {
   menu: { file: 'bgm/menu.ogg', gain: 0.7 },
+  // 組み立てで長く居るので、対戦より小さめ（素材がメニューの曲より 8dB ほど大きい）
+  garage: { file: 'bgm/garage.ogg', gain: 0.35 },
   battle: { file: 'bgm/battle.ogg', gain: 0.6 },
+  // kai・final は battle と同じくらいの聞こえ方にそろえた（素材の大きさの差を打ち消す）
+  kai: { file: 'bgm/kai.ogg', gain: 0.5 },
+  final: { file: 'bgm/final.ogg', gain: 0.7 },
 };
