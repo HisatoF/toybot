@@ -1,0 +1,126 @@
+/**
+ * ヒント集（tips.ts・tips-panel.ts）の文言。i18n.ts の表に混ぜて使う。
+ * 本文の {名前} には、データ（rules・frames）から計算した数字が太字で入る（数字を文言に直書きしない）。
+ * 試合は決まった手順で進むので「運」とは書かない（確率は「◯回に 1 回」）。
+ */
+export const TIPS = {
+  navTips: { ja: 'ヒント集', en: 'Tips' },
+  tipsCatBattle: { ja: '戦闘', en: 'Combat' },
+  tipsCatStats: { ja: 'ステータス', en: 'Stats' },
+  tipsCatStage: { ja: 'ステージ', en: 'Stages' },
+  tipsCatTactics: { ja: '作戦', en: 'Tactics' },
+  tipsCatParts: { ja: 'パーツ', en: 'Parts' },
+  tipsCatPlay: { ja: '遊び方', en: 'Playing' },
+  tipsNew: { ja: 'NEW', en: 'NEW' },
+  tipsRelated: { ja: 'あわせて読む', en: 'See also' },
+  tipsUnread: { ja: 'まだ読んでいないヒントがあります', en: 'You have unread tips' },
+
+  tipFacingT: { ja: '背後を取ると傷が増える', en: 'Hit them from behind' },
+  tipFacingB: {
+    ja: '砲の向きから見て、横からの当たりは傷が {side}、背後からは {back}。|速い小さなマシンほど回り込みやすい。',
+    en: 'Measured from where the gun points, side hits deal {side} damage and hits from behind deal {back}.|Small, fast machines circle round most easily.',
+  },
+  tipTurnT: { ja: '大きいほど向き直りが遅い', en: 'Big machines turn slowly' },
+  tipTurnB: {
+    ja: '半回転にかかる時間は S {s}・M {m}・L {l}。|遅いと、回り込まれて背後を取られやすい。',
+    en: 'A half turn takes S {s}, M {m}, L {l}.|Slow turners get flanked and hit from behind.',
+  },
+  tipArcT: { ja: '主武器は正面にしか撃てない', en: 'Main weapons fire forward' },
+  tipArcB: {
+    ja: '主武器は、砲の向きから左右 {arc} の内にいる相手だけを撃つ。|サブ武器と置く物は、向きに関係なく使える。',
+    en: 'Main weapons only fire at rivals within {arc} either side of the gun.|Sub weapons and placed devices work in any direction.',
+  },
+  tipReadT: { ja: '溜めを読んで避ける', en: 'Read the wind-up' },
+  tipReadB: {
+    ja: '黄色く光るのは攻撃の溜め。回避か盾で受けると「読み勝ち」。|読み勝ちから {sec} のあいだ、当たりが必ずクリティカルになる。',
+    en: 'A yellow glow is an attack winding up. Dodge or block it to win the read.|For {sec} after a read, every hit is a critical.',
+  },
+  tipCritT: { ja: 'クリティカルは装甲を無視', en: 'Criticals ignore armor' },
+  tipCritB: {
+    ja: '自分で撃った・殴った当たりの {often} がクリティカル。|傷が {mul} になり、相手の装甲を無視する。',
+    en: '{often} of your shots and strikes land as criticals.|They deal {mul} damage and ignore armor.',
+  },
+  tipArmorT: { ja: '装甲は 1 発ごとに引く', en: 'Armor blocks every hit' },
+  tipArmorB: {
+    ja: '当たり 1 発ごとに装甲の値を引く（S {s}・M {m}・L {l}）。小さい連射は弾かれ、重い一撃は通る。|それでも元の傷の {min} は必ず通る。',
+    en: 'Armor is subtracted from every hit (S {s}, M {m}, L {l}). Light rapid fire bounces off; heavy blows get through.|At least {min} of each hit always lands.',
+  },
+  tipShrinkT: { ja: '縮むステージがある', en: 'Some arenas shrink' },
+  tipShrinkB: {
+    ja: '{where}では、{t} から {ramp} かけて四方の柵が寄り、場の一辺は {left} になる。|逃げ回る作戦は、終盤に追い詰められる。',
+    en: 'On {where}, from {t} the fences close in over {ramp} until each side is {left} as long.|Kiting gets cornered late.',
+  },
+  tipTimeT: { ja: '時間切れは残りの割合で', en: 'Time-outs go by HP left' },
+  tipTimeB: {
+    ja: '試合は最長 {len}。時間切れのときは、残りの耐久の割合が多い側の勝ち。|差がごく小さければ引き分け。',
+    en: 'Matches last up to {len}. On time-out, the side with the larger share of HP left wins.|A tiny gap is a draw.',
+  },
+  tipRingT: { ja: '机のはしには場外がある', en: 'Table edges have ring-outs' },
+  tipRingB: {
+    ja: '机のはしのステージだけ、端の外へ押し出されると負け。|軽いマシンほど遠くへ飛ばされる。',
+    en: 'Only on table-edge stages: get pushed past the edge and you lose.|Lighter machines fly further.',
+  },
+  tipCoverT: { ja: '机の上の物は弾をさえぎる', en: 'Desk clutter blocks shots' },
+  tipCoverB: {
+    ja: '文房具は弾と見通しをさえぎり、隠れる場所になる。|消しゴムは当たると動く。',
+    en: 'Stationery blocks shots and line of sight, so you can hide behind it.|Erasers slide when hit.',
+  },
+
+  tipOrderT: { ja: '上のチップほど先に選ばれる', en: 'Higher chips win' },
+  tipOrderB: {
+    ja: '作戦チップは役割（移動・攻撃・防御）ごとに上から見て、条件に合った 1 枚が選ばれる。|チップは合計 {max} まで。',
+    en: 'For each role (move, attack, defend), chips are checked top to bottom and the first match is used.|Up to {max} in total.',
+  },
+  tipReadChipT: { ja: '読むチップは店で買う', en: 'Buy read chips in the shop' },
+  tipReadChipB: {
+    ja: '相手の溜め・回避の直後・攻撃の直後を見る条件は {n} 種類。|店で買うと、作戦の「もし◯◯なら」で選べる。',
+    en: 'There are {n} conditions that watch the rival’s wind-ups and recoveries.|Buy them in the shop to use as a tactic’s “if”.',
+  },
+  tipChargeT: { ja: 'サブ武器は待つほど強い', en: 'Sub weapons charge up' },
+  tipChargeB: {
+    ja: '作戦に「サブ武器を撃つ」を入れると、撃てるのに待った分だけ次の一発が強くなる。|{full} 待つと最大の {max}。',
+    en: 'Add “fire sub weapon” to your tactics and every moment you hold fire makes the next shot stronger.|Full charge after {full}: {max}.',
+  },
+
+  tipLoadT: { ja: '重量と出力の 2 つの上限', en: 'Two limits: weight and power' },
+  tipLoadB: {
+    ja: '大きさごとに、積める重量と出力の上限が決まっている。|どちらかを超えると試合に出られない。',
+    en: 'Each size has a weight limit and a power limit.|Go over either one and you cannot enter a match.',
+  },
+  tipSizeT: { ja: 'S・M・L の違い', en: 'S, M and L' },
+  tipSizeB: {
+    ja: 'S は速いが装甲がない。L は遅いが耐久と装甲が厚い。M はその間。|大きいほど当たりやすい。',
+    en: 'S is fast with no armor. L is slow with thick HP and armor. M sits in between.|Bigger machines are easier to hit.',
+  },
+  tipFitT: { ja: 'パーツには合う大きさがある', en: 'Parts have a best size' },
+  tipFitB: {
+    ja: 'パーツごとに合う大きさ（向き）があり、合う車体に付けると利点が付く。|パーツの詳しくで確かめられる。',
+    en: 'Each part has a size it fits. Mount it on that chassis for a bonus.|Check it in the part details.',
+  },
+  tipComboT: { ja: '癖が 2 つそろうと化ける', en: 'Quirk pairs combine' },
+  tipComboB: {
+    ja: '拾ったパーツには癖が付いていることがある。|同じ枠に組になる癖がそろうと「化ける組」になり、効き目が大きくなる（{n} 組）。',
+    en: 'Looted parts can carry quirks.|Pair the right two quirks on one slot for a combo with a bigger effect ({n} combos).',
+  },
+  tipSpecialT: { ja: '特殊チップは切り札', en: 'Special chips are trump cards' },
+  tipSpecialB: {
+    ja: '別の枠に 1 枚だけ付ける。きっかけが来ると、決まった秒数だけ効き目が強まる。|副の効き目も 1 つ付いて、自分のきっかけで弱く効く。',
+    en: 'Fit one in its own slot. When its trigger hits, it powers up for a set time.|It also carries a weaker secondary effect with its own trigger.',
+  },
+
+  tipScoutT: { ja: '戦う前に相手を見る', en: 'Scout before you fight' },
+  tipScoutB: {
+    ja: '対戦の画面の「相手を見る」で、相手の装備・得意な距離・使う行動が分かる。|苦手な距離に合わせて組み直そう。',
+    en: 'Press “Scout” on the battle screen to see the rival’s gear, favourite range and moves.|Rebuild to fight at the range they hate.',
+  },
+  tipHandT: { ja: '移動は自分でも動かせる', en: 'You can steer' },
+  tipHandB: {
+    ja: '自分の試合では、移動を自分で動かせる（WASD・スティック・なぞる）。手を離すと作戦どおり。|攻撃と防御はいつも作戦が決める。',
+    en: 'In your own matches you can steer (WASD, stick or drag). Let go and your tactics drive.|Attacks and defense always follow your tactics.',
+  },
+  tipFreeT: { ja: 'コインはフリー対戦で稼ぐ', en: 'Earn coins in free matches' },
+  tipFreeB: {
+    ja: 'フリー対戦はいつでも戦えて、勝てばコインがもらえる。|リーグの進みには数えないので、気軽に試せる。',
+    en: 'Free matches are always open and pay coins for a win.|They do not count toward the league, so experiment freely.',
+  },
+} as const;

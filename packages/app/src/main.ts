@@ -1,6 +1,5 @@
 /**
  * 画面の入口。タイトルからホーム（行き先を選ぶ画面、ADR-137）に入り、ガレージで組み（ADR-098）、対戦でリーグの次の相手へ挑む（ADR-096）。
- *
  * URL で観戦もできる: ?a=ドスコイ&b=ピョンタ&stage=blocks&seed=42 （a・b を付けると NPC どうしの観戦）
  * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数と、場外のあるステージの「ふち」の帯を表示
  */
@@ -42,6 +41,7 @@ import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { applyZoom } from './fit-zoom';
 import { devStats } from './dev-stats';
 import { RunScreen } from './run-screen';
+import { TipsPanel } from './tips-panel';
 import { runFoe, type RunState } from './run';
 import { sound } from './audio/player';
 import { guidePlayed } from './guide';
@@ -64,7 +64,6 @@ const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length
 const npc = (name: string | null): Build | undefined => NPCS.find((n) => n.name === name);
 const randomStage = (): StageKey => pick(Object.keys(GAME_DATA.stages));
 const randomSeed = () => Math.floor(Math.random() * 1e9);
-
 // 言語: URL > 保存 > 端末の言語
 setLang((q.get('lang') || loadLang() || (navigator.language.startsWith('ja') ? 'ja' : 'en')) as Lang);
 
@@ -377,6 +376,7 @@ function labels(): void {
   if (isMenu(screen)) menus.render(screen);
   else if (screen === 'run') runScr.render();
   title.labels();
+  tips.labels();
 }
 // 設定の窓（タイトルとガレージの歯車から）
 function applySettings(s: Settings): void {
@@ -425,7 +425,9 @@ const rank = online
     })
   : null;
 /** 開いている窓（ランクマッチ・予想が上） */
-const modal = () => (rank?.isOpen ? rank : predict?.isOpen ? predict : panel);
+// ヒント集の窓（どの画面でも、歯車の横の i から。tips-panel.ts、ADR-170）
+const tips = new TipsPanel($('tipsModal'));
+const modal = () => (tips.isOpen ? tips : rank?.isOpen ? rank : predict?.isOpen ? predict : panel);
 // ボタンを押したときの軽い音（どの画面のボタンでも）
 document.addEventListener('click', (e) => {
   if ((e.target as Element | null)?.closest?.('button')) sound.play('click');
@@ -466,7 +468,6 @@ const padCtx: PadContext = {
   first: () => (isMenu(screen) ? menus.first(screen) : screen === 'run' ? runScr.first() : null),
 };
 const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
-
 applySettings(settings());
 if (watching) watchMatch(true);
 else show(q.has('skip') ? 'home' : 'title');
