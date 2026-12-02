@@ -1,12 +1,13 @@
 /**
  * ヒント集の画面（ADR-170）。ホームの見出しの「ヒント集」から入る。
- * - 左: 分類のタブ（すべて・試合・作戦・組み立て・遊び方）と、ヒントの札の一覧（絵・見出し・要の数字・NEW）
- * - 右: 選んだヒントの詳しく（大きな絵・見出し・短い 2 文・あわせて読む）。板の大きさは中身で変えない
+ * - 左: 細い一覧。分類（試合・作戦・組み立て・遊び方）の見出しの下に、小さな絵・見出し・要の数字・未読の点を 1 行ずつ
+ * - 右: 選んだヒントの詳しく（大きな絵・見出し・短い 2 文・あわせて読む）を広く。板の大きさは中身で変えない
+ *   （hisato「左はリストにして、右側を広く使った方がいい」）
  * 一覧は「見つける」、詳しくは「分かる」（情報の階層）。中身と絵は tips.ts・tips-art.ts。
  */
 import { renderHead } from './nav';
 import { getLang, t } from './i18n';
-import { CAT_LABEL, FMT, isSeen, markSeen, TIP_CATS, tipById, tips, type Tip, type TipCat, type TipId } from './tips';
+import { CAT_LABEL, FMT, isSeen, markSeen, TIP_CATS, tipById, tips, type Tip, type TipId } from './tips';
 import { tipArt } from './tips-art';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -37,68 +38,58 @@ function keyBadge(tip: Tip): HTMLElement | null {
 }
 
 export class TipsScreen {
-  private cat: TipCat | 'all' = 'all';
   private cur: TipId | null = null;
 
   constructor(private home: () => void) {}
 
   /** 開く（id を渡すと、そのヒントを選んだ状態で） */
   open(id?: TipId): void {
-    if (id) {
-      this.cur = id;
-      this.cat = 'all';
-    }
+    if (id) this.cur = id;
   }
 
   /** パッドで最初に焦点を当てる物 */
   first(): HTMLElement | null {
-    return document.querySelector<HTMLElement>('#tipsBody .tcard.on') ?? document.querySelector('#tipsBody .tcard');
+    return document.querySelector<HTMLElement>('#tipsBody .trow.on') ?? document.querySelector('#tipsBody .trow');
   }
 
   render(): void {
     renderHead(document.getElementById('tipsLeft')!, 'tips', this.home);
     const all = tips();
-    const shown = all.filter((x) => this.cat === 'all' || x.cat === this.cat);
     // 選んでいる物が無ければ、まだ読んでいない物の先頭（全部読んでいれば先頭）
-    if (!this.cur || !shown.some((x) => x.id === this.cur))
-      this.cur = (shown.find((x) => !isSeen(x.id)) ?? shown[0])?.id ?? null;
+    if (!this.cur || !all.some((x) => x.id === this.cur))
+      this.cur = (all.find((x) => !isSeen(x.id)) ?? all[0])?.id ?? null;
     const sel = this.cur ? tipById(this.cur) : undefined;
+    // 開いた物は読んだことにする（一覧の未読の点も、描く前に消す）
+    if (sel) markSeen(sel.id);
 
-    const tabs = h('div', 'tabs tipcats');
-    const tab = (c: TipCat | 'all') => {
-      const n = c === 'all' ? all : all.filter((x) => x.cat === c);
-      const b = h('button', c === this.cat ? 'on' : '') as HTMLButtonElement;
-      b.append(t(c === 'all' ? 'tipsAll' : CAT_LABEL[c]), h('small', '', String(n.length)));
-      if (n.some((x) => !isSeen(x.id))) b.append(h('i', 'tdotnew'));
-      b.onclick = () => {
-        this.cat = c;
-        this.cur = null;
-        this.render();
-      };
-      return b;
-    };
-    tabs.append(tab('all'), ...TIP_CATS.map(tab));
-
+    // 左は細い一覧: 分類ごとの見出しの下に、小さな絵・見出し・要の数字・NEW の点を 1 行ずつ
     const list = h('div', 'tiplist');
-    for (const tip of shown) {
-      const c = h('button', 'tcard' + (tip.id === this.cur ? ' on' : '')) as HTMLButtonElement;
-      const art = h('span', 'tcart');
-      art.innerHTML = tipArt(tip.id, fmt());
-      const name = h('span', 'tcname', t(tip.title));
-      const foot = h('span', 'tcfoot');
-      const k = keyBadge(tip);
-      if (k) foot.append(k);
-      if (!isSeen(tip.id)) foot.append(h('span', 'n', t('tipsNew')));
-      c.append(art, name, foot);
-      c.onclick = () => this.pick(tip.id);
-      list.append(c);
+    for (const c of TIP_CATS) {
+      const group = all.filter((x) => x.cat === c);
+      if (!group.length) continue;
+      const gh = h('div', 'tgroup');
+      gh.append(h('span', '', t(CAT_LABEL[c])), h('small', '', String(group.length)));
+      list.append(gh);
+      for (const tip of group) {
+        const r = h('button', 'trow' + (tip.id === this.cur ? ' on' : '')) as HTMLButtonElement;
+        const art = h('span', 'tcart');
+        art.innerHTML = tipArt(tip.id, fmt());
+        const name = h('span', 'tcname', t(tip.title));
+        r.append(art, name);
+        const k = keyBadge(tip);
+        if (k) r.append(k);
+        if (!isSeen(tip.id)) {
+          const n = h('i', 'tdotnew');
+          n.title = t('tipsNew');
+          r.append(n);
+        }
+        r.onclick = () => this.pick(tip.id);
+        list.append(r);
+      }
     }
-    const left = h('div', 'tipsleft');
-    left.append(tabs, list);
 
     const detail = h('article', 'tipdetail');
     if (sel) {
-      markSeen(sel.id);
       const art = h('div', 'tdart');
       art.innerHTML = tipArt(sel.id, fmt(), 'big');
       const head = h('div', 'tdhead');
@@ -124,14 +115,14 @@ export class TipsScreen {
         detail.append(rel);
       }
     }
-    document.getElementById('tipsBody')!.replaceChildren(left, detail);
+    document.getElementById('tipsBody')!.replaceChildren(list, detail);
     // 選んだ札が見える所まで一覧を流す
-    list.querySelector<HTMLElement>('.tcard.on')?.scrollIntoView({ block: 'nearest' });
+    list.querySelector<HTMLElement>('.trow.on')?.scrollIntoView({ block: 'nearest' });
   }
 
   private pick(id: TipId): void {
     this.cur = id;
-    const had = document.activeElement?.classList.contains('tcard');
+    const had = document.activeElement?.classList.contains('trow');
     this.render();
     if (had) this.first()?.focus();
   }

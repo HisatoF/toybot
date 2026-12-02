@@ -5,7 +5,6 @@
  */
 export const TIPS = {
   navTips: { ja: 'ヒント集', en: 'Tips' },
-  tipsAll: { ja: 'すべて', en: 'All' },
   tipsCatFight: { ja: '試合', en: 'Battle' },
   tipsCatTactics: { ja: '作戦', en: 'Tactics' },
   tipsCatBuild: { ja: '組み立て', en: 'Building' },
