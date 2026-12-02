@@ -20,6 +20,11 @@ export const TIPS = {
     ja: '砲の向きから見て、横からの当たりは傷が {side}、背後からは {back}。|速い小さなマシンほど回り込みやすい。',
     en: 'Measured from where the gun points, side hits deal {side} damage and hits from behind deal {back}.|Small, fast machines circle round most easily.',
   },
+  tipPinT: { ja: '重いマシンは壁に押し込む', en: 'Heavy machines pin you to walls' },
+  tipPinB: {
+    ja: '相手より {ratio} 以上重いマシンは、詰めるとき押し続ける。|壁や障害物に挟まれている間は、毎秒 {dps} の傷が入る。',
+    en: 'A machine at least {ratio} heavier keeps shoving when it closes in.|While pinned against a wall or obstacle, you take {dps} damage per second.',
+  },
   tipTurnT: { ja: '大きいほど向き直りが遅い', en: 'Big machines turn slowly' },
   tipTurnB: {
     ja: '半回転にかかる時間は S {s}・M {m}・L {l}。|遅いと、回り込まれて背後を取られやすい。',
