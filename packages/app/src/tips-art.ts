@@ -8,7 +8,7 @@ import { GAME_DATA } from '@toybot/data';
 import { MATCH_SEC } from '@toybot/engine';
 import type { FrameSize } from '@toybot/types';
 import { statIconAt } from './stat-icons';
-import { FIELD, halfTurn, type Fmt, type TipId } from './tips';
+import { FIELD, halfTurn, shrinkOf, type Fmt, type TipId } from './tips';
 
 const W = 240,
   H = 150;
@@ -136,7 +136,7 @@ const ART: Record<TipId, Art> = {
     }).join(''),
   // 外の柵から内の柵へ。秒を横に
   shrink: (f) => {
-    const sh = R().shrink!;
+    const sh = shrinkOf()!.rule;
     const o = 120,
       i = (o * (FIELD - 2 * sh.inset)) / FIELD,
       cx = 80,

@@ -25,7 +25,8 @@ export function tipBody(tip: Tip): HTMLElement[] {
     .split('|')
     .map((para) => {
       const p = h('p');
-      para.split(/\{(\w+)\}/).forEach((s, i) => p.append(i % 2 ? h('b', 'tnum', v[s] ?? s) : s));
+      // {where}（ステージの名前）は数字でないので、太字の黄にせずふつうの太字
+      para.split(/\{(\w+)\}/).forEach((s, i) => p.append(i % 2 ? h('b', s === 'where' ? '' : 'tnum', v[s] ?? s) : s));
       return p;
     });
 }

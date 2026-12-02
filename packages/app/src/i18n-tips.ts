@@ -12,6 +12,7 @@ export const TIPS = {
   tipsCatPlay: { ja: '遊び方', en: 'Playing' },
   tipsNew: { ja: 'NEW', en: 'NEW' },
   tipsRelated: { ja: 'あわせて読む', en: 'See also' },
+  tipsAllStages: { ja: 'すべてのステージ', en: 'every stage' },
   tipsUnread: { ja: 'まだ読んでいないヒントがあります', en: 'You have unread tips' },
 
   tipFacingT: { ja: '背後を取ると傷が増える', en: 'Hit them from behind' },
@@ -44,10 +45,10 @@ export const TIPS = {
     ja: '当たり 1 発ごとに装甲の値を引く（S {s}・M {m}・L {l}）。小さい連射は弾かれ、重い一撃は通る。|それでも元の傷の {min} は必ず通る。',
     en: 'Armor is subtracted from every hit (S {s}, M {m}, L {l}). Light rapid fire bounces off; heavy blows get through.|At least {min} of each hit always lands.',
   },
-  tipShrinkT: { ja: '終盤は場が縮む', en: 'The arena shrinks late' },
+  tipShrinkT: { ja: '縮むステージがある', en: 'Some arenas shrink' },
   tipShrinkB: {
-    ja: '{t} から {ramp} かけて四方の柵が寄り、場の一辺は {left} になる。|逃げ回る作戦は終盤に追い詰められる。場外のあるステージは縮まない。',
-    en: 'From {t}, the fences close in over {ramp} until each side is {left} as long.|Kiting gets cornered late. Stages with a ring-out edge do not shrink.',
+    ja: '{where}では、{t} から {ramp} かけて四方の柵が寄り、場の一辺は {left} になる。|逃げ回る作戦は、終盤に追い詰められる。',
+    en: 'On {where}, from {t} the fences close in over {ramp} until each side is {left} as long.|Kiting gets cornered late.',
   },
   tipTimeT: { ja: '時間切れは残りの割合で', en: 'Time-outs go by HP left' },
   tipTimeB: {
