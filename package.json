@@ -26,6 +26,7 @@
     "motion": "tsx packages/tools/src/motion.ts",
     "loops": "tsx packages/tools/src/loops.ts",
     "swing": "tsx packages/tools/src/swing.ts",
+    "reads": "tsx packages/tools/src/reads.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "data:extract": "node scripts/extract-proto-data.cjs proto/v013.html",

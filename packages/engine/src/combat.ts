@@ -136,7 +136,10 @@ export function hurt(
   from?: readonly [number, number],
 ) {
   // 読み勝ち：溜めのある攻撃（狙い撃ち・踏み込み）を回避か盾で受けたとき
-  const telegraphed = !!tele || (kind === 'main' && src.lungeT > 0);
+  const telegraphed =
+    !!tele ||
+    (kind === 'main' && src.lungeT > 0) ||
+    (!!ctx.readThreat && kind === 'main' && !!src.s.p.main.melee && ctx.t - (src.lungeEnd ?? -99) <= 0.3);
   if (tgt.dodgeT > 0 && !through) {
     if (telegraphed) {
       tgt.reads++;
