@@ -95,7 +95,11 @@ describe('一人遊びの確かめ（ADR-125・126）', () => {
         won = t;
         break;
       }
-      expect(store.accountById(me)!.save).toEqual(before);
+      // 負けは財布と進みを変えない（負けた相手だけ覚える。再挑戦の案内に使う）
+      const now = store.accountById(me)!.save;
+      expect(now.wallet).toEqual(before.wallet);
+      expect({ ...now.progress, lostTo: null }).toEqual({ ...before.progress, lostTo: null });
+      expect(now.progress.lostTo).toBe(firstOpp().name);
     }
     expect(won).toBeDefined();
     const after = store.accountById(me)!.save;

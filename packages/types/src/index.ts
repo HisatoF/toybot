@@ -342,7 +342,7 @@ export interface Rules {
   dodgeThrough?: ('net' | 'hack' | 'splash')[];
   /** 網やワイヤーで鈍っている間は回避ダッシュを出せない（ADR-143）。無しなら出せる */
   slowNoDodge?: boolean;
-  /** 試し（計測用）: 「敵が溜め中」を、溜めた攻撃が届き終えるまで成り立たせる。回避は届く dodgeAt 秒前まで待つ */
+  /** 読みの時機（ADR-172）: 「敵が溜め中」を、溜めた攻撃が届き終えるまで成り立たせる。回避は届く dodgeAt 秒前まで待つ */
   readThreat?: { dodgeAt: number };
   /**
    * 跳び込み（ADR-144）：敵が射程外のとき、ジャンプの届く距離を越えていても跳べる。

@@ -102,6 +102,7 @@ export function pick(ctx: World, me: Machine, en: Machine, d: number, role: Role
     // ハッキング中は一番上のチップが止まる（癖パーツ）
     if (k === 0 && me.hackT) continue;
     const c = list[k];
+    // 「敵が溜め中→回避」は、溜めた攻撃が届く直前まで待って出す（早く出すと無敵が届く前に切れる。ADR-172）
     const ok =
       ctx.readThreat && c.if === 'ewind' && c.do === 'dodge'
         ? threat(ctx, me, en, ctx.readThreat.dodgeAt)
@@ -117,7 +118,7 @@ export function setRule(ctx: World, me: Machine, role: Role, k: number, act: Act
 }
 
 /**
- * 試し（rules.readThreat）: 相手の溜めた攻撃が、within 秒以内に自分へ届くか。
+ * 読みの時機（rules.readThreat、ADR-172）: 相手の溜めた攻撃が、within 秒以内に自分へ届くか。
  * 溜め中（届くのは溜めの残り）・踏み込み中・跳んでいる間（着地まで）・溜めて撃った弾が飛んでいる間（届くまで）
  */
 function threat(ctx: World, me: Machine, en: Machine, within: number): boolean {
