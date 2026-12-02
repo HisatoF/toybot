@@ -31,7 +31,6 @@ import {
   settleSolo,
   shardsOf,
   startWallet,
-  type Outcome,
 } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
 import { Pad } from './pad';
@@ -44,6 +43,8 @@ import { RunScreen } from './run-screen';
 import { TipsPanel } from './tips-panel';
 import { runFoe, type RunState } from './run';
 import { sound } from './audio/player';
+import { leagueMusic, menuMusic, runMusic } from './audio/scene-music';
+import { leagueNote } from './league-note';
 import { guidePlayed } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
 import { Online } from './online/online';
@@ -197,7 +198,7 @@ function onResult(
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
   const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
   const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
-  const note = x.outcome ? leagueNote(win, before.league, x.outcome, x.rewards) : undefined;
+  const note = x.outcome ? leagueNote(win, before.league, x.outcome, x.rewards, progress, itemName) : undefined;
   // 昇格・制覇は結果の札の上に大きく出す
   const o = x.outcome;
   const promo = o?.champion
@@ -211,20 +212,6 @@ function onResult(
 function freeOpponent(): Build {
   const lg = LEAGUES[progress.league];
   return (lg && npc(pick(lg.npcs))) || pick(NPCS);
-}
-function leagueNote(win: Winner, cleared: number, o: Outcome, rewards: string[]): string | undefined {
-  if (o.champion || o.promotedTo) {
-    // 勝ち抜いたリーグの癖パーツ（ADR-109）
-    const gift = rewards.length ? ` · ${t('gotReward')}${rewards.map(itemName).join('・')}` : '';
-    if (o.champion) return t('champion') + gift;
-    // 1周目を抜けたら2周目（改）の始まりとして知らせる（ADR-118）
-    const lap2 = o.promotedTo!.lap === 2 && LEAGUES[cleared].lap !== 2 ? t('lap2') : '';
-    return lap2 + leagueName(o.promotedTo!.key, o.promotedTo!.name) + t('promoted') + gift;
-  }
-  const lg = LEAGUES[progress.league];
-  if (!lg) return undefined;
-  if (win !== 0) return t('tryAgain');
-  return `${t('toPromote')}${lg.npcs.length - progress.beaten}${t('people')}`;
 }
 
 /** 最後に自分で戦った試合の種類（結果カードの「次の試合」で同じ種類をもう一度） */
@@ -265,6 +252,8 @@ function startFight(me: Build, kind: Kind): void {
     seed: ticket?.seed ?? randomSeed(),
     mine: true,
     mood: progress.league,
+    // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
+    music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], progress.beaten),
     onResult: (win, rec) => onResult(win, k, ticket, rec),
   });
   show('battle');
@@ -279,6 +268,7 @@ function startRun(r: RunState): void {
     seed: r.seeds[r.step],
     mine: true,
     mood: r.step,
+    music: runMusic(r.step, r.foes.length),
     backLabel: t('runNext'),
     onResult: (win) => runScr.result(win),
   });
@@ -357,7 +347,7 @@ function show(s: Screen): void {
   el.classList.add('enter');
   labels();
   fit();
-  if (s !== 'battle') sound.music('menu');
+  if (s !== 'battle') sound.music(menuMusic(s));
   if (s === 'title') title.focus();
 }
 
