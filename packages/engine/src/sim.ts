@@ -210,6 +210,7 @@ export function createBattle(
     shrink: stage.shrink ?? null,
     edge: 0,
     facing: data.rules.facing ?? null,
+    push: data.rules.push ?? null,
     rails: {
       left: !!stage.rails?.includes('left'),
       right: !!stage.rails?.includes('right'),

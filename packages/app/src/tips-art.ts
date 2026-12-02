@@ -171,6 +171,14 @@ const ART: Record<TipId, Art> = {
     mach(150, 75, 0, 11, 'b') +
     arrow(170, 75, 222, 75, 'tarr glow') +
     `<path class="tmove" d="M70 64h-18M70 75h-24M70 86h-18"/>`,
+  // 重いマシンが軽いマシンを右の壁へ押し込み、挟まれた所に毎秒の傷
+  pin: () =>
+    `<rect class="tfence" x="196" y="20" width="10" height="110" rx="3"/>` +
+    mach(118, 75, 0, 22, 'a') +
+    mach(176, 75, 0, 11, 'b') +
+    arrow(70, 75, 92, 75, 'tarr glow') +
+    spark(190, 60, 9) +
+    txt(176, 118, `${R().push!.pin}/s`, 'tt big glow'),
   // 物陰（消しゴム）が弾を止める
   cover: () =>
     mach(42, 78, 0, 14, 'a') +
