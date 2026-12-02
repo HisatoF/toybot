@@ -74,6 +74,10 @@ export interface Machine {
   /** 外からの押し（引き寄せ・磁石など）。毎フレーム足し直す */
   px: number;
   py: number;
+  /** 壁ばさみ（ADR-171）: 挟まれ続けている秒数（tick ごとに傷が入る）。挟まれていなければ 0 */
+  pinT?: number;
+  /** 砲の向き（ラジアン、atan2(dy, dx)）。rules.facing があるときだけ持つ（ADR-169） */
+  face?: number;
   /** ノックバックの滑り。位置を飛ばさず、この速さで押されて減っていく（ADR-115） */
   kbx: number;
   kby: number;

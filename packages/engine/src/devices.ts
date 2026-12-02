@@ -61,7 +61,7 @@ export function updateDevices(ctx: World): void {
       if (rec) E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
     }
     if (!(tg.airT > 0) && Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r)
-      hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), 'bomb');
+      hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), 'bomb', 0, false, false, [bo.x, bo.y]);
     if (ctx.loose.length) blastProps(ctx, bo.x, bo.y, bo.sb.radius);
     if (rec)
       E.push({
@@ -87,7 +87,7 @@ export function updateDevices(ctx: World): void {
       Math.hypot(tg.x - m.x, tg.y - m.y) <= tg.s.r + (M[m.o].s.p.device.trig || 14)
     ) {
       const dv = M[m.o].s.p.device;
-      hurt(ctx, M[m.o], tg, dv.dmg, 'mine');
+      hurt(ctx, M[m.o], tg, dv.dmg, 'mine', 0, false, false, [m.x, m.y]);
       if (ctx.loose.length) blastProps(ctx, m.x, m.y, 30);
       // ばね床：踏んだ相手を浮かせる（癖パーツ）
       if (dv.spring && tg.dodgeT <= 0) launchUp(ctx, M[m.o], tg, dv.spring, true);

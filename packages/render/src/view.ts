@@ -3,7 +3,7 @@
  * エンジンは 30 フレーム/秒で記録するので、描画は間を補って 60fps でなめらかに見せる。
  */
 import * as THREE from 'three';
-import type { BattleEvent, Build, FrameRecord, Stage, Winner } from '@toybot/types';
+import type { BattleEvent, Build, FrameRecord, ShrinkRule, Stage, Winner } from '@toybot/types';
 import { readMachine, type MachineSnapshot } from '@toybot/record';
 import { ROOM, applyMood, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
@@ -13,6 +13,7 @@ import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { poses, type Pose } from './pose';
 import { FALL_DROP, fallPose } from './fall';
+import { Fence } from './fence';
 import { Props } from './props';
 import { headings, lerpAngle, rolls } from './track';
 import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
@@ -31,6 +32,8 @@ export interface Match {
   frames: FrameRecord[];
   events: BattleEvent[];
   win: Winner;
+  /** 終盤に場が縮む規則（ステージの shrink、ADR-167）。無ければ柵を描かない */
+  shrink?: ShrinkRule;
 }
 
 export interface ViewOptions {
@@ -73,6 +76,7 @@ export class BattleView {
   private props = new Props();
   private fx = new Effects();
   private crowd = new Crowd();
+  private fence = new Fence(undefined);
   private arena: Arena | null = null;
   private sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
   /** 全フレームの車体の記録（読み済み。毎フレーム読み直さない） */
@@ -139,6 +143,8 @@ export class BattleView {
     this.world.add(this.arena.group);
     this.props = new Props();
     this.world.add(this.props.group);
+    this.fence = new Fence(match.shrink);
+    this.world.add(this.fence.group);
     this.fx = new Effects();
     this.fxScene = null;
     this.world.add(this.fx.group);
@@ -286,7 +292,13 @@ export class BattleView {
       // 砲塔は相手を向く（照準レーザー中は狙い先）
       const ax = s.aim ? s.aim[0] : o.x,
         ay = s.aim ? s.aim[1] : o.y;
-      rig.turret.rotation.y = yaw(Math.atan2(ay - y, ax - x)) - yaw(head);
+      // 向きの規則（ADR-169）がある記録では、砲はエンジンの向きのとおりにゆっくり向き直る（背後を取られると遅れが見える）
+      let aimAng = Math.atan2(ay - y, ax - x);
+      if (!s.aim && s.face !== null) {
+        const f1 = n.face ?? s.face;
+        aimAng = s.face + Math.atan2(Math.sin(f1 - s.face), Math.cos(f1 - s.face)) * u;
+      }
+      rig.turret.rotation.y = yaw(aimAng) - yaw(head);
       // 撃った反動・被弾の光り
       let recoil = 0,
         flash = 0;
@@ -323,6 +335,7 @@ export class BattleView {
     for (const rig of this.rigs) rig.root.updateMatrixWorld(true);
     this.arena?.tick(t, F[i].ob, F[j].ob, u);
     const f = F[i];
+    this.fence.update(pos / FPS);
     const P = this.props;
     P.beginFrame();
     for (const q of f.pr) {

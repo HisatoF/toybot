@@ -63,5 +63,17 @@
     "o": 1,
     "useOutput": true
   },
-  "loose": { "friction": 3, "push": 0.9, "blast": 240, "shot": 5, "max": 320 }
+  "loose": { "friction": 3, "push": 0.9, "blast": 240, "shot": 5, "max": 320 },
+  "facing": {
+    "side": 1.15,
+    "back": 1.3,
+    "arc": 30,
+    "sideDeg": 60,
+    "backDeg": 120
+  },
+  "push": {
+    "minRatio": 1.5,
+    "pin": 50,
+    "tick": 0.5
+  }
 }

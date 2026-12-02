@@ -21,8 +21,12 @@ export interface StageProp {
   mass?: number;
 }
 
+import type { ShrinkRule } from './shrink';
+
 export interface Stage {
   name: string;
+  /** 終盤に場が縮むステージ（ADR-167）。hisato:「ステージが縮まるのはなんか違うなー。そういうステージがあるのはよいが」 */
+  shrink?: ShrinkRule;
   obs: Obstacle[];
   /** 障害物 1 つずつが何か（obs と同じ順・同じ数。データの props の鍵）。当たりは円（obs の半径）のまま、見た目だけが変わる */
   props?: string[];

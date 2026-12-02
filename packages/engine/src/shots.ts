@@ -181,6 +181,8 @@ export function updateShots(ctx: World): void {
             p.kb ?? 0,
             p.tele,
             through,
+            // 弾の来た向き（向きと背後、ADR-169）
+            [p.x - p.vx, p.y - p.vy],
           );
           if (p.kind === 'net') tg.slowT = p.slow * (M[p.o].q ? qmul(ctx, M[p.o], 'slow') : 1);
           if (p.swap) swapPlaces(ctx, M[p.o], tg);

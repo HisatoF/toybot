@@ -1,5 +1,6 @@
 // 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
 import { clamp } from './geometry';
+import { faceMul } from './facing';
 import { blastProps } from './loose';
 import { qmul } from './quirks';
 import type { Machine, Shot } from './state';
@@ -71,7 +72,7 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
   const tg = ctx.M[1 - p.o],
     src = ctx.M[p.o];
   if (!(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
-    hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash);
+    hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y]);
   if (ctx.loose.length) blastProps(ctx, x, y, p.splash);
   if (ctx.rec)
     ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
@@ -132,6 +133,7 @@ export function hurt(
   kb?: number,
   tele?: boolean,
   through?: boolean,
+  from?: readonly [number, number],
 ) {
   // 読み勝ち：溜めのある攻撃（狙い撃ち・踏み込み）を回避か盾で受けたとき
   const telegraphed = !!tele || (kind === 'main' && src.lungeT > 0);
@@ -143,6 +145,9 @@ export function hurt(
     if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, hit: false, kind, sx: src.x, sy: src.y, tx: tgt.x, ty: tgt.y });
     return;
   }
+  // 向きと背後（ADR-169）: 横・背後から入った傷は増える（from = 傷が来た所。なければ撃った側の位置）
+  const [fk, side] = faceMul(ctx, tgt, from ? from[0] : src.x, from ? from[1] : src.y);
+  dmg *= fk;
   let blk = 0;
   if (tgt.guard && kind !== 'mine') {
     blk = dmg * (1 - tgt.s.p.defense.guard);
@@ -256,6 +261,7 @@ export function hurt(
       crit: crit || undefined,
       rd: readCrit || undefined,
       ar: dull || undefined,
+      fc: side || undefined,
       kind,
       sx: src.x,
       sy: src.y,

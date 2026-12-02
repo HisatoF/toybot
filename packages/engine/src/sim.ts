@@ -44,7 +44,8 @@ export interface Battle {
   /** 決着がついた・時間切れ（これ以上は進まない） */
   over: boolean;
 }
-const MAX_T = 60;
+/** 試合の最長の秒（ヒント集など画面からも読む） */
+export const MAX_T = 60;
 
 /**
  * 手で動かした向きの並び（A のマシン。フレームごとに x, y の順、1/100 刻みの整数）から、f フレーム目の向きを出す。
@@ -172,6 +173,8 @@ export function createBattle(
     }
     // サブ武器の使いどころを作戦で決める構成（行動 sub のチップがある）は、自動では撃たない
     if (b.chips.at.some((c) => c.do === 'sub')) m.subHold = true;
+    // 向きと背後（ADR-169）: 始めは相手の方（左の台は右、右の台は左）を向く
+    if (data.rules.facing) m.face = i ? Math.PI : 0;
     return m;
   };
   const M = [mk(A, 0), mk(Bb, 1)],
@@ -204,6 +207,10 @@ export function createBattle(
     subCharge: data.rules.subCharge ?? null,
     fall: stage.fall ?? 0,
     ringOut: data.rules.ringOut ?? null,
+    shrink: stage.shrink ?? null,
+    edge: 0,
+    facing: data.rules.facing ?? null,
+    push: data.rules.push ?? null,
     rails: {
       left: !!stage.rails?.includes('left'),
       right: !!stage.rails?.includes('right'),
@@ -237,6 +244,10 @@ export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined
   const ctx = b.ctx,
     M = ctx.M;
   ctx.manual = manual;
+  // 終盤に場が縮む（ADR-167）: t 秒から ramp 秒かけて、柵が inset まで寄る
+  const SR = ctx.shrink;
+  // 場外のあるステージ（箱の上）は縮めない: 落とし合いの間合いを保つ
+  if (SR && !ctx.fall && ctx.t >= SR.t) ctx.edge = SR.inset * Math.min(1, (ctx.t - SR.t) / SR.ramp);
   thinkAndSteer(ctx);
   moveMachines(ctx);
   if (ctx.loose.length) moveProps(ctx);

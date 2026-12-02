@@ -43,13 +43,23 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     mv = me.act.mv;
   let vx = 0,
     vy = 0;
+  // 向きと背後（ADR-169）: 回り込む・くっついて回るときは、相手の砲が向き直るのと逆の側へ回る（背後を取りに行く）
+  if (ctx.facing && en.face !== undefined && (mv === 'strafe' || mv === 'approach')) {
+    const a = Math.atan2(me.y - en.y, me.x - en.x);
+    let df = (a - en.face) % (2 * Math.PI);
+    if (df > Math.PI) df -= 2 * Math.PI;
+    if (df < -Math.PI) df += 2 * Math.PI;
+    if (Math.abs(df) > 0.17) me.dir = df > 0 ? -1 : 1;
+  }
   // 見通しのない相手には、射程を保つ・回り込むは横へ回って見通しを取りに行く（障害物越しに撃てない武器だけ。ADR-128）
   if ((mv === 'keep' || mv === 'strafe') && MO.flank && !(w.beam || w.curve || w.bounce) && !losOK(ctx, me, en)) {
     const k = d > w.range * 0.6 ? MO.flank : 0;
     return [-uy * me.dir + ux * k, ux * me.dir + uy * k];
   }
   if (mv === 'approach') {
-    if (d > me.s.r + en.s.r + 6) {
+    // 押し込み（ADR-171）: 相手より十分重ければ、くっついても回らずに押し続ける
+    const shove = !!ctx.push && me.s.weight >= en.s.weight * ctx.push.minRatio;
+    if (d > me.s.r + en.s.r + 6 || shove) {
       vx = ux;
       vy = uy;
       // 障害物で相手が見えないときは、真っすぐ押し付けず、障害物の縁を回って近づく（ADR-128）
@@ -74,7 +84,7 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
       over = Math.max(0, Math.abs(e) - MO.keepBand);
     let k = clamp((Math.sign(e) * over) / 40, -1, 1);
     // 下がる先に壁が迫っていたら下がるのを弱め、そのぶん横へ流れる（隅へ下がり続けて固まらない。ADR-142）
-    if (k < 0 && MO.keepRoom) k *= clamp(roomBehind(me, ux, uy, ctx.fall) / MO.keepRoom, 0, 1);
+    if (k < 0 && MO.keepRoom) k *= clamp(roomBehind(me, ux, uy, ctx.fall + ctx.edge) / MO.keepRoom, 0, 1);
     const side = MO.keepDrift * (1 - Math.abs(k));
     vx = ux * k - uy * me.dir * side;
     vy = uy * k + ux * me.dir * side;

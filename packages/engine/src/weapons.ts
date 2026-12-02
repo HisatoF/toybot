@@ -2,6 +2,7 @@
 import { hurt, launchUp, spawn } from './combat';
 import { clamp } from './geometry';
 import { aimPoint, bankAim, losOK } from './queries';
+import { facingOK, turnFace } from './facing';
 import { qmul } from './quirks';
 import type { World } from './world';
 
@@ -25,6 +26,11 @@ export function fireWeapons(ctx: World): void {
     // おとり人形があれば狙いがそちらへ向く（なければ相手そのもの）
     const tgM = aimPoint(ctx, me, en, w.range, w.sh?.spd),
       tgS = aimPoint(ctx, me, en, sb.range || 0, sb.sh?.spd);
+    // 向きと背後（ADR-169）: 砲は狙う所へ旋回の速さでしか向き直れず、主武器は向いているときだけ撃てる
+    // 溜めている間は溜め始めの狙いへ向いたまま（溜め終わりの一発はその向きへ出る）
+    if (me.windT > 0 && me.windAct === 'fire') turnFace(ctx, me, me.aimX, me.aimY);
+    else turnFace(ctx, me, tgM.x, tgM.y);
+    const aimed = facingOK(ctx, me, tgM.x, tgM.y);
     // 近接：当たり判定はそのまま（踏み込みで届く）
     const melee = () => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
@@ -131,7 +137,7 @@ export function fireWeapons(ctx: World): void {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
       spawn(ctx, me, bank[0], bank[1], w, w.dmg, 'main', false, me.x, me.y);
       if (rec) E.push({ f: ctx.fi, from: i, bank: true });
-    } else if (free && d <= reach && me.cd <= 0 && (w.melee || w.beam || w.curve || losOK(ctx, me, en))) {
+    } else if (free && aimed && d <= reach && me.cd <= 0 && (w.melee || w.beam || w.curve || losOK(ctx, me, en))) {
       if (w.melee) melee();
       else if (w.aim) {
         me.windT = w.aim;

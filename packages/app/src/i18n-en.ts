@@ -40,4 +40,5 @@ export const CONDS_EN: Record<string, string> = {
   eair: 'Enemy is airborne',
   chain3: 'My combo ≥ 3 hits',
   chain5: 'My combo ≥ 5 hits',
+  shrink: 'Arena shrinking (shrinking stages only)',
 };

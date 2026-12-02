@@ -1,6 +1,7 @@
 // フェーズ2：引き寄せと位置の更新
 import { clamp } from './geometry';
 import { shoveProp } from './loose';
+import { pinCheck, pushShare } from './push';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -59,38 +60,31 @@ export function moveMachines(ctx: World): void {
       moveOpen(ctx, me, kbKeep);
       continue;
     }
+    // 柵（終盤に場が縮むときは内へ寄った柵。ADR-167）
+    const LO = R + ctx.edge,
+      HI = 600 - LO;
     let nx = me.x + (me.vx + me.px + me.kbx) * dt,
       ny = me.y + (me.vy + me.py + me.kby) * dt;
     me.kbx *= kbKeep;
     me.kby *= kbKeep;
     // 壁に当たったら回り込みの向きを変える（押し付けられている間に毎フレーム変えて震えないよう、待ちを置く）
-    if ((nx < R || nx > 600 - R || ny < R || ny > 600 - R) && me.turnCd <= 0) {
+    if ((nx < LO || nx > HI || ny < LO || ny > HI) && me.turnCd <= 0) {
       me.dir *= -1;
       me.turnCd = ctx.motion.turnCd;
     }
     // 壁・障害物に当たったら、そちらへ向かう速さを消す（慣性で押し付け続けず、壁沿いに滑る）
     // 押されて壁に当たったら、押しの勢いは壁沿いに逃がす（隅に押し込まれて固まらないよう、中央へ向く側へ。ADR-129）
     const slide = ctx.motion.kbSlide;
-    if (
-      (nx < R && me.vx < 0) ||
-      (nx > 600 - R && me.vx > 0) ||
-      (nx < R && me.kbx < 0) ||
-      (nx > 600 - R && me.kbx > 0)
-    ) {
+    if ((nx < LO && me.vx < 0) || (nx > HI && me.vx > 0) || (nx < LO && me.kbx < 0) || (nx > HI && me.kbx > 0)) {
       if (slide) me.kby += Math.abs(me.kbx) * slide * (me.y < 300 ? 1 : -1);
       me.vx = me.kbx = 0;
     }
-    if (
-      (ny < R && me.vy < 0) ||
-      (ny > 600 - R && me.vy > 0) ||
-      (ny < R && me.kby < 0) ||
-      (ny > 600 - R && me.kby > 0)
-    ) {
+    if ((ny < LO && me.vy < 0) || (ny > HI && me.vy > 0) || (ny < LO && me.kby < 0) || (ny > HI && me.kby > 0)) {
       if (slide) me.kbx += Math.abs(me.kby) * slide * (me.x < 300 ? 1 : -1);
       me.vy = me.kby = 0;
     }
-    nx = clamp(nx, R, 600 - R);
-    ny = clamp(ny, R, 600 - R);
+    nx = clamp(nx, LO, HI);
+    ny = clamp(ny, LO, HI);
     for (const o of obs) {
       const [cx, cy, cr] = o,
         ox = nx - cx,
@@ -121,15 +115,18 @@ export function moveMachines(ctx: World): void {
       dy = b.y - a.y,
       d = Math.hypot(dx, dy) || 1,
       mn = a.s.r + b.s.r;
+    if (d < mn + 2) pinCheck(ctx, a, b);
     if (d < mn) {
-      const p = (mn - d) / 2,
+      // 押し込み（ADR-171）: 重なりは重さの比で分けて解く（重い方が進み、軽い方が下がる）。規則がなければ半分ずつ
+      const k = pushShare(ctx, a, b),
+        p = mn - d,
         ux = dx / d,
         uy = dy / d;
       const was = [a.x, a.y, b.x, b.y];
-      a.x -= ux * p;
-      a.y -= uy * p;
-      b.x += ux * p;
-      b.y += uy * p;
+      a.x -= ux * p * (1 - k);
+      a.y -= uy * p * (1 - k);
+      b.x += ux * p * k;
+      b.y += uy * p * k;
       // 場外のあるステージ: 体の重なりを解く動きでは、端の外へ押し出さない（外へ出せるのは押す力と打ち上げだけ）
       if (ctx.fall) {
         const G = ctx.fall;
@@ -154,7 +151,7 @@ const inside = (v: number, was: number, lim: number) => clamp(v, Math.min(lim, w
  */
 function moveOpen(ctx: World, me: Machine, kbKeep: number): void {
   const { dt, obs } = ctx;
-  const lim = me.s.r + ctx.fall,
+  const lim = me.s.r + ctx.fall + ctx.edge,
     R = me.s.r;
   const sx = me.x + (me.vx + me.px) * dt,
     sy = me.y + (me.vy + me.py) * dt;

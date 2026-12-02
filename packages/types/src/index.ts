@@ -23,6 +23,11 @@ export const ROLES: readonly Role[] = ['mv', 'at', 'df'];
 export type StageKey = string;
 export type PartKey = string;
 export type ConditionKey = string;
+export type { ShrinkRule } from './shrink';
+import type { FacingRule } from './facing';
+export type { FacingRule } from './facing';
+import type { PushRule } from './push';
+export type { PushRule } from './push';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */
@@ -55,6 +60,8 @@ export interface Frame {
    * hisato:「マシンサイズごとの特徴は、HPの多さではなくて装甲の厚さ(ダメージ減衰)を強めるとか」「装甲は固定値にしてはどうか？」
    */
   armor?: number;
+  /** 向き直る速さ（度/秒）。rules.facing があるときだけ使う（ADR-169） */
+  turn?: number;
 }
 
 /** 大きさごとの武装の倍率 */
@@ -372,6 +379,10 @@ export interface Rules {
    * hisato:「例えば対空するようなパーツ、相手を弾く弾、相手を浮かす時に重量差などに応じて、方向/距離が変わるなど」
    *        「対空バルカンは、対空時の敵にヒットした場合に特攻的にダメージが入る武装のイメージ。押し出し用の武装は別で用意したほうがいい」
    */
+  /** 向きと背後（ADR-169） */
+  facing?: FacingRule;
+  /** 押し込みと壁ばさみ（ADR-171） */
+  push?: PushRule;
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。

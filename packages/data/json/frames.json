@@ -17,7 +17,8 @@
     "wcap": 40,
     "ocap": 50,
     "r": 12,
-    "hitMod": -0.2
+    "hitMod": -0.2,
+    "turn": 300
   },
   "M": {
     "name": "M 装甲車",
@@ -37,7 +38,8 @@
     "wcap": 55,
     "ocap": 50,
     "r": 17,
-    "hitMod": 0
+    "hitMod": 0,
+    "turn": 150
   },
   "L": {
     "name": "L 重機",
@@ -57,6 +59,7 @@
     "wcap": 80,
     "ocap": 40,
     "r": 26,
-    "hitMod": 0.2
+    "hitMod": 0.2,
+    "turn": 120
   }
 }

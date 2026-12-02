@@ -94,7 +94,7 @@ export function thinkAndSteer(ctx: World): void {
         if (me.s.p.legs.blink) {
           // テレポ：回避の代わりに相手の背後へ瞬間移動し、一瞬だけ当たらない
           // 瞬間移動の行き先も、ふち（場外のあるステージ）には入らない
-          const R = me.s.r + ctx.fall,
+          const R = me.s.r + ctx.fall + ctx.edge,
             k = en.s.r + me.s.r + 24,
             sx = me.x,
             sy = me.y;
@@ -194,7 +194,7 @@ export function thinkAndSteer(ctx: World): void {
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
-    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall);
+    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge);
     const n = Math.hypot(vx, vy);
     if (n > 1) {
       vx /= n;
