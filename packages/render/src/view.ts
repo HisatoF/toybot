@@ -32,7 +32,7 @@ export interface Match {
   frames: FrameRecord[];
   events: BattleEvent[];
   win: Winner;
-  /** 終盤に場が縮む規則（rules.shrink、ADR-167）。無ければ柵を描かない */
+  /** 終盤に場が縮む規則（ステージの shrink、ADR-167）。無ければ柵を描かない */
   shrink?: ShrinkRule;
 }
 

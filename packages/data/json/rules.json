@@ -48,7 +48,6 @@
       }
     }
   },
-  "shrink": { "t": 15, "ramp": 5, "inset": 180 },
   "lead": 0.6,
   "dodgeThrough": ["net", "hack", "splash"],
   "slowNoDodge": true,
