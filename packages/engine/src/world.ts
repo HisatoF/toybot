@@ -1,4 +1,14 @@
-import type { ActionDef, ActionKey, BattleEvent, Belt, FrameRecord, MotionRules, Obstacle, Role } from '@toybot/types';
+import type {
+  ActionDef,
+  ActionKey,
+  BattleEvent,
+  Belt,
+  CounterRule,
+  FrameRecord,
+  MotionRules,
+  Obstacle,
+  Role,
+} from '@toybot/types';
 import type { Bomb, Chaff, Decoy, Loose, Machine, Magnet, Mine, Shot, Turret } from './state';
 
 /**
@@ -40,6 +50,8 @@ export interface World {
   slowNoDodge: boolean;
   /** 読みの時機（rules.readThreat、ADR-172）。無しなら「敵が溜め中」は溜めている間だけ */
   readThreat: { dodgeAt: number } | null;
+  /** 読み勝ちの後の反撃の隙（rules.counter）。無しなら何も起きない */
+  counter: CounterRule | null;
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */
   leap: { mul: number; cd: number } | null;
   lob: { spd: number } | null;

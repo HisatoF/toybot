@@ -13,6 +13,8 @@ export type FxEvent = {
   beam?: boolean;
   boom?: boolean;
   read?: boolean;
+  /** 読み勝ちで武器の待ちが消えた（撃ち返しの合図、rules.counter） */
+  counter?: boolean;
   launch?: boolean;
   /** 癖パーツ（fx-quirks.ts） */
   blink?: boolean;

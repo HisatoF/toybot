@@ -293,7 +293,7 @@
         },
         {
           "if": "always",
-          "do": "keep"
+          "do": "strafe"
         }
       ],
       "at": [
@@ -406,6 +406,10 @@
         }
       ],
       "at": [
+        {
+          "if": "far",
+          "do": "jump"
+        },
         {
           "if": "epulled",
           "do": "lunge"
@@ -1236,7 +1240,7 @@
         },
         {
           "if": "always",
-          "do": "keep"
+          "do": "strafe"
         }
       ],
       "at": [
@@ -1376,6 +1380,10 @@
         }
       ],
       "at": [
+        {
+          "if": "far",
+          "do": "jump"
+        },
         {
           "if": "epulled",
           "do": "lunge"

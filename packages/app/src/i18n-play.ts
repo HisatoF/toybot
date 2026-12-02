@@ -98,6 +98,7 @@ export const PLAY = {
   // クリティカルと装甲
   critPop: { ja: 'クリティカル', en: 'Critical' },
   readCritPop: { ja: '読みクリティカル', en: 'Read crit' },
+  counterPop: { ja: '撃ち返し！', en: 'Counter!' },
   chargedPop: { ja: 'ため撃ち', en: 'Charged' },
   armorS: { ja: '装甲', en: 'Armor' },
   armorHelp: {

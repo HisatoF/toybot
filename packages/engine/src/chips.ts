@@ -81,6 +81,9 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
     // 場が縮み始めた（ステージの shrink、ADR-167）
     case 'shrink':
       return !!ctx.shrink && !ctx.fall && ctx.t >= ctx.shrink.t;
+    // 自分が読み勝った直後（読み勝ちの後の反撃の隙）
+    case 'jread':
+      return ctx.t - (me.evRead ?? -99) <= ctx.justWindow;
     case 'chain5':
       return me.chainN >= 5 && ctx.t - me.lastHit <= 1.5;
   }

@@ -237,6 +237,10 @@
       "price": 300,
       "league": 2
     },
+    "cond.jread": {
+      "price": 300,
+      "league": 1
+    },
     "special.guts": {
       "price": 0,
       "league": 0

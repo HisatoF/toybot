@@ -37,8 +37,8 @@ export const TIPS = {
   },
   tipReadT: { ja: '溜めを読んで避ける', en: 'Read the wind-up' },
   tipReadB: {
-    ja: '黄色く光るのは攻撃の溜め。回避か盾で受けると「読み勝ち」。|読み勝ちから {sec} のあいだ、当たりが必ずクリティカルになる。',
-    en: 'A yellow glow is an attack winding up. Dodge or block it to win the read.|For {sec} after a read, every hit is a critical.',
+    ja: '黄色く光るのは攻撃の溜め。回避か盾で受けると「読み勝ち」。|読み勝つと武器の待ちが消えてすぐ撃ち返せ、{sec} のあいだ当たりが必ずクリティカルになる。',
+    en: 'A yellow glow is an attack winding up. Dodge or block it to win the read.|A read reloads your weapons for an instant counter, and every hit for {sec} is a critical.',
   },
   tipCritT: { ja: 'クリティカルは装甲を無視', en: 'Criticals ignore armor' },
   tipCritB: {

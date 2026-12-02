@@ -28,6 +28,8 @@ import type { FacingRule } from './facing';
 export type { FacingRule } from './facing';
 import type { PushRule } from './push';
 export type { PushRule } from './push';
+import type { CounterRule } from './counter';
+export type { CounterRule } from './counter';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */
@@ -369,8 +371,7 @@ export interface Rules {
    * ねらい: 連射して削るか、ためて決めるか、を作戦で選べるようにする（おもちゃのぜんまいを巻いておく感じ）。無しなら付かない
    */
   subCharge?: { perSec: number; max: number };
-  /** 特殊チップの副の効き目の強さ（主の効き目に対する割合。0.3 = 30%）。無しなら副は効かない */
-  specialSub?: number;
+  specialSub?: number; // 特殊チップの副の効き目の強さ（主に対する割合。0.3 = 30%）。無しなら副は効かない
   /** 装甲（固定値）で引いても、元の傷のこの割合は必ず通る（小さい弾がまったく効かなくなるのを防ぐ）。無しは 0 */
   armorMin?: number;
   /**
@@ -381,10 +382,9 @@ export interface Rules {
    * hisato:「例えば対空するようなパーツ、相手を弾く弾、相手を浮かす時に重量差などに応じて、方向/距離が変わるなど」
    *        「対空バルカンは、対空時の敵にヒットした場合に特攻的にダメージが入る武装のイメージ。押し出し用の武装は別で用意したほうがいい」
    */
-  /** 向きと背後（ADR-169） */
-  facing?: FacingRule;
-  /** 押し込みと壁ばさみ（ADR-171） */
-  push?: PushRule;
+  facing?: FacingRule; // 向きと背後（ADR-169）
+  push?: PushRule; // 押し込みと壁ばさみ（ADR-171）
+  counter?: CounterRule; // 撃ち返し（ADR-174）
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。

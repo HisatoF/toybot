@@ -142,6 +142,7 @@ export function tickSpecials(ctx: World): void {
       me.readsSeen = me.reads;
       me.evRead = ctx.t;
       fresh = true;
+      counterHit(ctx, me);
     }
     const sp = me.sp;
     if (!sp) continue;
@@ -179,4 +180,16 @@ export function tickSpecials(ctx: World): void {
       st.on = on;
     }
   }
+}
+
+/** 読み勝ちの後の反撃の隙（rules.counter）: 読み勝った側はすぐ撃ち返せ、読まれた側は少しのあいだ撃てない */
+function counterHit(ctx: World, me: Machine): void {
+  const c = ctx.counter;
+  if (!c) return;
+  if (c.reset) {
+    me.cd = me.scd = me.lungeCd = 0;
+    if (ctx.rec) ctx.E.push({ f: ctx.fi, from: me.i, counter: true, tx: me.x, ty: me.y });
+  }
+  const en = ctx.M[1 - me.i];
+  if (c.stagger) en.focusRec = Math.max(en.focusRec, c.stagger);
 }
