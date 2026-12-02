@@ -57,7 +57,9 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     return [-uy * me.dir + ux * k, ux * me.dir + uy * k];
   }
   if (mv === 'approach') {
-    if (d > me.s.r + en.s.r + 6) {
+    // 押し込み（ADR-171）: 相手より十分重ければ、くっついても回らずに押し続ける
+    const shove = !!ctx.push && me.s.weight >= en.s.weight * ctx.push.minRatio;
+    if (d > me.s.r + en.s.r + 6 || shove) {
       vx = ux;
       vy = uy;
       // 障害物で相手が見えないときは、真っすぐ押し付けず、障害物の縁を回って近づく（ADR-128）

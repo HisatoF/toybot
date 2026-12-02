@@ -71,5 +71,10 @@
     "arc": 30,
     "sideDeg": 60,
     "backDeg": 120
+  },
+  "push": {
+    "minRatio": 1.5,
+    "pin": 50,
+    "tick": 0.5
   }
 }

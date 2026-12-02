@@ -56,6 +56,8 @@ export interface World {
   edge: number;
   /** 向きと背後（rules.facing、ADR-169）。無しなら向きはない */
   facing: import('@toybot/types').FacingRule | null;
+  /** 押し込みと壁ばさみ（rules.push、ADR-171）。無しなら重なりは半分ずつ解く */
+  push: import('@toybot/types').PushRule | null;
   /** 押し出しの道具（rules.ringOut）。無しなら今までどおり */
   ringOut: { throw: { base: number; min: number; max: number; recoil: number } } | null;
   /** ガードレールのある辺（stage.rails）。地上では越えられず、浮いている間だけ越える */

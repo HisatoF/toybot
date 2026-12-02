@@ -1,6 +1,7 @@
 // フェーズ2：引き寄せと位置の更新
 import { clamp } from './geometry';
 import { shoveProp } from './loose';
+import { pinCheck, pushShare } from './push';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -114,15 +115,18 @@ export function moveMachines(ctx: World): void {
       dy = b.y - a.y,
       d = Math.hypot(dx, dy) || 1,
       mn = a.s.r + b.s.r;
+    if (d < mn + 2) pinCheck(ctx, a, b);
     if (d < mn) {
-      const p = (mn - d) / 2,
+      // 押し込み（ADR-171）: 重なりは重さの比で分けて解く（重い方が進み、軽い方が下がる）。規則がなければ半分ずつ
+      const k = pushShare(ctx, a, b),
+        p = mn - d,
         ux = dx / d,
         uy = dy / d;
       const was = [a.x, a.y, b.x, b.y];
-      a.x -= ux * p;
-      a.y -= uy * p;
-      b.x += ux * p;
-      b.y += uy * p;
+      a.x -= ux * p * (1 - k);
+      a.y -= uy * p * (1 - k);
+      b.x += ux * p * k;
+      b.y += uy * p * k;
       // 場外のあるステージ: 体の重なりを解く動きでは、端の外へ押し出さない（外へ出せるのは押す力と打ち上げだけ）
       if (ctx.fall) {
         const G = ctx.fall;
