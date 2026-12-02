@@ -26,7 +26,6 @@ export type ConditionKey = string;
 export type { ShrinkRule } from './shrink';
 import type { FacingRule } from './facing';
 export type { FacingRule } from './facing';
-export type { SwingRule } from './swing';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */
@@ -380,7 +379,6 @@ export interface Rules {
    */
   /** 向きと背後（ADR-169） */
   facing?: FacingRule;
-  swing?: import('./swing').SwingRule;
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。

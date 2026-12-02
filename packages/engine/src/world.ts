@@ -54,7 +54,6 @@ export interface World {
   edge: number;
   /** 向きと背後（rules.facing、ADR-169）。無しなら向きはない */
   facing: import('@toybot/types').FacingRule | null;
-  swing: import('@toybot/types').SwingRule | null;
   /** 押し出しの道具（rules.ringOut）。無しなら今までどおり */
   ringOut: { throw: { base: number; min: number; max: number; recoil: number } } | null;
   /** ガードレールのある辺（stage.rails）。地上では越えられず、浮いている間だけ越える */
