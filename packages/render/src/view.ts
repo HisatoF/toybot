@@ -68,6 +68,9 @@ type Ev = BattleEvent & {
   finish?: boolean;
 };
 
+/** 寄りとスローの合図にする大きな一撃の傷（耐久のおよそ 8%。ADR-175） */
+export const BIG_HIT = 35;
+
 export class BattleView {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -419,14 +422,15 @@ export class BattleView {
     const w = Math.min(1, (1 - want) * 2.4);
     let lx = ((a.x + b.x) / 2 - 300) * w,
       lz = ((a.y + b.y) / 2 - 300) * w + 10;
-    // 山場の寄り: 読み勝ち・締めの一発・浮かせの直後は、その場所へ少し寄る（すぐ戻る）
+    // 山場の寄り: 読み勝ち・撃ち返し・締めの一発・浮かせ・大きな一撃の直後は、その場所へ寄る（すぐ戻る。ADR-175）
+    let punch = 0;
     if (post === 0) {
-      let punch = 0,
-        px = 0,
+      let px = 0,
         pz = 0;
       this.recent(i, 24, (e, age) => {
-        if (!(e.read || e.finish || e.launch)) return;
-        const v = Math.sin(Math.PI * Math.min(1, age * 1.4)) * (e.finish ? 1 : 0.7);
+        const big = !!e.hit && ((e.dmg as number | undefined) ?? 0) >= BIG_HIT;
+        if (!(e.read || e.counter || e.finish || e.launch || big)) return;
+        const v = Math.sin(Math.PI * Math.min(1, age * 1.4)) * (e.finish ? 1 : big ? 0.75 : 0.85);
         if (v > punch) {
           punch = v;
           px = e.tx - 300;
@@ -434,7 +438,7 @@ export class BattleView {
         }
       });
       if (punch > 0) {
-        want *= 1 - 0.14 * punch;
+        want *= 1 - 0.24 * punch;
         lx += (px - lx) * 0.35 * punch;
         lz += (pz - lz) * 0.35 * punch;
       }
@@ -450,7 +454,8 @@ export class BattleView {
       lx = ko.x - 300;
       lz = ko.y - 300 + 10;
     }
-    const k = this.camSnap ? 1 : 0.06;
+    // 寄るときは速く、戻るときはゆっくり（寄りが見えるように）
+    const k = this.camSnap ? 1 : punch > 0.2 ? 0.14 : 0.06;
     this.camSnap = false;
     this.camDist += (want - this.camDist) * k;
     this.camLook.x += (lx - this.camLook.x) * k;

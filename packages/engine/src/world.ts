@@ -4,6 +4,7 @@ import type {
   BattleEvent,
   Belt,
   CounterRule,
+  PaceRule,
   FrameRecord,
   MotionRules,
   Obstacle,
@@ -52,6 +53,8 @@ export interface World {
   readThreat: { dodgeAt: number } | null;
   /** 読み勝ちの後の反撃の隙（rules.counter）。無しなら何も起きない */
   counter: CounterRule | null;
+  /** 動きの緩急（rules.pace、ADR-175）。無しなら今までどおり */
+  pace: PaceRule | null;
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */
   leap: { mul: number; cd: number } | null;
   lob: { spd: number } | null;

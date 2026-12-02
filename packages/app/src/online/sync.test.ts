@@ -43,9 +43,12 @@ function server() {
 }
 
 const opp = NPCS.find((x) => x.name === LEAGUES[0]!.npcs[0])!;
+// 最初の相手（ハネカエシ）は弾をはね返すので、標準の構成のままではほぼ勝てない（ADR-175 で 7% → 0%）。
+// 作戦チップを1枚（敵がシールド中→ジャンプ）足すと勝てる。送り待ちの確かめなので、その構成で遊ぶ
+const MINE = { ...DEFAULT_BUILD, chips: { ...DEFAULT_BUILD.chips, at: [{ if: 'eguard', do: 'jump' }] } };
 function play(t: TicketView): Queued {
-  const input = { engineVersion: ENGINE_VERSION, a: DEFAULT_BUILD, b: opp, stage: 'open', seed: t.seed };
-  const r = sim(GAME_DATA, DEFAULT_BUILD, opp, 'open', t.seed, false);
+  const input = { engineVersion: ENGINE_VERSION, a: MINE, b: opp, stage: 'open', seed: t.seed };
+  const r = sim(GAME_DATA, MINE, opp, 'open', t.seed, false);
   return { type: 'match', ticket: t, kind: 'league', record: createRecord(input, r) };
 }
 

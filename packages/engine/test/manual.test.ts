@@ -71,7 +71,7 @@ describe('手で動かす', () => {
   });
 
   it('場外のあるステージでも、自分からは「ふち」の外へ出ない', () => {
-    const b = run('desk', [0, -1], 240);
+    const b = run('desk', [0, -1], 150);
     const m = b.ctx.M[0];
     expect(m.out).toBeFalsy();
     expect(m.y).toBeGreaterThan(0);

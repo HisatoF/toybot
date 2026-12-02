@@ -28,8 +28,8 @@ import type { FacingRule } from './facing';
 export type { FacingRule } from './facing';
 import type { PushRule } from './push';
 export type { PushRule } from './push';
-import type { CounterRule } from './counter';
 export type { CounterRule } from './counter';
+export type { PaceRule } from './pace';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */
@@ -372,8 +372,7 @@ export interface Rules {
    */
   subCharge?: { perSec: number; max: number };
   specialSub?: number; // 特殊チップの副の効き目の強さ（主に対する割合。0.3 = 30%）。無しなら副は効かない
-  /** 装甲（固定値）で引いても、元の傷のこの割合は必ず通る（小さい弾がまったく効かなくなるのを防ぐ）。無しは 0 */
-  armorMin?: number;
+  armorMin?: number; // 装甲で引いても元の傷のこの割合は必ず通る（小さい弾が効かなくなるのを防ぐ）。無しは 0
   /**
    * 押し出しの道具（場外のあるステージで効いてくる。飛ぶこと自体はどのステージでも起きる）。無しなら今までどおり。
    * throw = 打ち上げ（掬い上げ）で相手が飛ぶ距離: base ×（打ち上げた側の重さ ÷ 相手の重さ。min〜max に収める）。向きは打ち上げた側から離れる向き。
@@ -384,7 +383,8 @@ export interface Rules {
    */
   facing?: FacingRule; // 向きと背後（ADR-169）
   push?: PushRule; // 押し込みと壁ばさみ（ADR-171）
-  counter?: CounterRule; // 撃ち返し（ADR-174）
+  counter?: import('./counter').CounterRule; // 撃ち返し（ADR-174）
+  pace?: import('./pace').PaceRule; // 動きの緩急（ADR-175）
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。
