@@ -52,7 +52,6 @@ export interface World {
   /** 終盤に場が縮む規則（ステージの shrink、ADR-167）と、今の柵の寄り（端からの幅。縮む前は 0） */
   shrink: import('@toybot/types').ShrinkRule | null;
   edge: number;
-  swing: import('@toybot/types').SwingRule | null;
   /** 押し出しの道具（rules.ringOut）。無しなら今までどおり */
   ringOut: { throw: { base: number; min: number; max: number; recoil: number } } | null;
   /** ガードレールのある辺（stage.rails）。地上では越えられず、浮いている間だけ越える */

@@ -18,7 +18,7 @@
 | wall>dodge | 自分が壁際 | 回避ダッシュ | +21 | 100% | 7.18 | legs.booster | melee +21<br>armor +11 | evasive -11<br>stage.factory -9 |
 | ewall>dodge | 敵が壁際（端に近い） | 回避ダッシュ | +21 | 97% | 7.15 | legs.booster | melee +17<br>armor +11 | evasive -13<br>frame.S -12 |
 | ejustatk>dodge | 敵が攻撃を終えた直後（隙） | 回避ダッシュ | +21 | 79% | 6.24 | legs.booster | frame.L +17<br>treads +17 | stage.blocks -7<br>frame.S -6 |
-| shrink>finish | 場が縮み始めた（15秒から） | 締めの一発 | +19 | 80% | 2.88 | sub.shime | stage.corridor +9<br>evasive +8 | stage.desk -19<br>treads -11 |
+| shrink>finish | 場が縮み始めた（縮むステージだけ） | 締めの一発 | +19 | 80% | 2.88 | sub.shime | stage.corridor +9<br>evasive +8 | stage.desk -19<br>treads -11 |
 | always>place | 常に | 設置物を置く | +19 | 100% | 4.47 | device.mine | melee +30<br>stage.blocks +10 | ranged -10<br>frame.S -10 |
 | ewind>finish | 敵が溜め中（予備動作） | 締めの一発 | +18 | 67% | 2.41 | sub.shime | evasive +30<br>stage.open +7 | melee -18<br>stage.desk -6 |
 | chain5>dodge | 自分が連続ヒット中（5ヒット以上） | 回避ダッシュ | +18 | 100% | 6.91 | legs.booster | stage.desk +8<br>armor +7 | stage.factory -9<br>device -7 |
@@ -41,13 +41,13 @@
 | ejustatk>jump | 敵が攻撃を終えた直後（隙） | ジャンプ（着地で押しのける） | +12 | 78% | 3.81 |  | frame.L +17<br>treads +17 | evasive -12<br>frame.S -7 |
 | emelee>place | 敵が近接武器 | 設置物を置く | +12 | 25% | 1.43 | device.mine | melee +36<br>armor +11 | ranged -12<br>frame.S -12 |
 | ewall>place | 敵が壁際（端に近い） | 設置物を置く | +12 | 96% | 3.41 | device.mine | melee +13<br>stage.desk +6 | frame.S -9<br>stage.open -8 |
-| shrink>dodge | 場が縮み始めた（15秒から） | 回避ダッシュ | +12 | 80% | 4.98 | legs.booster | frame.L +18<br>treads +18 | stage.desk -12<br>evasive -6 |
+| shrink>dodge | 場が縮み始めた（縮むステージだけ） | 回避ダッシュ | +12 | 80% | 4.98 | legs.booster | frame.L +18<br>treads +18 | stage.desk -12<br>evasive -6 |
 | chain3>strafe | 自分が連続ヒット中（3ヒット以上） | 横に回り込む | +11 | 100% | 4.64 |  | frame.L +5<br>ranged +5 | melee -14<br>stage.factory -7 |
 | near>place | 敵が近い（120以内） | 設置物を置く | +11 | 50% | 1.9 | device.mine | melee +18<br>guard +6 | frame.S -11<br>evasive -7 |
 | emelee>dodge | 敵が近接武器 | 回避ダッシュ | +11 | 25% | 3.02 | legs.booster | melee +33<br>armor +9 | ranged -11<br>frame.S -11 |
 | always>strafe | 常に | 横に回り込む | +10 | 100% | 1.16 |  | stage.blocks +8<br>ranged +5 | melee -14<br>stage.factory -10 |
 | chain5>strafe | 自分が連続ヒット中（5ヒット以上） | 横に回り込む | +10 | 100% | 2.91 |  | evasive +6<br>frame.L +6 | melee -15<br>frame.S -6 |
-| shrink>jump | 場が縮み始めた（15秒から） | ジャンプ（着地で押しのける） | +10 | 80% | 3.38 |  | frame.L +10<br>treads +10 | stage.desk -10<br>melee -8 |
+| shrink>jump | 場が縮み始めた（縮むステージだけ） | ジャンプ（着地で押しのける） | +10 | 80% | 3.38 |  | frame.L +10<br>treads +10 | stage.desk -10<br>melee -8 |
 | ewind>place | 敵が溜め中（予備動作） | 設置物を置く | +10 | 75% | 2.41 | device.mine | melee +5<br>stage.factory +5 | frame.S -7 |
 | ehp50>dodge | 敵の耐久が半分以下 | 回避ダッシュ | +10 | 89% | 4.5 | legs.booster | frame.L +8<br>treads +8 | evasive -6<br>stage.factory -5 |
 | chain5>jump | 自分が連続ヒット中（5ヒット以上） | ジャンプ（着地で押しのける） | +9 | 100% | 4.01 |  | frame.L +17<br>treads +17 | evasive -15<br>frame.S -9 |
@@ -67,12 +67,12 @@
 | ejustatk>place | 敵が攻撃を終えた直後（隙） | 設置物を置く | +7 | 78% | 2.84 | device.mine | melee +13<br>guard +5 | frame.S -7 |
 | nolos>finish | 敵が障害物で見えない | 締めの一発 | +6 | 65% | 2.41 | sub.shime | stage.blocks +8<br>stage.factory +7 | stage.open -6<br>stage.corridor -6 |
 | hp50>place | 自分の耐久が半分以下 | 設置物を置く | +6 | 98% | 2.97 | device.mine | stage.factory +6<br>melee +5 | frame.S -5 |
-| shrink>place | 場が縮み始めた（15秒から） | 設置物を置く | +6 | 80% | 2.44 | device.mine | stage.factory +7 | stage.open -6<br>stage.desk -6 |
+| shrink>place | 場が縮み始めた（縮むステージだけ） | 設置物を置く | +6 | 80% | 2.44 | device.mine | stage.factory +7 | stage.open -6<br>stage.desk -6 |
 | eguard>dodge | 敵がシールド中 | 回避ダッシュ | +6 | 40% | 2.8 | legs.booster | guard +6<br>stage.corridor +5 | treads -6<br>stage.open -6 |
 | always>retreat | 常に | 距離をとる | +5 | 100% | 1.1 |  | evasive +17<br>stage.blocks +9 | melee -12<br>armor -7 |
-| shrink>retreat | 場が縮み始めた（15秒から） | 距離をとる | +5 | 80% | 0.85 |  | evasive +11<br>stage.factory +6 | stage.open -7<br>treads -5 |
+| shrink>retreat | 場が縮み始めた（縮むステージだけ） | 距離をとる | +5 | 80% | 0.85 |  | evasive +11<br>stage.factory +6 | stage.open -7<br>treads -5 |
 | hp50>strafe | 自分の耐久が半分以下 | 横に回り込む | +5 | 97% | 1.02 |  | evasive +6<br>frame.L +5 | stage.factory -9<br>melee -9 |
-| shrink>strafe | 場が縮み始めた（15秒から） | 横に回り込む | +5 | 80% | 0.85 |  | evasive +11 | melee -7<br>stage.factory -5 |
+| shrink>strafe | 場が縮み始めた（縮むステージだけ） | 横に回り込む | +5 | 80% | 0.85 |  | evasive +11 | melee -7<br>stage.factory -5 |
 | always>sub | 常に | サブ武器を撃つ | +5 | 100% | 9.72 |  | stage.blocks +5 | stage.desk -5<br>frame.S -5 |
 | wall>lunge | 自分が壁際 | 踏み込み | +5 | 95% | 3.87 | main.hammer | frame.S +15<br>evasive +9 | treads -9<br>melee -9 |
 | ejustdodge>lunge | 敵が回避した直後 | 踏み込み | +5 | 21% | 0.98 | main.hammer | evasive +17<br>guard +5 | treads -5<br>melee -5 |
@@ -156,7 +156,7 @@
 | chain3>focus | 自分が連続ヒット中（3ヒット以上） | 集中射撃 | +1 | 100% | 4.47 |  | stage.open +5 | stage.factory -6<br>stage.desk -6 |
 | hp50>lunge | 自分の耐久が半分以下 | 踏み込み | +1 | 97% | 3.32 | main.hammer | frame.S +17<br>stage.desk +5 | melee -13<br>frame.M -7 |
 | nolos>lunge | 敵が障害物で見えない | 踏み込み | +1 | 48% | 1.2 | main.hammer | stage.factory +5 | stage.corridor -7 |
-| shrink>lunge | 場が縮み始めた（15秒から） | 踏み込み | +1 | 79% | 3 | main.hammer | frame.S +13<br>stage.factory +6 | melee -11<br>stage.corridor -9 |
+| shrink>lunge | 場が縮み始めた（縮むステージだけ） | 踏み込み | +1 | 79% | 3 | main.hammer | frame.S +13<br>stage.factory +6 | melee -11<br>stage.corridor -9 |
 | eair>finish | 敵が空中（ジャンプ・浮かされ中） | 締めの一発 | +1 | 49% | 1.36 | sub.shime device.spring | melee +5 |  |
 | ejustdodge>place | 敵が回避した直後 | 設置物を置く | +1 | 20% | 0.67 | device.mine | evasive +5<br>stage.desk +5 | stage.factory -5 |
 | ewind>guard | 敵が溜め中（予備動作） | 盾を構える | +1 | 76% | 6.51 |  | frame.L +9<br>treads +9 | frame.S -6<br>stage.blocks -5 |
@@ -194,7 +194,7 @@
 | ewall>focus | 敵が壁際（端に近い） | 集中射撃 | 0 | 97% | 3.64 |  | evasive +10 | melee -12 |
 | nolos>focus | 敵が障害物で見えない | 集中射撃 | 0 | 69% | 2.3 |  |  |  |
 | chain5>focus | 自分が連続ヒット中（5ヒット以上） | 集中射撃 | 0 | 100% | 3.51 |  | evasive +6 | melee -11<br>stage.factory -9 |
-| shrink>focus | 場が縮み始めた（15秒から） | 集中射撃 | 0 | 80% | 2.57 |  | evasive +8 | melee -7 |
+| shrink>focus | 場が縮み始めた（縮むステージだけ） | 集中射撃 | 0 | 80% | 2.57 |  | evasive +8 | melee -7 |
 | ehp50>lunge | 敵の耐久が半分以下 | 踏み込み | 0 | 70% | 2.08 | main.hammer | evasive +8<br>frame.S +8 | melee -12<br>stage.corridor -9 |
 | chain5>lunge | 自分が連続ヒット中（5ヒット以上） | 踏み込み | 0 | 4% | 0.04 | main.hammer |  |  |
 | eguard>finish | 敵がシールド中 | 締めの一発 | 0 | 2% | 0.08 | sub.shime |  |  |
@@ -236,16 +236,16 @@
 | ehp50>guard | 敵の耐久が半分以下 | 盾を構える | -1 | 83% | 7.38 |  | evasive +6 |  |
 | wall>guard | 自分が壁際 | 盾を構える | -1 | 99% | 10.88 |  | evasive +7<br>stage.blocks +5 | stage.open -5<br>stage.factory -5 |
 | chain3>guard | 自分が連続ヒット中（3ヒット以上） | 盾を構える | -1 | 100% | 12.24 |  | evasive +13 | melee -8<br>armor -6 |
-| shrink>guard | 場が縮み始めた（15秒から） | 盾を構える | -1 | 80% | 7.93 |  | stage.corridor +5 | stage.factory -5 |
+| shrink>guard | 場が縮み始めた（縮むステージだけ） | 盾を構える | -1 | 80% | 7.93 |  | stage.corridor +5 | stage.factory -5 |
 | emelee>hold | 敵が近接武器 | その場に留まる | -2 | 25% | 0.25 |  |  | melee -5 |
 | ejustatk>hold | 敵が攻撃を終えた直後（隙） | その場に留まる | -2 | 79% | 6.67 |  | stage.factory +5 | stage.open -6 |
 | emelee>approach | 敵が近接武器 | 接近する | -2 | 25% | 0.25 |  |  | melee -8 |
 | ewind>approach | 敵が溜め中（予備動作） | 接近する | -2 | 77% | 6.49 |  | stage.blocks +8 | stage.open -5 |
 | emelee>retreat | 敵が近接武器 | 距離をとる | -2 | 25% | 0.25 |  |  | melee -5 |
-| shrink>keep | 場が縮み始めた（15秒から） | 射程ギリギリを保つ | -2 | 80% | 0.87 |  | stage.corridor +5 | stage.factory -6 |
+| shrink>keep | 場が縮み始めた（縮むステージだけ） | 射程ギリギリを保つ | -2 | 80% | 0.87 |  | stage.corridor +5 | stage.factory -6 |
 | ehp50>hide | 敵の耐久が半分以下 | 障害物に隠れる | -2 | 66% | 0.67 |  |  | evasive -7 |
 | ewall>hide | 敵が壁際（端に近い） | 障害物に隠れる | -2 | 78% | 3.8 |  |  | frame.S -6<br>stage.factory -5 |
-| shrink>hide | 場が縮み始めた（15秒から） | 障害物に隠れる | -2 | 60% | 0.63 |  |  | evasive -6 |
+| shrink>hide | 場が縮み始めた（縮むステージだけ） | 障害物に隠れる | -2 | 60% | 0.63 |  |  | evasive -6 |
 | ehp50>focus | 敵の耐久が半分以下 | 集中射撃 | -2 | 84% | 2.33 |  |  |  |
 | emelee>focus | 敵が近接武器 | 集中射撃 | -2 | 25% | 1.28 |  |  | melee -8 |
 | emelee>lunge | 敵が近接武器 | 踏み込み | -2 | 25% | 1.27 | main.hammer |  | melee -5 |
@@ -261,7 +261,7 @@
 | ehp50>hold | 敵の耐久が半分以下 | その場に留まる | -4 | 84% | 0.88 |  | stage.blocks +9 |  |
 | ewall>hold | 敵が壁際（端に近い） | その場に留まる | -4 | 98% | 3.36 |  | stage.blocks +6 | frame.S -9<br>stage.desk -6 |
 | hp30>approach | 自分の耐久が3割以下 | 接近する | -4 | 88% | 0.9 |  |  | evasive -7 |
-| shrink>approach | 場が縮み始めた（15秒から） | 接近する | -4 | 80% | 0.83 |  | armor +6<br>frame.L +6 | stage.factory -8<br>evasive -6 |
+| shrink>approach | 場が縮み始めた（縮むステージだけ） | 接近する | -4 | 80% | 0.83 |  | armor +6<br>frame.L +6 | stage.factory -8<br>evasive -6 |
 | always>keep | 常に | 射程ギリギリを保つ | -4 | 100% | 1.16 |  | stage.blocks +6 | stage.desk -5 |
 | hp30>keep | 自分の耐久が3割以下 | 射程ギリギリを保つ | -4 | 88% | 0.92 |  | frame.L +8<br>treads +8 |  |
 | ehp50>keep | 敵の耐久が半分以下 | 射程ギリギリを保つ | -4 | 84% | 0.89 |  | frame.L +7<br>treads +7 | stage.factory -7<br>frame.S -5 |
@@ -269,7 +269,7 @@
 | ewind>sub | 敵が溜め中（予備動作） | サブ武器を撃つ | -4 | 65% | 3.84 |  | evasive +17<br>frame.S +7 | melee -8<br>guard -6 |
 | near>lunge | 敵が近い（120以内） | 踏み込み | -4 | 100% | 4.63 | main.hammer | frame.S +14<br>stage.open +8 | melee -13<br>stage.corridor -11 |
 | hp50>hold | 自分の耐久が半分以下 | その場に留まる | -5 | 97% | 1.02 |  | stage.blocks +7<br>armor +5 | frame.S -6<br>stage.open -5 |
-| shrink>hold | 場が縮み始めた（15秒から） | その場に留まる | -5 | 80% | 0.85 |  | stage.blocks +5<br>stage.desk +5 | stage.open -6 |
+| shrink>hold | 場が縮み始めた（縮むステージだけ） | その場に留まる | -5 | 80% | 0.85 |  | stage.blocks +5<br>stage.desk +5 | stage.open -6 |
 | hp50>approach | 自分の耐久が半分以下 | 接近する | -5 | 97% | 1 |  | stage.blocks +5 | stage.desk -7 |
 | ewall>approach | 敵が壁際（端に近い） | 接近する | -5 | 98% | 4.07 |  | armor +5<br>frame.L +5 | stage.factory -6<br>evasive -5 |
 | nolos>approach | 敵が障害物で見えない | 接近する | -5 | 71% | 17.65 |  | melee +6<br>armor +5 | stage.factory -6 |
@@ -285,7 +285,7 @@
 | chain5>approach | 自分が連続ヒット中（5ヒット以上） | 接近する | -7 | 100% | 4.19 |  | frame.L +9<br>treads +9 | frame.S -11<br>stage.factory -5 |
 | chain3>hold | 自分が連続ヒット中（3ヒット以上） | その場に留まる | -9 | 100% | 5.13 |  | stage.blocks +11<br>frame.L +7 | frame.S -10<br>stage.open -8 |
 | hp50>sub | 自分の耐久が半分以下 | サブ武器を撃つ | -9 | 99% | 4.82 |  | frame.L +13<br>treads +13 | stage.open -10<br>guard -6 |
-| shrink>sub | 場が縮み始めた（15秒から） | サブ武器を撃つ | -9 | 80% | 4.27 |  | stage.blocks +9<br>frame.L +7 | evasive -7<br>stage.open -5 |
+| shrink>sub | 場が縮み始めた（縮むステージだけ） | サブ武器を撃つ | -9 | 80% | 4.27 |  | stage.blocks +9<br>frame.L +7 | evasive -7<br>stage.open -5 |
 | far>hold | 敵が射程外 | その場に留まる | -10 | 100% | 1.35 |  | stage.blocks +14<br>stage.corridor +8 | frame.S -12<br>stage.factory -9 |
 | always>hold | 常に | その場に留まる | -11 | 100% | 1.16 |  | stage.blocks +13<br>frame.L +9 | frame.S -14<br>evasive -9 |
 | always>approach | 常に | 接近する | -11 | 100% | 1.1 |  | frame.L +15<br>treads +15 | frame.S -13<br>evasive -13 |
