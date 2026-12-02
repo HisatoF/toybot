@@ -1,6 +1,5 @@
 /**
  * 画面の入口。タイトルからホーム（行き先を選ぶ画面、ADR-137）に入り、ガレージで組み（ADR-098）、対戦でリーグの次の相手へ挑む（ADR-096）。
- *
  * URL で観戦もできる: ?a=ドスコイ&b=ピョンタ&stage=blocks&seed=42 （a・b を付けると NPC どうしの観戦）
  * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数と、場外のあるステージの「ふち」の帯を表示
  */
@@ -42,6 +41,7 @@ import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { applyZoom } from './fit-zoom';
 import { devStats } from './dev-stats';
 import { RunScreen } from './run-screen';
+import { TipsScreen } from './tips-screen';
 import { runFoe, type RunState } from './run';
 import { sound } from './audio/player';
 import { guidePlayed } from './guide';
@@ -64,11 +64,10 @@ const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length
 const npc = (name: string | null): Build | undefined => NPCS.find((n) => n.name === name);
 const randomStage = (): StageKey => pick(Object.keys(GAME_DATA.stages));
 const randomSeed = () => Math.floor(Math.random() * 1e9);
-
 // 言語: URL > 保存 > 端末の言語
 setLang((q.get('lang') || loadLang() || (navigator.language.startsWith('ja') ? 'ja' : 'en')) as Lang);
 
-type Screen = 'title' | MenuPlace | 'run' | 'garage' | 'battle';
+type Screen = 'title' | MenuPlace | 'run' | 'tips' | 'garage' | 'battle';
 const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'versus' || s === 'watch';
 let screen: Screen = 'title';
 const watching = q.has('a') || q.has('b');
@@ -286,6 +285,9 @@ function startRun(r: RunState): void {
   show('battle');
 }
 const runScr = new RunScreen({ mine: () => garage.build, fight: startRun, home: () => show('home') });
+/** メニューの仲間でない、見出し付きの画面（勝ち抜き戦・ヒント集）: 描き直しと、パッドの最初の焦点 */
+const tipsScr = new TipsScreen(() => show('home'));
+const pages: Partial<Record<Screen, RunScreen | TipsScreen>> = { run: runScr, tips: tipsScr };
 const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, startFight, () => show('home'));
 // ホーム・対戦・予想と観戦（menu-screens.ts）
 const menus = new MenuScreens({
@@ -347,10 +349,10 @@ function show(s: Screen): void {
   screen = s;
   if (s !== 'battle') watchFromMenu = false;
   $('homeBtn').hidden = !watchFromMenu;
-  for (const k of ['title', 'home', 'versus', 'watch', 'run', 'garage', 'battle'] as const)
+  for (const k of ['title', 'home', 'versus', 'watch', 'run', 'tips', 'garage', 'battle'] as const)
     $(`${k}Scr`).hidden = s !== k;
   if (isMenu(s)) menus.render(s);
-  else if (s === 'run') runScr.render();
+  else pages[s]?.render();
   // 切り替えは短くふわっと出す（動きを減らす設定なら CSS 側で止める）
   const el = $(`${s}Scr`);
   el.classList.remove('enter');
@@ -375,7 +377,7 @@ function labels(): void {
   battle.labels();
   garage.render();
   if (isMenu(screen)) menus.render(screen);
-  else if (screen === 'run') runScr.render();
+  else pages[screen]?.render();
   title.labels();
 }
 // 設定の窓（タイトルとガレージの歯車から）
@@ -463,10 +465,9 @@ const padCtx: PadContext = {
   cycleTab: (d) => garage.cycleTab(d),
   cycleSlot: (d) => garage.cycleSlot(d),
   fight: () => (isMenu(screen) ? menus.start(screen) : screen === 'run' ? runScr.first()?.click() : garage.fight()),
-  first: () => (isMenu(screen) ? menus.first(screen) : screen === 'run' ? runScr.first() : null),
+  first: () => (isMenu(screen) ? menus.first(screen) : (pages[screen]?.first() ?? null)),
 };
 const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
-
 applySettings(settings());
 if (watching) watchMatch(true);
 else show(q.has('skip') ? 'home' : 'title');

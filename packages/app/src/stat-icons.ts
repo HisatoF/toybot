@@ -77,3 +77,8 @@ export function keyLabel(key: string, text: string, iconOnly = false, size = 16)
   const k = BY_KEY[key];
   return k ? statLabel(k, text, iconOnly, size) : text;
 }
+
+/** 絵（SVG）の中に置く印。x, y は左上、size は一辺（ヒント集の絵で使う） */
+export function statIconAt(k: StatIcon, x: number, y: number, size: number): string {
+  return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PATH[k]}</svg>`;
+}

@@ -125,6 +125,8 @@
 .hart,
 .mart,
 .sart,
+.tcart,
+.tdart,
 .on-mat {
   --fg: var(--paper); /* 文字・選んでいる物の塗り */
   --on-fg: var(--ink); /* --fg で塗った物の上の文字 */
@@ -174,6 +176,8 @@
 .htile,
 .mcard,
 .vsbar,
+.tcard,
+.tipdetail,
 .on-paper {
   --fg: var(--ink);
   --on-fg: var(--card);

@@ -12,6 +12,7 @@ import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
 import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
 import { scoutCard } from './scout';
+import { unseenCount } from './tips';
 import { bracket } from './bracket';
 import { frameName, getLang, leagueName, npcName, stageName, t } from './i18n';
 
@@ -59,7 +60,20 @@ export class MenuScreens {
 
   /** 見出しの右端（コインと⚙）は index.html に置き、コインの数だけ描き直す */
   private money(p: MenuPlace): void {
-    $(`${p}Money`).replaceChildren(moneyChip(this.hk.money()));
+    $(`${p}Money`).replaceChildren(...(p === 'home' ? [this.tipsBtn()] : []), moneyChip(this.hk.money()));
+  }
+
+  /** ヒント集の入口（ホームの見出しの右、コインの左）。まだ読んでいないヒントがあれば点を付ける */
+  private tipsBtn(): HTMLButtonElement {
+    const b = h('button', 'ghost htips') as HTMLButtonElement;
+    b.innerHTML = navIcon('tips', 18);
+    b.append(h('span', '', t('navTips')));
+    if (unseenCount()) {
+      b.append(h('i', 'tdotnew'));
+      b.title = t('tipsUnread');
+    }
+    b.onclick = () => this.hk.go('tips');
+    return b;
   }
 
   render(p: MenuPlace): void {

@@ -6,7 +6,7 @@ export { rngF } from './rng';
 export { clamp, segBlocked } from './geometry';
 export { stats, sized } from './stats';
 export type { MachineStats, ResolvedPart } from './stats';
-export { battleResult, createBattle, handAt, sim, stepBattle } from './sim';
+export { battleResult, createBattle, handAt, MAX_T as MATCH_SEC, sim, stepBattle } from './sim';
 export type { Battle, Hand } from './sim';
 export type { BattleResult, Bomb, Chaff, Decoy, Machine, Magnet, Mine, Shot, Turret } from './state';
 export { ENGINE_VERSION } from './version';

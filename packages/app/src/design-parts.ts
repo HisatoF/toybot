@@ -11,6 +11,7 @@ import { shopTabs } from './shop-screen';
 import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
 import { bracket } from './bracket';
+import { TipsScreen } from './tips-screen';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -117,4 +118,6 @@ function demoNav(): void {
 demo('dsList', 'dsSheetQuirk', 'loot:1');
 demoShop();
 demoNav();
+// ヒント集（本番の TipsScreen をそのまま）
+new TipsScreen(() => {}).render();
 demo(null, 'dsSheetPlain', 'main.scatter');

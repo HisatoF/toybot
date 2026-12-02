@@ -1,0 +1,514 @@
+/* ---------- ヒント集（tips-screen.ts、ADR-170） ---------- */
+/* 左に分類のタブと札の一覧（見つける）、右に選んだヒントの詳しく（分かる）。右の板の大きさは中身で変えない */
+#tipsBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 460px;
+  gap: 20px;
+  overflow: hidden;
+}
+.tipsleft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.tipcats {
+  flex: none;
+}
+.tipcats button {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+.tipcats small {
+  font-size: var(--fs-xs);
+  opacity: 0.7;
+}
+/* まだ読んでいない物がある印（タブ・ホームの入口） */
+.tdotnew {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 0 2px var(--surface-sunk);
+}
+.tiplist {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: 2px 6px 8px 2px;
+}
+/* ヒントの札: 絵が主役、下に見出しと要の数字 */
+.tcard {
+  font: inherit;
+  color: var(--fg);
+  text-align: left;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
+  padding: 8px 8px 10px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    border-color var(--dur-fast);
+}
+.tcard:hover,
+.tcard:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--fill-5);
+}
+.tcard.on {
+  border-color: var(--a);
+}
+.tcart,
+.tdart {
+  display: block;
+  border-radius: var(--r-md);
+  background: radial-gradient(circle at 50% 60%, var(--bg-lit), var(--bg));
+  overflow: hidden;
+}
+.tcart .tart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 240 / 150;
+}
+.tcname {
+  font-weight: 900;
+  font-size: var(--fs-md);
+  line-height: 1.35;
+  padding: 0 4px;
+}
+.tcfoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 0 4px;
+}
+.tcfoot .n {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+}
+/* 要の数字の札（見出しの横・札の下） */
+.tkey {
+  font-size: var(--fs-sm);
+  font-weight: 900;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--glow-fg);
+  white-space: nowrap;
+}
+
+/* 詳しくの板 */
+.tipdetail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.tdart .tart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 240 / 150;
+}
+.tdhead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tdhead h3 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 900;
+}
+.tdhead .tkey {
+  font-size: var(--fs-lg);
+}
+.tdcat {
+  flex-basis: 100%;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+.tdbody p {
+  margin: 0 0 8px;
+  font-size: var(--fs-base);
+  line-height: 1.7;
+}
+.tdbody .tnum {
+  color: var(--glow-fg);
+  font-size: var(--fs-lg);
+}
+.tdsee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--edge);
+}
+.tdsee b {
+  flex-basis: 100%;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.tdsee .chip {
+  font-size: var(--fs-sm);
+}
+
+/* ホームの見出しの入口 */
+#homeMoney {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.htips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+.htips .tdotnew {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+/* ---------- ヒントの絵（tips-art.ts）。マットの窓に、試合の画面と同じ意味の色で ---------- */
+.tart text {
+  font-family: var(--font);
+  font-weight: 900;
+  font-size: var(--fs-sm);
+  fill: var(--fg);
+}
+.tart .tt.big {
+  font-size: var(--fs-xl);
+}
+.tart .tt.small {
+  font-size: var(--fs-xs);
+}
+.tart .tt.dim {
+  fill: var(--muted);
+}
+.tart .tt.side,
+.tart .tt.glow {
+  fill: var(--glow);
+}
+.tart .tt.back {
+  fill: var(--worse);
+}
+.tart .tt.read {
+  fill: var(--read);
+}
+.tart .tt.ink,
+.tart .tt.onink {
+  fill: var(--ink);
+}
+/* マシン（見下ろし） */
+.tm rect,
+.tm circle {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.tm.ta > rect:first-child {
+  fill: var(--a);
+}
+.tm.tb > rect:first-child {
+  fill: var(--b);
+}
+.tm .gun {
+  fill: var(--ink);
+}
+.tm .tur {
+  fill: var(--paper);
+}
+.tm.dim,
+.tm.ghost {
+  opacity: 0.4;
+}
+/* 向きの扇: 正面・横・背後 */
+.tz0 {
+  fill: var(--fill-2);
+}
+.tz1 {
+  fill: rgba(255, 200, 69, 0.22);
+  stroke: rgba(255, 200, 69, 0.5);
+}
+.tz2 {
+  fill: rgba(255, 138, 122, 0.3);
+  stroke: rgba(255, 138, 122, 0.6);
+}
+.tart line,
+.tarr line {
+  stroke: var(--fg);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.tl.shot {
+  stroke: var(--glow);
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+}
+.tl.dim,
+.tarr.dim line {
+  stroke: var(--fill-5);
+}
+.tl.edge {
+  stroke: var(--worse);
+  stroke-width: 3;
+  stroke-dasharray: 8 5;
+}
+.tl.hand {
+  stroke: var(--fg);
+  stroke-width: 4;
+}
+.tl.lensh {
+  stroke: var(--paper);
+  stroke-width: 9;
+}
+.tarr path {
+  fill: var(--fg);
+}
+.tarr.dim path {
+  fill: var(--fill-5);
+}
+.tarr.glow line {
+  stroke: var(--glow);
+  stroke-width: 3;
+}
+.tarr.glow path {
+  fill: var(--glow);
+}
+.tspark {
+  fill: var(--glow);
+}
+.tno {
+  stroke: var(--worse);
+  stroke-width: 3;
+  stroke-linecap: round;
+  fill: none;
+}
+.tcheck {
+  stroke: var(--good);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.tcheck.ink {
+  stroke: var(--ink);
+}
+.twind {
+  fill: rgba(255, 200, 69, 0.25);
+  stroke: var(--glow);
+  stroke-width: 3;
+}
+.tread {
+  fill: rgba(155, 140, 255, 0.25);
+  stroke: var(--read);
+  stroke-width: 3;
+}
+.treadc,
+.tcrit {
+  color: var(--read);
+}
+.tcrit {
+  color: var(--glow);
+}
+.tbullet {
+  fill: var(--glow);
+}
+.tplate {
+  fill: none;
+  stroke: var(--fill-6);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.tplate.broken {
+  stroke-dasharray: 10 8;
+}
+.tplateb {
+  fill: var(--fill-6);
+}
+.tplate0 {
+  fill: none;
+  stroke: var(--fill-5);
+  stroke-dasharray: 4 4;
+}
+.tfence0 {
+  fill: none;
+  stroke: var(--fill-5);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.tfence {
+  fill: rgba(255, 200, 69, 0.12);
+  stroke: var(--wood);
+  stroke-width: 4;
+}
+.tclock,
+.tw,
+.tspd {
+  color: var(--fg);
+}
+.to {
+  color: var(--glow);
+}
+.thp {
+  color: var(--worse);
+}
+.tdial {
+  fill: var(--fill-2);
+  stroke: var(--fg);
+  stroke-width: 3;
+}
+.tbar0 {
+  fill: var(--fill-2);
+}
+.tbar {
+  fill: var(--a);
+}
+.tbar.b {
+  fill: var(--b);
+}
+.tbar.hpb {
+  fill: var(--worse);
+}
+.tbarw {
+  fill: var(--paper);
+}
+.tbaro {
+  fill: var(--glow);
+}
+.tcharge {
+  fill: var(--glow);
+}
+/* 待つほど満ちる: 3 つの段を薄い順に */
+.tcharge.c0 {
+  opacity: 0.35;
+}
+.tcharge.c1 {
+  opacity: 0.65;
+}
+.tcrown {
+  fill: var(--glow);
+}
+.tdesk {
+  fill: rgba(232, 220, 198, 0.16);
+}
+.tmove {
+  stroke: var(--fill-5);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.tprop {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.tprop2 {
+  fill: var(--tape);
+}
+.tchip {
+  fill: var(--fill-2);
+  stroke: var(--fill-4);
+  stroke-width: 1.5;
+}
+.tchip.on {
+  fill: var(--a);
+  stroke: var(--a);
+}
+.tchip.readc {
+  stroke: var(--read);
+  stroke-width: 3;
+}
+.tchip.glowc {
+  stroke: var(--glow);
+  stroke-width: 3;
+}
+.tpip {
+  fill: var(--fill-5);
+}
+.teye {
+  fill: none;
+  stroke: var(--read);
+  stroke-width: 3;
+}
+.teyec,
+.tdot {
+  fill: var(--read);
+}
+.tpart rect {
+  fill: var(--fill-5);
+  stroke: var(--fg);
+  stroke-width: 1.5;
+}
+.tq1 {
+  fill: var(--glow);
+}
+.tq2 {
+  fill: var(--read);
+}
+.taura {
+  fill: none;
+  stroke: var(--glow);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+.taura2 {
+  fill: rgba(255, 200, 69, 0.18);
+}
+.tlens {
+  fill: rgba(255, 255, 255, 0.12);
+  stroke: var(--paper);
+  stroke-width: 6;
+}
+.tkb {
+  fill: var(--fill-3);
+  stroke: var(--fg);
+  stroke-width: 1.5;
+}
+.tkeyar {
+  fill: var(--fg);
+}
+.tpath {
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 3;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+.tcoin {
+  fill: var(--glow);
+  stroke: var(--coin-deep);
+  stroke-width: 2;
+}
+
+/* デザインの見本ページ */
+.ds-tips #tipsScr {
+  height: 640px;
+  display: flex;
+}
