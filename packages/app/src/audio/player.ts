@@ -6,14 +6,34 @@
  * - ファイルは初めて使うときに読む。読めない音は黙って鳴らさない（素材が揃う前でも画面は動く）
  * - 同じ音は SoundDef.gap の間は重ねない。命中などは少し高さを揺らして同じ音の繰り返しに聞こえにくくする
  * - 画面が隠れたら止め、戻ったら続ける
+ * - 試合の場の環境音（ambience.ts）はループで重ね、効果音の音量に従う。BGM を下げるときは一緒に下げる
  */
+import type { AmbLayer } from './ambience';
 import { MUSIC, SOUNDS, type MusicKey, type SoundKey } from './sounds';
 
 const DIR = 'sounds/';
 /** BGM の切り替えのつなぎ（秒） */
 const FADE = 0.8;
 /** 高さを揺らす音 */
-const WOBBLE = new Set<SoundKey>(['fire', 'hit', 'hitBig', 'boom', 'bounce', 'click']);
+const WOBBLE = new Set<SoundKey>([
+  'fire',
+  'fireRocket',
+  'fireCannon',
+  'throw',
+  'hit',
+  'hitBig',
+  'hitHuge',
+  'crit',
+  'pin',
+  'ricochet',
+  'boom',
+  'bounce',
+  'dash',
+  'dodge',
+  'click',
+]);
+/** 環境音の入りと切り替えのつなぎ（秒） */
+const AMB_FADE = 1.2;
 
 export interface Volumes {
   master: number;
@@ -35,6 +55,10 @@ export class SoundPlayer {
   private buffers = new Map<string, Promise<AudioBuffer | null>>();
   private lastAt = new Map<SoundKey, number>();
   private track: Track | null = null;
+  /** 今の環境音（鳴らし始める前に頼まれた分も持っておく） */
+  private ambBus!: GainNode;
+  private amb: { key: string; layers: AmbLayer[]; srcs: AudioBufferSourceNode[]; gain: GainNode } | null = null;
+  private wantAmb: AmbLayer[] | null = null;
   /** 鳴らし始める前に頼まれた BGM（鳴らし始めたら流す） */
   private wantMusic: MusicKey | null = null;
   private vol: Volumes = { master: 100, bgm: 50, se: 75 };
@@ -65,13 +89,16 @@ export class SoundPlayer {
     this.bgmBus = ctx.createGain();
     this.seBus = ctx.createGain();
     this.bgmBus.connect(this.master);
+    this.ambBus = ctx.createGain();
     this.seBus.connect(this.master);
+    this.ambBus.connect(this.seBus);
     this.master.connect(ctx.destination);
     this.applyVolumes();
     // よく使う音は先に読んでおく
     for (const k of ['click', 'fire', 'hit', 'intro', 'go'] as SoundKey[])
       for (const f of SOUNDS[k].files) void this.load(f);
     if (this.wantMusic) this.music(this.wantMusic);
+    if (this.wantAmb) this.ambience(this.wantAmb);
   }
 
   setVolumes(v: Volumes): void {
@@ -87,6 +114,7 @@ export class SoundPlayer {
     this.master.gain.setTargetAtTime(curve(this.vol.master), now, 0.03);
     this.bgmBus.gain.setTargetAtTime(curve(this.vol.bgm) * this.duckBy, now, 0.15);
     this.seBus.gain.setTargetAtTime(curve(this.vol.se), now, 0.03);
+    this.ambBus.gain.setTargetAtTime(0.5 + 0.5 * this.duckBy, now, 0.15);
   }
 
   private load(file: string): Promise<AudioBuffer | null> {
@@ -102,8 +130,11 @@ export class SoundPlayer {
     return p;
   }
 
-  /** 効果音を鳴らす。pan は左右（-1〜1）。鳴らし始める前・音量0・間が空いていないときは何もしない */
-  play(key: SoundKey, pan = 0): void {
+  /**
+   * 効果音を鳴らす。pan は左右（-1〜1）、vol は大きさ（SoundDef.gain に掛ける）。
+   * 鳴らし始める前・音量0・間が空いていないときは何もしない
+   */
+  play(key: SoundKey, pan = 0, vol = 1): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || this.vol.master === 0 || this.vol.se === 0) return;
     const def = SOUNDS[key];
@@ -119,7 +150,7 @@ export class SoundPlayer {
       src.buffer = buf;
       if (WOBBLE.has(key)) src.playbackRate.value = 0.94 + Math.random() * 0.12;
       const g = this.ctx.createGain();
-      g.gain.value = def.gain;
+      g.gain.value = def.gain * vol;
       let out: AudioNode = g;
       if (pan) {
         const p = this.ctx.createStereoPanner();
@@ -162,6 +193,43 @@ export class SoundPlayer {
       track.src = src;
       gain.gain.setTargetAtTime(def.gain, this.ctx.currentTime, FADE / 3);
     });
+  }
+
+  /** 試合の場の環境音を切り替える（null・空で止める）。同じ重ね方なら続ける */
+  ambience(layers: AmbLayer[] | null): void {
+    const list = layers?.length ? layers : null;
+    this.wantAmb = list;
+    const ctx = this.ctx;
+    const key = list ? list.map((l) => `${l.file}:${l.gain}`).join(',') : '';
+    if (!ctx || (this.amb?.key ?? '') === key) return;
+    const now = ctx.currentTime;
+    const old = this.amb;
+    if (old) {
+      old.gain.gain.setTargetAtTime(0, now, AMB_FADE / 3);
+      for (const s of old.srcs) s.stop(now + AMB_FADE * 2);
+    }
+    this.amb = null;
+    if (!list) return;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(this.ambBus);
+    const amb = { key, layers: list, srcs: [] as AudioBufferSourceNode[], gain };
+    this.amb = amb;
+    gain.gain.setTargetAtTime(1, now, AMB_FADE / 3);
+    for (const l of list)
+      void this.load(`amb/${l.file}.ogg`).then((buf) => {
+        if (!buf || this.amb !== amb || !this.ctx) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const g = this.ctx.createGain();
+        g.gain.value = l.gain;
+        src.connect(g);
+        g.connect(gain);
+        // 毎回同じ所から始めない（同じ場が続いても同じ鳴り方に聞こえないように）
+        src.start(0, Math.random() * buf.duration);
+        amb.srcs.push(src);
+      });
   }
 
   /** BGM を一時的に下げる（結果のジングルを聞かせるときなど）。1 で戻す */

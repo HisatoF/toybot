@@ -20,7 +20,7 @@ import { renderResult, type SideStats } from './result';
 import { reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced, settings } from './settings';
-import { pickCues, type CueEvent } from './audio/cues';
+import { BattleAudio } from './audio/battle-audio';
 import { sound } from './audio/player';
 import type { MusicKey } from './audio/sounds';
 import type { CoachView } from './coach';
@@ -78,6 +78,7 @@ export class BattleScreen {
   private speed = 1;
   private note: string | undefined;
   private ko = false;
+  private audio = new BattleAudio();
   private stats: [SideStats, SideStats] | null = null;
   private resultShown = false;
   /** 結果カードを書いたときの言語。違うときだけ書き直す（同じ言語で書き直すと出る動きがもう一度走る） */
@@ -310,6 +311,7 @@ export class BattleScreen {
       actions: GAME_DATA.actions,
       mine: this.mine,
     });
+    this.audio.load([a, b], F, stage, this.mood);
     this.seek.max = String(F.length - 1);
     this.checked = 0;
     this.heard = 0;
@@ -418,9 +420,9 @@ export class BattleScreen {
     if (now <= this.heard) return;
     const span = now - this.heard;
     this.heard = now;
-    const evs: CueEvent[] = [];
-    for (const { e } of this.view.eventsAround(now, span)) evs.push(e as CueEvent);
-    for (const k of pickCues(evs, this.speed > 1 ? 2 : 4)) sound.play(k);
+    const w = Math.max(1, this.canvas.clientWidth);
+    const pan = (x: number, y: number) => (this.view.project(x, y).x / w) * 1.2 - 0.6;
+    this.audio.listen(now - span, now, this.view.eventsAround(now, span), this.speed > 1, pan);
   }
 
   /** 画面全体の光: KO の瞬間は白く光り、読み勝ちでは紫のふちが脈打つ */
@@ -480,7 +482,7 @@ export class BattleScreen {
     const post = !this.live && this.pos >= end ? Math.max(this.post, 1e-3) : 0;
     if (post > 0 && this.playing && !this.koHeard) {
       this.koHeard = true;
-      if (this.ko) sound.play('ko');
+      this.audio.finish(this.ko, !!rec.events?.some((e) => (e as { out?: boolean }).out), rec.result.win);
     }
     if (post > RESULT_AT && !this.resultShown) {
       this.showResult();

@@ -1,23 +1,65 @@
 import { describe, expect, it } from 'vitest';
-import { cueOf, pickCues } from './cues';
+import { cheerOf, cuesOf, pickCues } from './cues';
+
+const keys = (e: Parameters<typeof cuesOf>[0]) => cuesOf(e).map(([k]) => k);
 
 describe('出来事から鳴らす音', () => {
-  it('大きさで命中の音を変え、盾で受けたら受けた音', () => {
-    expect(cueOf({ hit: true, dmg: 8 })).toBe('hit');
-    expect(cueOf({ hit: true, dmg: 25 })).toBe('hitBig');
-    expect(cueOf({ hit: true, dmg: 25, g: true })).toBe('guard');
-    expect(cueOf({ hit: false, kind: 'main' })).toBeNull();
+  it('命中は傷の大きさで4段に分け、同じ段の中でも大きいほど大きく鳴らす', () => {
+    expect(keys({ hit: true, dmg: 8 })).toEqual(['hit']);
+    expect(keys({ hit: true, dmg: 25 })).toEqual(['cheer', 'hitBig']);
+    expect(keys({ hit: true, dmg: 40 })).toEqual(['cheer', 'hitHuge']);
+    expect(keys({ hit: true, dmg: 25, g: true })).toEqual(['cheer', 'guard']);
+    expect(keys({ hit: false, kind: 'main' })).toEqual([]);
+    const small = cuesOf({ hit: true, dmg: 3 })[0][1],
+      mid = cuesOf({ hit: true, dmg: 15 })[0][1];
+    expect(small).toBeLessThan(mid);
   });
-  it('爆発は大きさと種類で分ける（守りの装置が消した弾は受けた音）', () => {
-    expect(cueOf({ hit: true, boom: true, rad: 12, dmg: 0 })).toBe('boom');
-    expect(cueOf({ hit: true, boom: true, rad: 30, dmg: 0 })).toBe('boomBig');
-    expect(cueOf({ hit: true, boom: true, kind: 'quake', rad: 10, dmg: 0 })).toBe('boomBig');
-    expect(cueOf({ hit: true, boom: true, kind: 'chaff', rad: 5, dmg: 0 })).toBe('guard');
+  it('演出が絵を重ねる当たり（クリティカル・背後・壁ばさみ・はね返し）は、音も重ねる', () => {
+    expect(keys({ hit: true, dmg: 12, crit: true })).toEqual(['hit', 'crit']);
+    expect(keys({ hit: true, dmg: 12, fc: 2 })).toEqual(['hit', 'flank']);
+    expect(cuesOf({ hit: true, dmg: 12, fc: 1 })[1]).toEqual(['flank', 0.6]);
+    expect(keys({ hit: true, dmg: 12, kind: 'pin' })).toEqual(['hit', 'pin']);
+    expect(keys({ hit: true, dmg: 6, kind: 'reflected' })).toEqual(['hit', 'ricochet']);
   });
-  it('大事な順に上限まで、同じ音は1回', () => {
-    const evs = [{ fire: true }, { fire: true }, { hit: true, dmg: 5 }, { read: true }, { bounceAt: true }];
-    expect(pickCues(evs)).toEqual(['read', 'hit', 'fire', 'bounce']);
-    expect(pickCues(evs, 2)).toEqual(['read', 'hit']);
+  it('爆発は大きさと種類で分ける（守りの装置が消した弾は受けた音、ばね床ははねる音）', () => {
+    expect(keys({ hit: true, boom: true, rad: 12, dmg: 0 })).toEqual(['boom']);
+    expect(keys({ hit: true, boom: true, rad: 30, dmg: 0 })).toEqual(['cheer', 'boomBig']);
+    expect(keys({ hit: true, boom: true, kind: 'quake', rad: 10, dmg: 0 })).toEqual(['boomBig']);
+    expect(keys({ hit: true, boom: true, kind: 'chaff', rad: 5, dmg: 0 })).toEqual(['guard']);
+    expect(keys({ hit: true, boom: true, kind: 'spring', rad: 5, dmg: 0 })).toEqual(['boing']);
+  });
+  it('癖パーツ・特殊チップ・撃ち返し・場外はそれぞれの音', () => {
+    expect(keys({ blink: true })).toEqual(['quirk']);
+    expect(keys({ swap: true })).toEqual(['swap']);
+    expect(keys({ hack: true })).toEqual(['hack']);
+    expect(keys({ counter: true })).toEqual(['counter']);
+    expect(keys({ out: true })).toEqual(['fall']);
+    expect(keys({ special: 'x', quiet: true })).toEqual([]);
+    expect(cuesOf({ special: 'x', sub: true })[0][1]).toBe(0.6);
+    expect(keys({ spEnd: 'x' })).toEqual(['chipEnd']);
+  });
+  it('撃つ音は渡された係（組の武器）で決める', () => {
+    expect(cuesOf({ fire: true, from: 0, kind: 'sub' }, () => ['fireRocket', 1])).toEqual([['fireRocket', 1]]);
+    expect(keys({ fire: true })).toEqual(['fire']);
+  });
+  it('観客は演出と同じ山場で沸く', () => {
+    expect(cheerOf({ finish: true })).toBe(1);
+    expect(cheerOf({ read: true })).toBe(0.8);
+    expect(cheerOf({ hit: true, dmg: 5 })).toBe(0);
+  });
+  it('大事な順に上限まで、同じ音は1回（いちばん大きいときの大きさと左右）', () => {
+    const evs = [
+      { fire: true },
+      { fire: true },
+      { hit: true, dmg: 5, tx: 0, ty: 0 },
+      { hit: true, dmg: 15, tx: 600, ty: 0 },
+      { bounceAt: true },
+    ];
+    const pan = (e: { tx?: number }) => ((e.tx ?? 300) - 300) / 300;
+    const got = pickCues(evs, 4, undefined, pan);
+    expect(got.map((c) => c.key)).toEqual(['hit', 'fire', 'bounce']);
+    expect(got[0].pan).toBe(1);
+    expect(pickCues([{ read: true }, ...evs], 2).map((c) => c.key)).toEqual(['read', 'cheer']);
     expect(pickCues([])).toEqual([]);
   });
 });
