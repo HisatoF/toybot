@@ -366,7 +366,8 @@
 
 /* 結果カード: 大きなボタン以外は「もう一度見る」と同じ控えめな形 */
 .rbtns .rnext:not(.primary),
-.rbtns .ragain:not(.primary) {
+.rbtns .ragain:not(.primary),
+.rbtns .rfix:not(.primary) {
   font: inherit;
   font-weight: 800;
   font-size: var(--fs-base);

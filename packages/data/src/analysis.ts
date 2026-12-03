@@ -10,6 +10,7 @@ import { SLOTS } from '@toybot/types';
 import profiles from '../json/analysis/part-profiles.json' with { type: 'json' };
 import evidence from '../json/analysis/part-evidence.json' with { type: 'json' };
 import chipEvidence from '../json/analysis/chip-evidence.json' with { type: 'json' };
+import lessons from '../json/analysis/lessons.json' with { type: 'json' };
 
 /** 見立て。キーは "main.blaster" のように 枠.パーツ */
 export const PART_PROFILES: Readonly<Record<string, PartProfile>> = profiles as Record<string, PartProfile>;
@@ -105,3 +106,23 @@ export function validateProfiles(data: GameData, prof: Record<string, PartProfil
   }
   return errs;
 }
+
+/** リーグ前半で解かせたいコンセプトと、当てる相手（ADR-177）。npm run lessons が読む */
+export interface LessonBuild {
+  label: string;
+  /** 見本の作戦の名前（presets.json）。ないときは最初の構成の作戦 */
+  preset?: string;
+  /** 役割の一番上に足すチップ（書いた順に上から） */
+  add?: { role: 'mv' | 'at' | 'df'; if: string; do: string }[];
+  /** 替えるパーツ */
+  parts?: Partial<Pick<Build, 'frame' | 'main' | 'sub' | 'device' | 'legs' | 'defense'>>;
+}
+export interface Lesson {
+  league: string;
+  npc: string;
+  concept: string;
+  learn: string;
+  before: LessonBuild[];
+  keys: LessonBuild[];
+}
+export const LESSONS: readonly Lesson[] = (lessons as { lessons: Lesson[] }).lessons;

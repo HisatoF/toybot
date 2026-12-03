@@ -5,6 +5,7 @@
 import type { Winner } from '@toybot/types';
 import { t } from './i18n';
 import type { ReviewView } from './review';
+import type { CoachView } from './coach';
 
 /** 1台ぶんの成績（エンジンの結果から作る） */
 export interface SideStats {
@@ -32,6 +33,8 @@ export interface ResultInfo {
   back?: string;
   /** 自分の試合の振り返り（何に削られたか・作戦の働き）。なければ出さない */
   review?: ReviewView;
+  /** リーグ前半で負けたときの一言と直すボタン（ADR-178）。なければ出さない */
+  coach?: CoachView;
 }
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -95,7 +98,8 @@ export function renderResult(
   }
   card.append(table);
   if (r.note) card.append(h('div', 'rnote', r.note));
-  if (r.review) card.append(reviewBox(r.review, outcome !== 'win'));
+  if (r.coach) card.append(coachBox(r.coach));
+  if (r.review) card.append(reviewBox(r.review, outcome !== 'win' && !r.coach));
 
   const btns = h('div', 'rbtns');
   const replay = h('button', 'rreplay', t('replay')) as HTMLButtonElement;
@@ -110,10 +114,24 @@ export function renderResult(
     btns.append(again);
     if (r.win === 0) main = again;
   }
+  // 直すボタンがあれば、それを大きなボタンにする（負けたら直して再戦が次の一手）
+  if (r.coach?.btn) {
+    const fix = h('button', 'rfix', r.coach.btn.label) as HTMLButtonElement;
+    fix.onclick = r.coach.btn.run;
+    btns.append(fix);
+    main = fix;
+  }
   main.classList.add('primary');
   card.append(btns);
   root.replaceChildren(card);
   return main;
+}
+
+/** 案内の一言（見出し＋文）。直すボタンは下の大きなボタンになる */
+function coachBox(c: CoachView): HTMLElement {
+  const box = h('div', 'rcoach');
+  box.append(h('b', '', t('coachTitle')), h('p', '', c.text));
+  return box;
 }
 
 /**

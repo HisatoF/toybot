@@ -8,6 +8,7 @@ import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
 import { RUN } from './i18n-run';
 import { TIPS } from './i18n-tips';
+import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
 import { ACTIONS_EN, CONDS_EN } from './i18n-en';
 
@@ -17,6 +18,7 @@ const UI = {
   ...MENU,
   ...RUN,
   ...TIPS,
+  ...COACH_UI,
   ...SPEC,
   ...PLAY,
   title: { ja: 'トイボット・ギャンビット', en: 'Toybot Gambit' },

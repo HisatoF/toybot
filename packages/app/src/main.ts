@@ -5,7 +5,7 @@
  */
 import type { Build, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
-import { BattleScreen } from './battle';
+import { BattleScreen, type MatchSetup } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
@@ -45,6 +45,7 @@ import { runFoe, type RunState } from './run';
 import { sound } from './audio/player';
 import { leagueMusic, menuMusic, runMusic } from './audio/scene-music';
 import { leagueNote } from './league-note';
+import { coachView } from './coach';
 import { guidePlayed } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
 import { Online } from './online/online';
@@ -186,7 +187,7 @@ function onResult(
   kind: Kind,
   ticket: Ticket | null,
   rec: BattleRecord,
-): string | { note?: string; promo?: string } | undefined {
+): ReturnType<NonNullable<MatchSetup['onResult']>> {
   guidePlayed();
   if (kind === 'practice') return t('practiceNote');
   // オンラインでは試合券がないと賞金なし（つながると補充される）
@@ -207,7 +208,9 @@ function onResult(
     : o?.promotedTo
       ? leagueName(o.promotedTo.key, o.promotedTo.name) + t('promoted')
       : undefined;
-  return { note: [got, drop, note].filter(Boolean).join(' · ') || undefined, promo };
+  const coach =
+    kind === 'league' ? coachView(rec.input.b.name, win === 0, garage.build, wallet.owned, coachGo) : undefined;
+  return { note: [got, drop, note].filter(Boolean).join(' · ') || undefined, promo, coach };
 }
 /** フリー対戦の相手: 今のリーグの誰か（制覇後は全員から） */
 function freeOpponent(): Build {
@@ -237,6 +240,11 @@ const battle = new BattleScreen(
     startFight(garage.build, lastKind);
   },
 );
+/** 結果の札の案内（ADR-178）: 直して同じ相手と再戦、または店へ */
+const coachGo = {
+  retry: (b: Build) => (garage.set({ ...b, paint: undefined }), startFight(garage.build, 'league')),
+  shop: () => (garage.go('shop', 'arms'), show('garage')),
+};
 /** 自分の試合を始める。制覇後は大きいボタンもフリー対戦 */
 function startFight(me: Build, kind: Kind): void {
   const k: Kind =

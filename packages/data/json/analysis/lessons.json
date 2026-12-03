@@ -1,0 +1,458 @@
+{
+  "note": "リーグ前半で解かせたいコンセプトと、当てる相手（ADR-177）。tools だけが読むマスクデータ。npm run lessons で狙いどおりかを測る",
+  "lessons": [
+    {
+      "league": "tin",
+      "npc": "バラバラ",
+      "concept": "作戦どおりに戦うのを見る",
+      "learn": "最初の構成のまま見ていれば勝てる。試合の流れと、チップが動いているのを見る",
+      "before": [],
+      "keys": [
+        {
+          "label": "最初の構成"
+        }
+      ]
+    },
+    {
+      "league": "tin",
+      "npc": "ネライ",
+      "concept": "負けたら作戦を替える（遠くから狙う相手には詰める）",
+      "learn": "射程の長い相手に間合いを保つと撃たれ続ける。見本「突撃」か、移動に「常に→接近する」を足す",
+      "before": [
+        {
+          "label": "最初の構成"
+        }
+      ],
+      "keys": [
+        {
+          "label": "見本「突撃」",
+          "preset": "突撃"
+        },
+        {
+          "label": "移動に 常に→接近",
+          "add": [
+            {
+              "role": "mv",
+              "if": "always",
+              "do": "approach"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "league": "tin",
+      "npc": "モチモチ号",
+      "concept": "まっすぐ追わない（地雷には回り込む）",
+      "learn": "地雷を撒いて逃げる相手を、まっすぐ追うと踏む（前の相手と逆）。移動に「常に→横に回り込む」を足すか、見本「回り込み」",
+      "before": [
+        {
+          "label": "最初の構成"
+        },
+        {
+          "label": "見本「突撃」",
+          "preset": "突撃"
+        }
+      ],
+      "keys": [
+        {
+          "label": "移動に 常に→回り込む",
+          "add": [
+            {
+              "role": "mv",
+              "if": "always",
+              "do": "strafe"
+            }
+          ]
+        },
+        {
+          "label": "見本「回り込み」",
+          "preset": "回り込み"
+        }
+      ]
+    },
+    {
+      "league": "tin",
+      "npc": "ガジェットくん",
+      "concept": "溜めを見て盾を構える（読む条件）",
+      "learn": "自分と同じ構成の相手。差はチップ1枚。防御に「敵が溜め中→盾を構える」を足すか、見本「堅守」",
+      "before": [
+        {
+          "label": "最初の構成"
+        },
+        {
+          "label": "見本「突撃」",
+          "preset": "突撃"
+        },
+        {
+          "label": "移動に 常に→回り込む",
+          "add": [
+            {
+              "role": "mv",
+              "if": "always",
+              "do": "strafe"
+            }
+          ]
+        }
+      ],
+      "keys": [
+        {
+          "label": "防御に 溜め中→盾",
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "見本「堅守」",
+          "preset": "堅守"
+        }
+      ]
+    },
+    {
+      "league": "tin",
+      "npc": "ドッカン",
+      "concept": "装甲には重い一発（店でパーツを替える）",
+      "learn": "厚い装甲に小さい弾は弾かれる。店でロングライフルを買って主武器を替える",
+      "before": [
+        {
+          "label": "最初の構成"
+        },
+        {
+          "label": "溜め中→盾",
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "見本「堅守」",
+          "preset": "堅守"
+        }
+      ],
+      "keys": [
+        {
+          "label": "主武器をライフル",
+          "parts": {
+            "main": "rifle"
+          }
+        },
+        {
+          "label": "ライフル＋溜め中→盾",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "league": "windup",
+      "npc": "カクレンボ",
+      "concept": "新しいステージに慣れる（物陰）",
+      "learn": "障害物のある場。ブリキを抜けた構成のまま勝てる。物陰に隠れる動きと、弾が障害物に止まるのを見る",
+      "before": [],
+      "keys": [
+        {
+          "label": "ライフル＋溜め中→盾",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "league": "windup",
+      "npc": "ピョンタ",
+      "concept": "パーツは相手で使い分ける（速い相手には連射）",
+      "learn": "跳ねて避ける小さい相手に、重いライフルは当たらない。主武器をブラスターに戻す（または見本「回り込み」）",
+      "before": [
+        {
+          "label": "ライフル＋溜め中→盾",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        }
+      ],
+      "keys": [
+        {
+          "label": "ブラスター＋溜め中→盾",
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "見本「回り込み」（ライフル）",
+          "preset": "回り込み",
+          "parts": {
+            "main": "rifle"
+          }
+        }
+      ]
+    },
+    {
+      "league": "windup",
+      "npc": "ハネカエシ",
+      "concept": "構えている間は撃たず、構えが切れた直後に撃つ",
+      "learn": "はね返し板を構える相手。構えに撃つと撃ち返され、弱ると構えにこもる。攻撃に「敵の構えが切れた直後→集中射撃」を足す（ブラスターの連射で）",
+      "before": [
+        {
+          "label": "ライフル＋溜め中→盾",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "ブラスター＋溜め中→盾",
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        }
+      ],
+      "keys": [
+        {
+          "label": "＋構えが切れた直後→集中",
+          "add": [
+            {
+              "role": "at",
+              "if": "ejustguard",
+              "do": "focus"
+            },
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "league": "windup",
+      "npc": "ウチアゲ",
+      "concept": "浮かせる相手には張り付く",
+      "learn": "離れていると浮かされて対空で撃たれる。移動に「常に→接近」を足して張り付く（ゼンマイの店のハンマーで殴りに行くのも手）",
+      "before": [
+        {
+          "label": "ライフル＋溜め中→盾",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "ブラスター＋溜め中→盾",
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "＋構えが切れた直後→集中",
+          "add": [
+            {
+              "role": "at",
+              "if": "ejustguard",
+              "do": "focus"
+            },
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        }
+      ],
+      "keys": [
+        {
+          "label": "ライフル＋常に→接近",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "mv",
+              "if": "always",
+              "do": "approach"
+            },
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "ハンマー＋近い→踏み込み",
+          "parts": {
+            "main": "hammer"
+          },
+          "add": [
+            {
+              "role": "at",
+              "if": "near",
+              "do": "lunge"
+            },
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "league": "windup",
+      "npc": "カタメ",
+      "concept": "まとめ: 待ち伏せには寄らない（誘い出す）",
+      "learn": "地雷と盾で待つ相手。寄ると地雷を踏み、撃てば盾で受けられる。移動に「常に→距離をとる」を足して誘い出す",
+      "before": [
+        {
+          "label": "ライフル＋溜め中→盾",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "ブラスター＋溜め中→盾",
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "＋構えが切れた直後→集中",
+          "add": [
+            {
+              "role": "at",
+              "if": "ejustguard",
+              "do": "focus"
+            },
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "ライフル＋常に→接近",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "mv",
+              "if": "always",
+              "do": "approach"
+            },
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        }
+      ],
+      "keys": [
+        {
+          "label": "ライフル＋常に→下がる",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "mv",
+              "if": "always",
+              "do": "retreat"
+            },
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        },
+        {
+          "label": "ライフル＋シールド中→ジャンプ",
+          "parts": {
+            "main": "rifle"
+          },
+          "add": [
+            {
+              "role": "at",
+              "if": "eguard",
+              "do": "jump"
+            },
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

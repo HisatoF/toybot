@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_DATA, NPCS } from './index';
+import { COACH, GAME_DATA, LEAGUES, NPCS, PRESETS } from './index';
 import {
   CHIP_EVIDENCE,
+  LESSONS,
   PART_EVIDENCE,
   PART_PROFILES,
   knownTags,
@@ -40,5 +41,41 @@ describe('パーツの見立て（マスクデータ、ADR-121・132）', () => 
       Object.keys(GAME_DATA.conditions).map((c) => `${c}>${a}`),
     );
     expect(Object.keys(CHIP_EVIDENCE.chips).sort()).toEqual(want.sort());
+  });
+});
+
+describe('リーグ前半の狙い（lessons.json、ADR-177）', () => {
+  it('並びは leagues.json の頭と同じで、見本・パーツ・チップは実在する', () => {
+    for (const lg of new Set(LESSONS.map((l) => l.league))) {
+      const want = LESSONS.filter((l) => l.league === lg).map((l) => l.npc);
+      expect(LEAGUES.find((l) => l.key === lg)?.npcs.slice(0, want.length)).toEqual(want);
+    }
+    const bad: string[] = [];
+    for (const l of LESSONS)
+      for (const b of [...l.before, ...l.keys]) {
+        if (b.preset && !PRESETS.some((p) => p.name === b.preset)) bad.push(`${l.npc}: 見本 ${b.preset}`);
+        for (const [slot, key] of Object.entries(b.parts ?? {}))
+          if (slot !== 'frame' && !(GAME_DATA.parts as Record<string, Record<string, unknown>>)[slot]?.[key as string])
+            bad.push(`${l.npc}: ${slot}.${key}`);
+        for (const c of b.add ?? [])
+          if (!GAME_DATA.conditions[c.if] || !GAME_DATA.actions[c.do]) bad.push(`${l.npc}: ${c.if}→${c.do}`);
+      }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('案内の直し方（coach.json、ADR-178）', () => {
+  it('前半の相手（最初の1人を除く）に案内があり、直し方は狙いの1つめの答えと同じ', () => {
+    for (const l of LESSONS.slice(1)) {
+      expect(COACH[l.npc], l.npc).toBeDefined();
+      const fix = COACH[l.npc]!.fix;
+      if (!fix) continue;
+      const key = l.keys[0]!;
+      expect({ preset: fix.preset, add: fix.add, parts: fix.parts }, l.npc).toEqual({
+        preset: key.preset,
+        add: key.add,
+        parts: key.parts,
+      });
+    }
   });
 });
