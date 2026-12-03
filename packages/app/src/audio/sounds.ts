@@ -7,18 +7,47 @@
 export type SoundKey =
   // 試合の出来事
   | 'fire'
+  | 'fireRocket'
+  | 'fireCannon'
+  | 'throw'
+  | 'zap'
   | 'beam'
   | 'hit'
   | 'hitBig'
+  | 'hitHuge'
+  | 'crit'
+  | 'flank'
+  | 'pin'
+  | 'ricochet'
   | 'guard'
   | 'boom'
   | 'boomBig'
+  | 'boing'
   | 'read'
+  | 'counter'
   | 'launch'
   | 'finish'
   | 'quirk'
+  | 'swap'
+  | 'hack'
+  | 'chipFlame'
+  | 'chipSpark'
+  | 'chipShield'
+  | 'chipWind'
+  | 'chipHeal'
+  | 'chipEnd'
   | 'bounce'
+  | 'fall'
+  // マシンの動き（フレームの状態の変わり目、battle-audio.ts）
+  | 'charge'
+  | 'dash'
+  | 'dodge'
+  | 'sputter'
+  // 決着と観客
   | 'ko'
+  | 'scatter'
+  | 'cheer'
+  | 'applause'
   // 試合の始まりと終わり
   | 'intro'
   | 'go'
@@ -48,19 +77,50 @@ export interface SoundDef {
 const se = (files: string[], gain = 0.8, gap = 0.05): SoundDef => ({ files, gain, gap });
 
 export const SOUNDS: Record<SoundKey, SoundDef> = {
+  // 撃つ音は武器の弾の形で分ける（cues.ts の FIRE_FAMILY）。小さな弾ほど軽く、置き砲台はさらに小さく
   fire: se(['se/fire-1.ogg', 'se/fire-2.ogg'], 0.45, 0.06),
+  fireRocket: se(['se/fire-rocket-1.ogg', 'se/fire-rocket-2.ogg'], 0.5, 0.1),
+  fireCannon: se(['se/fire-cannon.ogg'], 0.6, 0.12),
+  throw: se(['se/throw-1.ogg', 'se/throw-2.ogg'], 0.45, 0.1),
+  zap: se(['se/zap.ogg'], 0.4, 0.15),
   beam: se(['se/beam.ogg'], 0.5, 0.15),
+  // 命中は4段（軽い・ふつう・大きい・とても大きい）。同じ段の中でも傷の大きさで音量を変える（cues.ts）
   hit: se(['se/hit-1.ogg', 'se/hit-2.ogg', 'se/hit-3.ogg'], 0.6, 0.04),
   hitBig: se(['se/hit-big.ogg'], 0.85, 0.08),
+  hitHuge: se(['se/hit-huge.ogg'], 0.9, 0.12),
+  // 命中に重ねる音: クリティカル（装甲を抜いた）・横と背後・壁ばさみ・はね返し
+  crit: se(['se/crit.ogg'], 0.55, 0.1),
+  flank: se(['se/flank.ogg'], 0.5, 0.12),
+  pin: se(['se/pin.ogg'], 0.8, 0.15),
+  ricochet: se(['se/ricochet.ogg'], 0.45, 0.08),
   guard: se(['se/guard.ogg'], 0.6, 0.08),
   boom: se(['se/boom.ogg'], 0.6, 0.08),
   boomBig: se(['se/boom-big.ogg'], 0.85, 0.12),
+  boing: se(['se/boing.ogg'], 0.5, 0.2),
   read: se(['se/read.ogg'], 0.8, 0.3),
+  counter: se(['se/counter.ogg'], 0.55, 0.2),
   launch: se(['se/launch.ogg'], 0.7, 0.2),
   finish: se(['se/finish.ogg'], 0.85, 0.3),
   quirk: se(['se/quirk.ogg'], 0.6, 0.15),
+  swap: se(['se/swap.ogg'], 0.6, 0.15),
+  hack: se(['se/hack.ogg'], 0.55, 0.15),
+  // 特殊チップの効き始め: 演出の種類（special-looks.ts の SpecialFx）ごとの音。効き終わりは小さく下がる音
+  chipFlame: se(['se/chip-flame.ogg'], 0.55, 0.3),
+  chipSpark: se(['se/chip-spark.ogg'], 0.5, 0.3),
+  chipShield: se(['se/chip-shield.ogg'], 0.55, 0.3),
+  chipWind: se(['se/chip-wind.ogg'], 0.55, 0.3),
+  chipHeal: se(['se/chip-heal.ogg'], 0.5, 0.3),
+  chipEnd: se(['se/chip-end.ogg'], 0.3, 0.3),
   bounce: se(['se/bounce.ogg'], 0.35, 0.06),
+  fall: se(['se/fall.ogg'], 0.8, 1),
+  charge: se(['se/charge.ogg'], 0.35, 0.25),
+  dash: se(['se/dash.ogg'], 0.5, 0.15),
+  dodge: se(['se/dodge.ogg'], 0.35, 0.12),
+  sputter: se(['se/sputter.ogg'], 0.4, 1),
   ko: se(['se/ko.ogg'], 1, 1),
+  scatter: se(['se/scatter.ogg'], 0.6, 1),
+  cheer: se(['se/cheer.ogg'], 0.35, 1.6),
+  applause: se(['se/applause.ogg'], 0.45, 3),
   intro: se(['se/intro.ogg'], 0.8, 1),
   go: se(['se/go.ogg'], 0.9, 1),
   win: se(['jingle/win.ogg'], 0.9, 1),

@@ -352,7 +352,10 @@ function show(s: Screen): void {
   el.classList.add('enter');
   labels();
   fit();
-  if (s !== 'battle') sound.music(menuMusic(s));
+  if (s !== 'battle') {
+    sound.music(menuMusic(s));
+    sound.ambience(null);
+  }
   if (s === 'title') title.focus();
 }
 
