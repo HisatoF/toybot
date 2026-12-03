@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_DATA, LEAGUES, NPCS, PRESETS } from './index';
+import { COACH, GAME_DATA, LEAGUES, NPCS, PRESETS } from './index';
 import {
   CHIP_EVIDENCE,
   LESSONS,
@@ -61,5 +61,21 @@ describe('リーグ前半の狙い（lessons.json、ADR-177）', () => {
           if (!GAME_DATA.conditions[c.if] || !GAME_DATA.actions[c.do]) bad.push(`${l.npc}: ${c.if}→${c.do}`);
       }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('案内の直し方（coach.json、ADR-178）', () => {
+  it('前半の相手（最初の1人を除く）に案内があり、直し方は狙いの1つめの答えと同じ', () => {
+    for (const l of LESSONS.slice(1)) {
+      expect(COACH[l.npc], l.npc).toBeDefined();
+      const fix = COACH[l.npc]!.fix;
+      if (!fix) continue;
+      const key = l.keys[0]!;
+      expect({ preset: fix.preset, add: fix.add, parts: fix.parts }, l.npc).toEqual({
+        preset: key.preset,
+        add: key.add,
+        parts: key.parts,
+      });
+    }
   });
 });

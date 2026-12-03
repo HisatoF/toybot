@@ -23,6 +23,7 @@ import { motionReduced, settings } from './settings';
 import { pickCues, type CueEvent } from './audio/cues';
 import { sound } from './audio/player';
 import type { MusicKey } from './audio/sounds';
+import type { CoachView } from './coach';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -53,7 +54,10 @@ export interface MatchSetup {
    * 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す。
    * promo は昇格・制覇の見出し（結果の札の上に大きく出す）
    */
-  onResult?: (win: Winner, rec: BattleRecord) => string | { note?: string; promo?: string } | undefined;
+  onResult?: (
+    win: Winner,
+    rec: BattleRecord,
+  ) => string | { note?: string; promo?: string; coach?: CoachView } | undefined;
   /** 戻るボタンの言葉（勝ち抜き戦は「つぎへ」）。あれば、結果の札に「次の試合」は出さない */
   backLabel?: string;
   /** 流す BGM（ADR-173、audio/scene-music.ts）。なければ 1周目の対戦の曲 */
@@ -88,6 +92,7 @@ export class BattleScreen {
   /** 机の上の時間帯と、昇格・制覇の見出し */
   private mood = 0;
   private promo: string | undefined;
+  private coach: CoachView | undefined;
   /** 自分の試合の振り返り（結果の札に出す） */
   private review: Review | null = null;
   private introEl: HTMLElement;
@@ -240,6 +245,7 @@ export class BattleScreen {
     const out = m.onResult?.(r.win, rec);
     this.note = typeof out === 'string' ? out : out?.note;
     this.promo = typeof out === 'object' ? out.promo : undefined;
+    this.coach = typeof out === 'object' ? out.coach : undefined;
   }
 
   /** 手で動かす試合の終わり（決着・時間切れ・途中で出た）: 残りを計算し切って、結果を受け取る */
@@ -276,7 +282,7 @@ export class BattleScreen {
 
   private load(rec: BattleRecord, maxHp: [number, number], stats: [SideStats, SideStats]): void {
     this.rec = rec;
-    this.note = undefined;
+    this.note = this.coach = undefined;
     this.ko = rec.result.ko;
     this.stats = stats;
     const { a, b, stage } = rec.input;
@@ -370,6 +376,7 @@ export class BattleScreen {
         stats: this.stats,
         note: this.note,
         promo: this.promo,
+        coach: this.coach,
         back: this.mine && this.replaying ? t('rkBack') : this.setup?.backLabel,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
       },
