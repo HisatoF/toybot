@@ -19,6 +19,9 @@ export const PLAY = {
   mTurn: { ja: '逆転！', en: 'Lead change!' },
   mChase: { ja: '追い上げ！', en: 'Closing in!' },
   mClutch: { ja: 'どちらもあとわずか！', en: 'Both on the brink!' },
+  // 観戦中の応援（cheer.ts。結果は変えない）
+  cheer: { ja: '📣 応援', en: '📣 Cheer' },
+  cheerSynced: { ja: '山場に合った！', en: 'Right on the moment!' },
   // はじめての案内（ホームの上の「次の一歩」）
   gdTitle: { ja: 'つぎの一歩', en: 'Next step' },
   gdFight: {
