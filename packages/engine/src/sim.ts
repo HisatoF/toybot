@@ -30,7 +30,7 @@ import { quirkList, specialOf, specialSubOf, tickSpecials } from './quirks';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
-import type { BattleResult, Loose, Machine } from './state';
+import type { BattleResult, Breakable, Loose, Machine } from './state';
 import { thinkAndSteer } from './think';
 import { fireWeapons } from './weapons';
 import type { World } from './world';
@@ -98,6 +98,10 @@ export function createBattle(
           return mass ? [{ i, o, vx: 0, vy: 0, mass }] : [];
         })
       : [];
+  const brk = obs.flatMap((o, i): Breakable[] => {
+    const hp = data.props?.[stage.props?.[i] ?? '']?.hp;
+    return hp ? [{ i, o, hp, max: hp }] : [];
+  });
   const mk = (b: Build, i: number): Machine => {
     const s = stats(data, b),
       q = quirkList(data, b);
@@ -185,6 +189,8 @@ export function createBattle(
     M,
     r,
     obs,
+    solid: obs.filter((o) => !loose.some((L) => L.o === o) && !brk.some((B) => B.o === o)),
+    brk,
     loose,
     looseRule,
     belts: stage.belts ?? [],

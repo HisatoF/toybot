@@ -281,6 +281,7 @@ const STAGES_EN: Record<string, string> = {
   corridor: 'Colored Pencil Corridor',
   factory: 'Toy Factory Belts',
   desk: 'Desk Edge',
+  town: 'Block Town',
 };
 const NPCS_EN: Record<string, string> = {
   ドスコイ: 'Dosukoi',

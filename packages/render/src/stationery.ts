@@ -4,7 +4,7 @@
  *
  * 決まり:
  *        「インク瓶や絵の具の瓶は分かりづらい。ペン立ても微妙。それなら色鉛筆とかおいた方が良い」「ハサミとか絵の具とか」
- * - ひと目で何か分かる物にする（色鉛筆・ハサミ・絵の具・消しゴム・テープ）。上から見て丸いだけの、びんや筒は置かない
+ * - ひと目で何か分かる物にする（色鉛筆・ハサミ・絵の具・消しゴム・テープ・積み木の塔）。上から見て丸いだけの、びんや筒は置かない
  * - 当たりは円（半径 r）。形は、その円からはみ出さない大きさにする（細長い物は、開く・2 本並べるなどして円に収める）
  * - 高さは低め（上から斜めに見るので、高いと後ろのマシンを隠す）。立てる物でも 2r まで
  * - 色は積み木の色（TOY_COLORS）と紙・ガラスの色。陣営の青緑・赤橙、溜めの黄、読みの紫そのものは使わない
@@ -187,8 +187,44 @@ const paints: Maker = (r, i) => {
   return g;
 };
 
+/**
+ * 積み木の塔: 台・2 本の柱・渡し板・三角の屋根の 4 段（壊れる障害物、props の hp。ADR-181）。
+ * 段は userData.layers に下から並べる。削れると上の段から消える（arena.ts の crumble）
+ */
+const tower: Maker = (r, i) => {
+  const g = new THREE.Group(),
+    c = (k: number) => TOY_COLORS[(i + k) % TOY_COLORS.length],
+    layers: THREE.Group[] = [];
+  let y = 0;
+  const layer = (h: number, add: (L: THREE.Group, y: number) => void) => {
+    const L = new THREE.Group();
+    add(L, y);
+    y += h;
+    layers.push(L);
+    g.add(L);
+  };
+  layer(r * 0.45, (L, y0) =>
+    put(L, rbox(r * 1.5, r * 0.45, r * 1.5, mat(c(0), { rough: 0.55 }), r * 0.06), y0 + r * 0.225),
+  );
+  layer(r * 0.6, (L, y0) => {
+    for (const s of [-1, 1])
+      put(L, rbox(r * 0.42, r * 0.6, r * 0.42, mat(c(1), { rough: 0.55 }), r * 0.05), y0 + r * 0.3).position.x =
+        s * r * 0.45;
+  });
+  layer(r * 0.35, (L, y0) =>
+    put(L, rbox(r * 1.4, r * 0.35, r * 0.62, mat(c(3), { rough: 0.55 }), r * 0.05), y0 + r * 0.175),
+  );
+  layer(r * 0.5, (L, y0) => {
+    const roof = put(L, cyl(0, r * 0.62, r * 0.5, 4, mat(c(4), { rough: 0.55 })), y0 + r * 0.25);
+    roof.rotation.y = Math.PI / 4;
+  });
+  g.userData.layers = layers;
+  g.rotation.y = i * 0.7;
+  return g;
+};
+
 /** データの名前 → 形 */
-export const OBSTACLE_LOOKS: Record<string, Maker> = { pencil, scissors, palette, paints, tape, eraser };
+export const OBSTACLE_LOOKS: Record<string, Maker> = { pencil, scissors, palette, paints, tape, eraser, tower };
 
 /** 障害物を 1 つ作る。名前が表にない・付いていない物は、色鉛筆で出す */
 export function obstacle(key: string | undefined, x: number, z: number, r: number, i: number): THREE.Group {

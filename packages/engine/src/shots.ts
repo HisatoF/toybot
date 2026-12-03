@@ -2,6 +2,7 @@
 import { blast, hurt, piercesDodge, readOut } from './combat';
 import { clamp } from './geometry';
 import { hitProp } from './loose';
+import { hurtProp } from './breakable';
 import { qmul } from './quirks';
 import type { Machine } from './state';
 import type { World } from './world';
@@ -139,6 +140,8 @@ export function updateShots(ctx: World): void {
           if (Math.hypot(p.x - cx, p.y - cy) < cr + p.size) {
             // 衝撃で動く物（消しゴムなど）は、弾が当たった勢いで少し滑る
             if (ctx.loose.length) hitProp(ctx, o, p.vx, p.vy, p.dmg);
+            // 壊れる物（積み木の塔など）は、弾の傷で削れる（爆発する弾は、爆風の側で削る。ADR-181）
+            if (ctx.brk.length && !p.splash) hurtProp(ctx, o, p.dmg, p.o, p.x, p.y);
             if ((p.bounce ?? 0) > 0) {
               p.bounce!--;
               const nx = (p.x - cx) / (Math.hypot(p.x - cx, p.y - cy) || 1),

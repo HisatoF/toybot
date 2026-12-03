@@ -2,6 +2,7 @@
 import { clamp } from './geometry';
 import { faceMul } from './facing';
 import { blastProps } from './loose';
+import { blastBreak } from './breakable';
 import { qmul } from './quirks';
 import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
@@ -74,6 +75,7 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
   if (!(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
     hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y]);
   if (ctx.loose.length) blastProps(ctx, x, y, p.splash);
+  if (ctx.brk.length) blastBreak(ctx, x, y, p.splash, p.dmg, p.o);
   if (ctx.rec)
     ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
 }

@@ -137,11 +137,14 @@ export class BattleView {
     disposeTree(this.world, this.trash);
     this.world.clear();
     // 記録の最初のフレームにある「動く障害物」の番号を渡す（その物だけ、毎フレーム置き直す）
-    const ob = match.frames[0]?.ob ?? [];
+    // 壊れる障害物（記録の hp）も、試合ごとに作って削れ方を毎フレーム映す（ADR-181）
+    const ob = match.frames[0]?.ob ?? [],
+      hp = match.frames[0]?.hp ?? [];
     this.arena = buildArena(
       match.stage,
       match.stageKey,
       ob.filter((_, k) => k % 3 === 0),
+      hp.filter((_, k) => k % 2 === 0),
     );
     this.world.add(this.arena.group);
     this.props = new Props();
@@ -336,7 +339,7 @@ export class BattleView {
 
     // 小物（弾・照準・光線は車体の今の姿勢を使うので、先に位置を確定する）
     for (const rig of this.rigs) rig.root.updateMatrixWorld(true);
-    this.arena?.tick(t, F[i].ob, F[j].ob, u);
+    this.arena?.tick(t, F[i].ob, F[j].ob, u, F[i].hp);
     const f = F[i];
     this.fence.update(pos / FPS);
     const P = this.props;

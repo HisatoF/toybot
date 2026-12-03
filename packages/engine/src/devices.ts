@@ -3,6 +3,7 @@
 import { hurt, launchUp, spawn } from './combat';
 import { clamp, segBlocked } from './geometry';
 import { blastProps } from './loose';
+import { blastBreak } from './breakable';
 import type { Machine } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -43,7 +44,7 @@ export function placeDevice(ctx: World, me: Machine, ux: number, uy: number, d: 
 
 /** フェーズ5：ボム・地雷・タレット・おとりを進める */
 export function updateDevices(ctx: World): void {
-  const { M, dt, rec, E, obs, r } = ctx;
+  const { M, dt, rec, E, r } = ctx;
   ctx.bombs = ctx.bombs.filter((bo) => {
     const tg0 = M[1 - bo.o];
     if (bo.follow > 0) {
@@ -63,6 +64,7 @@ export function updateDevices(ctx: World): void {
     if (!(tg.airT > 0) && Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r)
       hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), 'bomb', 0, false, false, [bo.x, bo.y]);
     if (ctx.loose.length) blastProps(ctx, bo.x, bo.y, bo.sb.radius);
+    if (ctx.brk.length) blastBreak(ctx, bo.x, bo.y, bo.sb.radius, bo.sb.dmg * (bo.k ?? 1), bo.o);
     if (rec)
       E.push({
         f: ctx.fi,
@@ -113,7 +115,11 @@ export function updateDevices(ctx: World): void {
     if (tu.life <= 0) return false;
     tu.cd -= dt;
     const tg = M[1 - tu.o];
-    if (tu.cd <= 0 && Math.hypot(tg.x - tu.x, tg.y - tu.y) <= tu.dv.range && !segBlocked(tu.x, tu.y, tg.x, tg.y, obs)) {
+    if (
+      tu.cd <= 0 &&
+      Math.hypot(tg.x - tu.x, tg.y - tu.y) <= tu.dv.range &&
+      !segBlocked(tu.x, tu.y, tg.x, tg.y, ctx.solid)
+    ) {
       tu.cd = tu.dv.rate;
       spawn(ctx, M[tu.o], tg.x, tg.y, tu.dv, tu.dv.dmg, 'turret', false, tu.x, tu.y);
     }

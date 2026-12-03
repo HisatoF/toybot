@@ -17,6 +17,7 @@ import type { FxEvent, FxOut, FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
 import { FX_COLOR, specialFxOf } from './special-looks';
+import { TOY_COLORS } from './stationery';
 
 const READ = '#9B8CFF';
 /** クリティカル（装甲を抜いた深い当たり）の朱 */
@@ -97,6 +98,25 @@ export function drawEffects(S: FxScene): FxOut {
         if (e.dmg >= 32) X.parts(e.tx, e.ty, h, ago / 30, 0.53, seed + 9, 2, R * 0.16, 0.7);
       }
       bump(Math.min(1, e.dmg / 50) * Math.max(0, 1 - ago / 8) ** 2);
+    } else if (e.brk !== undefined) {
+      // 積み木の塔が崩れた: 積み木の色の破片が散り、ほこりが立つ（ADR-181）
+      const r = e.rad || 26;
+      X.debris(e.tx, e.ty, r * 1.2, ago / 16, seed, 10, TOY_COLORS, r * 0.22, 1.1);
+      X.ring(e.tx, e.ty, r * 1.8, ago / 10, '#FFFFFF', 1.4);
+      for (let k = 0; k < 4; k++) {
+        const an = k * 1.57 + hash01(seed) * 6;
+        X.puff(
+          e.tx + Math.cos(an) * r * 0.5,
+          e.ty + Math.sin(an) * r * 0.5,
+          3,
+          r * 0.4,
+          ago / 14,
+          seed + k * 2.1,
+          '#EDE3CF',
+          10,
+        );
+      }
+      bump(0.3 * Math.max(0, 1 - ago / 8));
     } else if (e.boom) {
       const r = e.rad || 18;
       X.ring(e.tx, e.ty, r * 1.5, ago / 12, GLOW);

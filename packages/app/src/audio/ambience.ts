@@ -38,6 +38,11 @@ export const STAGE_AMB: Record<string, AmbLayer[]> = {
     { file: 'clock', gain: 0.12 },
     { file: 'factory', gain: 0.45 },
   ],
+  // 積み木の町: 部屋の中で、時計と窓の外の鳥（崩れる音が聞こえるように静かめ）
+  town: [
+    { file: 'clock', gain: 0.3 },
+    { file: 'birds', gain: 0.25 },
+  ],
   // 机のはし: すきま風
   desk: [
     { file: 'clock', gain: 0.25 },

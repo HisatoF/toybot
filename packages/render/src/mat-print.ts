@@ -26,6 +26,8 @@ export const THEMES: Record<string, Theme> = {
   factory: { mat: '#8C939E', deep: '#6F7682', print: '#F4EEDC', garden: false },
   // 机のはし: 段ボール箱のふた（柵がなく、ふちに帯が刷ってある）
   desk: { mat: '#C9A778', deep: '#A9865A', print: '#FFF6E2', garden: false },
+  // 積み木の町: 道路の刷られた町のマット（ADR-181）
+  town: { mat: '#B9906B', deep: '#977253', print: '#F6EEDD', garden: false },
 };
 
 /** 場の大きさ・マットの余白・絵の細かさ（1 単位あたりの画素） */
@@ -211,6 +213,54 @@ function motif(c: Ctx, key: string, stage: Stage, th: Theme): void {
       [544, 544],
     ])
       gear(c, x, y, 30);
+  } else if (key === 'town') {
+    // 町: 十字の道路（縁の線・真ん中の破線・横断歩道）と、四つの区画の家の屋根の形
+    c.globalAlpha = 0.18;
+    c.fillStyle = '#3A3F55';
+    c.fillRect(0, 262, A, 76);
+    c.fillRect(262, 0, 76, A);
+    c.globalAlpha = 0.45;
+    c.fillStyle = c.strokeStyle = th.print;
+    c.lineWidth = 2.4;
+    for (const v of [262, 338]) {
+      c.beginPath();
+      c.moveTo(0, v);
+      c.lineTo(A, v);
+      c.moveTo(v, 0);
+      c.lineTo(v, A);
+      c.stroke();
+    }
+    c.setLineDash([18, 14]);
+    c.beginPath();
+    c.moveTo(0, 300);
+    c.lineTo(A, 300);
+    c.moveTo(300, 0);
+    c.lineTo(300, A);
+    c.stroke();
+    c.setLineDash([]);
+    for (const s of [-1, 1])
+      for (let q = -3; q <= 3; q++) {
+        c.fillRect(300 + s * 52 - 4, 300 + q * 10 - 3, 8, 6);
+        c.fillRect(300 + q * 10 - 3, 300 + s * 52 - 4, 6, 8);
+      }
+    c.globalAlpha = 0.22;
+    for (const [x, y] of [
+      [110, 110],
+      [490, 110],
+      [110, 490],
+      [490, 490],
+    ]) {
+      c.beginPath();
+      c.moveTo(x - 34, y + 6);
+      c.lineTo(x, y - 26);
+      c.lineTo(x + 34, y + 6);
+      c.lineTo(x + 24, y + 6);
+      c.lineTo(x + 24, y + 34);
+      c.lineTo(x - 24, y + 34);
+      c.lineTo(x - 24, y + 6);
+      c.closePath();
+      c.fill();
+    }
   } else {
     // 広場: 競技場の線（真ん中の破線と、スタート位置を囲む弧、四隅の弧）
     c.globalAlpha = 0.3;
