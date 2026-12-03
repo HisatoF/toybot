@@ -199,3 +199,17 @@
   background: var(--a);
   box-shadow: var(--shadow-card);
 }
+
+/* 観戦中の応援（cheer.ts）: 盛り上がりの段でボタンが脈打つ。山場に合った応援は金色に光る */
+#cheerBtn.synced {
+  color: #ffc845;
+  font-weight: 900;
+}
+#cheerBtn.hot {
+  animation: cheerPulse 0.6s ease-in-out infinite alternate;
+}
+@keyframes cheerPulse {
+  to {
+    transform: scale(1.08);
+  }
+}
