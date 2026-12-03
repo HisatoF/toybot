@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SoloState } from '@toybot/economy';
 import { buildKeys, type BattleLog, type BuildKey, type BuildKeyKind } from '@toybot/record';
 import type { Build } from '@toybot/types';
-import type { Account, DailyRow, Ghost, Match, Rank, Store, Ticket } from './store';
+import type { Account, DailyRow, Ghost, Match, Rank, Cup, RankBout, Store, Ticket } from './store';
 
 const SCHEMA = `
 create table if not exists accounts (
@@ -27,6 +27,18 @@ create table if not exists ghosts (owner text primary key, body text not null);
 create table if not exists matches (id text primary key, closes_at integer not null, body text not null);
 create table if not exists ranks (account text primary key, rating integer not null, body text not null);
 create index if not exists ranks_rating on ranks(rating);
+-- ランク戦の試合（ADR-183）。引く鍵は両側の持ち主と時刻だけ
+create table if not exists rank_bouts (
+  n integer primary key autoincrement,
+  id text unique not null,
+  at integer not null,
+  owner_a text not null,
+  owner_b text not null,
+  body text not null
+);
+create index if not exists rank_bouts_a on rank_bouts(owner_a, n);
+create index if not exists rank_bouts_b on rank_bouts(owner_b, n);
+create table if not exists cups (id integer primary key, body text not null);
 -- 戦績の記録（ADR-133）。構成は見た目を外してハッシュで1回だけ、試合は入力＋結果の要約だけ
 create table if not exists builds (hash text primary key, body text not null);
 create table if not exists build_keys (
@@ -246,6 +258,41 @@ export class SqliteStore implements Store {
     return this.all('select body from ranks order by rating desc, account').map(
       (r) => JSON.parse(String(r.body)) as Rank,
     );
+  }
+
+  putBout(b: RankBout) {
+    this.run(
+      `insert into rank_bouts (id, at, owner_a, owner_b, body) values (?, ?, ?, ?, ?)
+       on conflict(id) do update set body = excluded.body`,
+      b.id,
+      b.at,
+      b.owners[0],
+      b.owners[1],
+      JSON.stringify(b),
+    );
+  }
+  bout(id: string) {
+    const r = this.one('select body from rank_bouts where id = ?', id);
+    return r && (JSON.parse(String(r.body)) as RankBout);
+  }
+  bouts(account: string, limit: number) {
+    return this.all(
+      'select body from rank_bouts where owner_a = ? or owner_b = ? order by n desc limit ?',
+      account,
+      account,
+      limit,
+    ).map((r) => JSON.parse(String(r.body)) as RankBout);
+  }
+  putCup(c: Cup) {
+    this.run(
+      'insert into cups (id, body) values (?, ?) on conflict(id) do update set body = excluded.body',
+      c.id,
+      JSON.stringify(c),
+    );
+  }
+  cup(id: number) {
+    const r = this.one('select body from cups where id = ?', id);
+    return r && (JSON.parse(String(r.body)) as Cup);
   }
 
   putMatch(m: Match) {

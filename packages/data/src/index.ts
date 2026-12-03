@@ -17,6 +17,8 @@ import type {
   ChipSet,
   Quirk,
   QuirkCombo,
+  CupRule,
+  RankedRule,
   Rules,
   Shop,
   SizeScale,
@@ -45,6 +47,8 @@ import quirks from '../json/quirks.json' with { type: 'json' };
 import quirkCombos from '../json/quirk-combos.json' with { type: 'json' };
 import specials from '../json/specials.json' with { type: 'json' };
 import coach from '../json/coach.json' with { type: 'json' };
+import ranked from '../json/ranked.json' with { type: 'json' };
+import cup from '../json/cup.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
 export const GAME_DATA: GameData = {
@@ -83,6 +87,10 @@ export interface CoachFix {
 export const COACH: Readonly<Record<string, { fix?: CoachFix }>> = coach as Record<string, { fix?: CoachFix }>;
 /** 店の品ぞろえと賞金（ADR-097） */
 export const SHOP: Shop = shop as Shop;
+/** ランクマッチの間隔・レート・シーズン・階級（ADR-183） */
+export const RANKED: RankedRule = ranked as RankedRule;
+/** 世界大会の開催・表・報酬（ADR-183） */
+export const CUP: CupRule = cup as CupRule;
 
 /**
  * 構成がデータに照らして正しいかを調べ、問題の一覧を返す（空なら正しい）。
@@ -191,5 +199,12 @@ export function validateData(data: GameData = GAME_DATA): string[] {
   }
   for (const w of ['league', 'free'] as const)
     if (SHOP.prize[w].length !== LEAGUES.length) errs.push(`店: 賞金 ${w} の数がリーグの数と違う`);
+  // ランクマッチの階級は下から順、大会の報酬はベストの小さい順で最後は全員
+  if (RANKED.tiers[0]?.at !== 0 || RANKED.tiers.some((x, i) => i && x.at <= RANKED.tiers[i - 1]!.at))
+    errs.push('ランクマッチ: 階級は 0 から上がる順に');
+  const cw = CUP.rewards;
+  if (!cw.length || cw.at(-1)!.best != null) errs.push('世界大会: 最後の報酬は全員の段にする');
+  if (cw.some((x, i) => i && x.best != null && x.best <= (cw[i - 1]!.best ?? Infinity)))
+    errs.push('世界大会: 報酬はベストの小さい順に');
   return errs;
 }

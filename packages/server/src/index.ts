@@ -35,6 +35,10 @@ export {
   type Ghost,
   type Match,
   type Rank,
+  type RankBout,
+  type Cup,
+  type CupGame,
+  type CupPlayer,
   type SoloState,
   type Store,
   type Ticket,
@@ -42,13 +46,30 @@ export {
 export { verifyRecord, verifyRun, type VerifyResult } from './verify';
 export { replayOf, runReplay, type Replay } from './replay';
 export {
-  eloDelta,
-  playRanked,
+  boutReplay,
+  boutView,
+  enterRanked,
+  leaveRanked,
   rankedHome,
+  seenRanked,
+  standings,
   RANK_K,
-  RANK_K_DEFENSE,
   RANK_START,
-  type Away,
-  type RankedResult,
+  type BoutReplay,
+  type BoutView,
+  type RankedHome,
   type RankView,
 } from './ranked';
+export { runRankRound, settleSeasons } from './rank-round';
+export {
+  cupHome,
+  cupReplay,
+  enterCup,
+  leaveCup,
+  runCups,
+  seenCup,
+  type CupGameView,
+  type CupHome,
+  type CupSeat,
+} from './cup';
+export { eloDelta } from '@toybot/economy';

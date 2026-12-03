@@ -495,5 +495,6 @@ export interface BattleEvent {
 export * from './analysis';
 // 癖と特殊チップの型
 export * from './quirk';
-// ステージの型
+// ステージ・ランク戦の型
 export * from './stage';
+export * from './ranked';

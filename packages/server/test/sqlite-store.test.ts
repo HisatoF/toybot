@@ -5,7 +5,7 @@ import { DEFAULT_BUILD, GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import { ENGINE_VERSION, sim } from '@toybot/engine';
 import { createRecord, encodeRecord } from '@toybot/record';
 import { afterAll, describe, expect, it } from 'vitest';
-import { handle, MemoryStore, type ApiEnv, type Store } from '../src/index';
+import { handle, MemoryStore, runRankRound, type ApiEnv, type Store } from '../src/index';
 import { SqliteStore } from '../src/sqlite-store';
 
 const dir = mkdtempSync(join(tmpdir(), 'toybot-db-'));
@@ -48,15 +48,18 @@ describe('SQLite の保存先', () => {
       const call = (method: string, path: string, token?: string, body?: unknown) =>
         handle(e, { method, path, token, body: body === undefined ? undefined : JSON.parse(JSON.stringify(body)) });
       const { token } = call('POST', '/login', undefined, { name: 'あ' }).body as { token: string };
-      for (let i = 0; i < 3; i++)
-        expect(call('POST', '/ranked/play', token, { build: DEFAULT_BUILD }).status).toBe(200);
-      return { token, home: call('GET', '/ranked', token).body };
+      expect(call('POST', '/ranked/entry', token, { build: DEFAULT_BUILD }).status).toBe(200);
+      expect(call('POST', '/cup/entry', token, { build: DEFAULT_BUILD }).status).toBe(200);
+      // 試合はサーバーが区切りごとに組む（ADR-183）
+      for (let i = 1; i <= 3; i++) runRankRound(e.store, e.now() + i * 15 * 60_000, i);
+      return { token, home: call('GET', '/ranked', token).body, cup: call('GET', '/cup', token).body };
     };
     const mem = play(env(new MemoryStore()));
     const path = join(dir, 'rank.db');
     const s1 = new SqliteStore(path);
     const sq = play(env(s1));
     expect(sq.home).toEqual(mem.home);
+    expect(sq.cup).toEqual(mem.cup);
     s1.close();
     const s2 = new SqliteStore(path);
     expect(handle(env(s2), { method: 'GET', path: '/ranked', token: sq.token }).body).toEqual(sq.home);

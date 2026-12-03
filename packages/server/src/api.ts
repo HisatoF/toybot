@@ -6,7 +6,9 @@ import { buyItem, enchantLoot, issueTickets, rollSpecial, scrapLoot, submitSolo 
 import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
 import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
-import { playRanked, rankedHome } from './ranked';
+import { boutReplay, enterRanked, leaveRanked, rankedHome, seenRanked } from './ranked';
+import { runRankRound } from './rank-round';
+import { cupHome, cupReplay, enterCup, leaveCup, runCups, seenCup } from './cup';
 import type { Store } from './store';
 import { verifyRecord } from './verify';
 
@@ -96,10 +98,20 @@ function route(env: ApiEnv, req: Req): unknown {
     );
   if (key === 'POST /special-roll') return rollSpecial(store, me().id, String(body.key ?? ''), env.rand);
   if (key === 'POST /ghost') return ghostCard(registerGhost(store, me().id, body.build as Build));
-  // ランクマッチ: 入口（成績と上位）と、1試合（相手・種はサーバーが決め、計算して返す）
-  if (key === 'GET /ranked') return rankedHome(store, me().id);
-  if (key === 'POST /ranked/play')
-    return playRanked(store, me().id, body.build as Build, env.rand, env.now(), env.makeToken);
+  // ランク戦（ADR-183）: 入口・エントリー・取り下げ・見た印・試合の再生。試合はサーバーが決まった間隔で組む
+  if (key === 'GET /ranked') return rankedHome(store, me().id, env.now());
+  if (key === 'POST /ranked/entry') return enterRanked(store, me().id, body.build as Build, env.now());
+  if (key === 'POST /ranked/leave') return leaveRanked(store, me().id, env.now());
+  if (key === 'POST /ranked/seen') return (seenRanked(store, me().id, env.now()), { ok: true });
+  const rb = /^GET \/ranked\/bouts\/([\w-]+)\/replay$/.exec(key);
+  if (rb) return boutReplay(store, rb[1]!, me().id);
+  // 世界大会（ADR-183）: 入口・エントリー・取り下げ・見た印・試合の再生。表はサーバーが決まった時刻に進める
+  if (key === 'GET /cup') return cupHome(store, me().id, env.now());
+  if (key === 'POST /cup/entry') return enterCup(store, me().id, body.build as Build, env.now());
+  if (key === 'POST /cup/leave') return leaveCup(store, me().id, env.now());
+  if (key === 'POST /cup/seen') return (seenCup(store, me().id), { ok: true });
+  const cr = /^GET \/cup\/(\d+)\/games\/(\d+)\/(\d+)\/replay$/.exec(key);
+  if (cr) return cupReplay(store, Number(cr[1]), Number(cr[2]), Number(cr[3]), me().id);
   if (key === 'POST /records') {
     me();
     const rec: BattleRecord =
@@ -131,6 +143,10 @@ function route(env: ApiEnv, req: Req): unknown {
       scheduleMatch(store, id, Number(body.seed ?? now) >>> 0, now + Number(body.closeIn ?? 60_000)),
     );
   }
+  if (env.dev && key === 'POST /dev/rank-round')
+    return runRankRound(store, Number(body.at ?? env.now()), env.rand()).length;
+  if (env.dev && key === 'POST /dev/cup')
+    return (runCups(store, Number(body.at ?? env.now()), env.rand()), { ok: true });
   if (env.dev && key === 'POST /dev/settle')
     return settleDue(store, Number(body.at ?? env.now())).map((m) => matchView(store, m));
   throw new ServerError(404, 'ない');
