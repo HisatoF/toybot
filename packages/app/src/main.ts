@@ -10,7 +10,7 @@ import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
 import { newCount, showcase } from './shop-screen';
-import { chassisName, getLang, leagueName, lootLabel, partName, setLang, t, type Lang } from './i18n';
+import { chassisName, getLang, leagueName, lootLabel, partName, platformLang, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
 import {
   buy,
@@ -66,7 +66,8 @@ const npc = (name: string | null): Build | undefined => NPCS.find((n) => n.name 
 const randomStage = (): StageKey => pick(Object.keys(GAME_DATA.stages));
 const randomSeed = () => Math.floor(Math.random() * 1e9);
 // 言語: URL > 保存 > 端末の言語
-setLang((q.get('lang') || loadLang() || (navigator.language.startsWith('ja') ? 'ja' : 'en')) as Lang);
+// 言語: ?lang= → 設定で選んだ言語 → 配信先の言語（Steam のゲームの言語・OS、ADR-179）
+setLang((q.get('lang') || loadLang() || platformLang()) as Lang);
 
 type Screen = 'title' | MenuPlace | 'run' | 'garage' | 'battle';
 const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'versus' || s === 'watch';
@@ -310,12 +311,6 @@ function garageNext(): NextMatch {
 
 // タイトル画面（起動して最初）。?a= の観戦や ?skip で直接入るときは出さない
 const title = new TitleScreen(pixelRatio, () => show('home'));
-// 初めての起動では言語を1度だけ聞く（あとは設定の中で変える、ADR-137）
-if (!loadLang() && !q.get('lang'))
-  title.askLang((l) => {
-    saveLang(l);
-    labels();
-  });
 /** 「予想・観戦」から NPC どうしの観戦に入った（次へで別の試合、Esc・「予想・観戦へ」で戻る） */
 let watchFromMenu = false;
 

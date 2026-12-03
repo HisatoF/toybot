@@ -395,20 +395,3 @@
   order: 1;
   flex-basis: 100%;
 }
-
-/* タイトル: 初めての起動で言語を聞く */
-.tlang {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-.tlang[hidden] {
-  display: none;
-}
-.tlang p {
-  flex-basis: 100%;
-  text-align: center;
-  margin: 0;
-  font-weight: 800;
-}

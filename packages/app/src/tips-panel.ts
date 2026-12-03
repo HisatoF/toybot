@@ -87,8 +87,8 @@ export class TipsPanel {
     root.addEventListener('mousedown', (e) => {
       if (e.target === root) this.close();
     });
-    // 設定（歯車）のボタンの左に、i のボタンを 1 つずつ置く
-    for (const g of document.querySelectorAll<HTMLElement>('.setBtn')) {
+    // 設定（歯車）のボタンの左に、i のボタンを 1 つずつ置く（タイトル画面は除く: data-no-tips、ADR-179）
+    for (const g of document.querySelectorAll<HTMLElement>('.setBtn:not([data-no-tips])')) {
       const b = h('button', 'tipsBtn ghost icon') as HTMLButtonElement;
       b.onclick = () => this.open();
       g.before(b);
