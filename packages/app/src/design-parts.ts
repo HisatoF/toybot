@@ -7,7 +7,7 @@ import { DEFAULT_BUILD, LEAGUES, NPCS } from '@toybot/data';
 import type { ItemState, Loot } from '@toybot/economy';
 import { PartPicker, type PickerHost } from './picker';
 import type { ShopAccess } from './shop-access';
-import { shopTabs } from './shop-screen';
+import { shopTabs, showcase } from './shop-screen';
 import { condShelf, renderChips } from './chips';
 import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
@@ -135,6 +135,8 @@ function demoNav(): void {
     next: () => ({ opp, league: lg, beaten: 1, retry: false }),
     money: () => 200,
     newCount: () => 3,
+    showcase: () => showcase(shop),
+    price: (k) => shop.price(k),
     freePrize: () => 60,
     go: () => {},
     fight: () => {},

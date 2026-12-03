@@ -9,7 +9,7 @@ import { BattleScreen } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
-import { newCount } from './shop-screen';
+import { newCount, showcase } from './shop-screen';
 import { chassisName, getLang, leagueName, lootLabel, partName, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
 import {
@@ -284,6 +284,8 @@ const menus = new MenuScreens({
   next: () => garageNext(),
   money: () => wallet.money,
   newCount: () => newCount(shop),
+  showcase: () => showcase(shop),
+  price: (k) => shop.price(k),
   freePrize: () => shop.freePrize(),
   go: (d) => {
     if (d === 'garage' || d === 'shop') {
