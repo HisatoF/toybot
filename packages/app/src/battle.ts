@@ -11,6 +11,7 @@ import { ENGINE_VERSION, sim, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS, type Match } from '@toybot/render';
 import { PlaybackPace } from './playback-pace';
+import { CheerMeter } from './cheer';
 import { fillIntro } from './battle-intro';
 import { HandInput } from './hand-input';
 import { LiveBattle, recordOf } from './live-battle';
@@ -85,6 +86,9 @@ export class BattleScreen {
   private seek = $<HTMLInputElement>('seek');
   private playBtn = $<HTMLButtonElement>('playBtn');
   private speedBtn = $<HTMLButtonElement>('speedBtn');
+  private cheerBtn = $<HTMLButtonElement>('cheerBtn');
+  /** 観戦中の応援（cheer.ts。結果は変えない見せ方だけの関与） */
+  private cheer = new CheerMeter();
   private nextBtn = $<HTMLButtonElement>('nextBtn');
   private clock = $('clock');
   private canvas = $<HTMLCanvasElement>('view');
@@ -137,9 +141,29 @@ export class BattleScreen {
       this.speedBtn.textContent = `${this.speed}×`;
     };
     this.nextBtn.onclick = () => this.leave();
+    this.cheerBtn.onclick = () => this.pressCheer();
     this.seek.oninput = () => this.jump(Number(this.seek.value));
     // 手で動かす試合の途中で画面を閉じても、結果のない試合を残さない
     window.addEventListener('pagehide', () => this.live && this.endLive());
+  }
+
+  /** 応援を1回受ける: いま出ている山場に合えば大きく盛り上がる。試合の計算・記録には触れない */
+  private pressCheer(): void {
+    if (!this.rec || this.intro > 0 || this.resultShown) return;
+    const frames = this.rec.frames!;
+    const kind = this.hud.currentMoment(frames, Math.floor(this.pos));
+    const r = this.cheer.press(kind);
+    if (r.synced) sound.play('go');
+    this.cheerLabel();
+  }
+
+  /** 応援ボタンの文言と脈打ち（盛り上がりの段とコンボ、山場に合った直後は金色） */
+  private cheerLabel(): void {
+    const c = this.cheer;
+    this.cheerBtn.textContent =
+      c.total === 0 ? t('cheer') : `${t('cheer')} ×${c.total}${c.combo > 1 ? ` (${c.combo}コンボ)` : ''} Lv${c.level}`;
+    this.cheerBtn.classList.toggle('hot', c.level >= 2);
+    this.cheerBtn.classList.toggle('synced', c.syncedCount > 0 && c.combo > 0);
   }
 
   /** 下の帯の一言: 自分で動かしている間と、手を離している間（作戦どおり）で言い分ける */
@@ -169,6 +193,8 @@ export class BattleScreen {
 
   /** 最初から見直す（寄りは飛ばす） */
   private replay(): void {
+    this.cheer.reset();
+    this.cheerLabel();
     this.checked = 0;
     this.heard = 0;
     this.koHeard = false;
@@ -211,7 +237,8 @@ export class BattleScreen {
     } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       e.preventDefault();
       this.jump(Math.floor(this.pos) + (e.code === 'ArrowLeft' ? -FPS : FPS));
-    } else if (e.code === 'Escape') this.leave();
+    } else if (e.code === 'KeyC') this.pressCheer();
+    else if (e.code === 'Escape') this.leave();
   }
 
   /** 試合を1つ計算して記録にし、再生の用意をする。自分の試合で「自分で動かす」設定のときは、計算しながら見せる */
@@ -315,6 +342,8 @@ export class BattleScreen {
     this.heard = 0;
     this.koHeard = false;
     this.pace.reset();
+    this.cheer.reset();
+    this.cheerLabel();
     this.pos = 0;
     this.post = 0;
     this.playing = true;
@@ -351,6 +380,7 @@ export class BattleScreen {
 
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
+    this.cheerLabel();
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
     this.liveHint(this.drove, true);
     // ランクマッチ（自分の試合の再生）は、成績の窓へ戻る
@@ -441,6 +471,12 @@ export class BattleScreen {
   tick(dt: number): void {
     const rec = this.rec;
     if (!rec) return;
+    // 応援の盛り上がりは時間で冷める（コンボの切り替えもここ。文言は変わったときだけ書き直す）
+    if (this.cheer.total > 0) {
+      const before = `${this.cheer.combo}:${this.cheer.level}`;
+      this.cheer.tick(dt);
+      if (before !== `${this.cheer.combo}:${this.cheer.level}`) this.cheerLabel();
+    }
     if (this.intro > 0) {
       this.intro = Math.max(0, this.intro - dt);
       this.introEl.classList.toggle('go', this.intro < 0.75);
