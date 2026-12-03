@@ -1,5 +1,5 @@
 /**
- * 武装の形（主武器の砲身・サブと装置の背負い物・盾と反射板）。
+ * 武装の形（主武器の砲身・盾と反射板）。サブと装置の背負い物は vehicle-packs.ts。
  * 種類の見分けは今までどおり形で付け、金属の輪や口金を足して「おもちゃの部品」に見せる。
  */
 import * as THREE from 'three';
@@ -201,103 +201,6 @@ export function barrelFor(main: string, R: number): THREE.Group {
   // 付け根の箱（砲塔とのつなぎ目）は全武器で共通
   add(rbox(0.34 * R, 0.3 * R, 0.5 * R, mat(METAL, { rough: 0.5 }), 0.06 * R), 0.3 * R);
   (MAIN_LOOKS[main] ?? PLAIN_MAIN).build({ R, ink: mat(INK, { rough: 0.6 }), steel: chrome(), add, tube, g });
-  return g;
-}
-
-/** 背負い物の形の仲間: 発射筒・玉・糸巻き・缶・小箱 */
-export type PackFamily = 'tubes' | 'ball' | 'spool' | 'can' | 'box';
-
-/**
- * サブ武器・装置（背負い物）の見た目の表（data の parts.json の sub・device と同じ名前）。
- * 色で種類を、形の仲間で働きを見分ける。足すときはここに1行足す
- * （弾を撃つ物は発射筒、置く・投げる爆弾は玉、網や綱は糸巻き、まく・置く装置は缶、そのほかは小箱）
- */
-export const PACK_LOOKS: Record<string, { family: PackFamily; color: string }> = {
-  bomb: { family: 'ball', color: METAL },
-  cluster: { family: 'ball', color: '#FFE08A' },
-  rockets: { family: 'tubes', color: '#FF7A6B' },
-  sticky: { family: 'ball', color: '#7FE0B0' },
-  swap: { family: 'box', color: '#7FE0B0' },
-  hack: { family: 'box', color: '#9CFF6B' },
-  decoy: { family: 'can', color: '#F3F1EA' },
-  spring: { family: 'spool', color: '#FFC845' },
-  net2: { family: 'spool', color: '#E8E4DA' },
-  lowmissile: { family: 'tubes', color: '#FF7A6B' },
-  superball: { family: 'tubes', color: '#F2C14E' },
-  rocketpod: { family: 'tubes', color: '#FF7A6B' },
-  bigmine: { family: 'ball', color: METAL },
-  net: { family: 'spool', color: '#E8E4DA' },
-  missile: { family: 'tubes', color: '#FF7A6B' },
-  wire: { family: 'spool', color: '#F3F1EA' },
-  aa: { family: 'tubes', color: '#B8F0FF' },
-  shime: { family: 'box', color: GLOW },
-  sky: { family: 'tubes', color: '#FF5A5A' },
-  mine: { family: 'ball', color: INK },
-  chaff: { family: 'can', color: '#C9CDD9' },
-  magnet: { family: 'can', color: '#6BA8FF' },
-  turret: { family: 'box', color: METAL },
-};
-
-/** サブ・装置は車体の後ろに小さな背負い物として載せる。色は今までどおり、形は仲間ごと。なければ null */
-export function backPack(key: string, R: number): THREE.Group | null {
-  const look = PACK_LOOKS[key];
-  if (!look) return null;
-  const g = new THREE.Group();
-  const col = mat(look.color, { rough: 0.4 });
-  const tray = rbox(0.5 * R, 0.1 * R, 0.5 * R, mat(METAL, { rough: 0.5 }), 0.03 * R);
-  tray.position.y = 0.05 * R;
-  g.add(tray);
-  if (look.family === 'tubes') {
-    // 発射筒: 斜め上を向いた2本の筒と、のぞく弾の頭
-    for (const z of [-0.12, 0.12]) {
-      const t = cyl(0.1 * R, 0.1 * R, 0.46 * R, 8, mat(INK, { rough: 0.5 }));
-      t.rotation.z = -1.15;
-      t.position.set(0, 0.26 * R, z * R);
-      g.add(t);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.085 * R, 0.16 * R, 8), col);
-      tip.rotation.z = -1.15;
-      tip.position.set(0.24 * R, 0.37 * R, z * R);
-      tip.castShadow = true;
-      g.add(tip);
-    }
-  } else if (look.family === 'ball') {
-    // 玉: 台に載った丸い弾と、上の金具
-    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 * R, 1), col);
-    b.position.y = 0.28 * R;
-    b.castShadow = true;
-    g.add(b);
-    const cap = cyl(0.06 * R, 0.06 * R, 0.08 * R, 6, chrome());
-    cap.position.y = 0.5 * R;
-    g.add(cap);
-  } else if (look.family === 'spool') {
-    // 巻き物: 横向きの糸巻き
-    const s = cyl(0.16 * R, 0.16 * R, 0.36 * R, 10, col);
-    s.rotation.x = Math.PI / 2;
-    s.position.y = 0.27 * R;
-    g.add(s);
-    for (const z of [-0.2, 0.2]) {
-      const f = cyl(0.21 * R, 0.21 * R, 0.04 * R, 10, chrome());
-      f.rotation.x = Math.PI / 2;
-      f.position.set(0, 0.27 * R, z * R);
-      g.add(f);
-    }
-  } else if (look.family === 'can') {
-    // 缶: 立てた筒とふた
-    const s = cyl(0.19 * R, 0.19 * R, 0.34 * R, 10, col);
-    s.position.y = 0.27 * R;
-    g.add(s);
-    const lid = cyl(0.21 * R, 0.21 * R, 0.05 * R, 10, chrome());
-    lid.position.y = 0.46 * R;
-    g.add(lid);
-  } else {
-    // 小箱: 色の箱と、上のつまみ
-    const k = rbox(0.42 * R, 0.3 * R, 0.42 * R, col, 0.07 * R);
-    k.position.y = 0.25 * R;
-    g.add(k);
-    const knob = cyl(0.07 * R, 0.07 * R, 0.07 * R, 6, chrome());
-    knob.position.y = 0.43 * R;
-    g.add(knob);
-  }
   return g;
 }
 

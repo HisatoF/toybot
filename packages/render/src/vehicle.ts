@@ -27,7 +27,8 @@ import {
   ownMat,
   rbox,
 } from './look';
-import { DEFENSE_LOOKS, backPack, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
+import { DEFENSE_LOOKS, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
+import { backPack } from './vehicle-packs';
 import { buildHover } from './vehicle-hover';
 import { buildLegs, legLook, type Tread } from './vehicle-legs';
 import { PATTERNS, emblem, printLivery } from './livery';
@@ -150,15 +151,10 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   const hover = leg.base === 'hover';
   // 重機は重いので、車輪の足回りでも履帯で描く
   const tracked = leg.base === 'tracks' || (b.frame === 'L' && !hover);
-  const legs = buildLegs(
-    body,
-    hover ? 'hover' : tracked ? 'tracks' : 'wheels',
-    !!leg.booster,
-    b.frame,
-    R,
-    rear,
-    spec.lift,
-  );
+  const legs = buildLegs(body, hover ? 'hover' : tracked ? 'tracks' : 'wheels', leg.trim, b.frame, R, rear, spec.lift, {
+    top: spec.lift + spec.hgt,
+    halfW: spec.wid / 2,
+  });
   const defense = DEFENSE_LOOKS[b.defense] ?? 'none';
   const fans = hover ? buildHover(body, R, L, W, x0, top, rear, p.c2) : [];
 

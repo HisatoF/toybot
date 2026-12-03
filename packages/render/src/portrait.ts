@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { Build } from '@toybot/types';
 import { disposeTree, setupRenderer } from './look';
 import { buildVehicle } from './vehicle';
-import { backPack } from './vehicle-arms';
+import { backPack } from './vehicle-packs';
 import { obstacle } from './stationery';
 
 export class PortraitMaker {
