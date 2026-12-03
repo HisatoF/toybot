@@ -161,6 +161,19 @@
       </section>
 
       <section>
+        <h2>パーツの絵</h2>
+        <p class="lead">
+          一覧・詳しくの札・偵察で、名前の横に出す線の絵（24×24、線の太さ
+          1.8、色は文字の色）。パーツの性質から選ぶので、data
+          に足すだけで絵が付く。異なるパーツは同じ絵を使わない（ADR-182）。性質の似たパーツを足して絵が重なると、テスト（part-icons.test.ts）が止めるので、
+          見分ける性質と絵を part-icons.ts に足す。下は今のパーツ全部を、本番の partKind・partIcon
+          で描いたもの。立体の見た目の一覧は
+          <a href="./looks.html">見た目の型の見本</a>。
+        </p>
+        <div class="ds-panel on-paper ds-icons" id="dsIcons"></div>
+      </section>
+
+      <section>
         <h2>ホーム（入り口）と見出し</h2>
         <p class="lead">
           入り口は独立した画面（ADR-137
