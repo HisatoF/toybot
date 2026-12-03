@@ -1,0 +1,396 @@
+/* ランクマッチと世界大会の窓（ranked.ts・cup.ts・online-ui.ts、ADR-183）。幕と札は予想の窓と同じ（predict.css）。
+   文字より絵と数字: 相手と出場者はマシンの姿、勝ち負けは色と記号、報酬は品の絵と数 */
+.olbox {
+  width: min(640px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.olbox > * {
+  flex-shrink: 0;
+}
+.olsub {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+.olhow {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.olclock {
+  color: var(--glow-fg);
+  font-variant-numeric: tabular-nums;
+}
+/* エントリーの札: 左に出してあるマシンの姿、右に状態とボタン */
+.olentry {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--fill-1);
+  border: 2px dashed var(--edge);
+}
+.olentry.on {
+  border-style: solid;
+  border-color: var(--a-fg);
+}
+.olpic {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--r-md);
+  background: var(--surface-sunk);
+}
+.olpic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.olpic.empty {
+  font-size: var(--fs-3xl);
+  font-weight: 900;
+  color: var(--muted);
+}
+.olentrybody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.olentrybody > b {
+  font-size: var(--fs-lg);
+}
+.olstatus {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.olentrybody .why {
+  color: var(--b-fg);
+  font-size: var(--fs-sm);
+}
+.olact {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.olact button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* 報酬の品: 品の絵＋数を横に並べる */
+.olprize {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.olitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.olitem i {
+  font-style: normal;
+}
+.olitem.coin i {
+  color: var(--glow-fg);
+}
+.olitem.shard i {
+  color: var(--read-ink);
+}
+.olitem.loot i {
+  color: var(--a-fg);
+}
+/* 届いた報酬の知らせ */
+.olgot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  border-left: 4px solid var(--glow-fg);
+}
+/* 勲章 */
+.olmedal {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--muted);
+}
+.olmedal svg {
+  width: 100%;
+  height: 100%;
+}
+.olmedal.gold {
+  color: var(--glow);
+}
+.olmedal.silver {
+  color: var(--medal-silver);
+}
+.olmedal.bronze {
+  color: var(--medal-bronze);
+}
+.olmedal.star {
+  color: var(--read);
+}
+/* ランクマッチ: 階級の小さな絵（rkmedal は predict.css の大きな札と同じ色の決まり） */
+.rkmedal.screw,
+.rkmedal.gear,
+.rkmedal.spring,
+.rkmedal.crown {
+  flex: none;
+}
+.rkladder .rkmedal {
+  width: 36px;
+  height: 36px;
+}
+.rkmedal.gear {
+  background: var(--a-fg);
+}
+.rkmedal.spring {
+  background: var(--read-ink);
+}
+.rkmedal.crown {
+  background: var(--glow-fg);
+}
+/* 最近の試合: ○×△・相手の姿・名前とレート・動き・見る */
+.rkbouts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.rkbout {
+  display: grid;
+  grid-template-columns: 1.6em 44px 1fr auto auto;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  border-left: 4px solid var(--muted);
+}
+.rkbout.win {
+  border-left-color: var(--good-fg);
+}
+.rkbout.lose {
+  border-left-color: var(--b-fg);
+}
+.rkbout.fresh {
+  background: var(--fill-2);
+}
+.rkmark {
+  font-size: var(--fs-xl);
+  text-align: center;
+}
+.rkbout.win .rkmark {
+  color: var(--good-fg);
+}
+.rkbout.lose .rkmark {
+  color: var(--b-fg);
+}
+.rkopp {
+  width: 44px;
+  height: 44px;
+}
+.rkopp img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rkwho {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rkwho small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rkwatch {
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-sm);
+}
+/* シーズンの報酬の段（階級ごと）。届いた段に縁取り */
+.rkladder,
+.cpladder {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--sp-2);
+}
+.rkstep,
+.cpstepr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  border: 2px solid transparent;
+  text-align: center;
+}
+.rkstep.here {
+  border-color: var(--glow-fg);
+}
+.rkstep.past {
+  opacity: 0.6;
+}
+.rkstep small,
+.cpstepr small {
+  color: var(--muted);
+  font-weight: 700;
+}
+/* 世界大会: 回の状態・優勝・表（ベスト8から先を列で）・自分の勝ち上がり */
+.cpstate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.cpbest {
+  margin-left: auto;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--a-fg);
+  color: var(--on-fg);
+  font-weight: 800;
+}
+.cpchamp {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  font-size: var(--fs-lg);
+}
+.cptree {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.cpcol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: var(--sp-2);
+  height: 100%;
+}
+.cpround {
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+.cpgame {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+}
+.cpgame.can {
+  cursor: pointer;
+}
+.cpgame.can:hover,
+.cpgame.can:focus-visible {
+  background: var(--fill-2);
+}
+.cpseat {
+  display: grid;
+  grid-template-columns: 1.4em 28px 1fr;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  font-size: var(--fs-sm);
+  opacity: 0.6;
+}
+.cpgame.wait .cpseat,
+.cpseat.won {
+  opacity: 1;
+}
+.cpseat.won .cpname {
+  font-weight: 800;
+}
+.cpseat.me {
+  color: var(--a-fg);
+}
+.cpseed {
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cppic {
+  width: 28px;
+  height: 28px;
+}
+.cppic.big {
+  width: 64px;
+  height: 64px;
+}
+.cppic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cpname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cptie {
+  color: var(--muted);
+  text-align: right;
+}
+.cppath {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.cpstep {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+}
+.cpmedals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+/* 対戦の画面の上の段: ランクマッチと世界大会の入口を並べる */
+.vstop .vscup {
+  margin-left: var(--sp-2);
+}
+/* デザインの見本ページ: 窓を幕なしでページの中に置く */
+.ds-online {
+  position: static !important;
+  display: block !important;
+  padding: 0 !important;
+  background: none !important;
+  backdrop-filter: none !important;
+}
+.ds-online .olbox {
+  max-height: none;
+}

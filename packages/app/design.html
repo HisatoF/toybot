@@ -18,6 +18,8 @@
     <link rel="stylesheet" href="./src/menu.css" />
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/tips.css" />
+    <link rel="stylesheet" href="./src/predict.css" />
+    <link rel="stylesheet" href="./src/ranked.css" />
     <link rel="stylesheet" href="./src/design.css" />
   </head>
   <body class="ds">
@@ -273,6 +275,20 @@
           読みの流れの文字の合図（ADR-174）。読み勝ちは読み勝った台の上に大きく、撃ち返し（武器の待ちが消えた）はその一段下に小さく、続く命中は読みクリティカル。どれも読みの紫で、ほかの合図と色を分ける。
         </p>
         <div class="ds-panel" id="dsPops"></div>
+      </section>
+
+      <section>
+        <h2>ランクマッチと世界大会</h2>
+        <p class="lead">
+          ランクマッチ（常設のレート戦）と世界大会（週1の勝ち抜き戦）は別の窓（ADR-183）。どちらも上に届いた報酬の知らせ、その下にエントリーの札（出してあるマシンの姿・残り時間・出す／出し直す・取り下げる）。
+          ランクマッチは階級の札・最近の試合（○×△・相手の姿・レートの動き・見る）・シーズンの報酬の段（届いた階級に縁）。
+          世界大会は表のベスト8から先を列で並べ（勝った側を濃く、自分は青緑）、勝ち残りの報酬を勲章の絵と品の絵＋数で並べる。見本は本番の
+          RankPanel・CupPanel を決まった中身で描いたもの。
+        </p>
+        <div class="row">
+          <div class="ds-online" id="dsRanked"></div>
+          <div class="ds-online" id="dsCup"></div>
+        </div>
       </section>
 
       <section>

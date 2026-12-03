@@ -37,6 +37,8 @@ export interface MenuHooks {
   predict: (() => void) | null;
   /** ランクマッチの窓（オフラインなら null） */
   ranked: (() => void) | null;
+  /** 世界大会の窓を開く（オンラインのときだけ、ADR-183） */
+  cup: (() => void) | null;
   watch: () => void;
 }
 
@@ -254,7 +256,7 @@ export class MenuScreens {
       );
     const top = h('div', 'vstop');
     top.append(...leagueRow(n));
-    // ランクマッチ（ネットの対人戦）の入口。オフラインのときは押せず、理由を出す
+    // ランクマッチ（常設のレート戦）と世界大会（週1の勝ち抜き戦）の入口（ADR-183）。オフラインのときは押せず、理由を出す
     const rk = btn(
       'secondary vsrank',
       t('rkBtn'),
@@ -262,7 +264,14 @@ export class MenuScreens {
       t(this.hk.ranked ? 'rkBtnSub' : 'predictOff'),
     );
     rk.disabled = !this.hk.ranked;
-    top.append(rk);
+    const cp = btn(
+      'secondary vsrank vscup',
+      t('cpBtn'),
+      () => this.hk.cup?.(),
+      t(this.hk.cup ? 'cpBtnSub' : 'predictOff'),
+    );
+    cp.disabled = !this.hk.cup;
+    top.append(rk, cp);
     $('versusBody').replaceChildren(top, bracket(n, me), bar);
   }
 

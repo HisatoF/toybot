@@ -46,32 +46,5 @@ export interface BetResult {
   save: SoloState;
 }
 
-/** ランクマッチ（サーバーの RankView・rankedHome・RankedResult と同じ形） */
-export interface RankView {
-  name: string;
-  rating: number;
-  wins: number;
-  losses: number;
-  draws: number;
-}
-export interface RankedHome {
-  me: RankView;
-  /** 留守のあいだに、出してあるマシンが守った結果（次に自分で対戦するまで出る）。なければ null */
-  away: { wins: number; losses: number; delta: number } | null;
-  /** 順位（1 が一番上）。まだ1試合もしていなければ null */
-  place: number | null;
-  players: number;
-  top: RankView[];
-}
-export interface RankedResult {
-  replay: Replay;
-  opp: { card: GhostCard; rating: number; npc: boolean };
-  win: Winner;
-  before: number;
-  after: number;
-  me: RankView;
-  place: number | null;
-}
-
 /** NPC のゴースト（遊ぶ人がそろうまでの相手） */
 export const isNpcOwner = (owner: string) => owner.startsWith('npc:');

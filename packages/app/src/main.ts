@@ -50,7 +50,7 @@ import { guidePlayed } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
-import { RankPanel } from './ranked';
+import { onlinePanels } from './online-panels';
 import { rngF } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 
@@ -222,17 +222,16 @@ function freeOpponent(): Build {
 let lastKind: Kind = 'league';
 /** 試合の「戻る」の行き先（自分の試合は組み直すのでガレージ、予想の窓から見た試合は予想・観戦） */
 let backTo: Screen = 'garage';
-/** ランクマッチの試合から戻ったら、成績の窓をもう一度開く */
-let rankBack = false;
+/** ランクマッチ・世界大会の試合から戻ったら、その窓をもう一度開く */
+let rankBack: { open: () => Promise<void> } | null = null;
 const battle = new BattleScreen(
   pixelRatio,
   () => {
     if (watching || watchFromMenu) watchMatch(false);
     else show(backTo);
-    if (rankBack) {
-      rankBack = false;
-      void rank?.open();
-    }
+    const p = rankBack;
+    rankBack = null;
+    void p?.open();
   },
   () => {
     shownNext = null;
@@ -306,6 +305,7 @@ const menus = new MenuScreens({
   // 勝敗予想はオンラインのときだけ（ADR-123）
   predict: online ? () => void predict?.open() : null,
   ranked: online ? () => void rank?.open() : null,
+  cup: online ? () => void cup?.open() : null,
   watch: () => {
     watchFromMenu = true;
     watchMatch(false);
@@ -410,22 +410,21 @@ const predict = online
       },
     })
   : null;
-// ランクマッチの窓（オンラインのときだけ）。サーバーが計算した試合を、自分の試合として再生する
-const rank = online
-  ? new RankPanel(online, {
-      build: () => garage.build,
-      watch: (r, note) => {
-        backTo = 'versus';
-        rankBack = true;
-        battle.startReplay(r.replay, note, true);
-        show('battle');
-      },
-    })
-  : null;
+// ランクマッチと世界大会の窓（オンラインのときだけ、ADR-183）。サーバーが計算した試合を再生し、戻ると窓をもう一度開く
+const { rank, cup } = onlinePanels(
+  online,
+  () => garage.build,
+  (r, note, mine, back) => {
+    backTo = 'versus';
+    rankBack = back;
+    battle.startReplay(r, note, mine);
+    show('battle');
+  },
+);
 /** 開いている窓（ランクマッチ・予想が上） */
 // ヒント集の窓（どの画面でも、歯車の横の i から。tips-panel.ts、ADR-170）
 const tips = new TipsPanel($('tipsModal'));
-const modal = () => (tips.isOpen ? tips : rank?.isOpen ? rank : predict?.isOpen ? predict : panel);
+const modal = () => (tips.isOpen ? tips : rank?.isOpen ? rank : cup?.isOpen ? cup : predict?.isOpen ? predict : panel);
 // ボタンを押したときの軽い音（どの画面のボタンでも）
 document.addEventListener('click', (e) => {
   if ((e.target as Element | null)?.closest?.('button')) sound.play('click');

@@ -7,7 +7,8 @@ import type { Ench } from '@toybot/types';
 import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
 import { httpApi, sync, type Api } from './client';
-import type { BetResult, GhostCard, MatchView, RankedHome, RankedResult, Replay } from './predict-api';
+import type { BetResult, GhostCard, MatchView, Replay } from './predict-api';
+import type { BoutReplay, CupHome, CupReplay, RankedHome } from './ranked-api';
 import {
   current,
   pendingCoins,
@@ -169,27 +170,46 @@ export class Online {
       return { ok: false, error: 'offline' };
     }
   }
-  /** ランクマッチの入口（自分の成績と上位の人）。つながらなければ null */
+  /** ランクマッチの入口（成績・エントリー・最近の試合）。つながらなければ null（ADR-183） */
   async ranked(): Promise<RankedHome | null> {
     await this.flush();
     return this.get<RankedHome>('GET', '/ranked');
   }
+  /** 世界大会の入口（受付中の回・いちばん新しい表・報酬）。つながらなければ null */
+  async cup(): Promise<CupHome | null> {
+    await this.flush();
+    return this.get<CupHome>('GET', '/cup');
+  }
   /**
-   * ランクマッチを1試合する。相手・ステージ・種はサーバーが決めて計算し、再生用の記録とレートの動きを返す。
+   * エントリーする・取り下げる（kind = ranked か cup）。エントリーは今の構成を写して出す。
    * 買い物などの送り待ちを先に送ってから（サーバーの持ち物で構成を確かめるため）
    */
-  async playRanked(build: Build): Promise<{ ok: true; result: RankedResult } | { ok: false; error: string }> {
+  async entry<T>(
+    kind: 'ranked' | 'cup',
+    build: Build | null,
+  ): Promise<{ ok: true; home: T } | { ok: false; error: string }> {
     await this.flush();
     try {
-      const r = await this.api.call('POST', '/ranked/play', { build });
+      const r = await this.api.call('POST', `/${kind}/${build ? 'entry' : 'leave'}`, build ? { build } : {});
       this.connected = true;
       if (r.status !== 200)
         return { ok: false, error: (r.body as { error?: string } | null)?.error ?? String(r.status) };
-      return { ok: true, result: r.body as RankedResult };
+      return { ok: true, home: r.body as T };
     } catch {
       this.connected = false;
       return { ok: false, error: 'offline' };
     }
+  }
+  /** 見た印（新しい試合・報酬の知らせを消す）。報酬でコインが増えているので確定を取り直す */
+  async seen(kind: 'ranked' | 'cup'): Promise<void> {
+    await this.get('POST', `/${kind}/seen`);
+    await this.refresh();
+  }
+  boutReplay(id: string): Promise<BoutReplay | null> {
+    return this.get<BoutReplay>('GET', `/ranked/bouts/${id}/replay`);
+  }
+  cupReplay(cup: number, round: number, i: number): Promise<CupReplay | null> {
+    return this.get<CupReplay>('GET', `/cup/${cup}/games/${round}/${i}/replay`);
   }
   /** 自分のマシンをゴーストとして登録する（チップは見せない、ADR-049） */
   async registerGhost(build: Build): Promise<GhostCard | null> {
