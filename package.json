@@ -29,6 +29,7 @@
     "reads": "tsx packages/tools/src/reads.ts",
     "tempo": "tsx packages/tools/src/tempo.ts",
     "npc:tune": "tsx packages/tools/src/npc-tune.ts",
+    "lessons": "tsx packages/tools/src/lessons.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "data:extract": "node scripts/extract-proto-data.cjs proto/v013.html",

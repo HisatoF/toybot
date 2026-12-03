@@ -19,10 +19,10 @@ import { lackingActs } from './tactics-needs';
 /**
  * 何戦目に、どのリーグの相手から選ぶか（最後がいちばん強い）。
  * top = そのリーグの弱い方から何台までを候補にするか、stage = ステージを決める（なければ、でたらめ）。
- * 最初の 1 戦は、いちばん弱い 2 台と、ひらけた広場（まず 1 回勝って、強化を選ぶ所まで行けるように）
+ * 最初の 1 戦は、いちばん弱い 1 台（リーグの並びはやさしい順、ADR-177）と、ひらけた広場（まず 1 回勝って、強化を選ぶ所まで行けるように）
  */
 export const RUN_ROUNDS: readonly { league: string; top?: number; stage?: StageKey }[] = [
-  { league: 'tin', top: 2, stage: 'open' },
+  { league: 'tin', top: 1, stage: 'open' },
   { league: 'tin' },
   { league: 'windup', top: 3 },
   { league: 'windup' },
