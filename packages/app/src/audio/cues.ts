@@ -28,6 +28,8 @@ export interface CueEvent {
   spEnd?: string;
   /** 場外に落ちた */
   out?: boolean;
+  /** 壊れる障害物が壊れた（障害物の番号。ADR-181） */
+  brk?: number;
   bounceAt?: boolean;
   g?: boolean;
   crit?: boolean;
@@ -132,6 +134,7 @@ export function cuesOf(e: CueEvent, fire?: FireSound): Array<[SoundKey, number]>
   if (cheer) out.push(['cheer', cheer]);
   if (e.finish) out.push(['finish', 1]);
   else if (e.out) out.push(['fall', 1]);
+  else if (e.brk !== undefined) out.push(['scatter', 0.8]);
   else if (e.read) out.push(['read', 1]);
   else if (e.counter) out.push(['counter', 1]);
   else if (e.launch) out.push(['launch', 1]);

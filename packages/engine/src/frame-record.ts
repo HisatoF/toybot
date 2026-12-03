@@ -55,6 +55,8 @@ export function recordFrame(ctx: World): void {
     // 衝撃で動く障害物の位置（動く物のあるステージだけ。0.1 刻み）
     if (ctx.loose.length)
       fr.ob = ctx.loose.flatMap((L) => [L.i, Math.round(L.o[0] * 10) / 10, Math.round(L.o[1] * 10) / 10]);
+    // 壊れる障害物の残りの耐久の割合（壊れる物のあるステージだけ。0.01 刻み、ADR-181）
+    if (ctx.brk.length) fr.hp = ctx.brk.flatMap((B) => [B.i, Math.round((B.hp / B.max) * 100) / 100]);
     F.push(fr);
   }
 }

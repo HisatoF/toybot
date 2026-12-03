@@ -124,7 +124,8 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
 export function detour(ctx: World, me: Machine, en: Machine, ux: number, uy: number): [number, number] {
   let best: Obstacle | null = null,
     bd = 1e9;
-  for (const o of ctx.obs) {
+  // 動かせる障害物は回らずに押しのけて詰める（ADR-181）
+  for (const o of ctx.solid) {
     if (!segBlocked(me.x, me.y, en.x, en.y, [o])) continue;
     const dd = Math.hypot(o[0] - me.x, o[1] - me.y) - o[2];
     if (dd < bd) {

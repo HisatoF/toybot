@@ -19,6 +19,11 @@ export interface StageProp {
    * 付いていない物は動かない
    */
   mass?: number;
+  /**
+   * 耐久。付いている物は、弾・爆発の傷で減り、0 になると壊れて場から消える（エンジンの breakable.ts、ADR-181）。
+   * 付いていない物は壊れない
+   */
+  hp?: number;
 }
 
 import type { ShrinkRule } from './shrink';

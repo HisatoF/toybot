@@ -29,6 +29,8 @@ export type FxEvent = {
   quiet?: boolean;
   sub?: boolean;
   spEnd?: string;
+  /** 壊れる障害物が壊れた（障害物の番号。ADR-181） */
+  brk?: number;
   /** 場外に落ちた（from が落ちた側） */
   out?: boolean;
   dmg?: number;

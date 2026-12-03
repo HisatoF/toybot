@@ -28,13 +28,14 @@ export function bankAim(ctx: World, me: Machine, en: Machine, maxLen: number): [
     }
     const L = Math.hypot(mx - me.x, my - me.y);
     if (L > maxLen || L >= bl) continue;
-    if (segBlocked(me.x, me.y, px, py, ctx.obs) || segBlocked(px, py, en.x, en.y, ctx.obs)) continue;
+    if (segBlocked(me.x, me.y, px, py, ctx.solid) || segBlocked(px, py, en.x, en.y, ctx.solid)) continue;
     best = [mx, my];
     bl = L;
   }
   return best;
 }
-export const losOK = (ctx: World, a: Machine, b: Machine) => !segBlocked(a.x, a.y, b.x, b.y, ctx.obs);
+/** 攻撃の判断に使う見通し: 動かせる障害物（消しゴムなど）は無いものとして見る（ADR-181） */
+export const losOK = (ctx: World, a: Machine, b: Machine) => !segBlocked(a.x, a.y, b.x, b.y, ctx.solid);
 /**
  * 狙う先：相手のおとり人形が届く所にあればそちら、なければ相手（癖パーツ）。
  * 弾速 spd を渡すと、相手の動きを rules.lead の分だけ先読みした所を狙う（横に回り続けるだけで避けられないように）

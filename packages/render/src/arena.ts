@@ -29,10 +29,11 @@ const BLOCKS = TOY_COLORS;
 /**
  * 対戦場。tick は再生の時刻（秒）で動く物（動く床の帯）を進める。
  * a・b・u = 衝撃で動く障害物の位置（今と次のフレームの記録 ob と、その間の割合）。動く物を、記録の位置へ置き直す
+ * hp = 壊れる障害物の残りの耐久の割合（記録の hp）。削れると上の段から消え、0 で全部消える（ADR-181）
  */
 export interface Arena {
   group: THREE.Group;
-  tick: (t: number, a?: readonly number[], b?: readonly number[], u?: number) => void;
+  tick: (t: number, a?: readonly number[], b?: readonly number[], u?: number, hp?: readonly number[]) => void;
 }
 
 /** ひな形（ステージごとに1つ作って覚える）。print はマットの絵（ひな形を捨てるときに一緒に捨てる） */
@@ -47,11 +48,18 @@ const KEEP = 2;
  * 対戦場を作る。同じステージなら、覚えてあるひな形の写しを返す（形・材質・絵は共有、置き場所だけ新しく作る）。
  * 写しは画面（BattleView）ごとに要る（1つの物は1つの場面にしか置けない）
  */
-export function buildArena(stage: Stage, key = 'open', loose: readonly number[] = []): Arena {
-  const id = `${key}|${JSON.stringify(stage)}|${debugView.rim}|${loose.join()}`;
+export function buildArena(
+  stage: Stage,
+  key = 'open',
+  loose: readonly number[] = [],
+  breakable: readonly number[] = [],
+): Arena {
+  // 動く物と壊れる物は、どちらも試合ごとに作る（ひな形に焼き込まない）
+  const own = [...new Set([...loose, ...breakable])];
+  const id = `${key}|${JSON.stringify(stage)}|${debugView.rim}|${own.join()}`;
   let base = made.get(id);
   if (base) made.delete(id);
-  else base = assemble(stage, key, loose);
+  else base = assemble(stage, key, own);
   made.set(id, base);
   // 古いひな形を捨てる（形とマットの絵の GPU のメモリを返す）
   for (const [old, t] of made) {
@@ -67,14 +75,14 @@ export function buildArena(stage: Stage, key = 'open', loose: readonly number[] 
   // 衝撃で動く障害物（loose = その番号）は、ひな形に焼き込まず、試合ごとに作って毎フレーム置き直す
   const half = ARENA / 2;
   const movers = new Map<number, THREE.Group>();
-  for (const i of loose) {
+  for (const i of own) {
     const o = stage.obs[i];
     if (!o) continue;
     const m = obstacle(stage.props?.[i], o[0] - half, o[1] - half, o[2], i);
     movers.set(i, m);
     group.add(m);
   }
-  const tick: Arena['tick'] = (t, a, b, u = 0) => {
+  const tick: Arena['tick'] = (t, a, b, u = 0, hp) => {
     base.tick(t);
     // 記録は「番号, x, y」の並び。今と次のフレームの間を、なめらかにつなぐ
     for (let k = 0; a && k + 2 < a.length; k += 3) {
@@ -82,8 +90,21 @@ export function buildArena(stage: Stage, key = 'open', loose: readonly number[] 
         y = a[k + 2] + ((b?.[k + 2] ?? a[k + 2]) - a[k + 2]) * u;
       movers.get(a[k])?.position.set(x - half, 0, y - half);
     }
+    for (let k = 0; hp && k + 1 < hp.length; k += 2) {
+      const m = movers.get(hp[k]);
+      if (m) crumble(m, hp[k + 1]);
+    }
   };
   return { group, tick };
+}
+
+/** 壊れる障害物の見た目を、残りの耐久の割合 v に合わせる: 段のある物は上の段から消し、0 で全部消す */
+function crumble(m: THREE.Group, v: number): void {
+  const layers = m.userData.layers as THREE.Object3D[] | undefined;
+  m.visible = v > 0;
+  if (!layers) return;
+  const keep = Math.ceil(v * layers.length - 1e-6);
+  layers.forEach((L, k) => (L.visible = k < keep));
 }
 
 function assemble(stage: Stage, key: string, loose: readonly number[]): Template {

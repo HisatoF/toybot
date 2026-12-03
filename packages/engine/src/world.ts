@@ -10,7 +10,7 @@ import type {
   Obstacle,
   Role,
 } from '@toybot/types';
-import type { Bomb, Chaff, Decoy, Loose, Machine, Magnet, Mine, Shot, Turret } from './state';
+import type { Bomb, Breakable, Chaff, Decoy, Loose, Machine, Magnet, Mine, Shot, Turret } from './state';
 
 /**
  * 1試合の計算中に共有する状態。sim がフレームごとに各フェーズへ渡す。
@@ -24,6 +24,14 @@ export interface World {
   /** シード付き乱数。対戦計算で使ってよい乱数はこれだけ */
   r: () => number;
   obs: Obstacle[];
+  /**
+   * 攻撃の判断で射線をふさぐ障害物（ADR-181）。obs のうち、衝撃で動く物（loose）と壊れる物（brk）を除いた物。中身は obs と同じ入れ物。
+   * hisato:「破壊や動かしたりできない障害物は変わらずだが、そうでない障害物が対象との間にある場合は、ないものとして攻撃を行う」
+   * 撃つか・回り込むか・山なりにするかの判断だけがこれを読む。弾が実際に当たるのは今までどおり obs（当たった動く物は押される）
+   */
+  solid: Obstacle[];
+  /** 壊れる障害物（props の hp が付いた物。breakable.ts、ADR-181）。壊れる物がなければ空。壊れても残る（hp = 0） */
+  brk: Breakable[];
   /** 衝撃で動く障害物（props の mass が付いた物。loose.ts）と、その動き方（rules.loose）。動く物がなければ空 */
   loose: Loose[];
   looseRule: { friction: number; push: number; blast: number; shot: number; max: number } | null;
