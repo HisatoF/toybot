@@ -150,7 +150,8 @@ body.ds {
   align-items: center;
   background: radial-gradient(circle at 50% 60%, var(--bg-lit), var(--bg));
 }
-.ds-result #dsResult {
+.ds-result #dsResult,
+.ds-result #dsResultCoach {
   width: min(520px, 100%);
   text-align: center; /* 本番は #banner が中央寄せ */
 }

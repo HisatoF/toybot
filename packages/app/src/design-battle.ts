@@ -5,6 +5,7 @@
  */
 import { belowBand, READ_POPS } from './hud';
 import { t } from './i18n';
+import { COACH_HINTS } from './i18n-coach';
 import { renderResult, type SideStats } from './result';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -63,6 +64,22 @@ function result(): void {
       names: ['マイマシン', 'ハネカエシ'],
       stats: [s(411, 27, 50, 26, 0), s(468, 38, 48, 2, 3)],
       note: '+60 コイン · 昇格まで 4人',
+    },
+    () => {},
+    () => {},
+    () => {},
+  );
+  // 負け＋案内（ADR-178）: 黄の札の一言と、大きなボタン「付けて再戦」
+  renderResult(
+    $('dsResultCoach'),
+    {
+      win: 1,
+      ko: true,
+      mine: true,
+      names: ['マイマシン', 'モチモチ号'],
+      stats: [s(212, 18, 44, 6, 0), s(400, 21, 30, 4, 1)],
+      note: '昇格まで 3人',
+      coach: { text: COACH_HINTS['モチモチ号']!.ja, btn: { label: '付けて再戦', run: () => {} } },
     },
     () => {},
     () => {},

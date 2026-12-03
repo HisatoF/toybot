@@ -44,6 +44,7 @@ import shop from '../json/shop.json' with { type: 'json' };
 import quirks from '../json/quirks.json' with { type: 'json' };
 import quirkCombos from '../json/quirk-combos.json' with { type: 'json' };
 import specials from '../json/specials.json' with { type: 'json' };
+import coach from '../json/coach.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
 export const GAME_DATA: GameData = {
@@ -72,6 +73,14 @@ export const GHOST_NAMES: readonly string[] = ghosts as string[];
 export const DEFAULT_BUILD: Build = defaultBuild as Build;
 /** 一人遊びのリーグ。下から順に勝ち上がる（ADR-096） */
 export const LEAGUES: readonly League[] = leagues as League[];
+/** 負けたときの直し方（チュートリアル、ADR-178）。fix があれば結果の札から付けて再戦できる */
+export interface CoachFix {
+  preset?: string;
+  add?: { role: 'mv' | 'at' | 'df'; if: string; do: string }[];
+  parts?: Partial<Pick<Build, 'main' | 'sub' | 'device'>>;
+}
+/** リーグ前半の相手ごとの案内。ヒントの文言は app の i18n-coach.ts、狙いの元は analysis/lessons.json（ADR-177） */
+export const COACH: Readonly<Record<string, { fix?: CoachFix }>> = coach as Record<string, { fix?: CoachFix }>;
 /** 店の品ぞろえと賞金（ADR-097） */
 export const SHOP: Shop = shop as Shop;
 

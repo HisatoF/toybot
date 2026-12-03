@@ -886,3 +886,24 @@ strong {
 #vignette {
   box-shadow: inset 0 0 120px 30px rgba(155, 140, 255, 0.85);
 }
+/* リーグ前半の案内（ADR-178）: 負けたときの一言。黄の札で、振り返りより上に出す */
+.rcoach {
+  margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  color: var(--ink);
+  background: var(--glow-soft);
+  border-left: 4px solid var(--glow);
+  border-radius: var(--r-sm);
+}
+.rcoach b {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--glow-deep);
+}
+.rcoach p {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.5;
+}

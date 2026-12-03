@@ -1,0 +1,65 @@
+/**
+ * リーグ前半の案内（チュートリアル、ADR-178）: リーグ戦で負けたら、結果の札にその相手の一言を出す。
+ * ブリキリーグの相手は直し方（coach.json の fix）があり、ボタン1つで付けて再戦できる。パーツが要るときは持っていれば持ち替え、なければ店へ。
+ * 対戦の計算はしない。狙いと答えの正しさは tools の npm run lessons と data のテストで確かめる（ADR-177）。
+ */
+import { COACH, GAME_DATA, PRESETS, presetChips, type CoachFix } from '@toybot/data';
+import type { Build, Chip, Role } from '@toybot/types';
+import { COACH_HINTS } from './i18n-coach';
+import { getLang, t } from './i18n';
+
+/** 結果の札に出す物。btn があれば大きなボタンの隣に出す */
+export interface CoachView {
+  text: string;
+  btn?: { label: string; run: () => void };
+}
+
+/** 直し方を構成に当てる（見本は作戦ごと替える。足すチップは役割の一番上、もう付いていれば何もしない） */
+export function applyFix(b: Build, fix: CoachFix): Build {
+  let out: Build = { ...b, ...(fix.parts ?? {}) };
+  const p = fix.preset ? PRESETS.find((x) => x.name === fix.preset) : undefined;
+  const c = p && presetChips(p);
+  if (c) out = { ...out, chips: { mv: [...c.mv], at: [...c.at], df: [...c.df] } };
+  for (const a of fix.add ?? []) {
+    const role: Role = a.role;
+    if (out.chips[role].some((x) => x.if === a.if && x.do === a.do)) continue;
+    const chips = { ...out.chips, [role]: [{ if: a.if, do: a.do } as Chip, ...out.chips[role]] };
+    // 枚数の上限を超えたら、いちばん多い役割の一番下を外す
+    const total = () => chips.mv.length + chips.at.length + chips.df.length;
+    while (total() > GAME_DATA.rules.maxChips) {
+      const big = (['mv', 'at', 'df'] as Role[])
+        .filter((r) => r !== role || chips[r].length > 1)
+        .sort((x, y) => chips[y].length - chips[x].length)[0];
+      chips[big] = chips[big].slice(0, -1);
+    }
+    out = { ...out, chips };
+  }
+  return out;
+}
+
+/** 直し方で要る品のうち、持っていない物（店の鍵。なければ undefined） */
+export function missingFor(fix: CoachFix, owned: readonly string[]): string | undefined {
+  for (const [slot, key] of Object.entries(fix.parts ?? {}))
+    if (!owned.includes(`${slot}.${key}`)) return `${slot}.${key}`;
+  return undefined;
+}
+
+/**
+ * 負けた相手の案内。勝ったとき・案内のない相手は undefined。
+ * retry: 直した構成で同じ相手ともう一度、shop: 店を開く
+ */
+export function coachView(
+  npc: string,
+  win: boolean,
+  me: Build,
+  owned: readonly string[],
+  go: { retry: (b: Build) => void; shop: () => void },
+): CoachView | undefined {
+  const hint = COACH_HINTS[npc];
+  if (win || !hint) return undefined;
+  const text = hint[getLang()];
+  const fix = COACH[npc]?.fix;
+  if (!fix) return { text };
+  if (missingFor(fix, owned)) return { text, btn: { label: t('coachShop'), run: go.shop } };
+  return { text, btn: { label: t(fix.parts ? 'coachOwnedFix' : 'coachFix'), run: () => go.retry(applyFix(me, fix)) } };
+}

@@ -95,6 +95,10 @@
       ],
       "at": [
         {
+          "if": "hp30",
+          "do": "jump"
+        },
+        {
           "if": "near",
           "do": "place"
         }
@@ -147,7 +151,12 @@
           "do": "focus"
         }
       ],
-      "df": []
+      "df": [
+        {
+          "if": "ejustatk",
+          "do": "guard"
+        }
+      ]
     },
     "paint": {
       "c1": "#8FD3E8",
@@ -362,6 +371,10 @@
     "chips": {
       "mv": [
         {
+          "if": "wall",
+          "do": "strafe"
+        },
+        {
           "if": "eslow",
           "do": "approach"
         },
@@ -376,6 +389,10 @@
       ],
       "at": [],
       "df": [
+        {
+          "if": "hp30",
+          "do": "guard"
+        },
         {
           "if": "ewind",
           "do": "guard"
