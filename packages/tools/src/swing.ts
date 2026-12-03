@@ -8,6 +8,8 @@
  * - 一方的な組: 勝率 85% 以上の組の割合
  * 環境変数 SWING_RULES に JSON を渡すと rules に重ねて測る。SWING_DATA はデータ全体に重ねる（案の試し用）。
  * SWING_DUMP にファイル名を渡すと、1 試合ずつの結果を書き出す。
+ * SWING_CHIPS='[{"role":"at","if":"jread","do":"focus"}]' は、どの NPC にもそのチップを一番上に足して測る（チップ案の試し用）。
+ * SWING_HPMUL='{"ドスコイ":1.1}' は、NPC ごとに耐久を倍にして測る（地力をそろえたときの上限の目安。データは変えない）。
  */
 import { fork } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -15,7 +17,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { battleResult, createBattle, stepBattle } from '@toybot/engine';
-import type { GameData } from '@toybot/types';
+import type { Build, GameData, Role } from '@toybot/types';
 
 const SELF = fileURLToPath(import.meta.url);
 const LEAD = 0.1;
@@ -50,10 +52,24 @@ interface Row {
   readsL: number;
 }
 
+const ADD: { role: Role; if: string; do: string }[] = JSON.parse(process.env.SWING_CHIPS ?? '[]');
+const HPMUL: Record<string, number> = JSON.parse(process.env.SWING_HPMUL ?? '{}');
+function npc(i: number): Build {
+  const b = NPCS[i];
+  if (!ADD.length) return b;
+  const chips = { mv: [...b.chips.mv], at: [...b.chips.at], df: [...b.chips.df] };
+  for (const c of [...ADD].reverse()) chips[c.role] = [{ if: c.if, do: c.do }, ...chips[c.role]].slice(0, 6);
+  return { ...b, chips } as Build;
+}
+
 function one(D: GameData, i: number, j: number, st: string, seed: number): Row {
-  const b = createBattle(D, NPCS[i], NPCS[j], st, seed, false);
+  const b = createBattle(D, npc(i), npc(j), st, seed, false);
   const d: number[] = [];
   const M = b.ctx.M;
+  for (const [k, n] of [i, j].entries()) {
+    const m = HPMUL[NPCS[n].name];
+    if (m) (M[k].s = { ...M[k].s, hp: M[k].s.hp * m }), (M[k].hp *= m);
+  }
   do d.push(Math.max(0, M[0].hp) / M[0].s.hp - Math.max(0, M[1].hp) / M[1].s.hp);
   while (stepBattle(b));
   d.push(Math.max(0, M[0].hp) / M[0].s.hp - Math.max(0, M[1].hp) / M[1].s.hp);

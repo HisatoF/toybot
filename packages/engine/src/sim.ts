@@ -201,6 +201,8 @@ export function createBattle(
     lead: data.rules.lead ?? 0,
     slowNoDodge: !!data.rules.slowNoDodge,
     readThreat: data.rules.readThreat ?? null,
+    counter: data.rules.counter ?? null,
+    pace: data.rules.pace ?? null,
     leap: data.rules.leap ?? null,
     lob: data.rules.lob ?? null,
     crit: data.rules.crit ?? null,

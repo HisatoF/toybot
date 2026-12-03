@@ -52,6 +52,8 @@
   "dodgeThrough": ["net", "hack", "splash"],
   "slowNoDodge": true,
   "readThreat": { "dodgeAt": 0.3 },
+  "counter": { "reset": true },
+  "pace": { "creep": 0.2, "cdMin": 0.4, "rush": 1.5 },
   "leap": { "mul": 1.6, "cd": 1.5 },
   "lob": { "spd": 0.6 },
   "crit": { "chance": 0.1, "mul": 1.3, "kinds": ["main", "missile", "bomb", "wire", "finish"], "read": 1.5 },

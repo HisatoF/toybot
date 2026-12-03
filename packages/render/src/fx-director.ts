@@ -134,6 +134,11 @@ export function drawEffects(S: FxScene): FxOut {
       X.glow(e.tx, e.ty, 24, 80, READ, Math.max(0, 1 - ago / 10) * 0.7);
       X.glow(e.tx, e.ty, 1.6, 150, READ, Math.max(0, 1 - ago / 12) * 0.5, true);
       X.flare(e.tx, e.ty, 30, READ, Math.max(0, 1 - ago / 8) * 0.8);
+    } else if (e.counter && (e.from === 0 || e.from === 1)) {
+      // 撃ち返し（読み勝ちで武器の待ちが消えた）: 読み勝った側の足もとに、白い輪と紫の光
+      const m = S.snaps[e.from];
+      X.ring(m.x, m.y, 30, ago / 10, '#FFFFFF', 2.4);
+      X.glow(m.x, m.y, 1.6, 90, READ, Math.max(0, 1 - ago / 12) * 0.4, true);
     } else if (e.launch) {
       X.ring(e.tx, e.ty, 44, ago / 12, '#B8F0FF', 2);
       if (ago < 9) X.streak(e.tx, e.ty, 0, 0, 70 * (1 - ago / 9), 5 * (1 - ago / 9), '#B8F0FF', true);

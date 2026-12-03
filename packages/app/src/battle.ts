@@ -10,6 +10,7 @@ import { GAME_DATA } from '@toybot/data';
 import { ENGINE_VERSION, sim, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS, type Match } from '@toybot/render';
+import { PlaybackPace } from './playback-pace';
 import { fillIntro } from './battle-intro';
 import { HandInput } from './hand-input';
 import { LiveBattle, recordOf } from './live-battle';
@@ -38,9 +39,6 @@ const SLOW_RATE = 0.35;
 const SLOW_FRAMES = SLOW_SEC * FPS * SLOW_RATE;
 /** 決着から結果カードを出すまで（秒） */
 const RESULT_AT = 1.1;
-/** 大きな当たりで一瞬止める長さ（秒）。読み勝ち・締めは少し長め */
-const STOP_HIT = 0.07;
-const STOP_BIG = 0.13;
 
 export interface MatchSetup {
   a: Build;
@@ -97,7 +95,7 @@ export class BattleScreen {
   private flashEl: HTMLElement;
   private vignetteEl: HTMLElement;
   /** 一瞬止める残り秒数と、最後に調べたフレーム */
-  private stop = 0;
+  private readonly pace = new PlaybackPace();
   private checked = 0;
   /** 音を鳴らし終えたフレーム（飛ばして見たときは鳴らさない） */
   private heard = 0;
@@ -184,7 +182,7 @@ export class BattleScreen {
     this.checked = Math.floor(this.pos);
     this.heard = this.checked;
     this.koHeard = this.ended;
-    this.stop = 0;
+    this.pace.reset();
     this.post = this.ended ? RESULT_AT + 0.5 : 0;
     this.playing = false;
     if (!this.ended) this.hideResult();
@@ -310,7 +308,7 @@ export class BattleScreen {
     this.checked = 0;
     this.heard = 0;
     this.koHeard = false;
-    this.stop = 0;
+    this.pace.reset();
     this.pos = 0;
     this.post = 0;
     this.playing = true;
@@ -397,18 +395,14 @@ export class BattleScreen {
     this.resultShown = false;
   }
 
-  /** 新しく進んだフレームに大きな当たりがあれば、ほんの一瞬だけ止める（当たりの重さを出す） */
+  /** 新しく進んだフレームの大きな当たりで、一瞬止め・見せ場のスローを入れる（playback-pace.ts） */
   private hitStop(): void {
     const now = Math.floor(this.pos);
     if (now <= this.checked) return;
     const span = now - this.checked;
     this.checked = now;
     if (this.speed > 1 || motionReduced()) return;
-    for (const { e } of this.view.eventsAround(now, span)) {
-      const x = e as BattleEvent & { read?: boolean; finish?: boolean; dmg?: number; boom?: boolean };
-      if (x.read || x.finish) this.stop = Math.max(this.stop, STOP_BIG);
-      else if ((x.dmg ?? 0) >= 30) this.stop = Math.max(this.stop, STOP_HIT);
-    }
+    this.pace.feed(this.view.eventsAround(now, span));
   }
 
   /** 新しく進んだフレームの出来事の音を鳴らす。早送りでは大事な音だけ */
@@ -458,10 +452,13 @@ export class BattleScreen {
     }
     const end = this.view.frameCount - 1;
     if (this.playing && !this.live) {
-      if (this.stop > 0) this.stop -= dt;
+      if (this.pace.stop > 0) this.pace.stop -= dt;
       else if (this.pos < end) {
-        // 決着の直前はゆっくり（KO のときだけ）
-        const slow = this.ko && this.pos > end - SLOW_FRAMES && !motionReduced() ? SLOW_RATE : 1;
+        // 決着の直前はゆっくり（KO のときだけ）。見せ場のスローも重ねる
+        const slow = Math.min(
+          this.ko && this.pos > end - SLOW_FRAMES && !motionReduced() ? SLOW_RATE : 1,
+          this.pace.rate(dt),
+        );
         this.pos = Math.min(end, this.pos + dt * FPS * this.speed * slow);
         this.hitStop();
         this.listen();

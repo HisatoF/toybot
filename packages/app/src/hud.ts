@@ -43,6 +43,8 @@ type Ev = BattleEvent & {
   quiet?: boolean;
   /** 場外に落ちた（from が落ちた側） */
   out?: boolean;
+  /** 読み勝ちで武器の待ちが消えた（撃ち返しの合図、rules.counter） */
+  counter?: boolean;
   /** ため撃ち（待って強くなったサブ武器の一発）の倍率 */
   charged?: number;
   kind?: string;
@@ -60,6 +62,12 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
 /** 行動名を出す長さ（試合の 30 フレーム = 1 秒）と、終わりに薄れていく長さ */
 /** 副の特殊チップの合図を、主の合図より下げて出す量（px）。主の文字 1 行ぶん */
 const SUB_POP_DROP = 24;
+/** 読みの流れの文字の合図（読み勝ち → 撃ち返し → 読みクリティカル）。デザインの見本も同じ表から描く */
+export const READ_POPS = {
+  readWin: { color: '#9B8CFF', size: 22 },
+  counterPop: { color: '#B9A8FF', size: 17 },
+  readCritPop: { color: '#B9A8FF', size: 20 },
+} as const;
 const TAG_FRAMES = 18;
 const TAG_FADE = 5;
 
@@ -303,8 +311,7 @@ export class Hud {
         dy = 0;
       if (ev.read) {
         text = t('readWin');
-        color = '#9B8CFF';
-        size = 22;
+        ({ color, size } = READ_POPS.readWin);
         life = 1;
       } else if (ev.finish || ev.launch) {
         text = ev.finish ? `${t('finish')} ${ev.n ?? ''}${t('hits')}` : t('launched');
@@ -319,6 +326,12 @@ export class Hud {
         size = 18;
         px = me.x;
         py = me.y;
+      } else if (ev.counter) {
+        // 撃ち返し: 読み勝ちの文字の一段下に、読みの紫で
+        text = t('counterPop');
+        ({ color, size } = READ_POPS.counterPop);
+        dy = SUB_POP_DROP;
+        life = 1;
       } else if (ev.out) {
         text = t('outPop');
         color = '#FF8A5C';

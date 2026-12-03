@@ -3,7 +3,8 @@
  * 結果カードは本番の renderResult をそのまま呼ぶ。上の帯は本番と同じ部品の形（.plate・.timer・.over）を並べ、
  * 頭上ゲージの置き場所は本番と同じ belowBand で決める（時間の真下に来た台のゲージが帯の下に下がる様子）。
  */
-import { belowBand } from './hud';
+import { belowBand, READ_POPS } from './hud';
+import { t } from './i18n';
 import { renderResult, type SideStats } from './result';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -69,5 +70,21 @@ function result(): void {
   );
 }
 
+/** 読みの流れの文字の合図（本番と同じ色と大きさ。読み勝ちの一段下に撃ち返し、続く命中が読みクリティカル） */
+function readPops(): void {
+  const root = $('dsPops');
+  root.replaceChildren();
+  for (const [k, v] of Object.entries(READ_POPS)) {
+    const p = h(
+      'span',
+      `pop${v.size >= 20 ? ' big' : ''}`,
+      k === 'readCritPop' ? `${t(k)} -38` : t(k as 'readWin'),
+      root,
+    );
+    p.style.cssText = `position:static;transform:none;display:inline-block;margin:6px 14px;color:${v.color};font-size:${v.size}px`;
+  }
+}
+
 band();
 result();
+readPops();

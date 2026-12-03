@@ -35,6 +35,7 @@ export const CONDS_EN: Record<string, string> = {
   ejustdodge: 'Enemy just dodged',
   ejustatk: 'Enemy just attacked (opening)',
   ejustguard: 'Enemy guard just ended',
+  jread: 'I just won a read (counter)',
   eslow: 'Enemy is slowed (net)',
   epulled: 'Just pulled the enemy',
   eair: 'Enemy is airborne',

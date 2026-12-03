@@ -7,6 +7,8 @@ import { placeDevice } from './devices';
 import { blastProps } from './loose';
 import { losOK } from './queries';
 import { escapeWall, handAct, moveDir, steer } from './steer';
+import type { PaceRule } from '@toybot/types';
+import type { Machine } from './state';
 import type { World } from './world';
 
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
@@ -194,6 +196,7 @@ export function thinkAndSteer(ctx: World): void {
       }
     } else {
       if (me.windT > 0) sp *= 0.25;
+      else if (ctx.pace && !hand) sp *= paceMul(ctx.pace, me, en, d);
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
@@ -206,4 +209,15 @@ export function thinkAndSteer(ctx: World): void {
     // 慣性と脚の癖：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
     steer(ctx, me, vx * sp, vy * sp, me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0);
   }
+}
+
+/** 動きの緩急（rules.pace、ADR-175）: 主武器の待ちが長く残る間はじりじり、撃てるのに届かない間は一気に */
+function paceMul(P: PaceRule, me: Machine, en: Machine, d: number): number {
+  const w = me.s.p.main,
+    mv = me.act.mv;
+  // じりじりは詰める・間合いを保つときだけ（回り込み・下がるは身をかわす動きなので緩めない）
+  // 相手が溜めている間は緩めない（狙われているときに足を止めると、ただの的になる）
+  if (me.cd > P.cdMin && (mv === 'approach' || mv === 'keep') && !(en.windT > 0)) return P.creep;
+  if (me.cd <= 0 && d > (w.melee ? w.range + en.s.r : w.range)) return P.rush;
+  return 1;
 }
