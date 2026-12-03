@@ -21,7 +21,7 @@ const UI = {
   ...COACH_UI,
   ...SPEC,
   ...PLAY,
-  title: { ja: 'トイボット・ギャンビット（仮）', en: 'Toybot Gambit (working title)' },
+  title: { ja: 'トイボット・ギャンビット', en: 'Toybot Gambit' },
   play: { ja: '再生', en: 'Play' },
   pause: { ja: '一時停止', en: 'Pause' },
   again: { ja: 'もう一度', en: 'Replay' },
@@ -175,7 +175,6 @@ const UI = {
   // タイトル画面
   startGame: { ja: 'はじめる', en: 'Start' },
   pressStart: { ja: 'Enter でもはじめられます', en: 'or press Enter' },
-  tentative: { ja: '仮タイトル', en: 'Working title' },
   devBuild: { ja: '開発中の版', en: 'Development build' },
   toTitle: { ja: 'タイトルへ', en: 'Title' },
   dmgK: { ja: '威力', en: 'Dmg' },
@@ -402,6 +401,16 @@ const PRESETS_EN: Record<string, [string, string]> = {
 };
 
 let lang: Lang = 'ja';
+/**
+ * 配信先の言語（ADR-179）。起動のたびに外から取り、最初に言語を聞く画面は出さない。
+ * デスクトップ版はアプリの外側が Steam のゲームの言語（"japanese" など）を window.toybotHost.lang で渡す。
+ * 無ければ OS・ブラウザの言語。日本語のほかは英語
+ */
+export function platformLang(): Lang {
+  const host = (globalThis as { toybotHost?: { lang?: () => string } }).toybotHost?.lang?.();
+  const first = host || navigator.languages?.[0] || navigator.language || '';
+  return /^(ja|japanese)/i.test(first) ? 'ja' : 'en';
+}
 export const getLang = (): Lang => lang;
 export const setLang = (l: Lang): void => {
   lang = l;
