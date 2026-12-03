@@ -1,5 +1,187 @@
 [
   {
+    "name": "撃ち合い",
+    "chips": {
+      "mv": [
+        {
+          "if": "hp30",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "sub"
+        },
+        {
+          "if": "ehp50",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "d": "射程ギリギリから撃ち続け、弱った相手に集中射撃"
+  },
+  {
+    "name": "突撃",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "focus"
+        },
+        {
+          "if": "always",
+          "do": "sub"
+        }
+      ],
+      "df": []
+    },
+    "d": "まっすぐ寄って、近くで集中射撃"
+  },
+  {
+    "name": "回り込み",
+    "chips": {
+      "mv": [
+        {
+          "if": "hp30",
+          "do": "retreat"
+        },
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "sub"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "d": "横へ回り込み続けて弾を外させる"
+  },
+  {
+    "name": "堅守",
+    "chips": {
+      "mv": [
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ehp50",
+          "do": "focus"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        },
+        {
+          "if": "near",
+          "do": "guard"
+        }
+      ]
+    },
+    "d": "溜めを見たら盾、寄られても盾で受ける"
+  },
+  {
+    "name": "跳ね回り",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "ewind",
+          "do": "jump"
+        },
+        {
+          "if": "near",
+          "do": "jump"
+        },
+        {
+          "if": "always",
+          "do": "sub"
+        }
+      ],
+      "df": []
+    },
+    "d": "溜めを見たら跳んでかわし、着地で押しのける"
+  },
+  {
+    "name": "壁際攻め",
+    "chips": {
+      "mv": [
+        {
+          "if": "ewall",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "ewall",
+          "do": "focus"
+        },
+        {
+          "if": "always",
+          "do": "sub"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "d": "相手が壁際に寄ったら詰めて集中射撃"
+  },
+  {
     "name": "張り付き",
     "from": "ドスコイ",
     "d": "踏み込みでひたすら殴りに行く（ハンマー向き）"

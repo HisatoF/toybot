@@ -8,6 +8,7 @@ import type { ItemState, Loot } from '@toybot/economy';
 import { PartPicker, type PickerHost } from './picker';
 import type { ShopAccess } from './shop-access';
 import { shopTabs } from './shop-screen';
+import { condShelf, renderChips } from './chips';
 import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
 import { bracket } from './bracket';
@@ -31,12 +32,23 @@ const LOOT: Loot[] = [
   { id: 2, slot: 'main', part: 'rifle', opts: ['mikiri'] },
   { id: 3, slot: 'main', part: 'hammer', opts: ['gyakujo', 'kokoroe'] },
 ];
-const STATE: Record<string, ItemState> = { 'main.blaster': 'owned', 'main.none': 'owned', 'main.scatter': 'buy' };
+const STATE: Record<string, ItemState> = {
+  'main.blaster': 'owned',
+  'main.none': 'owned',
+  'main.scatter': 'buy',
+  'main.hammer': 'reward',
+  'special.guts': 'owned',
+  'special.opening': 'buy',
+  'special.brace': 'buy',
+};
+/** 見本のお店: 主武器と特殊チップの一部は店に並ぶ・まだ並ばない（錠前と入手先）。ほかは持っている */
+const stateOf = (k: string): ItemState =>
+  STATE[k] ?? (k.startsWith('main.') || k.startsWith('special.') ? 'locked' : 'owned');
 
 const shop: ShopAccess = {
   money: () => 120,
   pending: () => 0,
-  state: (k) => STATE[k] ?? (k.startsWith('main.') ? 'locked' : 'owned'),
+  state: stateOf,
   price: () => 150,
   league: () => 2,
   buy: () => false,
@@ -90,6 +102,27 @@ function demoShop(): void {
     $('dsShop').replaceChildren(bar, ...picker.arms());
   };
   draw();
+  // 「チップ」の棚（特殊チップ。読みチップは最初から全部持っているので並ばない、ADR-176）
+  const shelf = () => $('dsShelf').replaceChildren(...condShelf(shop, shelf, () => false));
+  shelf();
+}
+
+/** ガレージの「作戦」タブ: 見本の作戦（どれも選べる。足りないパーツは札で出す、ADR-176）と自分で組む */
+function demoTactics(): void {
+  let b = { ...DEFAULT_BUILD };
+  const draw = () =>
+    $('dsTactics').replaceChildren(
+      ...renderChips(
+        b,
+        (c) => {
+          b = { ...b, chips: c };
+          draw();
+        },
+        shop,
+        draw,
+      ),
+    );
+  draw();
 }
 
 /** ホーム（本番の MenuScreens を見本の進みで描く）と、行き先の画面の見出し */
@@ -118,6 +151,7 @@ function demoNav(): void {
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');
 demoShop();
+demoTactics();
 demoNav();
 // ヒント集（本番の TipsPanel をそのまま、ページの中に開いた形で）
 for (const b of document.querySelectorAll<HTMLElement>('.ds-tips .setBtn')) b.innerHTML = GEAR_SVG;

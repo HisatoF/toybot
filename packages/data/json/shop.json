@@ -226,16 +226,16 @@
       "league": 0
     },
     "cond.ejustdodge": {
-      "price": 300,
+      "price": 0,
       "league": 0
     },
     "cond.ejustatk": {
-      "price": 300,
-      "league": 1
+      "price": 0,
+      "league": 0
     },
     "cond.ejustguard": {
-      "price": 300,
-      "league": 2
+      "price": 0,
+      "league": 0
     },
     "special.guts": {
       "price": 0,

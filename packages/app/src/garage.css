@@ -507,7 +507,7 @@ button:focus-visible {
   cursor: default;
 }
 .presets {
-  /* 見本は名前だけの小さい札（説明は吹き出し）。選べないときだけ、理由を 1 行ずつ足す */
+  /* 見本は名前だけの小さい札（説明は吹き出し）。どれも選べ、足りないパーツがあるときだけ札を足す */
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
@@ -515,6 +515,8 @@ button:focus-visible {
 .presets .opt {
   justify-content: center;
   min-height: 48px;
+  /* 足りないパーツの札が長くても、枠からはみ出さず 3 列に収める */
+  min-width: 0;
 }
 
 /* 先読み（触れた候補の増減）と、できない理由（ADR-102） */
@@ -665,6 +667,12 @@ details.own .role {
   background: rgba(127, 224, 176, 0.14);
   color: var(--good-fg);
 }
+/* まだ手に入らない品の錠前（入手先の札の頭、ADR-176）。どの棚でも同じ形 */
+.ptag.lock .lockic {
+  display: inline-flex;
+  vertical-align: -1px;
+  margin-right: 3px;
+}
 .opt.locked b {
   opacity: 0.5;
 }
@@ -774,20 +782,24 @@ details.own .role {
   color: var(--b-fg);
   font-weight: 800;
 }
-/* 選べない見本: 名前は薄く、足りない物（店の読みチップ・付けていないパーツ）は小さい札で */
-.presets .opt:disabled {
-  cursor: default;
-}
-.presets .opt:disabled b {
-  opacity: 0.5;
-}
 .presets .pneed {
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
 }
 .presets .opt .pneed .ptag {
   margin-left: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--fill-2);
+  color: var(--muted);
+}
+/* 今のパーツでは一部の行動が空振りする見本（選べる、ADR-176）。名前を少し薄くし、足りないパーツを札で出す */
+.presets .opt.partial > b {
+  opacity: 0.72;
 }
 
 /* 作戦タブ: 持っている読みチップを使っていないときの一押し */
