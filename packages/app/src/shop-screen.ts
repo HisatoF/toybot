@@ -41,6 +41,24 @@ export function newCount(shop: ShopAccess): number {
   return allKeys().filter((k) => shop.state(k) === 'buy' && !isSeen(k)).length;
 }
 
+/**
+ * ホームの店の札に並べる品（武装だけ、主武器を真ん中に）。
+ * 今並んでいてまだ見ていない品を先に。並ぶ品がなければ、まだ並ばない品も含めて店の扱う品から選ぶ（絵が空にならない）
+ */
+export function showcase(shop: ShopAccess, n = 3): string[] {
+  const arms = allKeys().filter((k) => /^(main|sub|device)\./.test(k));
+  const rank = (k: string) => (shop.state(k) === 'buy' ? (isSeen(k) ? 1 : 0) : shop.state(k) === 'owned' ? 3 : 2);
+  const pool = arms
+    .map((k, i) => ({ k, r: rank(k) * 1000 + i }))
+    .sort((a, b) => a.r - b.r)
+    .map((x) => x.k);
+  const mid = pool.find((k) => k.startsWith('main.'));
+  const rest = pool.filter((k) => k !== mid && !k.startsWith('main.'));
+  // 左・真ん中・右の順（真ん中が主武器）
+  const side = rest.slice(0, n - 1);
+  return mid ? [side[0], mid, side[1]].filter((k): k is string => !!k) : side;
+}
+
 /** 店を閉じたとき: 並んでいた品を見たことにする */
 export function leaveShop(shop: ShopAccess): void {
   markSeen(allKeys().filter((k) => shop.state(k) === 'buy'));

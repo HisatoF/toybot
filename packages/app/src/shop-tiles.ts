@@ -48,6 +48,44 @@ export function artOf(e: Entry, build: Build): HTMLElement {
   return box;
 }
 
+/** 品の立体の絵（主武器は砲塔と砲身、サブ・装置は背負い物）。作れなければ '' */
+function armSrc(key: string, build: Build): string {
+  const m = makerOf(240);
+  if (!m) return '';
+  const [slot, k] = key.split('.');
+  if (slot === 'main') return m.drawMain({ ...build, main: k }, GAME_DATA.frames[build.frame].r, SIDE[0]);
+  return m.drawPack(k);
+}
+
+/**
+ * ホームの店の札の絵: 木の棚に、店に並んでいる品を立体の絵で3つ（真ん中は主武器を台に載せて大きく、値札つき）。
+ * ほかの札（マシンの立体の絵）と同じトイの見た目にそろえる。絵が作れなければ null（呼ぶ側が線の絵にする）
+ */
+export function shopShelf(keys: string[], build: Build, price: (k: string) => number): HTMLElement | null {
+  const items = keys.map((k) => ({ k, src: armSrc(k, build) })).filter((x) => x.src);
+  if (!items.length) return null;
+  const box = h('span', 'hart hshop');
+  const rack = h('span', 'rack');
+  rack.append(h('i', 'board'), h('i', 'step'));
+  box.append(rack);
+  const mid = Math.floor(items.length / 2);
+  items.forEach(({ k, src }, i) => {
+    const it = h('span', `sitem ${i === mid ? 'mid' : i < mid ? 'l' : 'r'}`);
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = src;
+    it.append(img);
+    const p = price(k);
+    if (i === mid && p > 0) {
+      const tag = h('span', 'ptag');
+      tag.append(h('i', 'coin'), h('b', '', String(p)));
+      it.append(tag);
+    }
+    rack.append(it);
+  });
+  return box;
+}
+
 /** 品の札を並べた枠。open は詳しくを開いている品 */
 export function shopTiles(es: Entry[], g: TileHost, open: string | null, keep: Partial<Build> | null): HTMLElement {
   const grid = h('div', 'stiles');

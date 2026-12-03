@@ -12,6 +12,7 @@ import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
 import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
 import { scoutCard } from './scout';
+import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
 import { frameName, getLang, leagueName, npcName, stageName, t } from './i18n';
 
@@ -25,6 +26,10 @@ export interface MenuHooks {
   money: () => number;
   /** 店でまだ見ていない品の数 */
   newCount: () => number;
+  /** ホームの店の札に並べる品（左・真ん中・右、shop-screen.ts の showcase） */
+  showcase: () => string[];
+  /** 品の値段（店の札の値札） */
+  price: (key: string) => number;
   freePrize: () => number;
   go: (d: Dest | 'home') => void;
   fight: (kind: 'league' | 'free') => void;
@@ -103,8 +108,10 @@ export class MenuScreens {
       return a;
     };
     const pair = rivals(n);
+    // 店の札: 棚に並んだ品の立体の絵（ほかの札と同じトイの見た目）。絵が作れなければ線の絵
     const cart = h('span', 'hicon');
     cart.innerHTML = navIcon('shop', 64);
+    const shelf = shopShelf(this.hk.showcase(), me, this.hk.price) ?? art(cart);
     const newN = this.hk.newCount();
     const lg = n.league;
     // はじめての案内: 次の一歩を1つだけ（guide.ts）
@@ -140,7 +147,7 @@ export class MenuScreens {
       // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）
       tile('run', art(portrait(me, 0, 'hpic', 320)), [h('span', '', t('runSub'))], t('runBadge')),
       tile('garage', art(portrait(me, 0, 'hpic', 320)), [h('span', '', me.name)]),
-      tile('shop', art(cart), [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
+      tile('shop', shelf, [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
       this.freeTile(),
       tile(
         'watch',
