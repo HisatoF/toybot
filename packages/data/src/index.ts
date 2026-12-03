@@ -18,7 +18,6 @@ import type {
   Quirk,
   QuirkCombo,
   CupRule,
-  RankedRule,
   Rules,
   Shop,
   SizeScale,
@@ -47,7 +46,6 @@ import quirks from '../json/quirks.json' with { type: 'json' };
 import quirkCombos from '../json/quirk-combos.json' with { type: 'json' };
 import specials from '../json/specials.json' with { type: 'json' };
 import coach from '../json/coach.json' with { type: 'json' };
-import ranked from '../json/ranked.json' with { type: 'json' };
 import cup from '../json/cup.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
@@ -87,9 +85,7 @@ export interface CoachFix {
 export const COACH: Readonly<Record<string, { fix?: CoachFix }>> = coach as Record<string, { fix?: CoachFix }>;
 /** 店の品ぞろえと賞金（ADR-097） */
 export const SHOP: Shop = shop as Shop;
-/** ランクマッチの間隔・レート・シーズン・階級（ADR-183） */
-export const RANKED: RankedRule = ranked as RankedRule;
-/** 世界大会の開催・表・報酬（ADR-183） */
+/** 世界大会の開催・組み合わせ・報酬（ADR-183） */
 export const CUP: CupRule = cup as CupRule;
 
 /**
@@ -199,12 +195,19 @@ export function validateData(data: GameData = GAME_DATA): string[] {
   }
   for (const w of ['league', 'free'] as const)
     if (SHOP.prize[w].length !== LEAGUES.length) errs.push(`店: 賞金 ${w} の数がリーグの数と違う`);
-  // ランクマッチの階級は下から順、大会の報酬はベストの小さい順で最後は全員
-  if (RANKED.tiers[0]?.at !== 0 || RANKED.tiers.some((x, i) => i && x.at <= RANKED.tiers[i - 1]!.at))
-    errs.push('ランクマッチ: 階級は 0 から上がる順に');
-  const cw = CUP.rewards;
-  if (!cw.length || cw.at(-1)!.best != null) errs.push('世界大会: 最後の報酬は全員の段にする');
-  if (cw.some((x, i) => i && x.best != null && x.best <= (cw[i - 1]!.best ?? Infinity)))
-    errs.push('世界大会: 報酬はベストの小さい順に');
+  // 世界大会の報酬（回の終わり・日ごと）: 段は上から狭い順（順位 → 割合 → 全員）
+  for (const [nm, cw] of [
+    ['回の終わり', CUP.rewards],
+    ['日ごと', CUP.daily.rewards],
+  ] as const) {
+    if (!cw.length || cw.at(-1)!.place != null || cw.at(-1)!.pct != null)
+      errs.push(`世界大会（${nm}）: 最後の報酬は全員の段にする`);
+    cw.forEach((r, i) => {
+      const p = cw[i - 1];
+      if (p?.place != null && r.place != null && r.place <= p.place)
+        errs.push(`世界大会（${nm}）: 順位の段は上から順に`);
+      if (p?.pct != null && r.place != null) errs.push(`世界大会（${nm}）: 割合の段のあとに順位の段は置けない`);
+    });
+  }
   return errs;
 }

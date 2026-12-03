@@ -493,7 +493,7 @@ export interface BattleEvent {
 
 // パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）
 export * from './analysis';
-// 癖と特殊チップ・ステージ・ランクマッチと世界大会の型
+// 癖と特殊チップ・ステージ・世界大会の型
 export * from './quirk';
 export * from './stage';
-export * from './ranked';
+export * from './cup';

@@ -15,7 +15,7 @@ import { fillIntro } from './battle-intro';
 import { HandInput } from './hand-input';
 import { LiveBattle, recordOf } from './live-battle';
 import { Hud } from './hud';
-import { frameName, getLang, npcName, stageName, t, type Lang } from './i18n';
+import { frameName, getLang, npcName, stageName, t, type Lang, type UiKey } from './i18n';
 import { renderResult, type SideStats } from './result';
 import { reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
@@ -69,6 +69,7 @@ export class BattleScreen {
   private hud: Hud;
   rec: BattleRecord | null = null;
   private mine = false;
+  private backKey: UiKey = 'rkBack';
   /** 賭け試合の観戦（終わったらガレージへ戻る） */
   private replaying = false;
   private pos = 0;
@@ -264,10 +265,11 @@ export class BattleScreen {
 
   /**
    * 計算済みの試合を再生する（賭け試合の観戦。サーバーが計算し、作戦チップを抜いて渡す、ADR-049）。
-   * note は結果の下に出す一言（配当など）。mine = A が自分のマシン（ランクマッチ。結果を自分の勝ち負けで出し、振り返りも付ける）
+   * note は結果の下に出す一言（配当など）。mine = A が自分のマシン（結果を自分の勝ち負けで出し、振り返りも付ける）。back = 戻るボタンの文字（成績の窓へ戻る）
    */
-  startReplay(r: Replay, note?: string, mine = false): void {
+  startReplay(r: Replay, note?: string, mine = false, back: UiKey = 'rkBack'): void {
     this.mine = mine;
+    this.backKey = back;
     this.replaying = true;
     this.setup = null;
     this.mood = 0;
@@ -355,10 +357,9 @@ export class BattleScreen {
   labels(): void {
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
     this.liveHint(this.drove, true);
-    // ランクマッチ（自分の試合の再生）は、成績の窓へ戻る
     this.nextBtn.textContent =
       this.setup?.backLabel ??
-      (this.mine && this.replaying ? t('rkBack') : this.mine || this.replaying ? t('back') : t('next'));
+      (this.mine && this.replaying ? t(this.backKey) : this.mine || this.replaying ? t('back') : t('next'));
     const rec = this.rec;
     if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
     if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
@@ -379,7 +380,7 @@ export class BattleScreen {
         note: this.note,
         promo: this.promo,
         coach: this.coach,
-        back: this.mine && this.replaying ? t('rkBack') : this.setup?.backLabel,
+        back: this.mine && this.replaying ? t(this.backKey) : this.setup?.backLabel,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
       },
       () => this.onNext(),

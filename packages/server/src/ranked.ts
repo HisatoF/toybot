@@ -1,24 +1,31 @@
-// ランクマッチ（ADR-183、ADR-150 の「いつでも1試合」を置き換え）。hisato:「機体をエントリーすると、バックエンドで
-// 何分〜何十分に一度、スコアの近しい相手同士がランダムにn組試合を組まれて、その勝ち負けでレート変動して順位が変わっていくもの」
-// 「ランクマッチと世界大会的な、分ける」→ 定期開催で報酬が出るのは世界大会（cup.ts）。ここは常設のレート戦
-// - エントリーした構成を写して持つ。試合はサーバーが決まった間隔で組んで計算する（rank-round.ts）
-// - 相手の作戦チップは見せない（ADR-049）。シーズンの報酬はサーバーが財布に入れる（ADR-125）
-// ここは窓口: エントリー・取り下げ・成績・試合の再生
-import { RANKED } from '@toybot/data';
-import { nextRoundAt, seasonOf, seasonSpan } from '@toybot/economy';
-import { ENGINE_VERSION } from '@toybot/engine';
-import type { Build, Winner } from '@toybot/types';
+// ランクマッチ（ネットの対人戦）。hisato:「1人で遊ぶ予想はいらない。代わりにネットのランクマッチを入れたい」
+// - 相手は、ほかの人が出した構成（ゴースト）。相手の都合を待たずにいつでも遊べる（非同期の対人戦）
+// - 対戦はサーバーが計算する（相手・ステージ・種もサーバーが決める）ので、手元で結果を選び直せない
+// - 勝ち負けでレートが動く（イロレーティング）。出した構成は自分のゴーストになり、ほかの人の相手として出る
+// - 守った側のレートも動く（hisato:「守った側のレートも動かして良いのではないか」）。自分で選んだ試合ではないので、動く大きさは半分
+// - 人がそろうまでは、リーグの NPC が相手に混ざる（リーグが上の NPC ほどレートが高い）
+// - 相手の作戦チップは見せない（ADR-049）。コインは動かさない（財布の設計には触らない）
+import { GAME_DATA, LEAGUES, NPCS, SHOP, validateBuild } from '@toybot/data';
+import { missingItem } from '@toybot/economy';
+import { ENGINE_VERSION, sim } from '@toybot/engine';
+import type { Build } from '@toybot/types';
 import { ServerError } from './accounts';
+import { logBattle } from './battle-log';
 import { ghostCard, registerGhost, type GhostCard } from './ghosts';
-import { checkEntry, isNpc } from './house';
+import { NPC_OWNER } from './matches';
 import { runReplay, type Replay } from './replay';
-import type { Rank, RankBout, Store } from './store';
+import type { Rank, Store } from './store';
 
-/** 最初のレートと、1試合で動く大きさ（データの ranked.json） */
-export const RANK_START = RANKED.start;
-export const RANK_K = RANKED.k;
-/** 成績の窓に出す、新しい試合の数 */
-const BOUTS_SHOWN = 12;
+/** 最初のレートと、1試合で動く大きさ */
+export const RANK_START = 1000;
+export const RANK_K = 32;
+/** 守った側（出してあるマシンが挑まれた）が動く大きさ。自分で選んだ試合ではないので半分 */
+export const RANK_K_DEFENSE = 16;
+/** 相手の候補: レートが近い順にこの数までから選ぶ */
+const NEAR = 6;
+/** NPC のレート: いちばん下のリーグの値と、リーグ1つぶんの差 */
+const NPC_BASE = 820;
+const NPC_STEP = 70;
 
 export interface RankView {
   name: string;
@@ -27,51 +34,49 @@ export interface RankView {
   losses: number;
   draws: number;
 }
+/** 留守のあいだに、出してあるマシンが守った結果（勝ち負けの数と、レートの動きの合計） */
+export type Away = NonNullable<Rank['away']>;
 
-/** 自分から見た1試合 */
-export interface BoutView {
-  id: string;
-  at: number;
-  /** 自分の結果 */
-  result: 'win' | 'lose' | 'draw';
-  ko: boolean;
-  stage: string;
-  before: number;
-  after: number;
-  opp: { name: string; rating: number; npc: boolean; card: GhostCard };
-  /** 前に成績を見たあとの試合 */
-  fresh: boolean;
+interface Foe {
+  owner: string;
+  name: string;
+  build: Build;
+  rating: number;
 }
 
-export interface RankedHome {
-  /** サーバーの今の時刻（残り時間は手元の時計でなくこれとの差で出す） */
-  now: number;
-  season: { id: number; start: number; end: number };
-  nextRound: number;
-  me: RankView;
-  /** シーズン中に届いた一番高いレート */
-  peak: number;
-  place: number | null;
-  players: number;
-  top: RankView[];
-  /** エントリー中の機体。stale = エンジンの版が変わったので出し直しが要る */
-  entry: { card: GhostCard; at: number; stale: boolean } | null;
-  bouts: BoutView[];
-  /** まだ見ていないシーズンの報酬 */
-  seasonPrize: Rank['seasonPrize'] | null;
-  /** 階級（下から）とシーズンの報酬、もらうのに要る試合数 */
-  tiers: typeof RANKED.tiers;
-  minGames: number;
+const fresh = (account: string): Rank => ({ account, rating: RANK_START, wins: 0, losses: 0, draws: 0 });
+
+/** イロレーティングで動く点（勝ち 1・引き分け 0.5・負け 0 と、勝つ見込みとの差） */
+export function eloDelta(mine: number, theirs: number, score: number, k = RANK_K): number {
+  const expect = 1 / (1 + 10 ** ((theirs - mine) / 400));
+  return Math.round(k * (score - expect));
 }
 
-export const freshRank = (account: string, now: number): Rank => ({
-  account,
-  rating: RANK_START,
-  wins: 0,
-  losses: 0,
-  draws: 0,
-  season: seasonOf(RANKED, now),
-});
+/** リーグの NPC を相手の候補にする（リーグが上ほどレートが高い） */
+function houseFoes(): Foe[] {
+  const out: Foe[] = [];
+  LEAGUES.forEach((lg, i) => {
+    for (const nm of lg.npcs) {
+      const b = NPCS.find((n) => n.name === nm);
+      if (b) out.push({ owner: `${NPC_OWNER}${nm}`, name: nm, build: b, rating: NPC_BASE + NPC_STEP * i });
+    }
+  });
+  return out;
+}
+
+/** 相手の候補: ほかの人のゴースト（今のエンジンの版で出した物）と NPC */
+function foes(store: Store, me: string): Foe[] {
+  const players = store
+    .ghosts()
+    .filter((g) => g.owner !== me && g.engineVersion === ENGINE_VERSION)
+    .map((g) => ({
+      owner: g.owner,
+      name: store.accountById(g.owner)?.name ?? g.build.name,
+      build: g.build,
+      rating: store.rank(g.owner)?.rating ?? RANK_START,
+    }));
+  return [...players, ...houseFoes()];
+}
 
 const view = (store: Store, r: Rank): RankView => ({
   name: store.accountById(r.account)?.name ?? '?',
@@ -81,108 +86,128 @@ const view = (store: Store, r: Rank): RankView => ({
   draws: r.draws,
 });
 
-export const gamesOf = (r: Rank) => r.wins + r.losses + r.draws;
-
-/** そのシーズンで1試合以上した人を、レートの高い順に */
-export function standings(store: Store, season: number): Rank[] {
-  return store
+/** ランクマッチの入口: 自分の成績・順位・上位の人 */
+export function rankedHome(store: Store, account: string) {
+  const all = store
     .ranks()
-    .filter((r) => (r.season ?? 0) === season && gamesOf(r) > 0)
+    .filter((r) => r.wins + r.losses + r.draws > 0)
     .sort((a, b) => b.rating - a.rating || (a.account < b.account ? -1 : 1));
-}
-
-export const cardOf = (owner: string, build: Build): GhostCard =>
-  ghostCard({ owner, build, wins: 0, losses: 0, engineVersion: ENGINE_VERSION });
-
-const resultOf = (win: Winner, side: 0 | 1): BoutView['result'] =>
-  win === -1 ? 'draw' : win === side ? 'win' : 'lose';
-
-export function boutView(b: RankBout, account: string, seen: number): BoutView {
-  const k = b.owners[0] === account ? 0 : 1;
-  const o = (1 - k) as 0 | 1;
-  return {
-    id: b.id,
-    at: b.at,
-    result: resultOf(b.win, k),
-    ko: b.ko,
-    stage: b.stage,
-    before: b.before[k],
-    after: b.after[k],
-    opp: { name: b.names[o], rating: b.before[o], npc: isNpc(b.owners[o]), card: cardOf(b.owners[o], b.builds[o]) },
-    fresh: b.at > seen,
-  };
-}
-
-/** ランクマッチの入口: 自分の成績・順位・エントリー・最近の試合・シーズンの報酬 */
-export function rankedHome(store: Store, account: string, now: number): RankedHome {
-  const sid = seasonOf(RANKED, now);
-  const mine = store.rank(account) ?? freshRank(account, now);
-  // 締めの計算がまだ（前のシーズンの成績）なら、今のシーズンでは順位なしで見せる
-  const old = (mine.season ?? 0) !== sid;
-  const cur = old ? { ...mine, wins: 0, losses: 0, draws: 0 } : mine;
-  const all = standings(store, sid);
+  const mine = store.rank(account) ?? fresh(account);
   const at = all.findIndex((r) => r.account === account);
-  const e = mine.entry;
   return {
-    now,
-    season: { id: sid, ...seasonSpan(RANKED, sid) },
-    nextRound: nextRoundAt(RANKED.roundMinutes, now),
-    me: view(store, cur),
-    peak: old ? cur.rating : Math.max(cur.peak ?? cur.rating, cur.rating),
+    me: view(store, mine),
+    /** 留守のあいだに守った結果（次に自分で対戦するまで出す）。なければ null */
+    away: mine.away ?? null,
+    /** 順位（1 が一番上）。まだ1試合もしていなければ null */
     place: at < 0 ? null : at + 1,
     players: all.length,
     top: all.slice(0, 10).map((r) => view(store, r)),
-    entry: e ? { card: cardOf(account, e.build), at: e.at, stale: e.engineVersion !== ENGINE_VERSION } : null,
-    bouts: store.bouts(account, BOUTS_SHOWN).map((b) => boutView(b, account, mine.seen ?? 0)),
-    seasonPrize: mine.seasonPrize ?? null,
-    tiers: RANKED.tiers,
-    minGames: RANKED.minGames,
   };
 }
 
-/** エントリーする（出し直しも同じ）。build は今の自分の構成（持っている物だけで組んであること） */
-export function enterRanked(store: Store, account: string, build: Build, now: number): RankedHome {
-  checkEntry(store, account, build);
-  const r = store.rank(account) ?? freshRank(account, now);
-  store.putRank({ ...r, entry: { build: structuredClone(build), at: now, engineVersion: ENGINE_VERSION } });
-  // 出した構成は賭け試合のゴーストにもなる
-  registerGhost(store, account, build);
-  return rankedHome(store, account, now);
-}
-
-/** エントリーを取り下げる（成績はそのまま） */
-export function leaveRanked(store: Store, account: string, now: number): RankedHome {
-  const r = store.rank(account);
-  if (r?.entry) {
-    const next = { ...r };
-    delete next.entry;
-    store.putRank(next);
-  }
-  return rankedHome(store, account, now);
-}
-
-/** 成績を見た: 新しい試合の印と、受け取ったシーズンの報酬の知らせを消す */
-export function seenRanked(store: Store, account: string, now: number): void {
-  const r = store.rank(account);
-  if (!r) return;
-  const next = { ...r, seen: now };
-  delete next.seasonPrize;
-  store.putRank(next);
-}
-
-export interface BoutReplay {
+export interface RankedResult {
   replay: Replay;
-  /** 自分の側（自分の試合でなければ 0 で、作戦はどちらも見せない） */
-  side: 0 | 1;
-  bout: BoutView;
+  opp: { card: GhostCard; rating: number; npc: boolean };
+  win: -1 | 0 | 1;
+  before: number;
+  after: number;
+  me: RankView;
+  place: number | null;
 }
 
-/** ランクマッチの試合の再生用の記録。見せる作戦は自分の側だけ（ADR-049） */
-export function boutReplay(store: Store, id: string, account: string): BoutReplay {
-  const b = store.bout(id);
-  if (!b) throw new ServerError(404, '試合がない');
-  const mine = b.owners.includes(account);
-  const side = mine && b.owners[1] === account ? 1 : 0;
-  const replay = runReplay(b.builds, b.stage, b.seed, [mine && side === 0, mine && side === 1]);
-  return { replay, side, bout: boutView(b, mine ? account : b.owners[0], Infinity) };
+/**
+ * ランクマッチを1試合する。build は今の自分の構成（持っている物だけで組んであること）。
+ * rand は 0 以上 2^32 未満の整数（相手・ステージ・試合の種を決める）
+ */
+export function playRanked(
+  store: Store,
+  account: string,
+  build: Build,
+  rand: () => number,
+  now: number,
+  makeId: () => string,
+): RankedResult {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const errs = validateBuild(build);
+  if (errs.length) throw new ServerError(400, `構成が正しくない: ${errs[0]}`);
+  const miss = missingItem(acc.save.wallet, SHOP, GAME_DATA, build);
+  if (miss) throw new ServerError(400, `持っていない物を使っている: ${miss}`);
+
+  const mine = store.rank(account) ?? fresh(account);
+  // レートが近い相手から選ぶ。直前と同じ相手は、ほかに候補がいれば外す
+  const near = foes(store, account)
+    .filter((f, _, all) => all.length <= 1 || f.owner !== mine.last)
+    .sort((a, b) => Math.abs(a.rating - mine.rating) - Math.abs(b.rating - mine.rating) || (a.owner < b.owner ? -1 : 1))
+    .slice(0, NEAR);
+  const foe = near[rand() % near.length];
+  if (!foe) throw new ServerError(503, '相手がいない');
+  const stages = Object.keys(GAME_DATA.stages);
+  const stage = stages[rand() % stages.length]!;
+  const seed = rand() >>> 0;
+
+  // 再生用の記録（自分の作戦は見せ、相手の作戦は抜く）
+  const replay = runReplay([build, foe.build], stage, seed, [true, false]);
+  const score = replay.win === 0 ? 1 : replay.win === 1 ? 0 : 0.5;
+  const after = Math.max(0, mine.rating + eloDelta(mine.rating, foe.rating, score));
+  const next: Rank = {
+    ...mine,
+    rating: after,
+    wins: mine.wins + (replay.win === 0 ? 1 : 0),
+    losses: mine.losses + (replay.win === 1 ? 1 : 0),
+    draws: mine.draws + (replay.win === -1 ? 1 : 0),
+    last: foe.owner,
+  };
+  // 自分で対戦したので、留守のあいだの結果は見終わったことにする
+  delete next.away;
+  store.putRank(next);
+  // 出した構成が自分のゴーストになる（ほかの人の相手として出る）
+  registerGhost(store, account, build);
+  // 守った側（人のゴースト）: 戦績を残し、レートも動かす（動く大きさは半分）。留守のあいだの結果として貯める
+  const g = foe.owner.startsWith(NPC_OWNER) ? undefined : store.ghost(foe.owner);
+  if (g) {
+    if (replay.win === 1) g.wins++;
+    else if (replay.win === 0) g.losses++;
+    store.putGhost(g);
+    const theirs = store.rank(foe.owner) ?? fresh(foe.owner);
+    const d = eloDelta(theirs.rating, mine.rating, 1 - score, RANK_K_DEFENSE);
+    const away = theirs.away ?? { wins: 0, losses: 0, delta: 0 };
+    store.putRank({
+      ...theirs,
+      rating: Math.max(0, theirs.rating + d),
+      away: {
+        wins: away.wins + (replay.win === 1 ? 1 : 0),
+        losses: away.losses + (replay.win === 0 ? 1 : 0),
+        delta: away.delta + d,
+      },
+    });
+  }
+  logBattle(store, {
+    id: makeId(),
+    at: now,
+    mode: 'ranked',
+    engineVersion: ENGINE_VERSION,
+    stage,
+    seed,
+    builds: [build, foe.build],
+    owners: [account, foe.owner],
+    run: sim(GAME_DATA, build, foe.build, stage, seed, false),
+  });
+  const card = ghostCard({
+    owner: foe.owner,
+    build: foe.build,
+    wins: g?.wins ?? 0,
+    losses: g?.losses ?? 0,
+    engineVersion: ENGINE_VERSION,
+  });
+  const home = rankedHome(store, account);
+  return {
+    replay,
+    opp: { card: { ...card, name: foe.name }, rating: foe.rating, npc: foe.owner.startsWith(NPC_OWNER) },
+    win: replay.win,
+    before: mine.rating,
+    after,
+    me: home.me,
+    place: home.place,
+  };
 }

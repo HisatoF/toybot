@@ -1,5 +1,5 @@
 /**
- * ランクマッチと世界大会の窓で共通の部品（ADR-183）: 窓の殻・マシンの絵・報酬の品の札・残り時間・勲章。
+ * 世界大会の窓の部品（ADR-183）: 窓の殻・マシンの絵・報酬の品の札・残り時間・勲章。
  * 文字より絵と数字（ADR-102）: 報酬は品の絵＋数、勝ち負けは色と記号、相手はマシンの姿で見せる
  */
 import { GAME_DATA } from '@toybot/data';
@@ -149,15 +149,15 @@ export function entryCard(o: {
   const box = h('div', `olentry${o.card ? ' on' : ''}`);
   box.append(o.card ? machinePic(o.card, 0, 'olpic', 140) : h('span', 'olpic empty', '?'));
   const body = h('div', 'olentrybody');
-  body.append(h('b', '', o.card ? t('rkEntered') : t('rkNotEntered')), h('span', 'olstatus', o.status));
+  body.append(h('b', '', o.card ? t('cpEntered') : t('cpNotEntered')), h('span', 'olstatus', o.status));
   if (o.warn) body.append(h('span', 'why', o.warn));
   const act = h('div', 'olact');
-  const go = h('button', o.card ? 'secondary' : 'primary', t(o.card ? 'rkReenter' : 'rkEnter'));
+  const go = h('button', o.card ? 'secondary' : 'primary', t(o.card ? 'cpReenter' : 'cpEnter'));
   go.disabled = o.busy || !o.canEnter;
   go.onclick = o.onEnter;
   act.append(go);
   if (o.card) {
-    const lv = h('button', 'ghost', t('rkLeave'));
+    const lv = h('button', 'ghost', t('cpLeave'));
     lv.disabled = o.busy;
     lv.onclick = o.onLeave;
     act.append(lv);

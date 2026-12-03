@@ -410,7 +410,7 @@ const predict = online
       },
     })
   : null;
-// ランクマッチと世界大会の窓（オンラインのときだけ、ADR-183）。サーバーが計算した試合を再生し、戻ると窓をもう一度開く
+// ランクマッチ（ADR-150）と世界大会（ADR-183）の窓（オンラインのときだけ）。サーバーが計算した試合を再生し、戻ると窓をもう一度開く
 const { rank, cup } = onlinePanels(
   online,
   () => garage.build,

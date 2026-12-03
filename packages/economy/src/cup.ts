@@ -1,51 +1,87 @@
 /**
- * 世界大会（ADR-183）: 定期開催の勝ち抜き戦の時刻・表の形・報酬の段の計算。サーバーと画面で同じものを使う。
- * 第 n 回の受付は closeAt(n) まで。締めたら表を作り、そこから roundMinutes ごとに1回戦ずつ進む。
+ * 世界大会（ADR-183）の時刻・スコア・報酬の計算。サーバーと画面で同じものを使う。
+ * 第 n 回の開催は epoch + (n−1) × days から days のあいだ。その間 roundMinutes ごとに試合を組む。
+ * 時刻（ミリ秒）と乱数は引数で受け取る（ここでは時計を読まない）。
  */
-import type { CupReward, CupRule } from '@toybot/types';
+import type { CupRule, DayReward, GameData, Prize, Shop } from '@toybot/types';
+import { LOOT_MAX, rollLoot, type Loot } from './loot';
+import type { Wallet } from './wallet';
 
 const DAY = 86_400_000;
 
-/** 第 n 回の受付の締め切り */
-export const cupClose = (rule: CupRule, n: number): number => rule.closeEpoch + (n - 1) * rule.periodDays * DAY;
-
-/** 今エントリーを受け付けている回（締め切りがまだ来ていない一番早い回） */
-export function openCup(rule: CupRule, now: number): number {
-  if (now < rule.closeEpoch) return 1;
-  return Math.floor((now - rule.closeEpoch) / (rule.periodDays * DAY)) + 2;
+/** その時刻の開催の回（1 から） */
+export function cupOf(rule: CupRule, now: number): number {
+  return Math.max(1, Math.floor((now - rule.epoch) / (rule.days * DAY)) + 1);
 }
 
-/** 第 n 回の r 回戦（1 から）を行う時刻 */
-export const cupRoundAt = (rule: CupRule, n: number, r: number): number =>
-  cupClose(rule, n) + r * rule.roundMinutes * 60_000;
-
-/** 表の大きさ（2 の累乗）。NPC で fillTo まで埋め、上限は maxSize */
-export function bracketSize(rule: CupRule, entrants: number): number {
-  let n = 2;
-  while (n < Math.max(entrants, rule.fillTo) && n < rule.maxSize) n *= 2;
-  return n;
+/** 開催の始まりと終わり（終わりの時刻ちょうどから次の回） */
+export function cupSpan(rule: CupRule, id: number): { start: number; end: number } {
+  const start = rule.epoch + (id - 1) * rule.days * DAY;
+  return { start, end: start + rule.days * DAY };
 }
 
-/** 回戦の数 */
-export const roundsOf = (size: number): number => Math.round(Math.log2(size));
+/** 日の番号（epoch からの日数。0 時の区切りは epoch の時刻）と、その日の終わり */
+export const dayOf = (rule: CupRule, now: number): number => Math.floor((now - rule.epoch) / DAY);
+export const dayEnd = (rule: CupRule, day: number): number => rule.epoch + (day + 1) * DAY;
+
+/** 間隔（分）の区切りの番号と、次の区切りの時刻（今がちょうど区切りなら次の区切り） */
+export const roundIndex = (minutes: number, now: number): number => Math.floor(now / (minutes * 60_000));
+export const nextRoundAt = (minutes: number, now: number): number => (roundIndex(minutes, now) + 1) * minutes * 60_000;
+
+/** イロレーティングで動く点（勝ち 1・引き分け 0.5・負け 0 と、勝つ見込みとの差） */
+export function eloDelta(mine: number, theirs: number, score: number, k: number): number {
+  const expect = 1 / (1 + 10 ** ((theirs - mine) / 400));
+  return Math.round(k * (score - expect));
+}
 
 /**
- * 表の並び: i 番目の枠に入るシード（0 = 第1シード）。上位どうしが決勝まで当たらない普通の並び
- * （size 8 なら 0,7,3,4,1,6,2,5）
+ * 順位（1 から）と順位の付いた人数から、報酬の段（list のうち最初に当てはまる物）。games が min に届かなければ null。
+ * 割合の段は「上位 pct% まで」（最低でも1人）。回の終わりは rule.rewards と rule.minGames、日ごとは rule.daily
  */
-export function seedOrder(size: number): number[] {
-  let o = [0];
-  while (o.length < size) {
-    const n = o.length * 2;
-    o = o.flatMap((s) => [s, n - 1 - s]);
+export function rewardIn<T extends DayReward>(
+  list: readonly T[],
+  min: number,
+  place: number,
+  players: number,
+  games: number,
+): T | null {
+  if (games < min) return null;
+  for (const r of list) {
+    if (r.place != null) {
+      if (place <= r.place) return r;
+    } else if (r.pct != null) {
+      if (place <= Math.max(1, Math.floor((players * r.pct) / 100))) return r;
+    } else return r;
   }
-  return o;
+  return null;
 }
+export const rewardFor = (rule: CupRule, place: number, players: number, games: number) =>
+  rewardIn(rule.rewards, rule.minGames, place, players, games);
+export const dayRewardFor = (rule: CupRule, place: number, players: number, games: number) =>
+  rewardIn(rule.daily.rewards, rule.daily.minGames, place, players, games);
 
-/** 負けた回戦（1 から、優勝は rounds+1）から「ベスト何」か（優勝 1・準優勝 2・ベスト4 …） */
-export const bestOf = (rounds: number, lostIn: number): number => 2 ** Math.max(0, rounds + 1 - lostIn);
-
-/** 勝ち残りの報酬の段 */
-export function cupReward(rule: CupRule, best: number): CupReward {
-  return rule.rewards.find((r) => r.best == null || best <= r.best)!;
+/** 配る物を財布に入れる。癖付きのパーツは league（今のリーグ）までの品物から抽選する */
+export function grantPrize(
+  w: Wallet,
+  prize: Prize,
+  data: GameData,
+  shop: Shop,
+  league: number,
+  r: () => number,
+): { wallet: Wallet; loot: Loot[] } {
+  const list = [...(w.loot ?? [])];
+  const got: Loot[] = [];
+  for (let i = 0; i < prize.loot; i++) {
+    const id = list.reduce((m, l) => Math.max(m, l.id), 0) + 1;
+    const l = rollLoot(data, shop, league, r, id);
+    if (l) (list.push(l), got.push(l));
+  }
+  const wallet: Wallet = {
+    ...w,
+    money: w.money + prize.coins,
+    shards: (w.shards ?? 0) + prize.shards,
+    locks: (w.locks ?? 0) + prize.locks,
+    ...(got.length ? { loot: list.slice(-LOOT_MAX) } : {}),
+  };
+  return { wallet, loot: got };
 }

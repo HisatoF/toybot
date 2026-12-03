@@ -1,16 +1,16 @@
 /**
- * デザインの見本ページの「ランクマッチと世界大会」（ADR-183）。本番の RankPanel・CupPanel を、
- * サーバーにつながずに決まった中身で描く（見本用の組み立てを二重に持たない）。
+ * デザインの見本ページの「世界大会」（ADR-183）。本番の CupPanel を、サーバーにつながずに決まった中身で描く
+ * （見本用の組み立てを二重に持たない）。ランクマッチ（いつでも1試合）の窓は ADR-150 のまま。
  */
-import { CUP, DEFAULT_BUILD, NPCS, RANKED } from '@toybot/data';
+import { CUP, DEFAULT_BUILD, NPCS } from '@toybot/data';
 import { ROLES, type Build, type Role } from '@toybot/types';
 import { CupPanel } from './cup';
-import { RankPanel } from './ranked';
 import type { GhostCard } from './online/predict-api';
-import type { CupGameView, CupHome, CupSeat, RankedHome } from './online/ranked-api';
+import type { CupHome } from './online/cup-api';
 
 const $ = (id: string) => document.getElementById(id)!;
-const NOW = RANKED.seasonEpoch + 9 * 86_400_000 + 5 * 60_000;
+const DAY = 86_400_000;
+const NOW = CUP.epoch + 3 * DAY + 14 * 3600_000 + 5 * 60_000;
 
 const card = (b: Build, owner = `npc:${b.name}`): GhostCard => ({
   owner,
@@ -23,14 +23,13 @@ const card = (b: Build, owner = `npc:${b.name}`): GhostCard => ({
   chips: Object.fromEntries(ROLES.map((r) => [r, 0])) as Record<Role, number>,
 });
 const npc = (i: number) => NPCS[i % NPCS.length]!;
-const hooks = { build: () => DEFAULT_BUILD, watch: () => {} };
+const { minGames, rewards } = CUP.daily;
 
-const rank: RankedHome = {
+const cup: CupHome = {
   now: NOW,
-  season: { id: 1, start: RANKED.seasonEpoch, end: RANKED.seasonEpoch + RANKED.seasonDays * 86_400_000 },
+  cup: { id: 2, start: CUP.epoch, end: CUP.epoch + CUP.days * DAY },
   nextRound: NOW + 10 * 60_000,
   me: { name: 'あなた', rating: 1112, wins: 14, losses: 9, draws: 1 },
-  peak: 1160,
   place: 7,
   players: 312,
   top: [
@@ -49,54 +48,26 @@ const rank: RankedHome = {
     opp: { name: npc(i + 3).name, rating: 1090 + i * 20, npc: true, card: card(npc(i + 3)) },
     fresh: i < 2,
   })),
-  seasonPrize: { season: 0, tier: 'gear', prize: RANKED.tiers[1]!.reward, loot: [] },
-  tiers: RANKED.tiers,
-  minGames: RANKED.minGames,
-};
-
-const seat = (i: number, me = false): CupSeat => ({
-  seed: i + 1,
-  name: me ? 'あなた' : npc(i + 5).name,
-  npc: !me,
-  rating: 1300 - i * 20,
-  card: me ? card(DEFAULT_BUILD, 'me') : card(npc(i + 5)),
-  me,
-});
-const game = (round: number, i: number, a: number, b: number, w: 0 | 1 | null, me = -1): CupGameView => ({
-  round,
-  i,
-  a: seat(a, a === me),
-  b: seat(b, b === me),
-  w,
-  ko: w !== null,
-  tie: false,
-  bye: false,
-});
-const cup: CupHome = {
-  now: NOW,
-  open: { id: 3, closeAt: NOW + 2 * 86_400_000, entrants: 128, entry: { card: card(DEFAULT_BUILD, 'me'), at: NOW } },
-  last: {
-    id: 2,
-    size: 32,
-    rounds: 5,
-    played: 4,
-    nextAt: NOW + 7 * 60_000,
-    top: [
-      [game(3, 0, 0, 7, 0), game(3, 1, 3, 4, 1, 4), game(3, 2, 1, 6, 0), game(3, 3, 2, 5, 1)],
-      [game(4, 0, 0, 4, 1, 4), game(4, 1, 1, 5, 0)],
-      [game(5, 0, 4, 1, null, 4)],
-    ],
-    path: [game(1, 6, 4, 27, 0, 4), game(2, 3, 4, 12, 0, 4)],
-    best: null,
-    champion: null,
-  },
-  prize: { cup: 1, best: 4, reward: CUP.rewards[2]!, loot: [] },
+  prizes: [
+    { kind: 'day', id: 2, place: 5, players: 280, prize: rewards[2]!, loot: [] },
+    { kind: 'cup', id: 1, place: 3, players: 250, prize: CUP.rewards[1]!, medal: 'silver', loot: [] },
+  ],
   medals: [
-    { cup: 1, best: 4, medal: 'bronze' },
-    { cup: 0, best: 16, medal: 'entry' },
+    { cup: 1, place: 3, medal: 'silver' },
+    { cup: 0, place: 40, medal: 'star' },
   ],
   rewards: CUP.rewards,
+  minGames: CUP.minGames,
+  day: { end: CUP.epoch + 4 * DAY, games: 3, minGames, rewards },
+  lastCup: {
+    id: 1,
+    players: 250,
+    top: [
+      { account: 'a', name: 'ネジマキ', rating: 1420, place: 1, medal: 'gold' },
+      { account: 'b', name: 'カタカタ', rating: 1390, place: 2, medal: 'silver' },
+      { account: 'c', name: 'あなた', rating: 1350, place: 3, medal: 'silver' },
+    ],
+  },
 };
 
-new RankPanel(null, hooks, $('dsRanked')).preview(rank);
-new CupPanel(null, hooks, $('dsCup')).preview(cup);
+new CupPanel(null, { build: () => DEFAULT_BUILD, watch: () => {} }, $('dsCup')).preview(cup);

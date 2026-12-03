@@ -1,14 +1,91 @@
 {
-  "periodDays": 7,
-  "closeEpoch": 1796468400000,
   "roundMinutes": 15,
-  "fillTo": 8,
-  "maxSize": 1024,
+  "days": 7,
+  "epoch": 1795964400000,
+  "start": 1000,
+  "k": 32,
+  "jitter": 60,
+  "maxPairs": 200,
+  "npcFill": true,
+  "minGames": 10,
   "rewards": [
-    { "best": 1, "medal": "gold", "coins": 2500, "shards": 20, "locks": 3, "loot": 2 },
-    { "best": 2, "medal": "silver", "coins": 1500, "shards": 12, "locks": 2, "loot": 1 },
-    { "best": 4, "medal": "bronze", "coins": 900, "shards": 8, "locks": 1, "loot": 1 },
-    { "best": 8, "medal": "star", "coins": 500, "shards": 4, "locks": 1, "loot": 0 },
-    { "medal": "entry", "coins": 150, "shards": 1, "locks": 0, "loot": 0 }
-  ]
+    {
+      "place": 1,
+      "medal": "gold",
+      "coins": 2500,
+      "shards": 20,
+      "locks": 3,
+      "loot": 2
+    },
+    {
+      "place": 3,
+      "medal": "silver",
+      "coins": 1500,
+      "shards": 12,
+      "locks": 2,
+      "loot": 1
+    },
+    {
+      "place": 10,
+      "medal": "bronze",
+      "coins": 900,
+      "shards": 8,
+      "locks": 1,
+      "loot": 1
+    },
+    {
+      "pct": 25,
+      "medal": "star",
+      "coins": 500,
+      "shards": 4,
+      "locks": 1,
+      "loot": 0
+    },
+    {
+      "medal": "entry",
+      "coins": 150,
+      "shards": 1,
+      "locks": 0,
+      "loot": 0
+    }
+  ],
+  "daily": {
+    "minGames": 4,
+    "rewards": [
+      {
+        "place": 1,
+        "coins": 400,
+        "shards": 4,
+        "locks": 1,
+        "loot": 1
+      },
+      {
+        "place": 3,
+        "coins": 300,
+        "shards": 3,
+        "locks": 0,
+        "loot": 1
+      },
+      {
+        "place": 10,
+        "coins": 200,
+        "shards": 2,
+        "locks": 0,
+        "loot": 0
+      },
+      {
+        "pct": 25,
+        "coins": 120,
+        "shards": 1,
+        "locks": 0,
+        "loot": 0
+      },
+      {
+        "coins": 50,
+        "shards": 0,
+        "locks": 0,
+        "loot": 0
+      }
+    ]
+  }
 }

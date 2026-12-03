@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/tips.css" />
     <link rel="stylesheet" href="./src/predict.css" />
-    <link rel="stylesheet" href="./src/ranked.css" />
+    <link rel="stylesheet" href="./src/cup.css" />
     <link rel="stylesheet" href="./src/design.css" />
   </head>
   <body class="ds">
@@ -278,17 +278,13 @@
       </section>
 
       <section>
-        <h2>ランクマッチと世界大会</h2>
+        <h2>世界大会</h2>
         <p class="lead">
-          ランクマッチ（常設のレート戦）と世界大会（週1の勝ち抜き戦）は別の窓（ADR-183）。どちらも上に届いた報酬の知らせ、その下にエントリーの札（出してあるマシンの姿・残り時間・出す／出し直す・取り下げる）。
-          ランクマッチは階級の札・最近の試合（○×△・相手の姿・レートの動き・見る）・シーズンの報酬の段（届いた階級に縁）。
-          世界大会は表のベスト8から先を列で並べ（勝った側を濃く、自分は青緑）、勝ち残りの報酬を勲章の絵と品の絵＋数で並べる。見本は本番の
-          RankPanel・CupPanel を決まった中身で描いたもの。
+          世界大会はエントリー制の自動マッチ（ADR-183）。いつでも1試合するランクマッチ（ADR-150）とは別の窓。上から届いた報酬の知らせ、順位とスコアの大きな数字、エントリーの札（出してあるマシンの姿・次の組み合わせまでの残り・出す／出し直す・取り下げる）、
+          今日の報酬（今日の試合数の目盛りと締めまでの残り、段）、最近の試合（○×△・相手の姿・スコアの動き・見る）、週の終わりの報酬（勲章の絵と品の絵＋数、今の順位で当たる段に縁）、上位・前回の上位・もらった勲章。見本は本番の
+          CupPanel を決まった中身で描いたもの。
         </p>
-        <div class="row">
-          <div class="ds-online" id="dsRanked"></div>
-          <div class="ds-online" id="dsCup"></div>
-        </div>
+        <div class="ds-online" id="dsCup"></div>
       </section>
 
       <section>

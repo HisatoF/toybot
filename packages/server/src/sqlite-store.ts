@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SoloState } from '@toybot/economy';
 import { buildKeys, type BattleLog, type BuildKey, type BuildKeyKind } from '@toybot/record';
 import type { Build } from '@toybot/types';
-import type { Account, DailyRow, Ghost, Match, Rank, Cup, RankBout, Store, Ticket } from './store';
+import type { Account, DailyRow, Ghost, Match, Rank, CupBout, CupRank, CupResult, Store, Ticket } from './store';
 
 const SCHEMA = `
 create table if not exists accounts (
@@ -27,8 +27,9 @@ create table if not exists ghosts (owner text primary key, body text not null);
 create table if not exists matches (id text primary key, closes_at integer not null, body text not null);
 create table if not exists ranks (account text primary key, rating integer not null, body text not null);
 create index if not exists ranks_rating on ranks(rating);
--- ランク戦の試合（ADR-183）。引く鍵は両側の持ち主と時刻だけ
-create table if not exists rank_bouts (
+-- 世界大会（ADR-183）: 成績（エントリーを含む）・試合（引く鍵は両側の持ち主と時刻だけ）・締めた回の結果
+create table if not exists cup_ranks (account text primary key, body text not null);
+create table if not exists cup_bouts (
   n integer primary key autoincrement,
   id text unique not null,
   at integer not null,
@@ -36,9 +37,9 @@ create table if not exists rank_bouts (
   owner_b text not null,
   body text not null
 );
-create index if not exists rank_bouts_a on rank_bouts(owner_a, n);
-create index if not exists rank_bouts_b on rank_bouts(owner_b, n);
-create table if not exists cups (id integer primary key, body text not null);
+create index if not exists cup_bouts_a on cup_bouts(owner_a, n);
+create index if not exists cup_bouts_b on cup_bouts(owner_b, n);
+create table if not exists cup_results (id integer primary key, body text not null);
 -- 戦績の記録（ADR-133）。構成は見た目を外してハッシュで1回だけ、試合は入力＋結果の要約だけ
 create table if not exists builds (hash text primary key, body text not null);
 create table if not exists build_keys (
@@ -260,9 +261,9 @@ export class SqliteStore implements Store {
     );
   }
 
-  putBout(b: RankBout) {
+  putBout(b: CupBout) {
     this.run(
-      `insert into rank_bouts (id, at, owner_a, owner_b, body) values (?, ?, ?, ?, ?)
+      `insert into cup_bouts (id, at, owner_a, owner_b, body) values (?, ?, ?, ?, ?)
        on conflict(id) do update set body = excluded.body`,
       b.id,
       b.at,
@@ -272,27 +273,41 @@ export class SqliteStore implements Store {
     );
   }
   bout(id: string) {
-    const r = this.one('select body from rank_bouts where id = ?', id);
-    return r && (JSON.parse(String(r.body)) as RankBout);
+    const r = this.one('select body from cup_bouts where id = ?', id);
+    return r && (JSON.parse(String(r.body)) as CupBout);
   }
   bouts(account: string, limit: number) {
     return this.all(
-      'select body from rank_bouts where owner_a = ? or owner_b = ? order by n desc limit ?',
+      'select body from cup_bouts where owner_a = ? or owner_b = ? order by n desc limit ?',
       account,
       account,
       limit,
-    ).map((r) => JSON.parse(String(r.body)) as RankBout);
+    ).map((r) => JSON.parse(String(r.body)) as CupBout);
   }
-  putCup(c: Cup) {
+  putCupResult(x: CupResult) {
     this.run(
-      'insert into cups (id, body) values (?, ?) on conflict(id) do update set body = excluded.body',
-      c.id,
-      JSON.stringify(c),
+      'insert into cup_results (id, body) values (?, ?) on conflict(id) do update set body = excluded.body',
+      x.id,
+      JSON.stringify(x),
     );
   }
-  cup(id: number) {
-    const r = this.one('select body from cups where id = ?', id);
-    return r && (JSON.parse(String(r.body)) as Cup);
+  cupResult(id: number) {
+    const r = this.one('select body from cup_results where id = ?', id);
+    return r && (JSON.parse(String(r.body)) as CupResult);
+  }
+  putCupRank(r: CupRank) {
+    this.run(
+      'insert into cup_ranks (account, body) values (?, ?) on conflict(account) do update set body = excluded.body',
+      r.account,
+      JSON.stringify(r),
+    );
+  }
+  cupRank(account: string) {
+    const r = this.one('select body from cup_ranks where account = ?', account);
+    return r && (JSON.parse(String(r.body)) as CupRank);
+  }
+  cupRanks() {
+    return this.all('select body from cup_ranks order by account').map((r) => JSON.parse(String(r.body)) as CupRank);
   }
 
   putMatch(m: Match) {

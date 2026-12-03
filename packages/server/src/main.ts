@@ -3,9 +3,8 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { startHttp } from './http';
 import { scheduleMatch, settleDue } from './matches';
-import { runRankRound } from './rank-round';
-import { runCups } from './cup';
-import { RANKED } from '@toybot/data';
+import { runCupRound } from './cup-round';
+import { CUP } from '@toybot/data';
 import { nextRoundAt } from '@toybot/economy';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -35,20 +34,18 @@ setInterval(() => {
     // ゴーストが2台そろうまで待つ
   }
 }, every);
-// ランクマッチと世界大会（ADR-183）: 決まった間隔の区切りごとに、エントリー中の人どうしで試合を組み（シーズンの締めも）、
-// 締め切りを過ぎた大会を1回戦ずつ進める（大会の回戦の間隔はランクマッチと同じ15分）
-function rankRound() {
+// 世界大会（ADR-183）: 決まった間隔の区切りごとに、エントリー中の人どうしで試合を組む（開催の回の締めと報酬も）
+function cupRound() {
   const now = Date.now();
   try {
-    const n = store.transaction(() => runRankRound(store, now, randomInt(0, 2 ** 32 - 1)).length);
-    if (n) console.log(`ランクマッチ: ${n} 試合`);
-    store.transaction(() => runCups(store, now, randomInt(0, 2 ** 32 - 1)));
+    const n = store.transaction(() => runCupRound(store, now, randomInt(0, 2 ** 32 - 1)).length);
+    if (n) console.log(`世界大会: ${n} 試合`);
   } catch (e) {
-    console.error('ランクマッチ・世界大会の計算に失敗', e);
+    console.error('世界大会の組み合わせに失敗', e);
   }
-  setTimeout(rankRound, nextRoundAt(RANKED.roundMinutes, Date.now()) - Date.now() + 1000);
+  setTimeout(cupRound, nextRoundAt(CUP.roundMinutes, Date.now()) - Date.now() + 1000);
 }
-setTimeout(rankRound, nextRoundAt(RANKED.roundMinutes, Date.now()) - Date.now() + 1000);
+setTimeout(cupRound, nextRoundAt(CUP.roundMinutes, Date.now()) - Date.now() + 1000);
 // 1日に1回、解析用の写しを置く（ADR-136）。写しはどれも全期間の戦績を持つので、ファイルは新しい7日分だけ残す
 const snapDir = process.env.SNAPSHOT_DIR ?? 'data/snapshots';
 const SNAP_KEEP = 7;
