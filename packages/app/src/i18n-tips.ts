@@ -67,8 +67,8 @@ export const TIPS = {
   },
   tipCoverT: { ja: '机の上の物は弾をさえぎる', en: 'Desk clutter blocks shots' },
   tipCoverB: {
-    ja: '文房具は弾と見通しをさえぎり、隠れる場所になる。|消しゴムは当たると動き、積み木の家や塔は崩れる。動く物・崩れる物の陰には、かまわず撃ってくる。',
-    en: 'Stationery blocks shots and line of sight, so you can hide behind it.|Erasers slide and block houses and towers crumble when hit. Machines fire straight through at cover that moves or breaks.',
+    ja: '文房具は弾と見通しをさえぎり、隠れる場所になる。|消しゴムやミニカーは当たると動き、積み木の家や塔は崩れる。動く物・崩れる物の陰には、かまわず撃ってくる。',
+    en: 'Stationery blocks shots and line of sight, so you can hide behind it.|Erasers and toy cars slide, and block houses and towers crumble when hit. Machines fire straight through at cover that moves or breaks.',
   },
 
   tipOrderT: { ja: '上のチップほど先に選ばれる', en: 'Higher chips win' },

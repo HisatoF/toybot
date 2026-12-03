@@ -314,8 +314,55 @@ const tower: Maker = (r, i) => {
   return g;
 };
 
+/**
+ * ミニカー（衝撃で動く障害物、props の mass）: 色の車体・窓・4 つの黒い車輪。道路に置く。
+ * i が奇数なら縦の道路向き（奥行き方向）、偶数なら横の道路向き（ステージの並べ方で合わせる）
+ */
+const car: Maker = (r, i) => {
+  const g = new THREE.Group(),
+    body = new THREE.Group(),
+    color = ROOFS[(i + 2) % ROOFS.length],
+    L = r * 1.75,
+    w = r * 0.95;
+  put(body, rbox(L, r * 0.42, w, mat(color, { rough: 0.3 }), r * 0.14), r * 0.36);
+  put(body, rbox(L * 0.52, r * 0.34, w * 0.86, mat('#BFE6F2', { rough: 0.15 }), r * 0.12), r * 0.72).position.x =
+    -L * 0.05;
+  put(body, rbox(L * 0.46, r * 0.08, w * 0.8, mat(color, { rough: 0.3 }), r * 0.03), r * 0.92).position.x = -L * 0.05;
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      const wh = put(body, cyl(r * 0.22, r * 0.22, r * 0.16, 12, mat(INK, { rough: 0.7 })), r * 0.22);
+      wh.rotation.x = Math.PI / 2;
+      wh.position.set(sx * L * 0.3, wh.position.y, sz * w * 0.5);
+    }
+  body.rotation.y = i % 2 === 1 ? Math.PI / 2 : 0;
+  g.add(body);
+  return g;
+};
+
+/** ロータリーの噴水（壊れない障害物）: プラスチックの水色の池・白いふち・水面・真ん中の噴き出し。交差点の真ん中に置く */
+const fountain: Maker = (r) => {
+  const g = new THREE.Group();
+  put(g, cyl(r, r * 1.02, r * 0.34, 24, mat('#F4F1EA', { rough: 0.35 })), r * 0.17);
+  put(g, cyl(r * 0.84, r * 0.84, r * 0.36, 24, mat('#6FB6E0', { rough: 0.1 })), r * 0.18, false);
+  put(g, cyl(r * 0.3, r * 0.36, r * 0.5, 16, mat('#F4F1EA', { rough: 0.35 })), r * 0.25);
+  put(g, cyl(r * 0.12, r * 0.2, r * 0.55, 12, mat('#BFE6F2', { rough: 0.05 })), r * 0.72, false);
+  put(g, cyl(r * 0.24, r * 0.08, r * 0.14, 12, mat('#BFE6F2', { rough: 0.05 })), r * 1.04, false);
+  return g;
+};
+
 /** データの名前 → 形 */
-export const OBSTACLE_LOOKS: Record<string, Maker> = { pencil, scissors, palette, paints, tape, eraser, house, tower };
+export const OBSTACLE_LOOKS: Record<string, Maker> = {
+  pencil,
+  scissors,
+  palette,
+  paints,
+  tape,
+  eraser,
+  house,
+  tower,
+  car,
+  fountain,
+};
 
 /** 障害物を 1 つ作る。名前が表にない・付いていない物は、色鉛筆で出す */
 export function obstacle(key: string | undefined, x: number, z: number, r: number, i: number): THREE.Group {
