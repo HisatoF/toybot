@@ -145,7 +145,7 @@ export class Hud {
   private timer: HTMLElement;
   /** 実況の札（先制・逆転・追い上げ・あとわずか）と、その試合の山場の一覧 */
   private telop: HTMLElement;
-  private moments: { frames: unknown; list: Moment[] } | null = null;
+  private moments: { frames: unknown; len: number; list: Moment[] } | null = null;
   private popPool: HTMLElement[] = [];
   private m: HudMatch | null = null;
   /** 大きく見せる1台（自分のマシンなど）。無ければ全員同じ大きさ */
@@ -231,9 +231,10 @@ export class Hud {
   /** 実況の札: 記録の耐久の動きから拾った山場を、起きてから 1.6 秒だけ時計の下に出す（再生位置から決まる） */
   private showMoment(frames: readonly { a: unknown[]; b: unknown[] }[], i: number, post: number): void {
     const m = this.m!;
-    if (this.moments?.frames !== frames) {
+    // 手で動かす試合はフレームが増えていくので、長さが変わったら山場も拾い直す（でないと実況が始まった時点のままになる）
+    if (this.moments?.frames !== frames || this.moments.len !== frames.length) {
       const hp = frames.map((f) => [f.a[2] as number, f.b[2] as number] as const);
-      this.moments = { frames, list: momentsOf(hp, m.maxHp) };
+      this.moments = { frames, len: frames.length, list: momentsOf(hp, m.maxHp) };
     }
     const hit = post === 0 ? momentAt(this.moments.list, i) : null;
     this.telop.hidden = !hit;
@@ -248,6 +249,13 @@ export class Hud {
     const a = hit.age;
     this.telop.style.opacity = String(Math.min(1, a * 8, (1 - a) * 4));
     this.telop.style.transform = `translateX(-50%) scale(${(1 + 0.25 * Math.max(0, 1 - a * 6)).toFixed(3)})`;
+  }
+
+  /** いま実況の札に出ている山場の種類（なければ null。応援が山場に合ったかの判定に使う） */
+  currentMoment(frames: readonly { a: unknown[]; b: unknown[] }[], i: number): Moment['kind'] | null {
+    if (!this.m) return null;
+    if (this.moments?.frames !== frames || this.moments.len !== frames.length) this.showMoment(frames, i, 0);
+    return momentAt(this.moments!.list, i)?.m.kind ?? null;
   }
 
   update(view: BattleView, frames: readonly { a: unknown[]; b: unknown[] }[], pos: number, post: number): void {
