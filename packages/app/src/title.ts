@@ -33,7 +33,7 @@ export class TitleScreen {
     // 後ろの試合は細かさを抑えて軽くする（ぼかして見せるので十分）
     this.view = new BattleView(this.canvas, { pixelRatio: Math.min(pixelRatio, 1), shadows: false });
     this.startBtn.onclick = () => this.onStart();
-    $('tlogo').innerHTML = logoSvg({ tag: t('tentative') });
+    $('tlogo').innerHTML = logoSvg();
     this.nextDemo();
   }
 
@@ -68,7 +68,7 @@ export class TitleScreen {
     this.startBtn.textContent = t('startGame');
     $('tpress').textContent = t('pressStart');
     $('tfoot').textContent = `${t('devBuild')} · engine ${ENGINE_VERSION}`;
-    $('tlogo').innerHTML = logoSvg({ tag: t('tentative') });
+    $('tlogo').innerHTML = logoSvg();
   }
 
   /** 初めての起動: 言語を選ぶボタンを出し、選んだら大きなボタンに戻す */

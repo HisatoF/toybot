@@ -19,7 +19,7 @@ const UI = {
   ...TIPS,
   ...SPEC,
   ...PLAY,
-  title: { ja: 'トイボット・ギャンビット（仮）', en: 'Toybot Gambit (working title)' },
+  title: { ja: 'トイボット・ギャンビット', en: 'Toybot Gambit' },
   play: { ja: '再生', en: 'Play' },
   pause: { ja: '一時停止', en: 'Pause' },
   again: { ja: 'もう一度', en: 'Replay' },
@@ -173,7 +173,6 @@ const UI = {
   // タイトル画面
   startGame: { ja: 'はじめる', en: 'Start' },
   pressStart: { ja: 'Enter でもはじめられます', en: 'or press Enter' },
-  tentative: { ja: '仮タイトル', en: 'Working title' },
   devBuild: { ja: '開発中の版', en: 'Development build' },
   toTitle: { ja: 'タイトルへ', en: 'Title' },
   dmgK: { ja: '威力', en: 'Dmg' },
