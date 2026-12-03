@@ -29,8 +29,8 @@ describe('攻撃の判断で見る障害物', () => {
     expect(losOK(b.ctx, me, en)).toBe(false);
     const t = createBattle(D, A, B, 'town', 3, false),
       [p, q] = t.ctx.M;
-    // 塔（210, 300）を挟む
-    p.x = 150;
+    // 家（205, 300）を挟む
+    p.x = 140;
     p.y = 300;
     q.x = 270;
     q.y = 300;
@@ -40,11 +40,18 @@ describe('攻撃の判断で見る障害物', () => {
 });
 
 describe('壊れる障害物', () => {
-  it('耐久の付いた物（積み木の塔）だけが壊れる。壊れると場から消え、記録に残りの割合と出来事が入る', () => {
+  it('耐久の付いた物（積み木の家・塔）だけが壊れる。壊れると場から消え、記録に残りの割合と出来事が入る', () => {
     const b = createBattle(D, A, B, 'town', 3, true);
-    expect(b.ctx.brk.map((x) => D.stages.town.props![x.i])).toEqual(['tower', 'tower', 'tower', 'tower']);
+    expect(b.ctx.brk.map((x) => D.stages.town.props![x.i])).toEqual([
+      'house',
+      'house',
+      'tower',
+      'tower',
+      'tower',
+      'tower',
+    ]);
     stepBattle(b);
-    expect(b.ctx.F[0].hp).toEqual([2, 1, 3, 1, 4, 1, 5, 1]);
+    expect(b.ctx.F[0].hp).toEqual([2, 1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1]);
     const T = b.ctx.brk[0],
       n = b.ctx.obs.length;
     hurtProp(b.ctx, T.o, T.max / 2, 0, T.o[0], T.o[1]);
@@ -53,13 +60,13 @@ describe('壊れる障害物', () => {
     expect(b.ctx.obs.length).toBe(n - 1);
     expect(b.ctx.obs.includes(T.o)).toBe(false);
     expect(b.ctx.E.some((e) => e.brk === 2)).toBe(true);
-    // 壊れない物（ハサミ）は傷を入れても残る
+    // 壊れない物（パレット）は傷を入れても残る
     hurtProp(b.ctx, b.ctx.obs[0], 9999, 0, 0, 0);
     expect(b.ctx.obs.length).toBe(n - 1);
     stepBattle(b);
     expect(b.ctx.F[1].hp!.slice(0, 2)).toEqual([2, 0]);
     // ステージのデータは書き換えない
-    expect(D.stages.town.obs.length).toBe(6);
+    expect(D.stages.town.obs.length).toBe(8);
   });
 
   it('試合の中で、撃ち合いで塔が崩れることがある。同じ入力なら同じ結果', () => {
