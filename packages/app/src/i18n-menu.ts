@@ -3,7 +3,7 @@
  */
 export const MENU = {
   navHome: { ja: 'ホーム', en: 'Home' },
-  shopSub: { ja: '車体・武装・読みチップを買う', en: 'Buy chassis, weapons and read chips' },
+  shopSub: { ja: '車体・武装・特殊チップを買う', en: 'Buy chassis, weapons and special chips' },
   readHelp: {
     ja: '相手の溜めやスキを見て動くためのチップです。買うと、作戦の「もし◯◯なら」で選べるようになります。読み勝ちすると、直後 1.5 秒の攻撃が必ずクリティカルになります。',
     en: 'Chips that react to the rival\'s wind-ups and openings. Buy one to pick it as the "if" of a tactic. After you win a read, your hits are guaranteed crits for 1.5 seconds.',

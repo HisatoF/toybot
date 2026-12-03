@@ -9,7 +9,7 @@
  * - まだ並んでいない物は「これから並ぶ」にたたむ（触れると数値の増減は見える）
  */
 import type { Build } from '@toybot/types';
-import { GAME_DATA, LEAGUES } from '@toybot/data';
+import { GAME_DATA } from '@toybot/data';
 import { comboOf, stats } from '@toybot/engine';
 import { equipLoot, equipPlain, wearing, type Loot } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
@@ -20,19 +20,9 @@ import { arrange, cycleSort, isFav, isSeen, prefs, savePrefs, toggleFav, type Ca
 import { detailSheet, type Entry, type Num } from './part-detail';
 import { armAxes, armRows, chassisRows, numAxes } from './part-spec';
 import { shopTiles } from './shop-tiles';
+import { unlockTag } from './unlock-tag';
 import { armNums, cell, chassisNums, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
-import {
-  actionName,
-  chassisName,
-  comboName,
-  descText,
-  frameName,
-  leagueName,
-  partName,
-  quirkText,
-  t,
-  type UiKey,
-} from './i18n';
+import { actionName, chassisName, comboName, descText, frameName, partName, quirkText, t, type UiKey } from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -344,14 +334,7 @@ export class PartPicker {
     const tags = () => {
       const out: HTMLElement[] = [];
       if (st === 'locked' || st === 'reward') {
-        const lg = LEAGUES[shop.league(id)];
-        out.push(
-          h(
-            'span',
-            st === 'reward' ? 'ptag lock reward' : 'ptag lock',
-            `${lg ? leagueName(lg.key, lg.name) : ''}${t(st === 'reward' ? 'rewardAt' : 'unlockAt')}`,
-          ),
-        );
+        out.push(unlockTag(shop, id));
       } else if (st !== 'owned') {
         if (!isSeen(id)) out.push(h('span', 'ptag new', 'NEW'));
         out.push(h('span', 'ptag price', `${shop.price(id)} ${t('coins')}`));

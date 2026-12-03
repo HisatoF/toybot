@@ -14,12 +14,13 @@
  * - 引く・引き直す（どちらもコイン）のは、付けている札の 1 か所だけ（一覧の札ごとには置かない）
  */
 import type { Build } from '@toybot/types';
-import { GAME_DATA, LEAGUES } from '@toybot/data';
+import { GAME_DATA } from '@toybot/data';
 import { specialIconSvg } from '@toybot/render';
-import { leagueName, t } from './i18n';
+import { t } from './i18n';
 import { motionReduced } from './settings';
 import type { ShopAccess } from './shop-access';
 import { statIcon } from './stat-icons';
+import { unlockTag } from './unlock-tag';
 import { effFamily, effIcon, fxParts, subFx, specialDesc, specialName, type Fx } from './special-text';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
@@ -77,10 +78,7 @@ function sentence(fx: Fx): HTMLElement {
 
 /** どこで手に入るかの一言（持っていない物） */
 function whereTag(shop: ShopAccess, key: string): HTMLElement {
-  if (shop.state(key) === 'locked') {
-    const lg = LEAGUES[shop.league(key)];
-    return h('span', 'ptag lock', `${lg ? leagueName(lg.key, lg.name) : ''}${t('unlockAt')}`);
-  }
+  if (shop.state(key) === 'locked' || shop.state(key) === 'reward') return unlockTag(shop, key);
   return h('span', 'ptag', `${t('spInShop')} ${shop.price(key)} ${t('coins')}`);
 }
 

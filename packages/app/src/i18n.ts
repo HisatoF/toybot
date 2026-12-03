@@ -58,8 +58,9 @@ const UI = {
   fight: { ja: '挑戦する', en: 'Challenge' },
   retry: { ja: '再挑戦', en: 'Rematch' },
   coins: { ja: 'コイン', en: 'coins' },
-  unlockAt: { ja: 'で並ぶ', en: ' unlocks' },
-  rewardAt: { ja: 'を勝ち抜くともらえる', en: ': clear to get' },
+  getFrom: { ja: '入手先: ', en: 'Get: ' },
+  getReach: { ja: '{0}に上がる', en: 'reach {0}' },
+  getClear: { ja: '{0}を勝ち抜く', en: 'clear {0}' },
   gotReward: { ja: 'もらった: ', en: 'Got: ' },
   gotLoot: { ja: '拾った: ', en: 'Found: ' },
   noTicket: {
@@ -114,9 +115,7 @@ const UI = {
   buyEquip: { ja: 'で買って付ける', en: ': buy & equip' },
   short: { ja: 'コインが足りません。あと ', en: 'Not enough coins. Need ' },
   winGet: { ja: '勝てば +', en: 'Win +' },
-  needCond: { ja: '店: ', en: 'Shop: ' },
   needParts: { ja: 'パーツ: ', en: 'Part: ' },
-  sheets: { ja: '枚', en: '' },
   noPart: { ja: 'パーツなし', en: 'no part' },
   readShelf: { ja: '読みチップ', en: 'Read chips' },
   buyOnly: { ja: 'で買う', en: ': buy' },
@@ -392,6 +391,12 @@ const PRESETS_EN: Record<string, [string, string]> = {
   浮かせて追撃: ['Juggle', 'Launch with the uppercut, chase with AA vulcan'],
   締め: ['Closer', 'Finisher after a 5-hit combo'],
   はね返し: ['Rebound', 'Net them, close in, reflect wind-ups with the panel'],
+  撃ち合い: ['Shootout', 'Fire from max range, focus fire on a weakened rival'],
+  突撃: ['Charge', 'Drive straight in and focus fire up close'],
+  回り込み: ['Circle', 'Keep circling to make them miss'],
+  堅守: ['Fortress', 'Shield up on wind-ups and when they close in'],
+  跳ね回り: ['Hopper', 'Jump over wind-ups, shove them away on landing'],
+  壁際攻め: ['Corner', 'Close in and focus fire when they back into a wall'],
 };
 
 let lang: Lang = 'ja';

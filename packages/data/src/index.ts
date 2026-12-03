@@ -14,6 +14,7 @@ import type {
   League,
   PartTable,
   Preset,
+  ChipSet,
   Quirk,
   QuirkCombo,
   Rules,
@@ -62,6 +63,10 @@ export const GAME_DATA: GameData = {
 
 export const NPCS: readonly Build[] = npcs as Build[];
 export const PRESETS: readonly Preset[] = presets as Preset[];
+/** 見本の作戦の中身（直に書いた物か、元の NPC の作戦）。見つからなければ undefined */
+export function presetChips(p: Preset): ChipSet | undefined {
+  return p.chips ?? NPCS.find((n) => n.name === p.from)?.chips;
+}
 /** ゴースト対戦の相手に使う NPC の名前 */
 export const GHOST_NAMES: readonly string[] = ghosts as string[];
 export const DEFAULT_BUILD: Build = defaultBuild as Build;
@@ -132,7 +137,17 @@ export function validateData(data: GameData = GAME_DATA): string[] {
     for (const p of st.props ?? []) if (!data.props?.[p]) errs.push(`ステージ ${k}: 机の上の物 ${p} がない`);
   }
   const names = new Set(NPCS.map((n) => n.name));
-  for (const p of PRESETS) if (!names.has(p.from)) errs.push(`見本 ${p.name}: NPC ${p.from} がない`);
+  for (const p of PRESETS) {
+    if (!p.chips === !p.from) errs.push(`見本 ${p.name}: from か chips のどちらか一方を書く`);
+    if (p.from && !names.has(p.from)) errs.push(`見本 ${p.name}: NPC ${p.from} がない`);
+    if (!p.chips) continue;
+    const all = (['mv', 'at', 'df'] as const).flatMap((r) => p.chips![r].map((c) => [r, c] as const));
+    if (all.length > data.rules.maxChips) errs.push(`見本 ${p.name}: チップが ${data.rules.maxChips} 枚を超える`);
+    for (const [r, c] of all) {
+      if (!data.conditions[c.if]) errs.push(`見本 ${p.name}: 条件 ${c.if} がない`);
+      if (data.actions[c.do]?.role !== r) errs.push(`見本 ${p.name}: ${r} に行動 ${c.do} は置けない`);
+    }
+  }
   for (const g of GHOST_NAMES) if (!names.has(g)) errs.push(`ゴースト: NPC ${g} がない`);
   // リーグ: どの NPC もちょうど1つのリーグに入る
   const seen = new Set<string>();

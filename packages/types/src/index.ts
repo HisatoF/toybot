@@ -250,17 +250,15 @@ export type EnchStat = 'dmg' | 'range' | 'cd';
  */
 export type Ench = { k: 'stat'; stat: EnchStat; v: number } | { k: 'quirk'; q: QuirkKey } | { k: 'plus'; q: QuirkKey };
 
-/** 作戦の見本（ADR-052） */
+/** 作戦の見本（ADR-052、どれも最初から選べる ADR-176）。中身は NPC の作戦（from）か、直に書く（chips）のどちらか */
 export interface Preset {
   name: string;
-  from: string;
+  from?: string;
+  chips?: ChipSet;
   d: string;
 }
 
-/**
- * 一人遊びのリーグ（ADR-096）。相手に並び順に挑み、全員に勝つと次のリーグへ昇格する（勝ち抜き）。
- * npcs は NPC の名前で、弱い順に並べる。
- */
+/** 一人遊びのリーグ（ADR-096）。相手（npcs は NPC の名前、弱い順）に並び順に挑み、全員に勝つと次のリーグへ昇格する */
 export interface League {
   key: string;
   name: string;

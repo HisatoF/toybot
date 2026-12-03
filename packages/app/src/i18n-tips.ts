@@ -76,10 +76,10 @@ export const TIPS = {
     ja: '作戦チップは役割（移動・攻撃・防御）ごとに上から見て、条件に合った 1 枚が選ばれる。|チップは合計 {max} まで。',
     en: 'For each role (move, attack, defend), chips are checked top to bottom and the first match is used.|Up to {max} in total.',
   },
-  tipReadChipT: { ja: '読むチップは店で買う', en: 'Buy read chips in the shop' },
+  tipReadChipT: { ja: '読むチップは最初から使える', en: 'Read chips are yours from the start' },
   tipReadChipB: {
-    ja: '相手の溜め・回避の直後・攻撃の直後を見る条件は {n} 種類。|店で買うと、作戦の「もし◯◯なら」で選べる。',
-    en: 'There are {n} conditions that watch the rival’s wind-ups and recoveries.|Buy them in the shop to use as a tactic’s “if”.',
+    ja: '相手の溜め・回避の直後・攻撃の直後を見る条件は {n} 種類。|作戦の「もし◯◯なら」でいつでも選べる。店で買うのは特殊チップ。',
+    en: 'There are {n} conditions that watch the rival’s wind-ups and recoveries.|Pick them any time as a tactic’s “if”. The shop sells special chips.',
   },
   tipChargeT: { ja: 'サブ武器は待つほど強い', en: 'Sub weapons charge up' },
   tipChargeB: {

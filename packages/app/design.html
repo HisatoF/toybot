@@ -140,8 +140,7 @@
           </div>
           <div class="pgroup">読む</div>
           <div class="pgrid">
-            <button class="popt">敵が溜め中</button
-            ><button class="popt" disabled>敵が回避した直後<span class="ptag lock">店</span></button>
+            <button class="popt">敵が溜め中</button><button class="popt">敵が回避した直後</button>
           </div>
         </div>
       </section>
@@ -214,6 +213,16 @@
       </section>
 
       <section>
+        <h2>作戦の見本</h2>
+        <p class="lead">
+          ガレージの「作戦」タブ（本番の renderChips
+          をそのまま）。見本の作戦はどれも最初から選べる（ADR-176）。今のパーツでは一部の行動が空振りする見本は、名前を少し薄くして後ろに並べ、足りないパーツを「パーツ:
+          〇〇」の札で出す。
+        </p>
+        <div class="ds-panel narrow on-paper" id="dsTactics"></div>
+      </section>
+
+      <section>
         <h2>店の画面</h2>
         <p class="lead">
           買う物はガレージの外の店の画面に出す（ADR-135）。ホームの「店」で開き、見出しの下の段で車体・武装・読みチップの棚を切り替える。下の挑戦ボタンは隠し、右の枠を広げる。
@@ -222,6 +231,12 @@
           で閉じる）が開き、そこで確かめて買って付ける（ADR-140）。「並んでいる品」と畳んだ「これから並ぶ品」に分ける。
         </p>
         <div class="ds-panel on-paper" id="dsShop"></div>
+        <p class="lead">
+          まだ手に入らない品は、錠前の絵と「入手先:
+          〔達成条件〕」の札を付ける（ADR-176、unlock-tag.ts）。条件は「〇〇リーグに上がる」（店に並ぶ）か「〇〇リーグを勝ち抜く」（もらえる）。
+          下の段の「チップ」の棚は特殊チップ。読みチップは最初から全部持っているので並ばない。
+        </p>
+        <div class="ds-panel narrow on-paper" id="dsShelf"></div>
       </section>
 
       <section>
@@ -262,7 +277,24 @@
           <span class="fit">S向き</span><span class="fit hit">M向き</span>
           <div class="opt" style="padding: 6px 10px">
             <div class="top">
-              <span class="ptag price">150 コイン</span><span class="ptag lock">ゼンマイリーグで並ぶ</span>
+              <span class="ptag price">150 コイン</span
+              ><span class="ptag lock"
+                ><i class="lockic"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="12"
+                    height="12"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="5" y="11" width="14" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></i
+                >入手先: ゼンマイリーグに上がる</span
+              >
             </div>
           </div>
           <span class="pill">盾を構える</span><span class="pill new">ジャンプ</span

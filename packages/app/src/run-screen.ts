@@ -4,7 +4,7 @@
  * 試合そのものは今までの試合の画面（battle.ts）を使う。自分で動かす設定が入なら、移動は自分で動かせる。
  */
 import type { Build, Slot, Winner } from '@toybot/types';
-import { DEFAULT_BUILD, GAME_DATA, NPCS, PRESETS } from '@toybot/data';
+import { DEFAULT_BUILD, GAME_DATA, NPCS, PRESETS, presetChips } from '@toybot/data';
 import { chassisOf } from '@toybot/economy';
 import { afterBattle, newRun, pickOffer, runFoe, RUN_ROUNDS, sanitizeRun, type Offer, type RunState } from './run';
 import { loadRun, loadRunBest, saveRun, saveRunBest } from './store';
@@ -55,7 +55,7 @@ const partOf = (slot: Slot, key: string) => partName(key, GAME_DATA.parts[slot][
 function tacticsName(b: Build): string {
   const now = JSON.stringify(b.chips);
   if (now === JSON.stringify(DEFAULT_BUILD.chips)) return t('runTacticsBase');
-  const p = PRESETS.find((x) => JSON.stringify(NPCS.find((n) => n.name === x.from)?.chips) === now);
+  const p = PRESETS.find((x) => JSON.stringify(presetChips(x)) === now);
   return p ? presetText(p.name, p.d)[0] : t('tacticsSlot');
 }
 
