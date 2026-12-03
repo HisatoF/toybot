@@ -49,8 +49,19 @@ export function updateDevices(ctx: World): void {
     const tg0 = M[1 - bo.o];
     if (bo.follow > 0) {
       bo.follow -= dt;
-      bo.x = tg0.x;
-      bo.y = tg0.y;
+      // 追う速さがある弾（ねばねばボム）は、その速さでしか追えない（速い相手は振り切れる）。ないものは真上に付いて回る
+      const ch = bo.sb.chase;
+      if (ch) {
+        const dx = tg0.x - bo.x,
+          dy = tg0.y - bo.y,
+          d = Math.hypot(dx, dy),
+          k = d > 0 ? Math.min(1, (ch * dt) / d) : 0;
+        bo.x += dx * k;
+        bo.y += dy * k;
+      } else {
+        bo.x = tg0.x;
+        bo.y = tg0.y;
+      }
       return true;
     }
     bo.t -= dt;
