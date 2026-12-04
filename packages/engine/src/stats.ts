@@ -21,10 +21,14 @@ export interface MachineStats {
   output: number;
   wcap: number;
   ocap: number;
-  /** 出力が上限以内か */
+  /** 出撃できるか（重量が上限以内か。ADR-184） */
   valid: boolean;
-  /** 重量が上限を超えているか（超えると遅くなる） */
+  /** 重量が上限を超えているか（超えると出撃できない） */
   overW: boolean;
+  /** 出力が上限を超えているか（超えると rules.overOut の項目が減る。出撃はできる） */
+  overO: boolean;
+  /** 出力の足り具合（上限÷出力、超えていなければ 1）。減る項目にこの倍率がかかる */
+  pow: number;
   noKB: boolean;
   /** 装甲: 1発ごとに受ける傷から引く固定値（大きさの装甲 ＋ パーツの装甲。0 = 装甲なし） */
   armor: number;
@@ -80,6 +84,21 @@ function enchant(data: GameData, b: Build, p: Record<Slot, ResolvedPart>): numbe
   return output;
 }
 
+/** rules.overOut が無いときの減る項目（ADR-184 の推奨: 足の速さと連射） */
+const OVER_OUT = { spd: true, cd: true, dmg: false };
+
+/** 出力が足りない分、武装の再使用待ちを伸ばし（cd）威力を下げる（dmg）。どちらを減らすかは rules.overOut */
+function underpower(data: GameData, p: Record<Slot, ResolvedPart>, pow: number): void {
+  const oo = data.rules.overOut ?? OVER_OUT;
+  if (!oo.cd && !oo.dmg) return;
+  for (const s of ['main', 'sub', 'device'] as const) {
+    const e = { ...p[s] };
+    if (oo.cd && e.cd) e.cd /= pow;
+    if (oo.dmg && e.dmg) e.dmg *= pow;
+    p[s] = e;
+  }
+}
+
 export function stats(data: GameData, b: Build): MachineStats {
   const f = data.frames[b.frame],
     p = {} as Record<Slot, ResolvedPart>,
@@ -107,7 +126,10 @@ export function stats(data: GameData, b: Build): MachineStats {
   // 追加オプションの癖も出力を使う（ADR-119）
   for (const list of Object.values(b.opts ?? {})) for (const k of list ?? []) output += data.quirks?.[k]?.o ?? 0;
   output += enchant(data, b, p);
-  const over = weight > f.wcap ? f.wcap / weight : 1;
+  // 出力の超過（ADR-184）: 足りない割合だけ rules.overOut の項目が鈍る。出撃はできる
+  const pow = output > f.ocap ? f.ocap / output : 1;
+  if (pow < 1) underpower(data, p, pow);
+  const oo = data.rules.overOut ?? OVER_OUT;
   const acts = SLOTS.map((s) => p[s].act).filter((a): a is ActionKey => Boolean(a));
   if (f.jump) acts.push('jump');
   // サブ武器を持っていれば、撃つ時を作戦で決められる（行動 sub。締めの一発のように自動で撃たない物は別の行動）
@@ -122,13 +144,15 @@ export function stats(data: GameData, b: Build): MachineStats {
     p,
     fits,
     hp,
-    spd: Math.round(f.spd * mul * over),
+    spd: Math.round(f.spd * mul * (oo.spd ? pow : 1)),
     weight,
     output,
     wcap: f.wcap,
     ocap: f.ocap,
-    valid: output <= f.ocap,
+    valid: weight <= f.wcap,
     overW: weight > f.wcap,
+    overO: pow < 1,
+    pow,
     noKB,
     armor,
     acts,

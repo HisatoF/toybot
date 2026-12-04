@@ -8,6 +8,7 @@ import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
 import { httpApi, sync, type Api } from './client';
 import type { BetResult, GhostCard, MatchView, RankedHome, RankedResult, Replay } from './predict-api';
+import type { BoutReplay, CupHome } from './cup-api';
 import {
   current,
   pendingCoins,
@@ -190,6 +191,36 @@ export class Online {
       this.connected = false;
       return { ok: false, error: 'offline' };
     }
+  }
+  /** 世界大会の入口（今の回の成績・エントリー・最近の試合・報酬）。つながらなければ null（ADR-183） */
+  async cup(): Promise<CupHome | null> {
+    await this.flush();
+    return this.get<CupHome>('GET', '/cup');
+  }
+  /**
+   * 世界大会にエントリーする（build）・取り下げる（null）。エントリーは今の構成を写して出す。
+   * 買い物などの送り待ちを先に送ってから（サーバーの持ち物で構成を確かめるため）
+   */
+  async cupEntry(build: Build | null): Promise<{ ok: true; home: CupHome } | { ok: false; error: string }> {
+    await this.flush();
+    try {
+      const r = await this.api.call('POST', `/cup/${build ? 'entry' : 'leave'}`, build ? { build } : {});
+      this.connected = true;
+      if (r.status !== 200)
+        return { ok: false, error: (r.body as { error?: string } | null)?.error ?? String(r.status) };
+      return { ok: true, home: r.body as CupHome };
+    } catch {
+      this.connected = false;
+      return { ok: false, error: 'offline' };
+    }
+  }
+  /** 見た印（新しい試合・報酬の知らせを消す）。報酬でコインが増えているので確定を取り直す */
+  async cupSeen(): Promise<void> {
+    await this.get('POST', '/cup/seen');
+    await this.refresh();
+  }
+  cupReplay(id: string): Promise<BoutReplay | null> {
+    return this.get<BoutReplay>('GET', `/cup/bouts/${id}/replay`);
   }
   /** 自分のマシンをゴーストとして登録する（チップは見せない、ADR-049） */
   async registerGhost(build: Build): Promise<GhostCard | null> {

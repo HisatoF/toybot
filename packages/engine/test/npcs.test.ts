@@ -1,10 +1,10 @@
-// NPC の構成が出られる形か（重量・出力の上限内か）を確かめる。NPC を足したときの書き間違いを止める
+// NPC の構成が出られる形か（重量の上限内か、ADR-184）を確かめる。NPC を足したときの書き間違いを止める
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { stats } from '../src';
 
 describe('NPC の構成', () => {
-  it('NPC は全員、出力の上限内で、試合に出られる', () => {
+  it('NPC は全員、重量の上限内で、試合に出られる', () => {
     const bad = NPCS.filter((n) => !stats(GAME_DATA, n).valid).map((n) => n.name);
     expect(bad).toEqual([]);
   });

@@ -6,6 +6,7 @@ import { GAME_DATA } from '@toybot/data';
 import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
+import { ONLINE } from './i18n-online';
 import { RUN } from './i18n-run';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
@@ -21,6 +22,7 @@ const UI = {
   ...COACH_UI,
   ...SPEC,
   ...PLAY,
+  ...ONLINE,
   title: { ja: 'トイボット・ギャンビット', en: 'Toybot Gambit' },
   play: { ja: '再生', en: 'Play' },
   pause: { ja: '一時停止', en: 'Pause' },
@@ -55,8 +57,12 @@ const UI = {
   acts: { ja: '使える行動', en: 'Actions' },
   none: { ja: 'なし', en: 'None' },
   fit: { ja: '向き', en: ' fit' },
-  overW: { ja: '重量オーバー: 遅くなります', en: 'Overweight: slower' },
-  overO: { ja: '出力オーバー: このままでは出られません', en: 'Over power limit: cannot enter' },
+  overW: { ja: '重量オーバー: このままでは出られません', en: 'Overweight: cannot enter' },
+  overO: { ja: '出力オーバー: {0}', en: 'Over power limit: {0}' },
+  powSpd: { ja: '速さ', en: 'speed' },
+  powCd: { ja: '連射', en: 'fire rate' },
+  powDmg: { ja: '威力', en: 'damage' },
+  powSep: { ja: '・', en: ', ' },
   fight: { ja: '挑戦する', en: 'Challenge' },
   retry: { ja: '再挑戦', en: 'Rematch' },
   coins: { ja: 'コイン', en: 'coins' },
@@ -183,8 +189,8 @@ const UI = {
   sec: { ja: '秒', en: 's' },
   wcapK: { ja: '積める重量', en: 'Max weight' },
   ocapK: { ja: '出力の上限', en: 'Max power' },
-  overOShort: { ja: '付けると出力オーバー（出られない）', en: 'Over power limit (cannot enter)' },
-  overWShort: { ja: '付けると重量オーバー（遅くなる）', en: 'Overweight (slower)' },
+  overOShort: { ja: '付けると出力オーバー（{0}）', en: 'Over power limit ({0})' },
+  overWShort: { ja: '付けると重量オーバー（出られない）', en: 'Overweight (cannot enter)' },
   laterGroup: { ja: 'これから並ぶ', en: 'Coming later' },
   sortBy: { ja: '押すと並べ替え（良い順 → 逆順 → 元の順）', en: 'Sort (best first → reverse → default)' },
   sortLabel: { ja: '並べ替え', en: 'Sort' },

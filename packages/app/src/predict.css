@@ -1,6 +1,7 @@
 /* 勝敗予想の窓（ADR-100・128: 文字より姿と数字。カジノ風の演出はしない） */
 #predict,
-#ranked {
+#ranked,
+#cup {
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -11,7 +12,8 @@
   backdrop-filter: blur(4px);
 }
 #predict[hidden],
-#ranked[hidden] {
+#ranked[hidden],
+#cup[hidden] {
   display: none;
 }
 .predbox {

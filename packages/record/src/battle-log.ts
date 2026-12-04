@@ -4,7 +4,7 @@
 import type { Build, Role, Slot, StageKey, Winner } from '@toybot/types';
 
 /** 遊び方。ranked はまだない（できたら足す） */
-export type PlayMode = 'league' | 'free' | 'bet' | 'ranked';
+export type PlayMode = 'league' | 'free' | 'bet' | 'ranked' | 'cup';
 
 /** 片側の要約。集計に要る数字は、エンジンの版が上がると計算し直せないので記録するときに取る */
 export interface SideSummary {

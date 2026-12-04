@@ -52,7 +52,7 @@ for (const [name, slot, qa, qb] of COMBOS) {
   // 上乗せ = 両方の伸び − 1つずつの伸びの和（正なら組んで化けている）
   const syn = rab - r0 - (ra - r0) - (rb - r0);
   rows.push(
-    `| ${name} | ${q[qa].name}＋${q[qb].name} | ${pct(r0)} | ${pct(ra)} | ${pct(rb)} | ${pct(rab)} | ${syn >= 0 ? '+' : ''}${Math.round(syn * 100)} | ${s.output}/${s.ocap}${s.valid ? '' : ' 超'} |`,
+    `| ${name} | ${q[qa].name}＋${q[qb].name} | ${pct(r0)} | ${pct(ra)} | ${pct(rb)} | ${pct(rab)} | ${syn >= 0 ? '+' : ''}${Math.round(syn * 100)} | ${s.output}/${s.ocap}${s.overO ? ' 超' : ''} |`,
   );
   console.error(name);
 }
