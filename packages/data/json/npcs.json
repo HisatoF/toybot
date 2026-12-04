@@ -1762,7 +1762,7 @@
     "main": "drill",
     "sub": "aa",
     "device": "spring",
-    "legs": "dash",
+    "legs": "booster",
     "defense": "armor",
     "chips": {
       "mv": [

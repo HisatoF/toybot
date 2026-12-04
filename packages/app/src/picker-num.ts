@@ -2,6 +2,7 @@
  * 車体・武装の一覧（picker.ts）の小さな部品: 数値の作り方・比べ方・棒の長さ・升。
  */
 import type { MachineStats } from '@toybot/engine';
+import { GAME_DATA } from '@toybot/data';
 import type { Entry, Num } from './part-detail';
 import { t, type UiKey } from './i18n';
 import { statIcon, statIconOf, statLabel } from './stat-icons';
@@ -58,9 +59,29 @@ export function scaleBars(all: Entry[], cols: UiKey[]): void {
   }
 }
 
-/** 付けたらどうなるか（出力オーバーは出られない、重量オーバーは遅くなる） */
+/**
+ * 出力オーバーで何がどれだけ減るか（ADR-184）: 「速さ・連射 −17%」。減る項目は rules.overOut
+ * （無しなら速さと連射）。超えていなければ空
+ */
+export function powerLoss(s: MachineStats): string {
+  if (!s.overO) return '';
+  const oo = GAME_DATA.rules.overOut ?? { spd: true, cd: true, dmg: false };
+  const what = (
+    [
+      [oo.spd, 'powSpd'],
+      [oo.cd, 'powCd'],
+      [oo.dmg, 'powDmg'],
+    ] as [boolean, UiKey][]
+  )
+    .filter(([on]) => on)
+    .map(([, k]) => t(k))
+    .join(t('powSep'));
+  return `${what} −${Math.round((1 - s.pow) * 100)}%`;
+}
+
+/** 付けたらどうなるか（重量オーバーは出られない、出力オーバーは鈍る。ADR-184） */
 export function warnOf(s: MachineStats): string | null {
-  return !s.valid ? t('overOShort') : s.overW ? t('overWShort') : null;
+  return !s.valid ? t('overWShort') : s.overO ? t('overOShort').replace('{0}', powerLoss(s)) : null;
 }
 
 /**

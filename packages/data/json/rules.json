@@ -66,6 +66,7 @@
     "o": 1,
     "useOutput": true
   },
+  "overOut": { "spd": true, "cd": true, "dmg": false },
   "loose": { "friction": 3, "push": 0.9, "blast": 240, "shot": 5, "max": 320 },
   "facing": {
     "side": 1.15,

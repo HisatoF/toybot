@@ -338,6 +338,11 @@ export interface Rules {
    */
   ench?: { plus: number; o: number; useOutput: boolean };
   /**
+   * 出力の超過で減る項目（ADR-184）。超えた分だけ 上限÷出力 の倍率がかかる。
+   * spd = 足の速さ、cd = 武装の再使用待ち（伸びる）、dmg = 武装の1発の傷。無しなら spd と cd
+   */
+  overOut?: { spd: boolean; cd: boolean; dmg: boolean };
+  /**
    * 回避ダッシュの無敵でもかわせない弾（ADR-143）。net = 網、hack = ハッキング弾、splash = 爆風（爆発の範囲に入れば当たる）。
    * 網や妨害で回避を読み返す手を作るため。無しなら回避は何でもかわす
    */

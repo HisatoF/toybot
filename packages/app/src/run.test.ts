@@ -43,7 +43,7 @@ describe('勝ち抜き戦: 3 択の強化', () => {
         for (const o of run.offers) {
           const b = applyOffer(run.build, o);
           const s = stats(GAME_DATA, b);
-          expect(s.valid && !s.overW, `${seed}: ${JSON.stringify(o)}`).toBe(true);
+          expect(s.valid && !s.overO, `${seed}: ${JSON.stringify(o)}`).toBe(true);
           expect(validateBuild(b)).toEqual([]);
         }
         run = pickOffer(run, Math.floor(r() * 3));

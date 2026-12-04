@@ -169,7 +169,7 @@ export class MenuScreens {
     const name = h('span', 'hname');
     name.innerHTML = FREE_ICON;
     name.append(h('span', '', t('freeFight')));
-    const sub = h('span', 'hsub', ok ? t('freeSub') : t('overO'));
+    const sub = h('span', 'hsub', ok ? t('freeSub') : t('overW'));
     if (!ok) sub.classList.add('why');
     b.append(art, name, sub);
     b.title = t('freeNote');
@@ -243,7 +243,7 @@ export class MenuScreens {
     info.append(head, stage);
     const right = h('div', 'vsright');
     right.append(act);
-    if (!ok) right.append(h('span', 'why', t('overO')));
+    if (!ok) right.append(h('span', 'why', t('overW')));
     bar.append(info, right);
     if (this.scout)
       bar.append(

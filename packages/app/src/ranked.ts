@@ -225,7 +225,7 @@ export class RankPanel {
     go.onclick = () => void this.play();
     const act = h('div', 'rkact');
     act.append(go);
-    if (!ok) act.append(h('span', 'why', t('overO')));
+    if (!ok) act.append(h('span', 'why', t('overW')));
     if (this.msg) act.append(h('span', 'why', this.msg));
     kids.push(act);
     box.replaceChildren(...kids);

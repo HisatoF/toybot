@@ -89,8 +89,8 @@ export const TIPS = {
 
   tipLoadT: { ja: '重量と出力の 2 つの上限', en: 'Two limits: weight and power' },
   tipLoadB: {
-    ja: '大きさごとに、積める重量と出力の上限が決まっている。|どちらかを超えると試合に出られない。',
-    en: 'Each size has a weight limit and a power limit.|Go over either one and you cannot enter a match.',
+    ja: '大きさごとに、積める重量と出力の上限が決まっている。|重量を超えると試合に出られない。出力は超えても出られるが、超えた分だけ速さと連射が落ちる。',
+    en: 'Each size has a weight limit and a power limit.|Go over the weight limit and you cannot enter. Going over power is allowed, but speed and fire rate drop by the overflow.',
   },
   tipSizeT: { ja: 'S・M・L の違い', en: 'S, M and L' },
   tipSizeB: {

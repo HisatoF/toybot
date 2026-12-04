@@ -132,6 +132,14 @@
   color: var(--b-fg);
   font-weight: 800;
 }
+/* 出力の超過は出られるが鈍る（ADR-184）: 赤ではなく溜めの黄で */
+.meter.strain .track i {
+  background: var(--glow);
+}
+.meter.strain .v {
+  color: var(--glow-fg);
+  font-weight: 800;
+}
 #gstats .acts {
   grid-area: acts;
   display: flex;
@@ -180,6 +188,9 @@ button.pill.on {
   color: var(--b-fg);
   font-weight: 800;
   font-size: var(--fs-sm);
+}
+#gstats .warn.strain {
+  color: var(--glow-fg);
 }
 
 .gpanel {

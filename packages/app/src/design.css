@@ -107,6 +107,11 @@ body.ds {
   inset: auto;
   max-width: 720px;
 }
+/* 見本では重量オーバー（赤・出られない）と出力オーバー（黄・鈍る）の注意を並べて見せる */
+.ds #gstats .warn + .warn {
+  grid-area: auto;
+  grid-column: 1 / -1;
+}
 .ds .phint {
   padding: var(--sp-2) var(--sp-3);
   background: var(--panel);
