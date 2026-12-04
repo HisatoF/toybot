@@ -11,7 +11,7 @@ import { RUN } from './i18n-run';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
-import { ACTIONS_EN, CONDS_EN } from './i18n-en';
+import { ACTIONS_EN, CHASSIS_EN, CONDS_EN, PARTS_EN } from './i18n-en';
 
 export type Lang = 'ja' | 'en';
 
@@ -314,59 +314,12 @@ const NPCS_EN: Record<string, string> = {
   イレカエ: 'Switcheroo',
   テレポン: 'Teleporty',
   ハッカー: 'Hacker',
+  マメデッポウ: 'Peashooter',
+  クイウチ: 'Piledriver',
+  テッペキ: 'Ironwall',
+  ボウソウ: 'Runaway',
 };
 
-const CHASSIS_EN: Record<string, string> = {
-  buggy: 'Speed Buggy',
-  jump: 'Jump Buggy',
-  mirror: 'Mirror Buggy',
-  apc: 'Shield APC',
-  hover: 'Hover APC',
-  scout: 'Scout APC',
-  dozer: 'Bulldozer',
-  shovel: 'Guard Dozer',
-  teleport: 'Teleport APC',
-  hoverbuggy: 'Hover Buggy',
-  spikedozer: 'Mirror Dozer',
-};
-const PARTS_EN: Record<string, string> = {
-  blaster: 'Pop Blaster',
-  scatter: 'Scatter Shot',
-  rifle: 'Long Rifle',
-  cannon: 'Boom Cannon',
-  bounce: 'Bouncer',
-  laser: 'Aim Laser',
-  upper: 'Uppercut Arm',
-  hammer: 'Swing Hammer',
-  curve: 'Curve Shot',
-  gatling: 'Twin Gatling',
-  drill: 'Grind Drill',
-  bow: 'Aim Bow',
-  bomb: 'Roll Bomb',
-  net: 'Sticky Net',
-  missile: 'Mini Missile',
-  cluster: 'Cluster Shell',
-  wire: 'Grapple Wire',
-  aa: 'AA Vulcan',
-  shime: 'Finisher Bazooka',
-  sky: 'Sky Drop',
-  rockets: 'Rocket Spread',
-  swap: 'Swap Beacon',
-  hack: 'Hack Shot',
-  sticky: 'Sticky Bomb',
-  net2: 'Twin Net',
-  lowmissile: 'Low Missile',
-  superball: 'Super Ball',
-  mine: 'Pop Mine',
-  magnet: 'Magnet Buoy',
-  chaff: 'Chaff',
-  turret: 'Mini Turret',
-  decoy: 'Decoy Doll',
-  spring: 'Spring Pad',
-  rocketpod: 'Rocket Pod',
-  bigmine: 'Big Mine',
-  none: 'None',
-};
 const PATTERNS: Record<string, [string, string]> = {
   none: ['無地', 'Plain'],
   stripe: ['ストライプ', 'Stripes'],

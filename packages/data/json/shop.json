@@ -300,6 +300,22 @@
     "special.trap": {
       "price": 450,
       "league": 3
+    },
+    "main.peagun": {
+      "price": 350,
+      "league": 1
+    },
+    "main.pile": {
+      "price": 450,
+      "league": 2
+    },
+    "chassis.rocketbuggy": {
+      "price": 450,
+      "league": 2
+    },
+    "chassis.ironfort": {
+      "price": 600,
+      "league": 3
     }
   },
   "craft": {

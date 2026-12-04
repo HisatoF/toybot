@@ -173,6 +173,35 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(box(0.02 * R, 0.02 * R, 0.88 * R, steel), 0.76 * R);
     },
   },
+  peagun: {
+    muzzle: { x: 1.45 },
+    build: ({ R, ink, steel, add, tube }) => {
+      // 細い1本の砲身と、下に抱えた緑の丸い弾倉（豆粒の入れ物）
+      add(tube(0.06, 0.06, 1.2, 8, ink), 0.85 * R);
+      add(tube(0.09, 0.09, 0.1, 8, steel), 1.4 * R);
+      const drum = cyl(0.24 * R, 0.24 * R, 0.16 * R, 12, mat('#7BC86C', { rough: 0.35 }));
+      drum.rotation.x = Math.PI / 2;
+      add(drum, 0.6 * R, -0.18 * R);
+      for (const z of [-0.09, 0.09]) {
+        const cap = cyl(0.1 * R, 0.1 * R, 0.02 * R, 8, steel);
+        cap.rotation.x = Math.PI / 2;
+        add(cap, 0.6 * R, -0.18 * R, z * R);
+      }
+    },
+  },
+  // 近接（くいうちバンカー）: 四角い筒から長い杭が突き出る。筒の輪は打ち込む仕掛け
+  pile: {
+    muzzle: { x: 1.75 },
+    build: ({ R, ink, steel, add, tube }) => {
+      add(rbox(0.95 * R, 0.34 * R, 0.34 * R, ink, 0.05 * R), 0.75 * R);
+      for (const x of [0.45, 0.75, 1.05]) add(tube(0.22, 0.22, 0.06, 4, mat('#E04F4F', { rough: 0.4 })), x * R);
+      add(tube(0.07, 0.07, 0.6, 8, steel), 1.4 * R);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07 * R, 0.16 * R, 8), steel);
+      tip.rotation.z = -Math.PI / 2;
+      tip.castShadow = true;
+      add(tip, 1.75 * R);
+    },
+  },
 };
 /** 表にない主武器（データだけ先に足したとき）の仮の形: 短い筒 */
 const PLAIN_MAIN: MainLook = {
@@ -205,17 +234,18 @@ export function barrelFor(main: string, R: number): THREE.Group {
 }
 
 /** 防御の見た目の仲間: なし・構えで前に出す板（盾・反射板）・車体の左右に張る追加装甲 */
-export type DefenseFamily = 'none' | 'guard' | 'armor';
+export type DefenseFamily = 'none' | 'guard' | 'armor' | 'plate';
 
 /**
  * 防御の見た目の表（data の parts.json の defense と同じ名前）。足すときはここに1行足す。
- * guard の板の形は guardPlate、armor の板は vehicle.ts
+ * guard の板の形は guardPlate、armor と plate（ぶあつい鉄板）の板は vehicle.ts
  */
 export const DEFENSE_LOOKS: Record<string, DefenseFamily> = {
   none: 'none',
   shield: 'guard',
   reflector: 'guard',
   armor: 'armor',
+  plate: 'plate',
 };
 
 /**

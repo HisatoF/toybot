@@ -402,6 +402,69 @@
       "home"
     ]
   },
+  "main.peagun": {
+    "role": "装甲のない速い相手（S）を豆粒の雨で削る。逃げ回る S への返し手",
+    "strengths": [
+      "10連射で弾が速く、逃げ回る S にも当たり続ける",
+      "装甲 0 の S には1発ごと全部通る"
+    ],
+    "weaknesses": [
+      "1発が小さく、装甲（M・L・アーマー）で半分になる",
+      "はねかえし板に返される",
+      "射程 250 と中くらいで、遠くからの撃ち合いには届かない"
+    ],
+    "goodVs": [
+      "frame.S",
+      "evasive"
+    ],
+    "badVs": [
+      "frame.M",
+      "frame.L",
+      "armor"
+    ],
+    "synergy": [
+      "legs.roller",
+      "sub.net"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "burst",
+      "range"
+    ]
+  },
+  "main.pile": {
+    "role": "溜めの長い一撃で盾ごと打ち抜く。構えて受ける組への返し手",
+    "strengths": [
+      "盾・はねかえし板で構えても減らない",
+      "1発 85 で装甲もほぼ関係なく通る"
+    ],
+    "weaknesses": [
+      "0.55秒の溜めが見えるので回避で読まれる",
+      "外すと3秒打てない",
+      "届くのが 50 と短く、速い S に当てにくい"
+    ],
+    "goodVs": [
+      "guard",
+      "armor",
+      "frame.M"
+    ],
+    "badVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "synergy": [
+      "sub.wire",
+      "sub.net",
+      "device.spring"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "lwind",
+      "range"
+    ]
+  },
   "sub.bomb": {
     "role": "足元に置く時間差の爆弾。障害物を越える",
     "strengths": [
@@ -1232,6 +1295,31 @@
       "o"
     ]
   },
+  "legs.roller": {
+    "role": "とにかく速い足。逃げる相手に追いつき、詰めた後は行き過ぎる",
+    "strengths": [
+      "速度×1.45で逃げ回る S にも追いつける"
+    ],
+    "weaknesses": [
+      "加速が遅く曲がれないので、間合いを保てず行き過ぎる",
+      "出力 20 を食い、武装の出力が足りなくなる（超えると足と連射が落ちる）"
+    ],
+    "goodVs": [
+      "ranged"
+    ],
+    "badVs": [
+      "melee"
+    ],
+    "synergy": [
+      "main.peagun",
+      "main.scatter"
+    ],
+    "knobs": [
+      "mul",
+      "acc",
+      "o"
+    ]
+  },
   "defense.shield": {
     "role": "構えると被ダメ40%。いつ構えるかで差が付く",
     "strengths": [
@@ -1318,6 +1406,33 @@
     ],
     "knobs": [
       "armor",
+      "w"
+    ]
+  },
+  "defense.plate": {
+    "role": "小さい弾の雨をほぼ半分にする厚い板。重くて遅い",
+    "strengths": [
+      "装甲+3で、連射・ばらまき・子弾がほぼ半分になる"
+    ],
+    "weaknesses": [
+      "重さ 30 で、L 以外はほかの枠を削る",
+      "速度×0.8で、狙い撃ちの溜めにも逃げられない",
+      "重い一撃（キャノン・杭・地雷）とクリティカルは通る"
+    ],
+    "goodVs": [
+      "ranged"
+    ],
+    "badVs": [
+      "melee",
+      "evasive"
+    ],
+    "synergy": [
+      "legs.treads",
+      "main.cannon"
+    ],
+    "knobs": [
+      "armor",
+      "mul",
       "w"
     ]
   }

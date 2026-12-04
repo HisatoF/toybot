@@ -75,5 +75,19 @@
     "legs": "blink",
     "defense": "none",
     "d": "回避の代わりに相手の背後へ瞬間移動する。読んで跳べば背中を取れる"
+  },
+  "rocketbuggy": {
+    "name": "ロケットバギー",
+    "frame": "S",
+    "legs": "roller",
+    "defense": "none",
+    "d": "とにかく速い。曲がれず止まれないので、行き過ぎを作戦で抑える"
+  },
+  "ironfort": {
+    "name": "鉄板の要塞",
+    "frame": "L",
+    "legs": "treads",
+    "defense": "plate",
+    "d": "小さい弾はほぼ効かないが、とても遅い。重い一撃と爆弾には弱い"
   }
 }

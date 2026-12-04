@@ -146,9 +146,10 @@ export const LEG_LOOKS: Record<string, LegLook> = {
   hover: { base: 'hover' },
   booster: { base: 'wheels', trim: 'booster' },
   blink: { base: 'wheels', trim: 'blink' },
+  roller: { base: 'wheels', trim: 'rocket' },
 };
 /** 足回りの後ろの飾り: 噴射口（ブースター）・羽（ダッシュ）・瞬間移動の輪（テレポ） */
-export type LegTrim = 'booster' | 'spoiler' | 'blink';
+export type LegTrim = 'booster' | 'spoiler' | 'blink' | 'rocket';
 export interface LegLook {
   base: LegBase;
   trim?: LegTrim;
@@ -230,6 +231,26 @@ function legTrim(
       x,
       y + 0.2,
     );
+  } else if (trim === 'rocket') {
+    // ロケットローラー: 車体の左右に抱えた大きなロケット（白い胴・赤い先・後ろの大きな炎）。横からも前からも見える
+    for (const s of [-1, 1]) {
+      const x = rearX + 0.75 * R;
+      const y = hull.top - 0.05;
+      const z = s * (hull.halfW + 0.2);
+      const can = cyl(0.16 * R, 0.16 * R, 0.9 * R, 10, mat('#F1EDE2', { rough: 0.35 }));
+      can.rotation.z = Math.PI / 2;
+      put(can, x, y, z);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16 * R, 0.3 * R, 10), mat('#E04F4F', { rough: 0.35 }));
+      nose.rotation.z = -Math.PI / 2;
+      nose.castShadow = true;
+      put(nose, x + 0.6 * R, y, z);
+      const fire = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14 * R, 0.36 * R, 10),
+        mat('#FF9A3C', { emissive: '#B04A10' }),
+      );
+      fire.rotation.z = Math.PI / 2;
+      put(fire, x - 0.63 * R, y, z);
+    }
   } else {
     // ブースター: 後ろの噴射口（金属の筒と、奥の赤い光）。重機は車体の横に抱える
     const side = frame === 'L';

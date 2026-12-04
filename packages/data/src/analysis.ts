@@ -52,7 +52,7 @@ export function matchTags(data: GameData, b: Build): MatchTag[] {
   const t: MatchTag[] = [`frame.${b.frame}`];
   t.push(data.parts.main[b.main]?.melee ? 'melee' : 'ranged');
   if (b.defense === 'shield' || b.defense === 'reflector') t.push('guard');
-  if (b.defense === 'armor') t.push('armor');
+  if (data.parts.defense[b.defense]?.armor) t.push('armor');
   const legs = data.parts.legs[b.legs];
   if (legs?.act === 'dodge') t.push('evasive');
   if (legs?.hover) t.push('hover');
