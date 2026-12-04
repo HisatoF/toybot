@@ -1966,5 +1966,307 @@
       "pat": "dots",
       "em": "ring"
     }
+  },
+  {
+    "name": "マメデッポウ",
+    "frame": "S",
+    "main": "peagun",
+    "sub": "net",
+    "device": "none",
+    "legs": "roller",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "eslow",
+          "do": "focus"
+        }
+      ],
+      "df": []
+    },
+    "tip": "豆の雨で追いかける",
+    "paint": {
+      "c1": "#7BC86C",
+      "c2": "#3A3F55",
+      "pat": "dots",
+      "em": "bolt"
+    }
+  },
+  {
+    "name": "クイウチ",
+    "frame": "M",
+    "main": "pile",
+    "sub": "wire",
+    "device": "none",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "epulled",
+          "do": "lunge"
+        },
+        {
+          "if": "near",
+          "do": "lunge"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "引き寄せて盾ごと打ち抜く",
+    "paint": {
+      "c1": "#8A8F9C",
+      "c2": "#E04F4F",
+      "pat": "stripe",
+      "em": "bolt"
+    }
+  },
+  {
+    "name": "テッペキ",
+    "frame": "L",
+    "main": "cannon",
+    "sub": "rockets",
+    "device": "none",
+    "legs": "treads",
+    "defense": "plate",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "jump"
+        }
+      ],
+      "df": []
+    },
+    "tip": "鉄板で受けて大砲で返す",
+    "paint": {
+      "c1": "#5D6470",
+      "c2": "#FFC845",
+      "pat": "check",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "ボウソウ",
+    "frame": "S",
+    "main": "scatter",
+    "sub": "sticky",
+    "device": "none",
+    "legs": "roller",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "focus"
+        }
+      ],
+      "df": []
+    },
+    "tip": "止まらずに突っ込んでばらまく",
+    "paint": {
+      "c1": "#E04F4F",
+      "c2": "#FFC845",
+      "pat": "flame",
+      "em": "star"
+    }
+  },
+  {
+    "name": "マメデッポウ改",
+    "frame": "S",
+    "main": "peagun",
+    "sub": "net",
+    "device": "decoy",
+    "legs": "roller",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "far",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "strafe"
+        }
+      ],
+      "at": [
+        {
+          "if": "eslow",
+          "do": "focus"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "tip": "おとりを置いて豆の雨",
+    "paint": {
+      "c1": "#3A3F55",
+      "c2": "#7BC86C",
+      "pat": "dots",
+      "em": "bolt"
+    }
+  },
+  {
+    "name": "クイウチ改",
+    "frame": "M",
+    "main": "pile",
+    "sub": "wire",
+    "device": "spring",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "epulled",
+          "do": "lunge"
+        },
+        {
+          "if": "eair",
+          "do": "lunge"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        },
+        {
+          "if": "near",
+          "do": "lunge"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "浮かせて打ち抜く",
+    "paint": {
+      "c1": "#E04F4F",
+      "c2": "#8A8F9C",
+      "pat": "stripe",
+      "em": "bolt"
+    }
+  },
+  {
+    "name": "テッペキ改",
+    "frame": "L",
+    "main": "cannon",
+    "sub": "lowmissile",
+    "device": "mine",
+    "legs": "treads",
+    "defense": "plate",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "approach"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "jump"
+        },
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "tip": "地雷を敷いた鉄の砦",
+    "paint": {
+      "c1": "#FFC845",
+      "c2": "#5D6470",
+      "pat": "check",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "ボウソウ改",
+    "frame": "S",
+    "main": "scatter",
+    "sub": "sticky",
+    "device": "decoy",
+    "legs": "roller",
+    "defense": "none",
+    "chips": {
+      "mv": [
+        {
+          "if": "always",
+          "do": "approach"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "focus"
+        },
+        {
+          "if": "ewind",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "tip": "おとりで止めて突っ込む",
+    "paint": {
+      "c1": "#FFC845",
+      "c2": "#E04F4F",
+      "pat": "flame",
+      "em": "star"
+    }
   }
 ]

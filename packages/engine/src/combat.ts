@@ -156,7 +156,9 @@ export function hurt(
   const [fk, side] = faceMul(ctx, tgt, from ? from[0] : src.x, from ? from[1] : src.y);
   dmg *= fk;
   let blk = 0;
-  if (tgt.guard && kind !== 'mine') {
+  // 盾を貫く一撃（pierce）は、構えていても減らず、読み勝ちにもならない
+  const pierce = kind === 'main' && !!src.s.p.main.pierce;
+  if (tgt.guard && kind !== 'mine' && !pierce) {
     blk = dmg * (1 - tgt.s.p.defense.guard);
     if (telegraphed) {
       tgt.reads++;

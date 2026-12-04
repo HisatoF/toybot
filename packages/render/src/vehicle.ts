@@ -165,7 +165,13 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   if (!plain)
     printLivery(hull as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, p.pat, p.c1, p.c2, L, W);
   if (!hover) add(rbox(L * 0.9, y0 * 0.7, W * 0.8, mat(INK, { rough: 0.7 }), 0.04 * R), x0, y0 * 0.68, 0);
-  if (defense === 'armor')
+  if (defense === 'plate') {
+    // ぶあつい鉄板: 車体の前と左右をふさぐ、厚い暗い板（鋲なし・縁が太い）
+    const plate = mat('#5D6470', { rough: 0.55 });
+    for (const s of [-1, 1])
+      add(rbox(L * 0.95, H * 0.85, 0.3 * R, plate, 0.08 * R), x0, y0 + H * 0.45, s * (W / 2 + 0.13 * R));
+    add(rbox(0.3 * R, H * 0.8, W * 1.05, plate, 0.08 * R), x0 + L / 2 + 0.1 * R, y0 + H * 0.42, 0);
+  } else if (defense === 'armor')
     for (const s of [-1, 1]) {
       // 追加装甲: 鋲を打った板
       add(

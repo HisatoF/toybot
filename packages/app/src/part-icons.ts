@@ -49,7 +49,11 @@ export type PartKind =
   | 'magnet'
   | 'chaff'
   | 'rocketpod'
-  | 'reflector';
+  | 'reflector'
+  | 'pea'
+  | 'pile'
+  | 'roller'
+  | 'plate';
 
 type P = Part &
   Record<string, unknown> & {
@@ -63,8 +67,20 @@ type P = Part &
 export function partKind(slot: string, part: Part): PartKind {
   const p = part as P;
   if (!p.w && !p.o) return 'none';
-  if (slot === 'legs') return p.noKB ? 'treads' : p.hover ? 'hover' : p.blink ? 'blink' : p.act ? 'booster' : 'wheels';
-  if (slot === 'defense') return p.hp || p.armor ? 'armor' : p.reflect ? 'reflector' : 'shield';
+  if (slot === 'legs')
+    return (p.mul ?? 1) >= 1.4
+      ? 'roller'
+      : p.noKB
+        ? 'treads'
+        : p.hover
+          ? 'hover'
+          : p.blink
+            ? 'blink'
+            : p.act
+              ? 'booster'
+              : 'wheels';
+  if (slot === 'defense')
+    return (p.armor ?? 0) >= 2 ? 'plate' : p.hp || p.armor ? 'armor' : p.reflect ? 'reflector' : 'shield';
   if (slot === 'device') {
     if (p.decoy) return 'decoy';
     if (p.spring) return 'spring';
@@ -73,7 +89,7 @@ export function partKind(slot: string, part: Part): PartKind {
     if (p.sh || p.rate) return p.sh?.splash ? 'rocketpod' : 'turret';
     return p.dmg ? (p.trig ? 'bigmine' : 'mine') : 'field';
   }
-  if (p.melee) return p.launch ? 'upper' : p.kb ? 'melee' : 'drill';
+  if (p.melee) return p.pierce ? 'pile' : p.launch ? 'upper' : p.kb ? 'melee' : 'drill';
   if (p.swap) return 'beacon';
   if (p.hack) return 'hack';
   if (p.beam) return 'beam';
@@ -92,7 +108,7 @@ export function partKind(slot: string, part: Part): PartKind {
   if (shape === 'ball') return 'cannon';
   if (shape === 'needle') return p.bounce ? 'bow' : 'rifle';
   if (n > 1) return 'shotgun';
-  if ((p.sh?.burst ?? 1) > 3) return 'gatling';
+  if ((p.sh?.burst ?? 1) > 3) return p.aim ? 'gatling' : 'pea';
   return 'gun';
 }
 
@@ -102,7 +118,7 @@ export function partKind(slot: string, part: Part): PartKind {
  * - Tabler Icons（v3.52.0、MIT License）: wheels = wheel、booster = jetpack
  * - 手描きのまま（合う絵がどちらの一式にもない）: gun・shotgun・rifle・cannon・upper・curve・mine・turret・spring・treads・hover・blink・armor、
  *   と ADR-182 で足した bouncer・gatling・aa・superball・bow・cluster・bazooka・rockets・lowmissile・sky・sticky・net2・
- *   bigmine・magnet・chaff・rocketpod・reflector
+ *   bigmine・magnet・chaff・rocketpod・reflector、ピーキーなパーツで足した pea・pile・roller・plate
  */
 const PATHS: Record<PartKind, string> = {
   none: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
@@ -167,6 +183,11 @@ const PATHS: Record<PartKind, string> = {
     '<rect x="7" y="3" width="10" height="8" rx="1"/><path d="M10 6h.01M14 6h.01M10 8.5h.01M14 8.5h.01"/><path d="M12 11v4M12 15l-5 6M12 15l5 6"/>',
   reflector:
     '<rect x="16" y="3" width="4" height="18" rx="1"/><path d="M3 6l12 6L3 18"/><path d="M6.5 15.5 3 18l4 1"/>',
+  pea: '<path d="M2 11h12v2H2z"/><circle cx="8" cy="17" r="3"/><circle cx="17" cy="12" r="1"/><circle cx="20" cy="12" r="1"/><circle cx="23" cy="12" r=".8"/>',
+  pile: '<rect x="2" y="8" width="10" height="8" rx="1"/><path d="M12 12h8"/><path d="M20 10l3 2-3 2"/><path d="M5 8v8M8 8v8"/>',
+  roller:
+    '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M5 10h12l3 2-3 2H5z"/><path d="M5 10 2 12l3 2"/>',
+  plate: '<rect x="3" y="4" width="18" height="16" rx="1"/><rect x="6" y="7" width="12" height="10"/>',
 };
 
 /** 絵の SVG（文字列）。色は文字の色に従う */

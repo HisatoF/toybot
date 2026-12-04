@@ -34,8 +34,8 @@
 | 車体の大きさ   | `frames`                | `vehicle.ts` の `BODY`             | 長さ・幅・高さ・床からの高さ              |
 | 主武器         | `parts.main`            | `vehicle-arms.ts` の `MAIN_LOOKS`  | 形（`build`）と砲口（`muzzle`）を並べて   |
 | サブ武器・装置 | `parts.sub`・`parts.device` | `vehicle-packs.ts` の `PACK_LOOKS` | 形の一言（`shape`）と組み立て（`build`） |
-| 足回り         | `parts.legs`            | `vehicle-legs.ts` の `LEG_LOOKS`   | 土台（車輪・履帯・ホバー）と後ろの飾り（`trim`: 噴射口・尾びれ・瞬間移動の輪） |
-| 防御           | `parts.defense`         | `vehicle-arms.ts` の `DEFENSE_LOOKS` | 仲間（なし・構える板・追加装甲）        |
+| 足回り         | `parts.legs`            | `vehicle-legs.ts` の `LEG_LOOKS`   | 土台（車輪・履帯・ホバー）と飾り（`trim`: 噴射口・尾びれ・瞬間移動の輪・左右のロケット） |
+| 防御           | `parts.defense`         | `vehicle-arms.ts` の `DEFENSE_LOOKS` | 仲間（なし・構える板・追加装甲・厚い鉄板） |
 | 塗りの模様     | `Build.paint.pat`       | `livery.ts` の `PATTERNS`          | 展開図への描き方                          |
 | エンブレム     | `Build.paint.em`        | `livery.ts` の `EMBLEMS`           | 印の形（大きさ 1 の道）                   |
 | 場の障害物     | `stages.<鍵>.props`（机の上の物。`props.json`） | `stationery.ts` の `OBSTACLE_LOOKS` | 文房具の形（当たりの円に収まる大きさ・低め）。衝撃で動く物は、記録のフレームの `ob`（番号・位置）を見て、毎フレーム置き直す（`arena.ts`） |
@@ -72,7 +72,7 @@
 
 - 足回り: `LEG_LOOKS` に1行。新しい土台が要るときは `vehicle-legs.ts`（ホバーは `vehicle-hover.ts`）に形を足す。
   土台が同じになる足回り（重機は車輪でも履帯）は、後ろの飾り `trim` を新しく足して見分ける（`legTrim`）
-- 防御: `DEFENSE_LOOKS` に1行。構える板の形は `guardPlate`、追加装甲は `vehicle.ts`
+- 防御: `DEFENSE_LOOKS` に1行。構える板の形は `guardPlate`、追加装甲と厚い鉄板は `vehicle.ts`（異なる防御は仲間を分けて形を変える）
 - 車体の大きさ: `BODY` に寸法、`hullOf` に形、`details.ts` に大きさごとの飾り。エンブレムを貼る面も決める
 
 ### 机の時間帯を足す

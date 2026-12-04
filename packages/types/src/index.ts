@@ -123,6 +123,8 @@ export interface Part {
   bounce?: number;
   beam?: boolean;
   melee?: boolean;
+  /** 構えて受けても減らない一撃（盾・はねかえし板を貫く。くいうちバンカー） */
+  pierce?: boolean;
   launch?: number;
   /** 当てた相手を押す距離（近接の一撃・はじき弾）。傷の大きさで決まる押しの代わりに使う */
   kb?: number;
@@ -491,9 +493,7 @@ export interface BattleEvent {
   [k: string]: unknown;
 }
 
-// パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）
+// パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）・癖と特殊チップの型・ステージの型
 export * from './analysis';
-// 癖と特殊チップの型
 export * from './quirk';
-// ステージの型
 export * from './stage';
