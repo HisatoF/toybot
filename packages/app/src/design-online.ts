@@ -1,0 +1,73 @@
+/**
+ * デザインの見本ページの「世界大会」（ADR-183）。本番の CupPanel を、サーバーにつながずに決まった中身で描く
+ * （見本用の組み立てを二重に持たない）。ランクマッチ（いつでも1試合）の窓は ADR-150 のまま。
+ */
+import { CUP, DEFAULT_BUILD, NPCS } from '@toybot/data';
+import { ROLES, type Build, type Role } from '@toybot/types';
+import { CupPanel } from './cup';
+import type { GhostCard } from './online/predict-api';
+import type { CupHome } from './online/cup-api';
+
+const $ = (id: string) => document.getElementById(id)!;
+const DAY = 86_400_000;
+const NOW = CUP.epoch + 3 * DAY + 14 * 3600_000 + 5 * 60_000;
+
+const card = (b: Build, owner = `npc:${b.name}`): GhostCard => ({
+  owner,
+  name: b.name,
+  frame: b.frame,
+  parts: { main: b.main, sub: b.sub, device: b.device, legs: b.legs, defense: b.defense },
+  opts: b.opts ?? {},
+  wins: 0,
+  losses: 0,
+  chips: Object.fromEntries(ROLES.map((r) => [r, 0])) as Record<Role, number>,
+});
+const npc = (i: number) => NPCS[i % NPCS.length]!;
+const { minGames, rewards } = CUP.daily;
+
+const cup: CupHome = {
+  now: NOW,
+  cup: { id: 2, start: CUP.epoch, end: CUP.epoch + CUP.days * DAY },
+  nextRound: NOW + 10 * 60_000,
+  me: { name: 'あなた', rating: 1112, wins: 14, losses: 9, draws: 1 },
+  place: 7,
+  players: 312,
+  top: [
+    { name: 'ネジマキ', rating: 1388, wins: 40, losses: 12, draws: 0 },
+    { name: 'あなた', rating: 1112, wins: 14, losses: 9, draws: 1 },
+  ],
+  entry: { card: card(DEFAULT_BUILD, 'me'), at: NOW - 3600_000, stale: false },
+  bouts: (['win', 'lose', 'win', 'draw'] as const).map((result, i) => ({
+    id: `b${i}`,
+    at: NOW - i * 900_000,
+    result,
+    ko: i === 0,
+    stage: 'blocks',
+    before: 1100 - i * 8,
+    after: 1100 - i * 8 + (result === 'win' ? 14 : result === 'lose' ? -15 : 0),
+    opp: { name: npc(i + 3).name, rating: 1090 + i * 20, npc: true, card: card(npc(i + 3)) },
+    fresh: i < 2,
+  })),
+  prizes: [
+    { kind: 'day', id: 2, place: 5, players: 280, prize: rewards[2]!, loot: [] },
+    { kind: 'cup', id: 1, place: 3, players: 250, prize: CUP.rewards[1]!, medal: 'silver', loot: [] },
+  ],
+  medals: [
+    { cup: 1, place: 3, medal: 'silver' },
+    { cup: 0, place: 40, medal: 'star' },
+  ],
+  rewards: CUP.rewards,
+  minGames: CUP.minGames,
+  day: { end: CUP.epoch + 4 * DAY, games: 3, minGames, rewards },
+  lastCup: {
+    id: 1,
+    players: 250,
+    top: [
+      { account: 'a', name: 'ネジマキ', rating: 1420, place: 1, medal: 'gold' },
+      { account: 'b', name: 'カタカタ', rating: 1390, place: 2, medal: 'silver' },
+      { account: 'c', name: 'あなた', rating: 1350, place: 3, medal: 'silver' },
+    ],
+  },
+};
+
+new CupPanel(null, { build: () => DEFAULT_BUILD, watch: () => {} }, $('dsCup')).preview(cup);

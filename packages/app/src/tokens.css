@@ -34,6 +34,8 @@
   --glow-hi: #fff0b8; /* コインの照り */
   --glow-soft: #fff3cf; /* 黄の札の地 */
   --coin-deep: #c99419; /* コインの縁 */
+  --medal-silver: #c7d1da; /* 世界大会の銀の勲章（金は --glow） */
+  --medal-bronze: #c98a4b; /* 世界大会の銅の勲章 */
   --wood: #e8dcc6; /* タイトルの床（読み込み前）・ホームの店の棚の板 */
   --wood-deep: #b99d72; /* 棚の板の厚み */
   --drop: rgba(6, 18, 16, 0.45); /* 棚に置いた物の影 */
