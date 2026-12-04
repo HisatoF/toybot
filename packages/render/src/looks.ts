@@ -5,7 +5,7 @@
  * | -------------- | ------------------------- | ------------------------------- |
  * | 車体の大きさ   | frames                    | vehicle.ts の BODY              |
  * | 主武器         | parts.main                | vehicle-arms.ts の MAIN_LOOKS   |
- * | サブ武器・装置 | parts.sub・parts.device   | vehicle-arms.ts の PACK_LOOKS   |
+ * | サブ武器・装置 | parts.sub・parts.device   | vehicle-packs.ts の PACK_LOOKS  |
  * | 足回り         | parts.legs                | vehicle-legs.ts の LEG_LOOKS    |
  * | 防御           | parts.defense             | vehicle-arms.ts の DEFENSE_LOOKS |
  * | 塗りの模様     | Build.paint.pat           | livery.ts の PATTERNS           |
@@ -20,7 +20,8 @@ import { EMBLEMS, PATTERNS } from './livery';
 import { SPECIAL_LOOKS } from './special-looks';
 import { OBSTACLE_LOOKS } from './stationery';
 import { BODY } from './vehicle';
-import { DEFENSE_LOOKS, MAIN_LOOKS, PACK_LOOKS } from './vehicle-arms';
+import { DEFENSE_LOOKS, MAIN_LOOKS } from './vehicle-arms';
+import { PACK_LOOKS } from './vehicle-packs';
 import { LEG_LOOKS } from './vehicle-legs';
 
 /** 見た目が登録してある名前（種類ごと） */

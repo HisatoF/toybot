@@ -34,6 +34,10 @@ export {
   type DailyRow,
   type Ghost,
   type Match,
+  type CupBout,
+  type CupPrizeNote,
+  type CupRank,
+  type CupResult,
   type Rank,
   type SoloState,
   type Store,
@@ -52,3 +56,17 @@ export {
   type RankedResult,
   type RankView,
 } from './ranked';
+export {
+  boutReplay,
+  boutView,
+  cupHome,
+  enterCup,
+  leaveCup,
+  seenCup,
+  standings,
+  type BoutReplay,
+  type BoutView,
+  type CupHome,
+  type CupView,
+} from './cup';
+export { runCupRound, settleCups, settleDays } from './cup-round';

@@ -128,8 +128,7 @@ export interface Part {
   kb?: number;
   lwind?: number;
   spread?: number;
-  // sub
-  radius?: number;
+  radius?: number; // ここから sub
   delay?: number;
   slow?: number;
   pull?: number;
@@ -138,6 +137,7 @@ export interface Part {
   maxChain?: number;
   noAuto?: boolean;
   follow?: number;
+  chase?: number; // 張り付き中に相手を追う速さ（ねばねばボム。これより速く走れば振り切れる。ないときは真上に付いて回る）
   sky?: boolean;
   split?: number;
   // device
@@ -492,7 +492,7 @@ export interface BattleEvent {
 
 // パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）
 export * from './analysis';
-// 癖と特殊チップの型
+// 癖と特殊チップ・ステージ・世界大会の型
 export * from './quirk';
-// ステージの型
 export * from './stage';
+export * from './cup';

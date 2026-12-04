@@ -10,3 +10,4 @@ export * from './solo';
 export * from './ench';
 export * from './craft';
 export * from './special';
+export * from './cup';

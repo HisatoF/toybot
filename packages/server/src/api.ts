@@ -7,6 +7,8 @@ import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
 import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
 import { playRanked, rankedHome } from './ranked';
+import { boutReplay, cupHome, enterCup, leaveCup, seenCup } from './cup';
+import { runCupRound } from './cup-round';
 import type { Store } from './store';
 import { verifyRecord } from './verify';
 
@@ -100,6 +102,13 @@ function route(env: ApiEnv, req: Req): unknown {
   if (key === 'GET /ranked') return rankedHome(store, me().id);
   if (key === 'POST /ranked/play')
     return playRanked(store, me().id, body.build as Build, env.rand, env.now(), env.makeToken);
+  // 世界大会（ADR-183）: 入口・エントリー・取り下げ・見た印・試合の再生。試合はサーバーが決まった間隔で組む
+  if (key === 'GET /cup') return cupHome(store, me().id, env.now());
+  if (key === 'POST /cup/entry') return enterCup(store, me().id, body.build as Build, env.now());
+  if (key === 'POST /cup/leave') return leaveCup(store, me().id, env.now());
+  if (key === 'POST /cup/seen') return (seenCup(store, me().id, env.now()), { ok: true });
+  const cb = /^GET \/cup\/bouts\/([\w-]+)\/replay$/.exec(key);
+  if (cb) return boutReplay(store, cb[1]!, me().id);
   if (key === 'POST /records') {
     me();
     const rec: BattleRecord =
@@ -131,6 +140,8 @@ function route(env: ApiEnv, req: Req): unknown {
       scheduleMatch(store, id, Number(body.seed ?? now) >>> 0, now + Number(body.closeIn ?? 60_000)),
     );
   }
+  if (env.dev && key === 'POST /dev/cup-round')
+    return runCupRound(store, Number(body.at ?? env.now()), env.rand()).length;
   if (env.dev && key === 'POST /dev/settle')
     return settleDue(store, Number(body.at ?? env.now())).map((m) => matchView(store, m));
   throw new ServerError(404, 'ない');

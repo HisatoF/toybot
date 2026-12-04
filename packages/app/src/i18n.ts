@@ -6,6 +6,7 @@ import { GAME_DATA } from '@toybot/data';
 import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
+import { ONLINE } from './i18n-online';
 import { RUN } from './i18n-run';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
@@ -21,6 +22,7 @@ const UI = {
   ...COACH_UI,
   ...SPEC,
   ...PLAY,
+  ...ONLINE,
   title: { ja: 'トイボット・ギャンビット', en: 'Toybot Gambit' },
   play: { ja: '再生', en: 'Play' },
   pause: { ja: '一時停止', en: 'Pause' },

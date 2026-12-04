@@ -142,6 +142,7 @@ function demoNav(): void {
     fight: () => {},
     predict: null,
     ranked: null,
+    cup: null,
     watch: () => {},
   }).render('home');
   renderHead($('dsHead'), 'shop', () => {});

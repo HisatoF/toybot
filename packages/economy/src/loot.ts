@@ -41,6 +41,11 @@ export function rollDrop(
   id: number,
 ): Loot | null {
   if (r() >= DROP_RATE[kind]) return null;
+  return rollLoot(data, shop, league, r, id);
+}
+
+/** 癖付きのパーツを1つ決める（必ず決まる。品物や癖がなければ null）。ランク戦の報酬にも使う（ADR-183） */
+export function rollLoot(data: GameData, shop: Shop, league: number, r: () => number, id: number): Loot | null {
   const pool = Object.entries(shop.items)
     .filter(([k, it]) => it.league <= league && it.reward == null && LOOT_SLOTS.includes(k.split('.')[0] as LootSlot))
     .map(([k]) => k.split('.') as [LootSlot, string])

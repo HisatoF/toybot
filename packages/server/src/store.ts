@@ -2,7 +2,8 @@
 import type { SoloState } from '@toybot/economy';
 
 export type { SoloState };
-import type { Build, StageKey, Winner } from '@toybot/types';
+import type { Build, CupMedal, Prize, StageKey, Winner } from '@toybot/types';
+import type { Loot } from '@toybot/economy';
 import { buildKeys, type BattleLog, type BuildKey } from '@toybot/record';
 
 export interface Account {
@@ -45,6 +46,68 @@ export interface Rank {
   draws: number;
   last?: string;
   away?: { wins: number; losses: number; delta: number };
+}
+
+/**
+ * 世界大会の成績（ADR-183）。cup はこの成績の開催の回（回が変わったら締めて、スコアは最初から）。
+ * entry = エントリーしてある機体（出したときの構成を写して持つ。後でガレージを直しても試合は変わらない。次の回にもそのまま出る）
+ */
+export interface CupRank {
+  account: string;
+  cup: number;
+  rating: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  /** 直前の相手（続けて同じ相手と組まない） */
+  last?: string;
+  entry?: { build: Build; at: number; engineVersion: string };
+  /** 試合の上限で組まれなかった回数（次の回で先に組む）。組まれたら 0 */
+  waited?: number;
+  /** 最後に成績を見た時刻（それより後の試合を「新しい」として出す） */
+  seen?: number;
+  /** 今日（日の番号）と、今日の試合数（日ごとの報酬に使う） */
+  day?: number;
+  dayGames?: number;
+  /** もらった勲章（見た目だけ）と、まだ見ていない報酬の知らせ（日ごと・回の終わり） */
+  medals?: { cup: number; place: number; medal: CupMedal }[];
+  prizes?: CupPrizeNote[];
+}
+/** 届いた報酬の知らせ。kind = day（日ごと、id は日の番号）か cup（回の終わり、id は回） */
+export interface CupPrizeNote {
+  kind: 'day' | 'cup';
+  id: number;
+  place: number;
+  players: number;
+  prize: Prize;
+  medal?: CupMedal;
+  loot: Loot[];
+}
+
+/** 世界大会の1試合（サーバーが組んで計算した物） */
+export interface CupBout {
+  id: string;
+  cup: number;
+  at: number;
+  owners: [string, string];
+  names: [string, string];
+  builds: [Build, Build];
+  stage: StageKey;
+  seed: number;
+  engineVersion: string;
+  win: Winner;
+  t: number;
+  ko: boolean;
+  before: [number, number];
+  after: [number, number];
+}
+
+/** 締めた回の結果（上位の並び） */
+export interface CupResult {
+  id: number;
+  settledAt: number;
+  players: number;
+  top: { account: string; name: string; rating: number; place: number; medal: CupMedal | null }[];
 }
 
 /** 予想（賭け）。side 0 = A が勝つ、1 = B が勝つ */
@@ -113,6 +176,15 @@ export interface Store {
   putRank(r: Rank): void;
   rank(account: string): Rank | undefined;
   ranks(): Rank[];
+  /** 世界大会の成績・試合（bouts は新しい順に limit 件まで）・締めた回の結果 */
+  putCupRank(r: CupRank): void;
+  cupRank(account: string): CupRank | undefined;
+  cupRanks(): CupRank[];
+  putBout(b: CupBout): void;
+  bout(id: string): CupBout | undefined;
+  bouts(account: string, limit: number): CupBout[];
+  putCupResult(r: CupResult): void;
+  cupResult(id: number): CupResult | undefined;
   /** 戦績の記録（ADR-133）。構成はハッシュで1回だけ保存し、索引（パーツ・チップなど）も付ける */
   putBuild(hash: string, b: Build): void;
   build(hash: string): Build | undefined;
@@ -134,6 +206,9 @@ export class MemoryStore implements Store {
   private ms = new Map<string, Match>();
   private tk = new Map<string, Ticket>();
   private rk = new Map<string, Rank>();
+  private cr = new Map<string, CupRank>();
+  private bo = new Map<string, CupBout>();
+  private cu = new Map<number, CupResult>();
   private bd = new Map<string, Build>();
   private bt = new Map<string, BattleLog>();
   private dl = new Map<string, DailyRow>();
@@ -199,6 +274,37 @@ export class MemoryStore implements Store {
   }
   ranks() {
     return [...this.rk.values()].map((r) => ({ ...r }));
+  }
+  putCupRank(r: CupRank) {
+    this.cr.set(r.account, structuredClone(r));
+  }
+  cupRank(account: string) {
+    const r = this.cr.get(account);
+    return r && structuredClone(r);
+  }
+  cupRanks() {
+    return [...this.cr.values()].map((r) => structuredClone(r));
+  }
+  putBout(b: CupBout) {
+    this.bo.set(b.id, structuredClone(b));
+  }
+  bout(id: string) {
+    const b = this.bo.get(id);
+    return b && structuredClone(b);
+  }
+  bouts(account: string, limit: number) {
+    return [...this.bo.values()]
+      .filter((b) => b.owners.includes(account))
+      .reverse()
+      .slice(0, limit)
+      .map((b) => structuredClone(b));
+  }
+  putCupResult(r: CupResult) {
+    this.cu.set(r.id, structuredClone(r));
+  }
+  cupResult(id: number) {
+    const r = this.cu.get(id);
+    return r && structuredClone(r);
   }
   putBuild(hash: string, b: Build) {
     if (!this.bd.has(hash)) this.bd.set(hash, structuredClone(b));

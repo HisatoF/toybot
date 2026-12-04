@@ -137,47 +137,113 @@ export type LegBase = 'wheels' | 'tracks' | 'hover';
 
 /**
  * 足回りの見た目の表（data の parts.json の legs と同じ名前）。足すときはここに1行足す。
- * base が土台、booster は後ろの噴射口。重機（L）は車輪の足回りでも履帯で描く（vehicle.ts）
+ * base が土台、trim は後ろの飾り（噴射口・羽・瞬間移動の輪）。重機（L）は車輪の足回りでも履帯で描く（vehicle.ts）ので、
+ * 土台が同じになる足回りは trim で見分ける（異なるパーツは同じ見た目を使わない、ADR-182）
  */
-export const LEG_LOOKS: Record<string, { base: LegBase; booster?: boolean }> = {
-  dash: { base: 'wheels' },
+export const LEG_LOOKS: Record<string, LegLook> = {
+  dash: { base: 'wheels', trim: 'spoiler' },
   treads: { base: 'tracks' },
   hover: { base: 'hover' },
-  booster: { base: 'wheels', booster: true },
-  blink: { base: 'wheels' },
+  booster: { base: 'wheels', trim: 'booster' },
+  blink: { base: 'wheels', trim: 'blink' },
 };
+/** 足回りの後ろの飾り: 噴射口（ブースター）・羽（ダッシュ）・瞬間移動の輪（テレポ） */
+export type LegTrim = 'booster' | 'spoiler' | 'blink';
+export interface LegLook {
+  base: LegBase;
+  trim?: LegTrim;
+}
 /** 表にない足回り（データだけ先に足したとき）の仮の形: 車輪 */
-export const legLook = (kind: string): { base: LegBase; booster?: boolean } => LEG_LOOKS[kind] ?? { base: 'wheels' };
+export const legLook = (kind: string): LegLook => LEG_LOOKS[kind] ?? { base: 'wheels' };
 
 /**
  * 足回りを body に付ける。base は土台（重機の履帯への読み替えは呼ぶ側で済ませる）。
- * rearX は車体の後ろの端、lift は車体の下の面の高さ（R に対する割合）
+ * rearX は車体の後ろの端、lift は車体の下の面の高さ、hull は車体の上の面の高さと幅の半分（R に対する割合）
  */
 export function buildLegs(
   body: THREE.Group,
   base: LegBase,
-  booster: boolean,
+  trim: LegTrim | undefined,
   frame: FrameSize,
   R: number,
   rearX: number,
   lift: number,
+  hull: { top: number; halfW: number },
 ): Legs {
   const legs: Legs = { wheels: [], treads: [] };
   // ホバーは vehicle-hover.ts（車体の寸法が要るので、vehicle.ts から付ける）
   if (base === 'tracks') trackSet(body, frame, R, legs);
   else if (base === 'wheels') wheelSet(body, frame, R, legs.wheels);
-  if (booster)
-    // ブースター: 後ろの噴射口（金属の筒と、奥の赤い光）
-    for (const z of [-0.35, 0.35]) {
+  if (trim) legTrim(body, trim, frame, R, rearX, lift, hull);
+  return legs;
+}
+
+/**
+ * 足回りの後ろの飾り。重機は運転台が後ろをふさぐので、正面寄りの絵（ガレージの札）でも見えるように
+ * 横か高い所に付ける。寸法は R の割合
+ */
+function legTrim(
+  body: THREE.Group,
+  trim: LegTrim,
+  frame: FrameSize,
+  R: number,
+  rearX: number,
+  lift: number,
+  hull: { top: number; halfW: number },
+): void {
+  const put = <T extends THREE.Object3D>(m: T, x: number, y: number, z = 0): T => (
+    m.position.set(x, y * R, z * R),
+    body.add(m),
+    m
+  );
+  if (trim === 'spoiler') {
+    // ダッシュ: 車体の後ろの左右に立てた赤い尾びれ（速さの印）
+    for (const s of [-1, 1]) {
+      const fin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02 * R, 0.24 * R, 0.42 * R, 3),
+        mat('#E05A4F', { rough: 0.35 }),
+      );
+      fin.castShadow = true;
+      fin.scale.set(1.6, 1, 0.25);
+      fin.rotation.z = 0.5;
+      put(fin, rearX + 0.22 * R, hull.top + 0.12, s * (hull.halfW - 0.08));
+    }
+  } else if (trim === 'blink') {
+    // テレポ: 柱に載った、横向きの光る輪（2重）と玉。重機は運転台より高く
+    const x = rearX + 0.2 * R;
+    const y = hull.top + (frame === 'L' ? 0.8 : 0.45);
+    const mast = cyl(0.05 * R, 0.07 * R, (y - hull.top) * R, 6, chrome(METAL, 0.35));
+    put(mast, x, (y + hull.top) / 2);
+    for (const [r, dy] of [
+      [0.32, 0],
+      [0.22, 0.1],
+    ]) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(r * R, 0.045 * R, 5, 14),
+        mat('#FF8FE0', { emissive: '#8A2A70' }),
+      );
+      ring.rotation.x = Math.PI / 2;
+      put(ring, x, y + dy);
+    }
+    put(
+      new THREE.Mesh(new THREE.IcosahedronGeometry(0.09 * R, 1), mat('#FFE4F7', { emissive: '#A0508A' })),
+      x,
+      y + 0.2,
+    );
+  } else {
+    // ブースター: 後ろの噴射口（金属の筒と、奥の赤い光）。重機は車体の横に抱える
+    const side = frame === 'L';
+    for (const s of [-1, 1]) {
+      const z = side ? s * (hull.halfW + 0.12) : s * 0.35;
+      const y = side ? hull.top - 0.2 : lift + 0.25;
+      const x = side ? rearX + 0.35 * R : rearX - 0.1 * R;
       const t = cyl(0.19 * R, 0.13 * R, 0.42 * R, 8, chrome(METAL, 0.35));
       t.rotation.z = Math.PI / 2;
-      t.position.set(rearX - 0.1 * R, (lift + 0.25) * R, z * R);
-      body.add(t);
+      put(t, x, y, z);
       const fire = cyl(0.13 * R, 0.13 * R, 0.04 * R, 8, mat('#FF9A3C', { emissive: '#B04A10' }));
       fire.rotation.z = Math.PI / 2;
       fire.castShadow = false;
-      fire.position.set(rearX - 0.32 * R, (lift + 0.25) * R, z * R);
-      body.add(fire);
+      put(fire, x - 0.22 * R, y, z);
     }
-  return legs;
+  }
 }
