@@ -33,8 +33,8 @@
 | -------------- | ----------------------- | ---------------------------------- | ----------------------------------------- |
 | 車体の大きさ   | `frames`                | `vehicle.ts` の `BODY`             | 長さ・幅・高さ・床からの高さ              |
 | 主武器         | `parts.main`            | `vehicle-arms.ts` の `MAIN_LOOKS`  | 形（`build`）と砲口（`muzzle`）を並べて   |
-| サブ武器・装置 | `parts.sub`・`parts.device` | `vehicle-arms.ts` の `PACK_LOOKS` | 形の仲間（`family`）と色（`color`）       |
-| 足回り         | `parts.legs`            | `vehicle-legs.ts` の `LEG_LOOKS`   | 土台（車輪・履帯・ホバー）と噴射口の有無  |
+| サブ武器・装置 | `parts.sub`・`parts.device` | `vehicle-packs.ts` の `PACK_LOOKS` | 形の一言（`shape`）と組み立て（`build`） |
+| 足回り         | `parts.legs`            | `vehicle-legs.ts` の `LEG_LOOKS`   | 土台（車輪・履帯・ホバー）と後ろの飾り（`trim`: 噴射口・尾びれ・瞬間移動の輪） |
 | 防御           | `parts.defense`         | `vehicle-arms.ts` の `DEFENSE_LOOKS` | 仲間（なし・構える板・追加装甲）        |
 | 塗りの模様     | `Build.paint.pat`       | `livery.ts` の `PATTERNS`          | 展開図への描き方                          |
 | エンブレム     | `Build.paint.em`        | `livery.ts` の `EMBLEMS`           | 印の形（大きさ 1 の道）                   |
@@ -42,6 +42,10 @@
 | 机の時間帯     | 試合の `mood`（リーグの番号） | `arena.ts` の `MOODS`        | 明かりの色・強さ・向き、映り込み、明るさ、部屋の奥の色 |
 
 表にない名前でも落ちない（主武器は短い筒、足回りは車輪、背負い物・防御はなし）。ただしテストが止める。
+
+**異なるパーツは同じ見た目を使わない**（ADR-182）。名前ごとに形を 1 つ書き、色だけ変えた使い回しもしない。
+`src/unique-looks.test.ts` が、形と色の指紋（部品の形・頂点の数・位置・向き・色）を比べて、背負い物・主武器は形だけで、
+足回りは S・M・L のどれでも、同じ物があれば止める。
 
 ## 足すときの手順
 
@@ -58,14 +62,16 @@
 
 ### サブ武器・装置を足す
 
-1. `PACK_LOOKS` に `{ family, color }` を1行。family は 発射筒 `tubes`（弾を撃つ）・玉 `ball`（置く・投げる爆弾）・
-   糸巻き `spool`（網・綱）・缶 `can`（まく・置く装置）・小箱 `box`（そのほか）
-2. 色は種類の見分け。陣営の色そのもの・溜めの黄だけで塗らない
-3. 新しい仲間の形が要るときだけ `backPack` に形を足す（発射口は背負い物の上。`vehicle.ts` の `port`）
+1. `vehicle-packs.ts` の `PACK_LOOKS` に `{ shape, build }` を1つ。`build` は道具（`PackKit`）の `put`・`ball`・`tube`・`blk`・`cone`・`ring` で、
+   金属の盆（台）の上に組む。寸法は R の割合で、盆（0.5 角）に収まる大きさ・高さ 0.6 まで
+2. 見下ろしのカメラで、ほかの背負い物と見分けが付く輪郭（数・向き・丸か角か）にする。働きが分かる物（爆弾は丸い玉、網は糸巻き、
+   ミサイルは弾の形）を、おもちゃの部品として作る。色は補い。陣営の色そのもの・溜めの黄・読みの紫で塗らない
+3. 発射口は背負い物の上（`vehicle.ts` の `port`）。店の札は同じ形を寄りで描く（`portrait.ts` の `drawPack`）
 
 ### 足回り・防御・車体の大きさを足す
 
-- 足回り: `LEG_LOOKS` に1行。新しい土台が要るときは `vehicle-legs.ts`（ホバーは `vehicle-hover.ts`）に形を足す
+- 足回り: `LEG_LOOKS` に1行。新しい土台が要るときは `vehicle-legs.ts`（ホバーは `vehicle-hover.ts`）に形を足す。
+  土台が同じになる足回り（重機は車輪でも履帯）は、後ろの飾り `trim` を新しく足して見分ける（`legTrim`）
 - 防御: `DEFENSE_LOOKS` に1行。構える板の形は `guardPlate`、追加装甲は `vehicle.ts`
 - 車体の大きさ: `BODY` に寸法、`hullOf` に形、`details.ts` に大きさごとの飾り。エンブレムを貼る面も決める
 

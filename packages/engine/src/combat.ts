@@ -73,7 +73,7 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
   const tg = ctx.M[1 - p.o],
     src = ctx.M[p.o];
   if (!(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
-    hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y]);
+    hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y], true);
   if (ctx.loose.length) blastProps(ctx, x, y, p.splash);
   if (ctx.brk.length) blastBreak(ctx, x, y, p.splash, p.dmg, p.o);
   if (ctx.rec)
@@ -136,6 +136,8 @@ export function hurt(
   tele?: boolean,
   through?: boolean,
   from?: readonly [number, number],
+  /** 爆風での傷（はねかえし板は返せない） */
+  boom?: boolean,
 ) {
   // 読み勝ち：溜めのある攻撃（狙い撃ち・踏み込み）を回避か盾で受けたとき
   const telegraphed =
@@ -161,8 +163,13 @@ export function hurt(
       if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tgt.i, read: true, tx: tgt.x, ty: tgt.y });
     }
     const rf = tgt.s.p.defense.reflect;
-    if (rf && !(kind === 'main' && src.s.p.main.melee) && ['main', 'missile', 'net', 'turret'].includes(kind)) {
-      // はね返し：同じ形の弾を撃った相手へ打ち返す
+    if (
+      rf &&
+      !boom &&
+      !(kind === 'main' && src.s.p.main.melee) &&
+      ['main', 'missile', 'net', 'wire', 'turret'].includes(kind)
+    ) {
+      // はね返し：撃った相手へ打ち返す（近接・爆風・地雷・置いた爆弾は返せない。鉤爪は返せる）
       ctx.extra.push({
         x: tgt.x,
         y: tgt.y,

@@ -127,7 +127,10 @@ for (const k of LOOK_KEYS.pack) {
   const sub = k in parts.sub;
   const b: Build = { ...base('M'), paint: PLAIN, ...(sub ? { sub: k } : { device: k }) };
   const name = (sub ? parts.sub[k] : parts.device[k])?.name ?? '';
-  card('lkPack', `${k} ${name}`, `${sub ? 'サブ' : '装置'}・${PACK_LOOKS[k].family}`, picture(b));
+  // 背負い物だけの寄りの絵（店の札と同じ）と、載せた姿
+  const solo = new Image();
+  solo.src = pm.drawPack(k);
+  card('lkPack', `${k} ${name}`, `${sub ? 'サブ' : '装置'}・${PACK_LOOKS[k].shape}`, solo, picture(b));
 }
 
 // 車体 × 足回り

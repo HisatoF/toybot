@@ -242,3 +242,31 @@ body.ds {
   border-radius: var(--r-md);
   font-weight: 800;
 }
+
+/* パーツの絵の見本（本番の partIcon をそのまま並べる） */
+.ds-icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ds-icon-row > b {
+  flex: 0 0 72px;
+  font-size: var(--fs-sm);
+}
+.ds-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 84px;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-1);
+  border-radius: var(--r-md);
+  background: var(--card-sunk);
+  color: var(--ink);
+}
+.ds-icon figcaption {
+  font-size: var(--fs-xs);
+  text-align: center;
+}
