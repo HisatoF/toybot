@@ -113,10 +113,10 @@ export function newRun(seed: number, mine?: Pick<Build, 'name' | 'paint'>): RunS
 /** 次に戦う相手（もう戦う相手がなければ undefined） */
 export const runFoe = (run: RunState): Build | undefined => NPCS.find((n) => n.name === run.foes[run.step]);
 
-/** 重さと出力に収まっているか */
+/** 重さと出力に収まっているか（出力の超過は出撃できるが、差し出す候補では鈍らせない。ADR-184） */
 function fits(b: Build): boolean {
   const s = stats(D, b);
-  return s.valid && !s.overW;
+  return s.valid && !s.overO;
 }
 /** 足止めできるパーツ（網など）を付けているか */
 const hasSlow = (b: Build): boolean => UP_SLOTS.some((s) => (D.parts[s][b[s]] as { slow?: number }).slow);

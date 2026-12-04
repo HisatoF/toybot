@@ -96,6 +96,15 @@ export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
   const errs: string[] = [];
   if (!data.frames[b.frame]) errs.push(`${b.name}: 大きさ ${b.frame} がない`);
   for (const s of SLOTS) if (!data.parts[s][b[s]]) errs.push(`${b.name}: ${s} のパーツ ${b[s]} がない`);
+  // 重量の上限を超えた構成は出撃できない（ADR-184。出力の超過は鈍るだけで出られる）
+  const frame = data.frames[b.frame];
+  if (frame && SLOTS.every((s) => data.parts[s][b[s]])) {
+    const w = SLOTS.reduce((t, s) => {
+      const e = data.parts[s][b[s]];
+      return t + (e.fit === b.frame && e.bonus?.w != null ? e.bonus.w : e.w);
+    }, 0);
+    if (w > frame.wcap) errs.push(`${b.name}: 重量 ${w} が上限 ${frame.wcap} を超えている`);
+  }
   let total = 0;
   for (const role of ROLES) {
     const list = b.chips?.[role];

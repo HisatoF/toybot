@@ -19,6 +19,7 @@ export type { NextMatch } from './menu-panels';
 import { paintPanel } from './garage-paint';
 import { artOf } from './shop-tiles';
 import { PartPicker } from './picker';
+import { loadWarn } from './picker-num';
 import { guideScouted } from './guide';
 import { scoutCard } from './scout';
 import { keyLabel, statLabel, type StatIcon } from './stat-icons';
@@ -172,7 +173,7 @@ export class GarageScreen {
     this.renderMoney();
     this.fightBtn.disabled = !s.valid;
     this.freeBtn.disabled = !s.valid;
-    if (!s.valid) this.oppEl.append(h('span', 'why', t('overO')));
+    if (!s.valid) this.oppEl.append(h('span', 'why', t('overW')));
     this.hint.textContent = t('drag');
   }
 
@@ -422,7 +423,7 @@ export class GarageScreen {
     };
     const bar = (k: 'weight' | 'output', v: number, cap: number, nv?: number) => {
       const shown = nv ?? v;
-      const row = h('div', `meter m-${k}` + (shown > cap ? ' exceed' : ''));
+      const row = h('div', `meter m-${k}` + (shown > cap ? (k === 'weight' ? ' exceed' : ' strain') : ''));
       const val = h('span', 'v', `${shown} / ${cap}`);
       const d = delta(v, nv, false);
       if (d) val.prepend(d);
@@ -475,9 +476,8 @@ export class GarageScreen {
       for (const a of s.acts)
         if (!n.acts.includes(a)) acts.append(h('span', 'pill gone', actionName(a, GAME_DATA.actions[a]?.name ?? a)));
     const v = n ?? s;
-    const warn = h('div', 'warn');
-    warn.textContent = !v.valid ? t('overO') : v.overW ? t('overW') : '';
-    warn.hidden = v.valid && !v.overW;
+    const warn = h('div', v.valid ? 'warn strain' : 'warn', loadWarn(v)); // 重量超過は赤、出力超過は黄（ADR-184）
+    warn.hidden = !warn.textContent;
     this.statsEl.classList.toggle('previewing', !!n);
     this.statsEl.replaceChildren(
       nums,
