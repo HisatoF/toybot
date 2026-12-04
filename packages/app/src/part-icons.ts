@@ -32,31 +32,67 @@ export type PartKind =
   | 'hover'
   | 'booster'
   | 'shield'
-  | 'armor';
+  | 'armor'
+  | 'bouncer'
+  | 'gatling'
+  | 'aa'
+  | 'superball'
+  | 'bow'
+  | 'cluster'
+  | 'bazooka'
+  | 'rockets'
+  | 'lowmissile'
+  | 'sky'
+  | 'sticky'
+  | 'net2'
+  | 'bigmine'
+  | 'magnet'
+  | 'chaff'
+  | 'rocketpod'
+  | 'reflector';
 
-type P = Part & Record<string, unknown> & { sh?: { shape?: string; n?: number } };
+type P = Part &
+  Record<string, unknown> & {
+    sh?: { shape?: string; n?: number; burst?: number; splash?: number; home?: number };
+  };
 
-/** パーツの性質から絵の種類を決める */
+/**
+ * パーツの性質から絵の種類を決める。異なるパーツは同じ絵を使わない（ADR-182。part-icons.test.ts が見る）ので、
+ * 性質の似たパーツを足して絵が重なったら、見分ける性質の分かれ目と絵をここに足す
+ */
 export function partKind(slot: string, part: Part): PartKind {
   const p = part as P;
   if (!p.w && !p.o) return 'none';
   if (slot === 'legs') return p.noKB ? 'treads' : p.hover ? 'hover' : p.blink ? 'blink' : p.act ? 'booster' : 'wheels';
-  if (slot === 'defense') return p.hp || p.armor ? 'armor' : 'shield';
-  if (slot === 'device')
-    return p.decoy ? 'decoy' : p.spring ? 'spring' : p.sh || p.rate ? 'turret' : p.dmg ? 'mine' : 'field';
+  if (slot === 'defense') return p.hp || p.armor ? 'armor' : p.reflect ? 'reflector' : 'shield';
+  if (slot === 'device') {
+    if (p.decoy) return 'decoy';
+    if (p.spring) return 'spring';
+    if (p.magnet) return 'magnet';
+    if (p.chaff) return 'chaff';
+    if (p.sh || p.rate) return p.sh?.splash ? 'rocketpod' : 'turret';
+    return p.dmg ? (p.trig ? 'bigmine' : 'mine') : 'field';
+  }
   if (p.melee) return p.launch ? 'upper' : p.kb ? 'melee' : 'drill';
   if (p.swap) return 'beacon';
   if (p.hack) return 'hack';
   if (p.beam) return 'beam';
-  if (p.radius && !p.sh) return 'bomb';
-  const shape = p.sh?.shape;
+  if (p.radius && !p.sh) return p.sky ? 'sky' : p.follow ? 'sticky' : 'bomb';
+  const shape = p.sh?.shape,
+    n = p.sh?.n ?? 1;
+  if (p.aa) return 'aa';
   if (shape === 'curve') return 'curve';
-  if (shape === 'net') return 'net';
+  if (shape === 'net') return n > 1 ? 'net2' : 'net';
   if (shape === 'hook') return 'hook';
-  if (shape === 'rocket' || shape === 'cluster' || shape === 'shell') return 'rocket';
+  if (shape === 'cluster') return 'cluster';
+  if (shape === 'shell') return 'bazooka';
+  if (shape === 'rocket') return n > 1 ? 'rockets' : p.aim ? 'rocket' : 'lowmissile';
+  if (shape === 'superball') return 'superball';
+  if (shape === 'bouncer') return 'bouncer';
   if (shape === 'ball') return 'cannon';
-  if (shape === 'needle') return 'rifle';
-  if ((p.sh?.n ?? 1) > 1) return 'shotgun';
+  if (shape === 'needle') return p.bounce ? 'bow' : 'rifle';
+  if (n > 1) return 'shotgun';
+  if ((p.sh?.burst ?? 1) > 3) return 'gatling';
   return 'gun';
 }
 
@@ -64,7 +100,9 @@ export function partKind(slot: string, part: Part): PartKind {
  * 絵の出どころ: 意味がそのまま合う絵は、フリーの一式の物をそのまま使う（stat-icons.ts と同じ決まり）。
  * - Lucide（v1.82.0、ISC License）: beam = laser、melee = hammer、drill = drill、rocket = rocket、bomb = bomb、net = grid-3x3、hook = fishing-hook、beacon = radio-tower、hack = square-terminal、field = circle-dot-dashed、decoy = person-standing、shield = shield、none = ban
  * - Tabler Icons（v3.52.0、MIT License）: wheels = wheel、booster = jetpack
- * - 手描きのまま（合う絵がどちらの一式にもない）: gun・shotgun・rifle・cannon・upper・curve・mine・turret・spring・treads・hover・blink・armor
+ * - 手描きのまま（合う絵がどちらの一式にもない）: gun・shotgun・rifle・cannon・upper・curve・mine・turret・spring・treads・hover・blink・armor、
+ *   と ADR-182 で足した bouncer・gatling・aa・superball・bow・cluster・bazooka・rockets・lowmissile・sky・sticky・net2・
+ *   bigmine・magnet・chaff・rocketpod・reflector
  */
 const PATHS: Record<PartKind, string> = {
   none: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
@@ -105,6 +143,30 @@ const PATHS: Record<PartKind, string> = {
   shield:
     '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
   armor: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M4 14h16M12 5v14"/>',
+  bouncer: '<path d="M4 3v18"/><path d="M15 4 5 11l9 7"/><circle cx="18" cy="18" r="3"/>',
+  gatling: '<rect x="2" y="7" width="7" height="10" rx="1.5"/><path d="M9 9h12M9 12h12M9 15h12"/><path d="M5 17v3"/>',
+  aa: '<path d="M5 21h14"/><path d="M8 21v-9M12 21V9M16 21v-9"/><path d="M8 5l4-3 4 3"/>',
+  superball: '<circle cx="12" cy="10" r="6"/><path d="M6.4 8.6c3.6 2 7.6 2 11.2 0"/><path d="M8 21h8M12 17v2"/>',
+  bow: '<path d="M7 3c5 3 5 15 0 18"/><path d="M7 3v18"/><path d="M3 12h18"/><path d="M18 9l3 3-3 3"/>',
+  cluster:
+    '<circle cx="12" cy="9" r="4"/><path d="M12 5V2"/><circle cx="5" cy="17" r="1.6"/><circle cx="12" cy="20" r="1.6"/><circle cx="19" cy="17" r="1.6"/>',
+  bazooka:
+    '<rect x="2" y="8" width="16" height="6" rx="1"/><path d="M6 8v6M14 8v6"/><path d="M18 9l4-1v6l-4-1"/><path d="M8 14v4h3"/>',
+  rockets:
+    '<path d="M4 21l6-12M12 21V8M20 21l-6-12"/><path d="M8 10l2-3 1.5 2.5M10.5 8 12 4l1.5 4M12.5 9.5 14 7l2 3"/>',
+  lowmissile: '<path d="M3 14h12l5-2-5-2H3z"/><path d="M3 10 1.5 8M3 14l-1.5 2"/><path d="M2 20h20"/>',
+  sky: '<circle cx="12" cy="17" r="4"/><path d="M12 11v2M12 21v2M6 17h2M16 17h2"/><path d="M12 1v6M9 4l3 3 3-3"/>',
+  sticky: '<path d="M5 12a7 7 0 0 1 14 0c0 2-1 3-2 3v3a1 1 0 0 1-2 0v-3H9v5a1 1 0 0 1-2 0v-5c-1 0-2-1-2-3z"/>',
+  net2: '<path d="M2 5l8-2 1 8-8 2z"/><path d="M6 4l1 8M2.5 9l8-2"/><path d="M14 13l8 2-1 6-8-2z"/><path d="M18 14l-1 6M13.5 16.5l8 2"/>',
+  bigmine:
+    '<ellipse cx="12" cy="14" rx="9" ry="4"/><path d="M3 14v2c0 2.2 4 4 9 4s9-1.8 9-4v-2"/><ellipse cx="12" cy="12.5" rx="3" ry="1.2"/>',
+  magnet: '<path d="M6 3v9a6 6 0 0 0 12 0V3h-4v9a2 2 0 0 1-4 0V3z"/><path d="M6 7h4M14 7h4"/>',
+  chaff:
+    '<rect x="4" y="9" width="7" height="12" rx="1.5"/><path d="M6 9V6h3v3M9 5h2"/><path d="M15 5h.01M18 3h.01M17 8h.01M21 6h.01M20 11h.01"/>',
+  rocketpod:
+    '<rect x="7" y="3" width="10" height="8" rx="1"/><path d="M10 6h.01M14 6h.01M10 8.5h.01M14 8.5h.01"/><path d="M12 11v4M12 15l-5 6M12 15l5 6"/>',
+  reflector:
+    '<rect x="16" y="3" width="4" height="18" rx="1"/><path d="M3 6l12 6L3 18"/><path d="M6.5 15.5 3 18l4 1"/>',
 };
 
 /** 絵の SVG（文字列）。色は文字の色に従う */

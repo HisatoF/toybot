@@ -4,6 +4,7 @@
  */
 import './design-parts';
 import './design-battle';
+import './design-icons';
 
 /** tokens.css の :root にある名前と値 */
 function tokens(): [string, string][] {
