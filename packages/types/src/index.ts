@@ -332,15 +332,9 @@ export interface Rules {
   motion: MotionRules;
   /** 弾を撃つとき、相手の動きをどれだけ先読みして狙うか（0 = 今いる所、1 = 当たる時に居る所） */
   lead?: number;
-  /**
-   * エンチャントの効き目（ADR-131）。plus = 癖の強化の倍率。
-   * useOutput = 付いた分が出力を使うか（使うなら能力・癖の強化は1枠 o、癖の追加はその癖の出力）。重量は増えない
-   */
+  /** エンチャント（ADR-131）。plus = 癖の強化の倍率、useOutput なら能力・癖の強化は1枠 o・癖の追加はその癖の出力を使う */
   ench?: { plus: number; o: number; useOutput: boolean };
-  /**
-   * 出力の超過で減る項目（ADR-184）。超えた分だけ 上限÷出力 の倍率がかかる。
-   * spd = 足の速さ、cd = 武装の再使用待ち（伸びる）、dmg = 武装の1発の傷。無しなら spd と cd
-   */
+  /** 出力の超過で 上限÷出力 の倍率がかかる項目（ADR-184）: spd 足の速さ・cd 再使用待ち（伸びる）・dmg 1発の傷 */
   overOut?: { spd: boolean; cd: boolean; dmg: boolean };
   /**
    * 回避ダッシュの無敵でもかわせない弾（ADR-143）。net = 網、hack = ハッキング弾、splash = 爆風（爆発の範囲に入れば当たる）。

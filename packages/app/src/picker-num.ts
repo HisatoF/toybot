@@ -79,6 +79,11 @@ export function powerLoss(s: MachineStats): string {
   return `${what} −${Math.round((1 - s.pow) * 100)}%`;
 }
 
+/** ガレージの下の注意: 重量オーバーは出られない、出力オーバーは何がどれだけ落ちるか（超えていなければ空） */
+export function loadWarn(s: MachineStats): string {
+  return !s.valid ? t('overW') : s.overO ? t('overO').replace('{0}', powerLoss(s)) : '';
+}
+
 /** 付けたらどうなるか（重量オーバーは出られない、出力オーバーは鈍る。ADR-184） */
 export function warnOf(s: MachineStats): string | null {
   return !s.valid ? t('overWShort') : s.overO ? t('overOShort').replace('{0}', powerLoss(s)) : null;
