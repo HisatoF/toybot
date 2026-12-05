@@ -17,7 +17,7 @@ import { LiveBattle, recordOf } from './live-battle';
 import { Hud } from './hud';
 import { frameName, getLang, npcName, stageName, t, type Lang, type UiKey } from './i18n';
 import { renderResult, type SideStats } from './result';
-import { reviewOf, reviewView, type Review } from './review';
+import { keepReview, reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced, settings } from './settings';
 import { BattleAudio } from './audio/battle-audio';
@@ -243,7 +243,7 @@ export class BattleScreen {
       this.seek.max = String(r.F.length - 1);
     } else this.load(rec, [r.M[0].s.hp, r.M[1].s.hp], stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
-    this.review = m.mine ? reviewOf(r.F, r.E, m.a, 0) : null;
+    this.review = m.mine ? keepReview(reviewOf(r.F, r.E, m.a, 0)) : null;
     const out = m.onResult?.(r.win, rec);
     this.note = typeof out === 'string' ? out : out?.note;
     this.promo = typeof out === 'object' ? out.promo : undefined;
@@ -279,7 +279,7 @@ export class BattleScreen {
       { frames: r.frames, events: r.events },
     );
     this.load(rec, r.maxHp, r.stats);
-    this.review = mine ? reviewOf(r.frames, r.events, r.builds[0], 0) : null;
+    this.review = mine ? keepReview(reviewOf(r.frames, r.events, r.builds[0], 0)) : null;
     this.note = note;
   }
 

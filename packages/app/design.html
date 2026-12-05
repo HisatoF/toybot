@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="./src/parts.css" />
     <link rel="stylesheet" href="./src/plist.css" />
     <link rel="stylesheet" href="./src/special.css" />
+    <link rel="stylesheet" href="./src/tactics.css" />
     <link rel="stylesheet" href="./src/nav.css" />
     <link rel="stylesheet" href="./src/menu.css" />
     <link rel="stylesheet" href="./src/settings.css" />
@@ -231,8 +232,9 @@
         <h2>作戦の見本</h2>
         <p class="lead">
           ガレージの「作戦」タブ（本番の renderChips
-          をそのまま）。見本の作戦はどれも最初から選べる（ADR-176）。今のパーツでは一部の行動が空振りする見本は、名前を少し薄くして後ろに並べ、足りないパーツを「パーツ:
-          〇〇」の札で出す。
+          をそのまま、ADR-191）。上に見本（名前だけの小さい札。押すと下のチップが入れ替わる。
+          足りないパーツがある見本はたたむ）、下に今の作戦のチップの札。1 枚
+          =「もし〔条件〕▷〔行動〕」で、条件と行動はかみ合う 2 つの積み木。押すと選び窓が開く。
         </p>
         <div class="ds-panel narrow on-paper" id="dsTactics"></div>
       </section>

@@ -11,6 +11,7 @@ import type { ShopAccess } from './shop-access';
 import { stats } from '@toybot/engine';
 import { ShowroomView } from '@toybot/render';
 import { closeChipPicker, condShelf, renderChips } from './chips';
+import { takeSpotTab } from './tactics-memo';
 import { isSeen } from './list-prefs';
 import { leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
 import { renderHead } from './nav';
@@ -111,12 +112,9 @@ export class GarageScreen {
     };
     this.canvas.addEventListener('pointerup', up);
     this.canvas.addEventListener('pointercancel', up);
-    this.freeBtn.onclick = () => {
-      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, 'free');
-    };
-    this.fightBtn.onclick = () => {
-      if (stats(GAME_DATA, this.build).valid) this.onFight(this.build, 'league');
-    };
+    const fight = (k: 'free' | 'league') => () => stats(GAME_DATA, this.build).valid && this.onFight(this.build, k);
+    this.freeBtn.onclick = fight('free');
+    this.fightBtn.onclick = fight('league');
     this.view.setBuild(build, GAME_DATA.frames[build.frame].r);
     this.render();
   }
@@ -179,6 +177,8 @@ export class GarageScreen {
 
   /** ガレージのタブと一覧（持ち物だけ） */
   private renderTabs(b: Build, chKey: string | undefined): void {
+    // 結果の札の振り返りでチップを押して来たときは、作戦タブを開く
+    if (takeSpotTab()) this.tab = 'chips';
     // タブ
     this.tabs.replaceChildren(
       ...(Object.keys(TAB_LABEL) as Tab[]).map((k, n) => {

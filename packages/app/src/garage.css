@@ -426,113 +426,6 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* 作戦タブ（AIチップ） */
-.chiphead {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 6px;
-}
-.chiphead .count {
-  font-weight: 800;
-  font-size: var(--fs-md);
-  padding: 3px 10px;
-  border-radius: var(--r-md);
-  background: var(--fill-2);
-}
-.chiphead .count.full {
-  background: var(--glow);
-  color: var(--ink);
-}
-.role {
-  background: var(--fill-1);
-  border-radius: var(--r-lg);
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.rolehead {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.rolehead b {
-  font-size: var(--fs-lg);
-}
-.rolehead .dflt {
-  font-size: var(--fs-xs);
-  opacity: 0.72;
-}
-.chiprow2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.chiprow2 .num {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--fg);
-  color: var(--on-fg);
-  font-size: var(--fs-xs);
-  font-weight: 900;
-  display: grid;
-  place-items: center;
-}
-.chiprow2 .arrow {
-  opacity: 0.72;
-}
-.mini {
-  font: inherit;
-  font-size: var(--fs-xs);
-  /* 入れ替え・外すの押す所（指でも押しやすい大きさ） */
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: var(--r-sm);
-  color: var(--fg);
-  background: var(--fill-2);
-  cursor: pointer;
-}
-.mini:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
-.need {
-  flex-basis: 100%;
-  font-size: var(--fs-xs);
-  color: var(--b-fg);
-  padding-left: 28px;
-}
-.addchip {
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 800;
-  color: var(--fg);
-  background: transparent;
-  border: 1px dashed var(--fill-4);
-  border-radius: var(--r-md);
-  padding: 7px;
-  cursor: pointer;
-}
-.addchip:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-.presets {
-  /* 見本は名前だけの小さい札（説明は吹き出し）。どれも選べ、足りないパーツがあるときだけ札を足す */
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.presets .opt {
-  justify-content: center;
-  min-height: 48px;
-  /* 足りないパーツの札が長くても、枠からはみ出さず 3 列に収める */
-  min-width: 0;
-}
-
 /* 先読み（触れた候補の増減）と、できない理由（ADR-102） */
 .delta {
   font-size: var(--fs-md);
@@ -570,53 +463,6 @@ button:focus-visible {
   margin-top: 2px;
 }
 
-/* 自分で組む（奥にたたむ） */
-details.own {
-  background: var(--fill-1);
-  border-radius: var(--r-lg);
-  padding: 4px 10px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-details.own > summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 2px;
-  font-size: var(--fs-base);
-}
-details.own > summary::before {
-  content: '▸';
-  opacity: 0.6;
-}
-details.own[open] > summary::before {
-  content: '▾';
-}
-details.own > summary .count {
-  margin-left: auto;
-  font-weight: 800;
-  font-size: var(--fs-sm);
-  padding: 2px 9px;
-  border-radius: var(--r-md);
-  background: var(--fill-2);
-}
-details.own > summary .count.full {
-  background: var(--glow);
-  color: var(--ink);
-}
-details.own .role {
-  margin-top: 8px;
-}
-.chiprow2 .mini {
-  opacity: 0.72;
-}
-.chiprow2:hover .mini,
-.chiprow2 .mini:focus-visible {
-  opacity: 1;
-}
 #gopp .k {
   display: flex;
   align-items: center;
@@ -791,31 +637,10 @@ details.own .role {
   background: var(--fill-2);
   color: var(--muted);
 }
-.shelfrow .why,
-.presets .opt .why {
+.shelfrow .why {
   color: var(--b-fg);
   font-weight: 800;
 }
-.presets .pneed {
-  max-width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-}
-.presets .opt .pneed .ptag {
-  margin-left: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  background: var(--fill-2);
-  color: var(--muted);
-}
-/* 今のパーツでは一部の行動が空振りする見本（選べる、ADR-176）。名前を少し薄くし、足りないパーツを札で出す */
-.presets .opt.partial > b {
-  opacity: 0.72;
-}
-
 /* 作戦タブ: 持っている読みチップを使っていないときの一押し */
 .readtry {
   /* 1 行: 「おすすめの1枚」 条件 → 行動 [足す] */

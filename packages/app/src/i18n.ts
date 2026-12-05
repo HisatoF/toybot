@@ -8,6 +8,7 @@ import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
 import { ONLINE } from './i18n-online';
 import { RUN } from './i18n-run';
+import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
@@ -18,6 +19,7 @@ export type Lang = 'ja' | 'en';
 const UI = {
   ...MENU,
   ...RUN,
+  ...CHIPS_UI,
   ...TIPS,
   ...COACH_UI,
   ...SPEC,
@@ -163,13 +165,12 @@ const UI = {
   dfltDf: { ja: 'なければ何もしない', en: 'Else: nothing' },
   addChip: { ja: '＋ チップを足す', en: '+ Add chip' },
   chipCount: { ja: 'チップ', en: 'Chips' },
-  chipsNote: { ja: '上のチップほど優先', en: 'The top chip wins' },
-  presets: { ja: '作戦を選ぶ', en: 'Pick tactics' },
+  chipsNote: { ja: '役割ごとに、上の札ほど優先', en: 'In each role, the top chip wins' },
+  presets: { ja: '見本', en: 'Presets' },
   up: { ja: '上へ', en: 'Up' },
   down: { ja: '下へ', en: 'Down' },
   remove: { ja: '外す', en: 'Remove' },
   readTag: { ja: '読む', en: 'Read' },
-  ownTactics: { ja: '自分で組む', en: 'Build your own' },
   // 試合の演出と結果カード
   start: { ja: 'スタート！', en: 'Go!' },
   skip: { ja: 'クリックで飛ばす', en: 'Click to skip' },

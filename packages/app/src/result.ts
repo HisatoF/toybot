@@ -2,10 +2,11 @@
  * 試合の結果カード: 勝ち負け・決まり方・2台の成績・賞金と進み、次の一手（ADR-102 の 5: 大きなボタン1つ）。
  * 成績は「読み合い」を振り返る材料（読み勝ち・最大連続HIT・命中率）を並べ、組み直しのきっかけにする。
  */
-import type { Winner } from '@toybot/types';
+import type { Role, Winner } from '@toybot/types';
 import { t } from './i18n';
 import type { ReviewView } from './review';
 import type { CoachView } from './coach';
+import { spotChip } from './tactics-memo';
 
 /** 1台ぶんの成績（エンジンの結果から作る） */
 export interface SideStats {
@@ -99,7 +100,9 @@ export function renderResult(
   card.append(table);
   if (r.note) card.append(h('div', 'rnote', r.note));
   if (r.coach) card.append(coachBox(r.coach));
-  if (r.review) card.append(reviewBox(r.review, outcome !== 'win' && !r.coach));
+  // 「戻る」がガレージへ行く試合（ふつうの自分の試合）では、振り返りのチップを押すと作戦タブのその札へ行ける
+  const toChip = r.mine && !r.back ? (role: Role, n: number) => (spotChip(role, n), onNext()) : undefined;
+  if (r.review) card.append(reviewBox(r.review, outcome !== 'win' && !r.coach, toChip));
 
   const btns = h('div', 'rbtns');
   const replay = h('button', 'rreplay', t('replay')) as HTMLButtonElement;
@@ -136,16 +139,18 @@ function coachBox(c: CoachView): HTMLElement {
 
 /**
  * 振り返りの欄（たたんでおける。負け・引き分けのときは開いて出す）:
- * 左に「何に削られたか」の棒、右に「作戦の働き」（チップごとの選ばれていた時間。0 のチップは印を付ける）
+ * 左に「何に削られたか」の棒、右に「作戦の働き」（チップごとの選ばれていた時間。0 のチップは「一度も当てはまらず」）。
+ * toChip があれば、チップの行は押せる（作戦タブのその札へ行く）
  */
-function reviewBox(v: ReviewView, open: boolean): HTMLElement {
+function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number) => void): HTMLElement {
   const box = document.createElement('details');
   box.className = 'rview';
   box.open = open;
   box.append(h('summary', '', t('rvTitle')));
   const pct = (x: number) => `${Math.round(x * 100)}%`;
-  const bar = (cls: string, label: string, share: number, note = '') => {
-    const row = h('div', 'rvrow ' + cls);
+  const bar = (cls: string, label: string, share: number, note = '', go?: () => void) => {
+    const row = h(go ? 'button' : 'div', 'rvrow ' + cls + (go ? ' go' : ''));
+    if (go) [row.onclick, row.title] = [go, t('rvFix')];
     const b = h('i', 'rvbar');
     b.style.setProperty('--w', String(Math.max(0.02, Math.min(1, share))));
     row.append(h('span', 'rvname', label), b, h('span', 'rvnum', note || pct(share)));
@@ -163,7 +168,8 @@ function reviewBox(v: ReviewView, open: boolean): HTMLElement {
   for (const c of v.chips) {
     if (c.role !== role) chips.append(h('span', 'rvrole', (role = c.role)));
     const idle = c.share < 0.005;
-    chips.append(bar(idle ? 'chip idle' : 'chip', c.text, c.share, idle ? t('rvIdle') : ''));
+    const go = toChip && (() => toChip(c.key, c.n));
+    chips.append(bar(idle ? 'chip idle' : 'chip', c.text, c.share, idle ? t('rvIdle') : '', go));
   }
   cols.append(hurt, chips);
   box.append(cols);
