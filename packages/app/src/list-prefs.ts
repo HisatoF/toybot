@@ -2,7 +2,7 @@
  * パーツ一覧の、遊ぶ人ごとの好み（picker.ts）。手元に保存する（保存できなくても動く）。
  * - cats: 持ち物の「癖なし」「癖あり」を出すか
  * - favs: お気に入り（★）。行の id（'main.blaster'・'chassis.x'・'loot:12'）で持ち、どの並べ方でも上に出す
- * - sort: 並べ替えに使う見出し（押すたびに 良い順 → 逆順 → 並べ替えなし）
+ * - sort: 並べ替えの項目と向き（項目の札を押すたびに次の項目へ、向きの札で 良い順 ⇄ 逆順。null = 元の順）
  * - seen: 店で一度見た品（NEW の印を消す）
  */
 import type { Entry } from './part-detail';
@@ -62,10 +62,23 @@ export function toggleFav(id: string): void {
   savePrefs();
 }
 
-/** 見出しを押したとき: 良い順 → 逆順 → 並べ替えなし */
-export function cycleSort(k: SortKey): void {
+/**
+ * 並べ替えの項目の札を押したとき: 元の順 → cols の順に 1 つずつ → 元の順。向きはそのまま持ち越す
+ * （hisato:「『並べ替え A ▲』でタップをすると A→B→C や ▲→▼ と切り替わっていくような UX にしたい」）。
+ * 今の項目がこの一覧に無いとき（別のタブで選んだ項目）は、最初の項目から良い順で始める
+ */
+export function nextSort(cols: readonly SortKey[]): void {
   const s = prefs.sort;
-  prefs.sort = !s || s.k !== k ? { k, rev: false } : !s.rev ? { k, rev: true } : null;
+  const i = s ? cols.indexOf(s.k) : -1;
+  const k = cols[i + 1];
+  prefs.sort = k ? { k, rev: i >= 0 && !!s?.rev } : null;
+  savePrefs();
+}
+
+/** 向きの札を押したとき: 良い順 ⇄ 逆順（元の順のときは何もしない） */
+export function flipSort(): void {
+  if (!prefs.sort) return;
+  prefs.sort = { k: prefs.sort.k, rev: !prefs.sort.rev };
   savePrefs();
 }
 

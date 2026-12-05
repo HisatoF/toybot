@@ -16,7 +16,7 @@ import type { ShopAccess } from './shop-access';
 import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
 import { keyLabel } from './stat-icons';
-import { arrange, cycleSort, isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
+import { arrange, flipSort, isFav, isSeen, nextSort, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
 import { detailSheet, type Entry, type Num } from './part-detail';
 import { armAxes, armRows, chassisRows, numAxes } from './part-spec';
 import { shopTiles } from './shop-tiles';
@@ -377,24 +377,29 @@ export class PartPicker {
 
   /**
    * 一覧のいちばん上の帯: 左に「癖なし・癖あり」の出す・隠す（武装だけ）、右に並べ替え。
-   * 並べ替えは、印と言葉の札を押すたびに 良い順 → 逆順 → 元の順（今の並べ方に▼▲）
+   * 並べ替えは札 2 つ: 項目の札（押すたびに 元の順 → 次の項目…）と、向きの札（▼ 良い順 ⇄ ▲ 逆順）
    */
   private listBar(left: HTMLElement | null, cols: UiKey[]): HTMLElement {
     const bar = h('div', 'plistbar');
     const sort = h('div', 'psort');
     sort.append(h('span', 'pslabel', t('sortLabel')));
-    for (const k of cols) {
-      const on = prefs.sort?.k === k;
-      const c = h('button', 'pcol' + (on ? ' sorted' + (prefs.sort!.rev ? ' rev' : '') : '')) as HTMLButtonElement;
-      c.append(keyLabel(k, t(k), false, 14));
-      c.title = t('sortBy');
-      c.setAttribute('aria-pressed', String(on));
-      c.onclick = () => {
-        cycleSort(k);
-        this.g.render();
-      };
-      sort.append(c);
-    }
+    const cur = prefs.sort && cols.includes(prefs.sort.k as UiKey) ? prefs.sort : null;
+    // 押したあとも同じ札に焦点を残す（キーボード・パッドで続けて押せる）
+    const press = (cls: string, fn: () => void) => () => {
+      fn();
+      this.g.render();
+      document.querySelector<HTMLElement>(`.psort .${cls}`)?.focus({ preventScroll: true });
+    };
+    const key = h('button', 'pcol pskey' + (cur ? ' sorted' : '')) as HTMLButtonElement;
+    key.append(cur ? keyLabel(cur.k as UiKey, t(cur.k as UiKey), false, 14) : h('span', '', t('sortNone')));
+    key.title = t('sortBy');
+    key.onclick = press('pskey', () => nextSort(cols));
+    const dir = h('button', 'pcol psdir', cur?.rev ? '▲' : '▼') as HTMLButtonElement;
+    dir.disabled = !cur;
+    dir.title = t(cur?.rev ? 'sortRev' : 'sortBest');
+    dir.setAttribute('aria-label', dir.title);
+    dir.onclick = press('psdir', flipSort);
+    sort.append(key, dir);
     if (left) bar.append(left);
     bar.append(sort);
     return bar;
