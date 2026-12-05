@@ -31,6 +31,47 @@
 .plate .sub {
   font-size: var(--fs-xs);
 }
+/*
+ * 装備の再使用待ち（クールタイム、ADR-197）: 待っている間はアイコンを薄くし、升の下から濃い色がたまっていく。
+ * いっぱいになったら使える（アイコンが濃く戻る）。--cd は残りの割合（1 = 使った直後、0 = 使える。hud-gear.ts）
+ */
+.plate .gi {
+  position: relative;
+  overflow: hidden;
+}
+.plate .gi.cool svg {
+  opacity: 0.4;
+}
+.plate .gi.cool::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc((1 - var(--cd, 0)) * 100%);
+  background: var(--fill-3);
+  border-top: 2px solid var(--fill-6);
+}
+/* 倒れたマシン: 名前の前と、頭上の札の数字の所にバッテンを付け、名前と装備を薄くする（ADR-197） */
+.plate .name.down {
+  color: var(--muted);
+}
+.plate .gear.down {
+  opacity: 0.35;
+}
+.plate .name.down::before,
+.over.down .onum::before {
+  content: '';
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-right: 0.3em;
+  color: var(--worse-fg);
+  background:
+    linear-gradient(45deg, transparent 40%, currentColor 40% 60%, transparent 60%),
+    linear-gradient(-45deg, transparent 40%, currentColor 40% 60%, transparent 60%);
+}
+.over.down .onum::before {
+  margin-right: 0;
+}
 
 .over {
   position: absolute;

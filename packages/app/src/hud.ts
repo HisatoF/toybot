@@ -6,9 +6,8 @@ import type { BattleEvent, Build } from '@toybot/types';
 import type { FrameRecord } from '@toybot/types';
 import { machineRow, readMachine, readMachines } from '@toybot/record';
 import type { BattleView } from '@toybot/render';
-import { GAME_DATA } from '@toybot/data';
-import { actionName, npcName, partName, t } from './i18n';
-import { partIcon, partKind } from './part-icons';
+import { actionName, npcName, t } from './i18n';
+import { gearRow, showCooldowns, type GearIcon } from './hud-gear';
 import { specialName } from './special-text';
 import { momentAt, momentsOf, type Moment } from './moments';
 
@@ -157,6 +156,8 @@ export class Hud {
   /** 頭上の耐久の札の位置（下の辺の真ん中と、幅の半分）。ダメージの数字が札に重ならないように使う */
   private overAt: { x: number; y: number; hw: number }[] = [];
   private overs: Over[] = [];
+  /** 名札の装備のアイコン（再使用待ちを出す先。hud-gear.ts） */
+  private gears: GearIcon[] = [];
   private timer: HTMLElement;
   /** 実況の札（先制・逆転・追い上げ・あとわずか）と、その試合の山場の一覧 */
   private telop: HTMLElement;
@@ -223,6 +224,7 @@ export class Hud {
     if (!m) return;
     if (frameNames) m.frameNames = frameNames;
     const team = m.builds.length > 2;
+    this.gears = [];
     m.builds.forEach((b, k) => {
       const p = this.plates[k & 1],
         name = m.mine && k === 0 ? b.name : npcName(b.name);
@@ -233,17 +235,8 @@ export class Hud {
         p.sub.textContent = m.frameNames[k];
         p.mate.hidden = p.mgear.hidden = !team;
       } else p.mate.textContent = name;
-      // 装備のアイコン（主武器・サブ武器・装置・防御。付けていない物は出さない）: 相手が何を積んでいるかを、試合中に確かめられる
-      const gear = k < 2 ? p.gear : p.mgear;
-      gear.replaceChildren();
-      for (const s of ['main', 'sub', 'device', 'defense'] as const) {
-        const part = GAME_DATA.parts[s][b[s]];
-        if (!part || b[s] === 'none') continue;
-        const g = el('gi', gear, 'span');
-        g.innerHTML = partIcon(partKind(s, part), 18);
-        g.title = partName(b[s], part.name);
-        g.setAttribute('aria-label', g.title);
-      }
+      // 装備のアイコン（主武器・サブ武器・装置・防御）
+      this.gears.push(...gearRow(k < 2 ? p.gear : p.mgear, b, k));
     });
   }
 
@@ -324,9 +317,13 @@ export class Hud {
         ratio = hp / m.maxHp[k];
       o.bar.style.width = `${100 * ratio}%`;
       o.ghost.style.width = `${(100 * Math.max(hp, prev[k].hp)) / m.maxHp[k]}%`;
-      o.num.textContent = String(Math.ceil(hp));
+      // 倒れたマシンは、数字の代わりにバッテン。上の名札の名前と装備にも付ける（ADR-197）
+      o.num.textContent = hp > 0 ? String(Math.ceil(hp)) : '';
       o.box.classList.toggle('low', ratio > 0 && ratio < 0.3);
       o.box.classList.toggle('down', hp <= 0);
+      const pl = this.plates[k & 1];
+      (k < 2 ? pl.name : pl.mate).classList.toggle('down', hp <= 0);
+      (k < 2 ? pl.gear : pl.mgear).classList.toggle('down', hp <= 0);
       o.box.classList.toggle('under', under[k]);
       // 注目の1台は手前に重ねる
       o.box.style.zIndex = k === this.focus ? '2' : '1';
@@ -345,6 +342,12 @@ export class Hud {
       o.box.style.left = `${at[k].x}px`;
       o.box.style.top = `${y}px`;
     });
+    showCooldowns(
+      this.gears,
+      frames,
+      i,
+      snaps.map((s) => s.hp > 0),
+    );
     this.showMoment(frames, i, post);
     const sec = Math.max(0, 60 - i / 30);
     this.timer.textContent = sec.toFixed(0);
