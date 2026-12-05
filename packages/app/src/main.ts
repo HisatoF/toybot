@@ -9,8 +9,9 @@ import { BattleScreen, type MatchSetup } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
+import { UNDER_PLAY } from './nav';
 import { newCount, showcase } from './shop-screen';
-import { chassisName, getLang, leagueName, lootLabel, partName, platformLang, setLang, t, type Lang } from './i18n';
+import { getLang, itemName, leagueName, lootLabel, platformLang, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
 import { keepMachine, MachineMenu } from './machine-menu';
 import {
@@ -66,12 +67,11 @@ const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length
 const npc = (name: string | null): Build | undefined => NPCS.find((n) => n.name === name);
 const randomStage = (): StageKey => pick(Object.keys(GAME_DATA.stages));
 const randomSeed = () => Math.floor(Math.random() * 1e9);
-// 言語: URL > 保存 > 端末の言語
 // 言語: ?lang= → 設定で選んだ言語 → 配信先の言語（Steam のゲームの言語・OS、ADR-179）
 setLang((q.get('lang') || loadLang() || platformLang()) as Lang);
 
 type Screen = 'title' | MenuPlace | 'run' | 'team' | 'garage' | 'battle';
-const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'versus' || s === 'watch';
+const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'play' || s === 'versus' || s === 'watch';
 let screen: Screen = 'title';
 const watching = q.has('a') || q.has('b');
 
@@ -108,13 +108,6 @@ const firstBuild = keepOwnedOpts(saved, wallet.loot ?? []);
 {
   const g = grantRewards(wallet, SHOP, [...Array(progress.league).keys()]);
   if (g.got.length) saveWallet((wallet = g.wallet));
-}
-/** 品物の表示名（chassis.<車体> / main.<主武器> など） */
-function itemName(key: string): string {
-  const [slot, k] = key.split('.');
-  if (slot === 'chassis') return chassisName(k, GAME_DATA.chassis[k]?.name ?? k);
-  const p = GAME_DATA.parts[slot as 'main' | 'sub' | 'device']?.[k];
-  return partName(k, p?.name ?? k);
 }
 const shop: ShopAccess = {
   money: () => wallet.money,
@@ -273,21 +266,23 @@ function startFight(me: Build, kind: Kind): void {
 const { runScr, teamScr } = extraModes({
   battle,
   mine: () => garage.build,
+  wallet: () => wallet,
   league: () => progress.league,
   toBattle: (back) => ((backTo = back), show('battle')),
-  home: () => show('home'),
+  home: () => show('play'),
+  garage: () => (garage.enter('garage'), show('garage')),
 });
 /** 勝ち抜き戦・チーム戦の画面を出しているなら、その画面 */
 const sideScr = () => (screen === 'run' ? runScr : screen === 'team' ? teamScr : null);
 const garage = new GarageScreen(pixelRatio, firstBuild, keepMachine, nextMatch(), shop, startFight, () => show('home'));
 // マシンの控え（プリセット）を選ぶ窓（machine-menu.ts、ADR-198）
 const mach = new MachineMenu(garage, () => wallet);
-// ホーム・対戦・予想と観戦（menu-screens.ts）
+// ホーム・対戦（戦い方を選ぶ）・リーグ戦・予想と観戦（menu-screens.ts）
 const menus = new MenuScreens({
   // 最初の持ち物（値段 0 の品）より増えたか（店で買った）
   bought: () => wallet.owned.length > startWallet(SHOP, []).owned.length,
   build: () => garage.build,
-  mate: () => teamScr.mate(),
+  team: () => teamScr.pair(),
   next: () => garageNext(),
   money: () => wallet.money,
   newCount: () => newCount(shop),
@@ -344,7 +339,7 @@ function show(s: Screen): void {
   screen = s;
   if (s !== 'battle') watchFromMenu = false;
   $('homeBtn').hidden = !watchFromMenu;
-  for (const k of ['title', 'home', 'versus', 'watch', 'run', 'team', 'garage', 'battle'] as const)
+  for (const k of ['title', 'home', 'play', 'versus', 'watch', 'run', 'team', 'garage', 'battle'] as const)
     $(`${k}Scr`).hidden = s !== k;
   if (isMenu(s)) menus.render(s);
   else sideScr()?.render();
@@ -472,10 +467,10 @@ applySettings(settings());
 if (watching) watchMatch(true);
 else show(q.has('skip') ? 'home' : 'title');
 
-/** Esc・パッドの B: 開いている物を閉じ、無ければ1つ上へ（ガレージ・対戦・予想と観戦 → ホーム → タイトル） */
+/** Esc・パッドの B: 開いている物を閉じ、無ければ1つ上へ（戦い方の画面 → 対戦 → ホーム → タイトル。ガレージ → ホーム） */
 function back(): void {
   if (screen === 'garage' && garage.closePopup()) return;
-  show(screen === 'home' ? 'title' : 'home');
+  show(screen === 'home' ? 'title' : UNDER_PLAY.includes(screen) ? 'play' : 'home');
 }
 
 // 速さの計測（?dev=1 のときだけ表示。dev-stats.ts）

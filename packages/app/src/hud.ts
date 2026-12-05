@@ -16,8 +16,9 @@ export interface HudMatch {
   builds: Build[];
   maxHp: number[];
   actions: Record<string, { name: string }>;
-  /** A が自分のマシン（名前はそのまま出す） */
+  /** A が自分のマシン（名前はそのまま出す）。mateMine = A の相棒も自分のマシン */
   mine?: boolean;
+  mateMine?: boolean;
 }
 
 type Ev = BattleEvent & {
@@ -222,7 +223,7 @@ export class Hud {
     this.gears = [];
     m.builds.forEach((b, k) => {
       const p = this.plates[k & 1],
-        name = m.mine && k === 0 ? b.name : npcName(b.name);
+        name = (k === 0 && m.mine) || (k === 2 && m.mateMine) ? b.name : npcName(b.name);
       // チーム戦は、頭上の札にも名前を出す（同じ色の 2 台を見分ける）
       (this.overs[k].box.firstElementChild as HTMLElement).textContent = team ? name : '';
       if (k < 2) {

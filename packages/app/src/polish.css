@@ -108,8 +108,6 @@ strong {
   grid-row: 2;
   display: flex;
   flex-direction: column;
-  /* 2 枚の札は同じ高さにし、名前だけの札（型の一言が無い側）は、その高さの真ん中に名前を置く */
-  align-self: stretch;
   justify-content: center;
   gap: 4px;
   padding: 16px 22px;
@@ -125,9 +123,9 @@ strong {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#intro .iside span {
-  font-size: var(--fs-md);
-  opacity: 0.75;
+/* チーム戦は 2 台の名前を 2 行で（少し小さく） */
+#intro .iside.duo b {
+  font-size: clamp(20px, 2.8vw, 34px);
 }
 #intro .iside.a {
   border-left: 8px solid var(--a);
@@ -335,6 +333,10 @@ strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.rrow.rhead.duo .ra,
+.rrow.rhead.duo .rb {
+  white-space: pre-line;
 }
 .rrow.rhead .ra {
   color: var(--a-fg);

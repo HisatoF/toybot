@@ -12,7 +12,7 @@
 import { t, type UiKey } from './i18n';
 import { focusEl, focusables, moveFocus, pressFocused, type Dir, type PadButton } from './pad';
 
-export type PadScreen = 'title' | 'home' | 'versus' | 'watch' | 'run' | 'team' | 'garage' | 'battle';
+export type PadScreen = 'title' | 'home' | 'play' | 'versus' | 'watch' | 'run' | 'team' | 'garage' | 'battle';
 
 export interface PadContext {
   screen: () => PadScreen;
@@ -115,8 +115,8 @@ function hintsFor(c: PadContext): Hint[] {
       ['b', 'padBack'],
       ['y', 'padSettings'],
     ];
-  if (s === 'home' || s === 'versus')
-    return [A, ['start', s === 'home' ? 'navVersus' : 'padFight'], ['b', 'padBack'], ['y', 'padSettings']];
+  if (s === 'home' || s === 'play' || s === 'versus')
+    return [A, ['start', s === 'versus' ? 'padFight' : 'navVersus'], ['b', 'padBack'], ['y', 'padSettings']];
   if (s === 'watch' || s === 'run' || s === 'team') return [A, ['b', 'padBack'], ['y', 'padSettings']];
   if (!$('banner').hidden) return [A, ['b', 'padNext']];
   return [

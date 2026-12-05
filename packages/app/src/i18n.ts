@@ -397,6 +397,13 @@ export const npcName = (ja: string): string => {
 };
 export const chassisName = (key: string, ja: string): string => (lang === 'en' ? (CHASSIS_EN[key] ?? key) : ja);
 export const partName = (key: string, ja: string): string => (lang === 'en' ? (PARTS_EN[key] ?? key) : ja);
+/** 品物の表示名（chassis.<車体> / main.<主武器> など。店の品の鍵から引く） */
+export function itemName(key: string): string {
+  const [slot, k] = key.split('.');
+  if (slot === 'chassis') return chassisName(k, GAME_DATA.chassis[k]?.name ?? k);
+  const p = GAME_DATA.parts[slot as 'main' | 'sub' | 'device']?.[k];
+  return partName(k, p?.name ?? k);
+}
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 export const emblemName = (key: string): string => (EMBLEMS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 /** 日本語だけの説明文（データの d）。英語では出さない（データ側の多言語化は段階3） */

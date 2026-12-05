@@ -115,8 +115,8 @@ export const TIPS = {
 
   tipScoutT: { ja: '戦う前に相手を見る', en: 'Scout before you fight' },
   tipScoutB: {
-    ja: '対戦の画面の「相手を見る」で、相手の装備・得意な距離・使う行動が分かる。|苦手な距離に合わせて組み直そう。',
-    en: 'Press “Scout” on the battle screen to see the rival’s gear, favourite range and moves.|Rebuild to fight at the range they hate.',
+    ja: 'リーグ戦の画面の「相手を見る」で、相手の装備・得意な距離・使う行動が分かる。|苦手な距離に合わせて組み直そう。',
+    en: 'Press “Scout” on the League screen to see the rival’s gear, favourite range and moves.|Rebuild to fight at the range they hate.',
   },
   tipHandT: { ja: '移動は自分でも動かせる', en: 'You can steer' },
   tipHandB: {

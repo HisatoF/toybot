@@ -158,6 +158,46 @@
 .teamchip.on small {
   color: inherit;
 }
+/* 「あなた」「相棒」の段: 左に役目の名前、右に自分のマシンの札（ADR-203） */
+.teamline {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+}
+.teamwho {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--muted);
+}
+.teamchip:disabled {
+  cursor: default;
+  opacity: 0.45;
+  border-color: transparent;
+}
+/* 出せるマシンが 2 台そろっていないとき: 遊べない理由と、ガレージへのボタン */
+.teamlock {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: 640px;
+  margin: 8vh auto 0;
+  padding: var(--sp-6) var(--sp-5);
+  text-align: center;
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
+}
+.teamlock b {
+  font-size: var(--fs-2xl);
+}
+.teamlock p {
+  margin: 0;
+  color: var(--muted);
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
 
 /* 下の帯: 左に決まり、右にステージ・相手を変える・戦う */
 .teamfoot {

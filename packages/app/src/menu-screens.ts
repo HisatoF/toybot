@@ -1,7 +1,9 @@
 /**
- * 入り口（ホーム）と、対戦・予想と観戦の画面（ADR-137 を更新: 入り口を独立した画面にする）。
- * - ホーム: 行き先を大きな札で。対戦の札がいちばん大きい（よく使う道を先に、ADR-102 の 3）。となりに勝ち抜き戦（試作）とチーム戦（2 対 2）
- * - 対戦: 自分と次の相手を向かい合わせ、挑戦は大きなボタン1つ。右にリーグの表
+ * 入り口（ホーム）と、対戦（戦い方を選ぶ）・リーグ戦・予想と観戦の画面（ADR-137 を更新。形は ADR-204）。
+ * - ホーム: 行き先は大きな札 3 枚（対戦・ガレージ・店）。対戦の札がいちばん大きい（よく使う道を先に、ADR-102 の 3）
+ * - 対戦: 戦い方を選ぶ。左にリーグ戦の大きな札、右にフリー対戦・勝ち抜き戦（試作）・チーム戦（2 対 2）・予想と観戦
+ *   hisato:「メニュー画面は、対戦の中にリーグ戦(対戦)、フリー対戦、勝ち抜き戦、チーム戦を入れる形にしてはどうか。（予想・観戦も入れてもいいと思うが）」
+ * - リーグ戦: 自分と次の相手を向かい合わせ、挑戦は大きなボタン1つ。上にリーグの表
  * - 予想・観戦: 勝敗予想と NPC どうしの観戦を、2台の絵の札で
  * ガレージと店は展示台を使うので garage.ts が描く。
  */
@@ -14,16 +16,16 @@ import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
 import { scoutCard } from './scout';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
-import { getLang, leagueName, npcName, stageName, t } from './i18n';
+import { leagueName, npcName, stageName, t } from './i18n';
 
-export type MenuPlace = 'home' | 'versus' | 'watch';
+export type MenuPlace = 'home' | 'play' | 'versus' | 'watch';
 
 export interface MenuHooks {
   /** 最初の持ち物より増えたか（店で買った。はじめての案内に使う） */
   bought: () => boolean;
   build: () => Build;
-  /** チーム戦の今の相棒（ホームの札の絵） */
-  mate: () => Build;
+  /** チーム戦に出す自分の 2 台（札の絵）。出せるマシンが 2 台そろっていなければ null（ADR-203） */
+  team: () => [Build, Build] | null;
   next: () => NextMatch;
   money: () => number;
   /** 店でまだ見ていない品の数 */
@@ -55,6 +57,16 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
   if (text) e.textContent = text;
   return e;
 }
+
+/** 札の絵の窓 */
+function art(cls: string, ...xs: HTMLElement[]): HTMLElement {
+  const a = h('span', 'hart' + (cls ? ' ' + cls : ''));
+  a.append(...xs);
+  return a;
+}
+/** 2 台を大きく斜めに向かい合わせた絵（自分は左下、相手は右上） */
+const duel = (me: Build, opp: Build) =>
+  art('duel', portrait(me, 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(opp, 1, 'hpic', 320));
 
 /** リーグの進み（倒した・次・この後）を点で */
 function dots(n: NextMatch): HTMLElement {
@@ -104,6 +116,7 @@ export class MenuScreens {
     clearTimeout(this.timer);
     this.money(p);
     if (p === 'home') this.home();
+    else if (p === 'play') this.play();
     else if (p === 'versus') this.versus();
     else this.watch();
   }
@@ -114,38 +127,47 @@ export class MenuScreens {
     return root.querySelector<HTMLElement>('.htile, .vsact .primary:not(:disabled), .mcard .buy:not(:disabled)');
   }
 
-  /** パッドの Start: 対戦の画面なら挑戦、ホームなら対戦へ */
+  /** パッドの Start: リーグ戦の画面なら挑戦、ホームと「対戦」ならリーグ戦へ */
   start(p: MenuPlace): void {
-    if (p === 'home') this.hk.go('versus');
+    if (p === 'home' || p === 'play') this.hk.go('versus');
     else if (p === 'versus') $('versusScr').querySelector<HTMLButtonElement>('.vsact .primary')?.click();
+  }
+
+  /** 行き先の札: 絵・名前（絵つき）・一言。badge = 名前の横の小さな札（数なら NEW n） */
+  private tile(
+    d: Dest,
+    art: HTMLElement,
+    sub: (string | HTMLElement)[],
+    badge: number | string = 0,
+  ): HTMLButtonElement {
+    const b = h('button', `htile t-${d}`) as HTMLButtonElement;
+    const name = h('span', 'hname');
+    name.innerHTML = navIcon(d, 22);
+    name.append(h('span', '', t(DEST_LABEL[d])));
+    if (badge) name.append(h('span', 'n', typeof badge === 'string' ? badge : `NEW ${badge}`));
+    const s = h('span', 'hsub');
+    s.append(...sub);
+    b.append(art, name, s);
+    b.onclick = () => this.hk.go(d);
+    return b;
+  }
+
+  /** リーグの進み: リーグの名前・倒した数の点・次の相手（全部倒した後は「全制覇」） */
+  private progress(n: NextMatch): HTMLElement[] {
+    const lg = n.league;
+    return lg
+      ? [h('b', '', leagueName(lg.key, lg.name)), dots(n), h('span', '', `${t('ladderNext')} ${npcName(n.opp.name)}`)]
+      : [h('b', '', t('allClear'))];
   }
 
   private home(): void {
     const n = this.hk.next();
     const me = this.hk.build();
     $('homeLeft').replaceChildren(h('h1', 'hlogo', t('title')));
-    const tile = (d: Dest, art: HTMLElement, sub: (string | HTMLElement)[], badge: number | string = 0) => {
-      const b = h('button', `htile t-${d}`) as HTMLButtonElement;
-      const name = h('span', 'hname');
-      name.innerHTML = navIcon(d, 22);
-      name.append(h('span', '', t(DEST_LABEL[d])));
-      if (badge) name.append(h('span', 'n', typeof badge === 'string' ? badge : `NEW ${badge}`));
-      const s = h('span', 'hsub');
-      s.append(...sub);
-      b.append(art, name, s);
-      b.onclick = () => this.hk.go(d);
-      return b;
-    };
-    const art = (...xs: HTMLElement[]) => {
-      const a = h('span', 'hart');
-      a.append(...xs);
-      return a;
-    };
-    const pair = rivals(n);
     // 店の札: 棚に並んだ品の立体の絵（ほかの札と同じトイの見た目）。絵が作れなければ線の絵
     const cart = h('span', 'hicon');
     cart.innerHTML = navIcon('shop', 64);
-    const shelf = shopShelf(this.hk.showcase(), me, this.hk.price) ?? art(cart);
+    const shelf = shopShelf(this.hk.showcase(), me, this.hk.price) ?? art('', cart);
     const newN = this.hk.newCount();
     const lg = n.league;
     // はじめての案内: 次の一歩を1つだけ（guide.ts）
@@ -165,44 +187,49 @@ export class MenuScreens {
       guide.push(g);
     }
     $('homeBody').classList.toggle('guided', !!step);
-    // 並べる順（ADR-199）: 左に主役の対戦、中の列に「ほかの戦い方」、右の列に「準備と観戦」
+    // 行き先は 3 つ（ADR-204）: 左に主役の対戦（中で戦い方を選ぶ）、右にガレージと店
     $('homeBody').replaceChildren(
       ...guide,
-      tile(
-        'versus',
-        art(portrait(me, 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(n.opp, 1, 'hpic', 320)),
-        lg
-          ? [
-              h('b', '', leagueName(lg.key, lg.name)),
-              dots(n),
-              h('span', '', `${t('ladderNext')} ${npcName(n.opp.name)}`),
-            ]
-          : [h('b', '', t('allClear'))],
-      ),
-      h('div', 'hgroup g-more', t('homeMore')),
+      this.tile('play', duel(me, n.opp), [h('span', '', t('playSub'))]),
+      this.tile('garage', art('', portrait(me, 0, 'hpic', 320)), [h('span', '', me.name)]),
+      this.tile('shop', shelf, [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
+    );
+  }
+
+  /** 対戦: 戦い方を選ぶ（ADR-204）。左にリーグ戦の大きな札、右に 4 つ */
+  private play(): void {
+    renderHead($('playLeft'), 'play', () => this.hk.go('home'));
+    const n = this.hk.next();
+    const me = this.hk.build();
+    const pair = rivals(n);
+    // チーム戦: 出せるマシンが 2 台そろうまで遊べない（ADR-203）。札には理由を出し、押すと足し方の案内へ
+    const team = this.hk.team();
+    const teamTile = this.tile(
+      'team',
+      art('', ...(team ?? [me]).map((b) => portrait(b, 0, 'hpic', 320))),
+      [h('span', '', t(team ? 'teamSub' : 'teamLock'))],
+      t('teamBadge'),
+    );
+    if (!team) {
+      teamTile.classList.add('locked');
+      teamTile.querySelector('.hsub')?.classList.add('why');
+    }
+    $('playBody').replaceChildren(
+      this.tile('versus', duel(me, n.opp), this.progress(n)),
       this.freeTile(),
       // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）
-      tile('run', art(portrait(me, 0, 'hpic', 320)), [h('span', '', t('runSub'))], t('runBadge')),
-      // チーム戦（2 対 2）: 自分と相棒の 2 台を並べる（team-screen.ts、ADR-196）
-      tile(
-        'team',
-        art(portrait(me, 0, 'hpic', 320), portrait(this.hk.mate(), 0, 'hpic', 320)),
-        [h('span', '', t('teamSub'))],
-        t('teamBadge'),
-      ),
-      h('div', 'hgroup g-prep', t('homePrep')),
-      tile('garage', art(portrait(me, 0, 'hpic', 320)), [h('span', '', me.name)]),
-      tile('shop', shelf, [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
-      tile(
+      this.tile('run', art('', portrait(me, 0, 'hpic', 320)), [h('span', '', t('runSub'))], t('runBadge')),
+      teamTile,
+      this.tile(
         'watch',
-        art(portrait(pair[0], 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(pair[1], 1, 'hpic', 320)),
+        art('', portrait(pair[0], 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(pair[1], 1, 'hpic', 320)),
         [h('span', '', t('watchSub'))],
       ),
     );
   }
 
   /**
-   * フリー対戦の札（ADR-147: 稼ぐ場はリーグの表と分けてホームから1回で入る）。
+   * フリー対戦の札（ADR-147: 稼ぐ場はリーグの表と分ける。今は「対戦」の中、ADR-204）。
    * 絵は勝てばもらえるコインの数。押せばすぐ今のリーグの誰かと試合。組みが重すぎれば理由を出して押せない
    */
   private freeTile(): HTMLButtonElement {
@@ -226,7 +253,7 @@ export class MenuScreens {
   private scout = false;
 
   private versus(): void {
-    renderHead($('versusLeft'), 'versus', () => this.hk.go('home'));
+    renderHead($('versusLeft'), 'versus', () => this.hk.go('play'));
     const n = this.hk.next();
     const me = this.hk.build();
     const lg = n.league;
@@ -234,9 +261,8 @@ export class MenuScreens {
 
     const side = (b: Build, s: 0 | 1, who: string) => {
       const c = h('div', 'vsside s' + s);
-      // 相手は、名前の下に型の一言（どう戦ってくるか。日本語のデータだけ）。大きさの名前は付けない（ADR-202）
-      const tip = s === 1 && b.tip && getLang() !== 'en' ? b.tip : '';
-      c.append(portrait(b, s, 'vspic', 240), h('b', '', who), ...(tip ? [h('span', '', tip)] : []));
+      // 絵と名前だけ（大きさの名前・相手の型の一言は付けない、ADR-202）
+      c.append(portrait(b, s, 'vspic', 240), h('b', '', who));
       return c;
     };
     const stage = h('div', 'vsstage');
@@ -269,7 +295,7 @@ export class MenuScreens {
       b.onclick = go;
       return b;
     };
-    // フリー対戦はホームの札へ移した（ADR-147）。ここはリーグの試合だけ（全制覇の後は大きいボタンがフリー対戦）
+    // フリー対戦は「対戦」の札へ移した（ADR-147・204）。ここはリーグの試合だけ（全制覇の後は大きいボタンがフリー対戦）
     act.append(btn('secondary', t('rebuild'), () => this.hk.go('garage')));
     const go = btn('primary', t(n.retry ? 'retry' : lg ? 'fight' : 'freeFight'), () =>
       this.hk.fight(lg ? 'league' : 'free'),
@@ -322,7 +348,7 @@ export class MenuScreens {
   }
 
   private watch(): void {
-    renderHead($('watchLeft'), 'watch', () => this.hk.go('home'));
+    renderHead($('watchLeft'), 'watch', () => this.hk.go('play'));
     const grid = h('div', 'wgrid');
     grid.append(...watchPanel({ predict: this.hk.predict, watch: this.hk.watch, pair: rivals(this.hk.next()) }));
     $('watchBody').replaceChildren(grid);

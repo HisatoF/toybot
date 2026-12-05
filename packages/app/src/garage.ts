@@ -144,7 +144,7 @@ export class GarageScreen {
 
     this.renderStats();
 
-    renderHead(this.navEl, this.dest, () => this.onHome(), 'navHome');
+    renderHead(this.navEl, this.dest, () => this.onHome());
     // 下の挑戦ボタンは組むときだけ（買う間は隠す、1画面1目的）
     this.foot.hidden = this.dest === 'shop';
     // 店は品の札を並べるので右の枠を広げる（展示台は小さくなっても付けた姿は見える）
