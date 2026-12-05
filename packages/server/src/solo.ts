@@ -157,7 +157,7 @@ export function enchantLoot(store: Store, account: string, lootId: number, lock:
   const acc = store.accountById(account);
   if (!acc) throw new ServerError(401, 'ログインしていない');
   const x = enchant(acc.save.wallet, SHOP, GAME_DATA, lootId, lock, acc.save.progress.league, rngF(rand() >>> 0));
-  if (!x) throw new ServerError(409, 'エンチャントできない（拾い物がない・コインかかけら・固定の印が足りない）');
+  if (!x) throw new ServerError(409, 'エンチャントできない（拾い物がない・コインかかけら・固定シールが足りない）');
   const save = { ...acc.save, wallet: x.wallet };
   store.setSave(account, save);
   return { save, ench: x.ench };
