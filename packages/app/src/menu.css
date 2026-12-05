@@ -419,6 +419,73 @@
 .bkl.next {
   stroke: var(--glow);
 }
+/* 勝ち上がった直後の動き（ADR-189。bracket.ts の anim）: いま終わった回戦の線が伸びる → 負けた札が薄くなる → 次の自分の試合が光る */
+.bracket {
+  --bk-anim: 1;
+}
+.bracket.auto {
+  cursor: pointer;
+}
+.bkl.fresh {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: bkdraw 0.7s var(--ease-out) forwards;
+  animation-delay: calc(0.3s + var(--i, 0) * 0.07s);
+}
+@keyframes bkdraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.bkc.fresh-out,
+.bkqual .qc.fresh-out {
+  animation: bkout 0.5s 1.3s both;
+}
+@keyframes bkout {
+  from {
+    opacity: 1;
+  }
+}
+.bkl.fresh-next {
+  animation: bknext 0.5s 1.8s both;
+}
+@keyframes bknext {
+  from {
+    stroke: var(--fill-3);
+  }
+}
+.bkc.fresh-now,
+.bkqual .qc.fresh-now {
+  animation: bknow 0.6s 1.8s 2 both;
+}
+@keyframes bknow {
+  50% {
+    opacity: 0.45;
+  }
+}
+/* 動きを減らす設定のときは、動かさずに結果だけ見せる */
+html.reduce-motion .bracket {
+  --bk-anim: 0;
+}
+html.reduce-motion .bkl.fresh,
+html.reduce-motion .bkl.fresh-next,
+html.reduce-motion .fresh-out,
+html.reduce-motion .fresh-now {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.full-motion) .bracket {
+    --bk-anim: 0;
+  }
+  html:not(.full-motion) .bkl.fresh,
+  html:not(.full-motion) .bkl.fresh-next,
+  html:not(.full-motion) .fresh-out,
+  html:not(.full-motion) .fresh-now {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
 .bkbg {
   fill: var(--fill-1);
   stroke: var(--edge);

@@ -69,7 +69,37 @@ export class MenuScreens {
     $(`${p}Money`).replaceChildren(moneyChip(this.hk.money()));
   }
 
+  /** リーグで勝った直後か（次に対戦の画面を描くとき、勝ち上がりの動きを付ける。ADR-189） */
+  private fresh = false;
+  private timer = 0;
+  won(): void {
+    this.fresh = true;
+  }
+  get pending(): boolean {
+    return this.fresh;
+  }
+  /**
+   * 対戦の画面で勝ち上がりを見せてから then を呼ぶ（表を押せばすぐ）。見せる動きがなければ、すぐ呼ぶ。
+   * 待っている間にほかの画面へ移ったら、呼ばない
+   */
+  advance(then: () => void): void {
+    const scr = $('versusScr'),
+      box = scr.querySelector<HTMLElement>('.bracket');
+    clearTimeout(this.timer);
+    if (scr.hidden || !box?.querySelector('.fresh, .fresh-out')) return then();
+    const reduced = getComputedStyle(box).getPropertyValue('--bk-anim').trim() === '0';
+    const go = () => {
+      clearTimeout(this.timer);
+      box.onclick = null;
+      if (!scr.hidden && box.isConnected) then();
+    };
+    box.classList.add('auto');
+    box.onclick = go;
+    this.timer = window.setTimeout(go, reduced ? 700 : 2600);
+  }
+
   render(p: MenuPlace): void {
+    clearTimeout(this.timer);
     this.money(p);
     if (p === 'home') this.home();
     else if (p === 'versus') this.versus();
@@ -272,7 +302,10 @@ export class MenuScreens {
     );
     cp.disabled = !this.hk.cup;
     top.append(rk, cp);
-    $('versusBody').replaceChildren(top, bracket(n, me), bar);
+    // 画面を出すときは続けて 2 回描くことがあるので（描く・文言の書き直し）、印を消すのは少し後にする
+    const anim = this.fresh;
+    if (anim) setTimeout(() => (this.fresh = false));
+    $('versusBody').replaceChildren(top, bracket(n, me, anim), bar);
   }
 
   private watch(): void {

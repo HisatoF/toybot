@@ -198,6 +198,7 @@ function onResult(
   if (online && ticket) online.addMatch(ticket, kind, rec);
   saveWallet((wallet = x.state.wallet));
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
+  if (kind === 'league' && win === 0) menus.won();
   const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
   const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
   const note = x.outcome ? leagueNote(win, before.league, x.outcome, x.rewards, progress, itemName) : undefined;
@@ -236,7 +237,9 @@ const battle = new BattleScreen(
   () => {
     shownNext = null;
     garage.setNext(garageNext());
-    startFight(garage.build, lastKind);
+    // リーグ戦は、トーナメントの表で勝ち上がりを見せてから次の試合へ（ADR-189）
+    if (lastKind === 'league' && menus.pending) show('versus');
+    menus.advance(() => startFight(garage.build, lastKind));
   },
 );
 /** 結果の札の案内（ADR-178）: 直して同じ相手と再戦、または店へ */
