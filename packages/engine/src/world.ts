@@ -5,6 +5,7 @@ import type {
   Belt,
   CounterRule,
   PaceRule,
+  SituRule,
   FrameRecord,
   MotionRules,
   Obstacle,
@@ -63,6 +64,8 @@ export interface World {
   counter: CounterRule | null;
   /** 動きの緩急（rules.pace、ADR-175）。無しなら今までどおり */
   pace: PaceRule | null;
+  /** 試合の流れを読む条件の線（rules.situ に既定の値を重ねたもの、ADR-187） */
+  situ: SituRule;
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */
   leap: { mul: number; cd: number } | null;
   lob: { spd: number } | null;

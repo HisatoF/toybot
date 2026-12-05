@@ -86,6 +86,15 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return ctx.t - (me.evRead ?? -99) <= ctx.justWindow;
     case 'chain5':
       return me.chainN >= 5 && ctx.t - me.lastHit <= 1.5;
+    // 試合の流れを読む条件（ADR-187）: 試合の流れを見て作戦を切り替える（押されたら勝負に出る・押したら守る・届かなければ詰め方を変える）
+    case 'behind':
+      return me.hp / me.s.hp <= en.hp / en.s.hp - ctx.situ.lead;
+    case 'ahead':
+      return me.hp / me.s.hp >= en.hp / en.s.hp + ctx.situ.lead;
+    case 'noreach':
+      return me.farSince !== undefined && ctx.t - me.farSince >= ctx.situ.reach;
+    case 'late':
+      return ctx.t >= ctx.situ.late;
   }
   return false;
 }
@@ -98,6 +107,8 @@ export function updateRangeConds(ctx: World, me: Machine, d: number): void {
     R = me.s.p.main.range;
   me.farOn = me.farOn && B ? d > R - B : d > R;
   me.nearOn = me.nearOn && B ? d < 120 + B : d < 120;
+  // 条件「敵に届かない時間が続く」（ADR-187）のために、射程外になった時刻を覚える
+  me.farSince = me.farOn ? (me.farSince ?? ctx.t) : undefined;
 }
 export function pick(ctx: World, me: Machine, en: Machine, d: number, role: Role): [ActionKey | null, number] {
   const list = me.b.chips[role];

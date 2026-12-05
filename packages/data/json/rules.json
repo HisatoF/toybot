@@ -79,5 +79,10 @@
     "minRatio": 1.5,
     "pin": 50,
     "tick": 0.5
+  },
+  "situ": {
+    "lead": 0.15,
+    "reach": 3,
+    "late": 12
   }
 }

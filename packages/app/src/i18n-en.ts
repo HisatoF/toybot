@@ -42,6 +42,10 @@ export const CONDS_EN: Record<string, string> = {
   chain3: 'My combo ≥ 3 hits',
   chain5: 'My combo ≥ 5 hits',
   shrink: 'Arena shrinking (shrinking stages only)',
+  behind: 'I am losing (HP 15% behind)',
+  ahead: 'I am winning (HP 15% ahead)',
+  noreach: 'Enemy out of reach for 3s',
+  late: 'Late in the match (from 12s)',
 };
 
 /** 車体とパーツの英語名（data の chassis.json・parts.json の鍵ごと）。パーツや車体を足したら、ここに 1 行足す */

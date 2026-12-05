@@ -120,6 +120,8 @@ export interface Machine {
   subCharge?: number;
   /** 押す技で押されている間（この時刻まで）。この間だけ、押しが端を越える */
   shoveT?: number;
+  /** 射程外になった時刻（条件「敵に届かない時間が続く」、ADR-187）。射程の内にいる間は未定義 */
+  farSince?: number;
 }
 
 /** 場に置かれるものの共通部分。o は持ち主（0 = 先手、1 = 後手） */
