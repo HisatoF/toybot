@@ -258,6 +258,14 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     if (!k) continue;
     k.scale.setScalar(PACK_SCALE);
     add(k, (b.frame === 'L' ? 0 : rear) + px * R, top, (back ? 1 : -1) * pz * R);
+    // バギーは車体が細く、背負い物が幅からはみ出すので、下に荷台の板を敷く（後ろの車輪の上では泥よけに見える、ADR-200）
+    if (b.frame === 'S')
+      add(
+        rbox(0.84 * R, 0.1 * R, 0.84 * R, mat(INK, { rough: 0.6 }), 0.03 * R),
+        k.position.x,
+        top + 0.04 * R,
+        k.position.z,
+      );
     if (key === b.sub) port = k.position.clone().setY(top + 0.4 * PACK_SCALE * R);
     back++;
   }

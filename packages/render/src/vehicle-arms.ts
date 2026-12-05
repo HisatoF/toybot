@@ -43,15 +43,18 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(tank, 0.56 * R, 0.21 * R);
     },
   },
+  // ロングライフル: 細い1本の筒。先に横向きの口金（上から見ると T の字）、上に大きな照準器。
+  // 同じ長物の照準レーザー（2枚の板と赤い芯）と、輪郭で分ける（ADR-200）
   rifle: {
     muzzle: { x: 2.07 },
     build: ({ R, ink, steel, add, tube }) => {
       add(tube(0.08, 0.09, 1.75, 8, ink), 1.07 * R);
-      add(tube(0.14, 0.14, 0.3, 8, steel), 1.86 * R);
-      add(tube(0.12, 0.12, 0.08, 8, ink), 2.03 * R);
-      // 照準器（上の小さな筒）
-      add(tube(0.07, 0.07, 0.5, 8, steel), 0.7 * R, 0.17 * R);
-      add(tube(0.055, 0.055, 0.02, 8, mat('#8FD3E8', { emissive: '#2A6A80' })), 0.96 * R, 0.17 * R);
+      add(tube(0.12, 0.12, 0.2, 8, steel), 1.8 * R);
+      add(rbox(0.16 * R, 0.16 * R, 0.56 * R, steel, 0.04 * R), 1.98 * R);
+      // 照準器（上の太い筒。前が広い）
+      add(tube(0.1, 0.1, 0.55, 8, steel), 0.72 * R, 0.22 * R);
+      add(tube(0.15, 0.1, 0.12, 8, steel), 1.05 * R, 0.22 * R);
+      add(tube(0.12, 0.12, 0.02, 8, mat('#8FD3E8', { emissive: '#2A6A80' })), 1.115 * R, 0.22 * R);
     },
   },
   // ばらまきショット: 横に平たく開いたラッパ口（弾が横へ広がる）。上から見ても扇の形で分かる
@@ -89,15 +92,19 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(ball, 1.5 * R);
     },
   },
+  // 照準レーザー: 2枚の細い板のあいだに、赤く光る芯。根元に発振器の箱、先に大きな赤いレンズ（ひし形）。
+  // 上から見ると 2 本の線とそのあいだの赤（ライフルは 1 本の線と T の字の口金）
   laser: {
     muzzle: { x: 2.27 },
     build: ({ R, ink, steel, add, tube }) => {
-      add(rbox(1.9 * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), 1.15 * R);
-      for (const x of [0.6, 1.1, 1.6]) add(tube(0.15, 0.15, 0.08, 8, steel), x * R);
-      add(
-        new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 * R, 1), mat('#FF5A5A', { emissive: '#B01818' })),
-        2.12 * R,
-      );
+      const red = mat('#FF5A5A', { emissive: '#B01818' });
+      add(rbox(0.42 * R, 0.3 * R, 0.5 * R, ink, 0.05 * R), 0.56 * R);
+      for (const z of [-0.18, 0.18]) add(rbox(1.36 * R, 0.2 * R, 0.07 * R, ink, 0.02 * R), 1.4 * R, 0, z * R);
+      add(tube(0.05, 0.05, 1.3, 6, red), 1.4 * R).castShadow = false;
+      for (const x of [1.05, 1.6]) add(rbox(0.07 * R, 0.25 * R, 0.46 * R, steel, 0.02 * R), x * R);
+      const lens = new THREE.Mesh(new THREE.OctahedronGeometry(0.21 * R), red);
+      lens.castShadow = true;
+      add(lens, 2.1 * R);
     },
   },
   // ここから近接（弾は撃たない。砲口は先端の位置）

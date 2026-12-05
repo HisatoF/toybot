@@ -209,7 +209,8 @@ function legTrim(
   const heavy = frame === 'L';
   const fire = mat('#FF9A3C', { emissive: '#B04A10' });
   if (trim === 'spoiler') {
-    // ダッシュ: 後ろへ流れる赤い尾びれ2枚（外へ開く）。バギーと装甲車は後ろの面から、重機は運転台の左右
+    // ダッシュ: 後ろへ流れる赤い尾びれ2枚（外へ大きく開く）。バギーと装甲車は後ろの面から、重機は運転台の左右。
+    // 前から見ても左右に赤い耳として見える高さと開きにする（ブースターの噴射口と、前からの絵でも分ける、ADR-200）
     const fin = new THREE.Shape();
     fin.moveTo(0, 0);
     fin.lineTo(0, 0.55 * R);
@@ -218,11 +219,11 @@ function legTrim(
     fin.lineTo(-0.2 * R, 0);
     fin.closePath();
     for (const s of [-1, 1]) {
-      const f = chamfer(fin, 0.09 * R, mat('#E05A4F', { rough: 0.35 }), 0.02 * R);
-      f.rotation.x = s * 0.32;
+      const f = chamfer(fin, 0.1 * R, mat('#E05A4F', { rough: 0.35 }), 0.02 * R);
+      f.rotation.x = s * 0.55;
       // 車体の低いバギーほど小さく（車体の高さとのつり合い）
-      f.scale.setScalar(frame === 'S' ? 0.7 : heavy ? 1 : 0.78);
-      put(f, rearX + (heavy ? 0.5 : 0) * R, hull.top - (heavy ? 0.02 : 0.35), s * (hull.halfW - (heavy ? 0.1 : 0.06)));
+      f.scale.setScalar(frame === 'S' ? 0.96 : heavy ? 1.1 : 0.98);
+      put(f, rearX + (heavy ? 0.5 : 0) * R, hull.top - (heavy ? 0.02 : 0.3), s * (hull.halfW - (heavy ? 0.1 : 0.02)));
     }
   } else if (trim === 'blink') {
     // テレポ: 高い柱の上の、横向きの光る輪（2重）と玉。背負い物と運転台より高く、どの向きからも見える
@@ -268,7 +269,7 @@ function legTrim(
   } else {
     // ブースター: 後ろへ開いた大きな噴射口2つ（暗い金属のラッパ・銀の縁・奥の赤い光）。
     // バギーと装甲車は後ろの面の左右の角（まん中のぜんまいの鍵に当たらず、横へ少しはみ出して前からも見える所）、重機は車体の横に抱える
-    const rb = frame === 'S' ? 0.24 : heavy ? 0.32 : 0.29;
+    const rb = frame === 'S' ? 0.27 : heavy ? 0.32 : 0.29;
     const neck = heavy ? 0.5 : 0.14;
     for (const s of [-1, 1]) {
       const z = s * (heavy ? hull.halfW + 0.2 : hull.halfW - (frame === 'S' ? 0 : 0.07));
@@ -288,6 +289,17 @@ function legTrim(
       glow.rotation.z = Math.PI / 2;
       glow.castShadow = false;
       put(glow, x - (neck + 0.44) * R, y, z);
+      // 前を向いた空気の取り入れ口（橙の縁）: 車体の横に張り出し、前からの絵でも「噴射で走る」と読める
+      const sx = heavy ? x + 0.36 * R : x + 0.62 * R;
+      const sz = s * (hull.halfW + (heavy ? 0.2 : 0.1));
+      const sy = heavy ? y : hull.top - 0.14;
+      const duct = rbox(0.5 * R, 0.24 * R, 0.2 * R, chrome(METAL, 0.35), 0.05 * R);
+      put(duct, sx, sy, sz);
+      const mouth = rbox(0.05 * R, 0.3 * R, 0.26 * R, mat('#F08A3C', { rough: 0.4 }), 0.02 * R);
+      put(mouth, sx + 0.26 * R, sy, sz);
+      const dark = rbox(0.02 * R, 0.2 * R, 0.16 * R, mat(INK), 0.01 * R);
+      dark.castShadow = false;
+      put(dark, sx + 0.29 * R, sy, sz);
     }
   }
 }
