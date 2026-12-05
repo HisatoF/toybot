@@ -31,14 +31,16 @@ export interface MainLook {
 
 /** 主武器の見た目の表（data の parts.json の main と同じ名前）。足すときはここに1つ足す */
 export const MAIN_LOOKS: Record<string, MainLook> = {
+  // ポップブラスター: 短く太い1本（空気でっぽう）。上に空気だまりの玉、口は銀の口金
   blaster: {
-    muzzle: { x: 1.31, z: [-0.19, 0.19] },
+    muzzle: { x: 1.14 },
     build: ({ R, ink, steel, add, tube }) => {
-      for (const z of [-0.19, 0.19]) {
-        add(tube(0.085, 0.085, 1.0, 8, ink), 0.78 * R, 0, z * R);
-        add(tube(0.11, 0.11, 0.14, 8, steel), 1.24 * R, 0, z * R);
-      }
-      add(rbox(0.2 * R, 0.12 * R, 0.52 * R, steel, 0.03 * R), 0.72 * R);
+      add(tube(0.15, 0.17, 0.55, 10, ink), 0.72 * R);
+      add(tube(0.23, 0.19, 0.16, 10, steel), 1.06 * R);
+      add(tube(0.2, 0.2, 0.07, 10, steel), 0.62 * R);
+      const tank = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 * R, 1), mat('#E8E4DA', { rough: 0.35 }));
+      tank.castShadow = true;
+      add(tank, 0.56 * R, 0.21 * R);
     },
   },
   rifle: {
@@ -52,19 +54,20 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(tube(0.055, 0.055, 0.02, 8, mat('#8FD3E8', { emissive: '#2A6A80' })), 0.96 * R, 0.17 * R);
     },
   },
+  // ばらまきショット: 横に平たく開いたラッパ口（弾が横へ広がる）。上から見ても扇の形で分かる
   scatter: {
-    muzzle: { x: 1.16 },
-    build: ({ R, ink, steel, tube, g }) => {
-      for (const a of [-0.3, 0, 0.3]) {
-        const p = new THREE.Group();
-        p.rotation.y = a;
-        const b = tube(0.075, 0.1, 0.9, 8, ink);
-        b.position.x = 0.65 * R;
-        const m = tube(0.125, 0.11, 0.12, 8, steel);
-        m.position.x = 1.1 * R;
-        p.add(b, m);
-        g.add(p);
-      }
+    muzzle: { x: 1.27 },
+    build: ({ R, ink, steel, add, tube }) => {
+      add(tube(0.12, 0.13, 0.5, 8, ink), 0.66 * R);
+      const bell = add(tube(0.42, 0.12, 0.4, 12, steel), 1.07 * R);
+      bell.scale.x = 0.5;
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(0.42 * R, 0.045 * R, 5, 14), mat(METAL, { rough: 0.4 }));
+      lip.rotation.y = Math.PI / 2;
+      lip.scale.y = 0.5;
+      lip.castShadow = true;
+      add(lip, 1.27 * R);
+      const hole = add(tube(0.36, 0.36, 0.02, 12, mat(INK)), 1.265 * R);
+      hole.scale.x = 0.5;
     },
   },
   cannon: {
@@ -118,16 +121,18 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
         add(rbox(0.3 * R, 0.38 * R, 0.04 * R, mat(METAL, { rough: 0.4 }), 0.01 * R), 1.26 * R, 0, z * R);
     },
   },
+  // ガトリング: 輪に束ねた6本の砲身と、横の弾の箱
   gatling: {
-    muzzle: { x: 1.4 },
+    muzzle: { x: 1.45 },
     build: ({ R, ink, steel, add, tube }) => {
-      for (let k = 0; k < 4; k++) {
-        const a = (k / 4) * Math.PI * 2 + 0.78;
-        add(tube(0.065, 0.065, 1.15, 6, ink), 0.82 * R, Math.sin(a) * 0.13 * R, Math.cos(a) * 0.13 * R);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        add(tube(0.055, 0.055, 1.0, 6, ink), 0.95 * R, Math.sin(a) * 0.17 * R, Math.cos(a) * 0.17 * R);
       }
-      add(tube(0.26, 0.26, 0.1, 10, steel), 1.2 * R);
-      add(tube(0.26, 0.26, 0.1, 10, steel), 0.72 * R);
-      add(tube(0.3, 0.3, 0.24, 10, steel), 0.38 * R);
+      add(tube(0.26, 0.26, 0.1, 12, steel), 1.3 * R);
+      add(tube(0.26, 0.26, 0.1, 12, steel), 0.9 * R);
+      add(tube(0.31, 0.31, 0.26, 12, steel), 0.5 * R);
+      add(rbox(0.36 * R, 0.26 * R, 0.22 * R, mat('#8A91AD', { rough: 0.45 }), 0.04 * R), 0.5 * R, -0.02 * R, 0.38 * R);
     },
   },
   drill: {
@@ -249,8 +254,8 @@ export const DEFENSE_LOOKS: Record<string, DefenseFamily> = {
 };
 
 /**
- * 構えの盾・反射板（構えると前に出る）。面は +x を向く。
- * 盾は読み・防御の紫（火花の色と同じ仲間）、反射板ははね返しの水色の鏡
+ * 構えの盾・反射板（構えると前に出る。畳んでいる間は面を外へ向けて横に付ける）。面は +x を向く。
+ * 盾は丸い円盤（読み・防御の紫。火花の色と同じ仲間）、反射板は四角い鏡（はね返しの明るい水色と光の筋）
  */
 export function guardPlate(defense: string, R: number): THREE.Group {
   const g = new THREE.Group();
@@ -262,16 +267,33 @@ export function guardPlate(defense: string, R: number): THREE.Group {
     rim.rotation.y = Math.PI / 2;
     rim.castShadow = true;
     g.add(rim);
-    const boss = cyl(0.16 * R, 0.2 * R, 0.1 * R, 8, chrome());
+    const boss = cyl(0.2 * R, 0.27 * R, 0.14 * R, 8, chrome());
     boss.rotation.z = -Math.PI / 2;
-    boss.position.x = 0.09 * R;
+    boss.position.x = 0.1 * R;
     g.add(boss);
   } else {
     const frame = rbox(0.12 * R, 0.96 * R, 1.46 * R, mat(METAL, { rough: 0.45 }), 0.05 * R);
     g.add(frame);
-    const mirror = rbox(0.06 * R, 0.8 * R, 1.3 * R, mat('#BFE6F2', { rough: 0.08, metal: 0.9 }), 0.02 * R);
+    // 鏡: 明るい水色の面に、斜めの白い光の筋2本（暗い板に見えないよう、自分でも少し光らせる）
+    const mirror = rbox(
+      0.06 * R,
+      0.8 * R,
+      1.3 * R,
+      mat('#BFE6F2', { rough: 0.15, metal: 0.2, emissive: '#3A7E96' }),
+      0.02 * R,
+    );
     mirror.position.x = 0.06 * R;
     g.add(mirror);
+    for (const [z, len] of [
+      [-0.18, 0.62],
+      [0.12, 0.4],
+    ]) {
+      const shine = box(0.02 * R, len * R, 0.09 * R, mat('#FFFFFF', { emissive: '#8FB8C4' }));
+      shine.castShadow = false;
+      shine.rotation.x = 0.7;
+      shine.position.set(0.095 * R, 0, z * R);
+      g.add(shine);
+    }
   }
   return g;
 }

@@ -330,8 +330,8 @@ export class BattleView {
       if (rig.guardPart) {
         const g = s.guard ? 1 : 0;
         rig.guardPart.position.set(R * (0.1 + 1.1 * g), rig.guardPart.position.y, R * 0.85 * (1 - g));
-        rig.guardPart.rotation.y = g ? 0 : Math.PI / 2;
-        rig.guardPart.scale.setScalar(g ? 1 : 0.6);
+        rig.guardPart.rotation.y = g ? 0 : -Math.PI / 2;
+        rig.guardPart.scale.setScalar(g ? 1 : 0.75);
       }
       (rig.ring.material as THREE.MeshBasicMaterial).opacity = s.dodging ? 0.35 : 0.9;
       rig.ring.position.y = 0.6;
