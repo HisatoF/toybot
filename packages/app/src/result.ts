@@ -146,7 +146,10 @@ function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number
   const box = document.createElement('details');
   box.className = 'rview';
   box.open = open;
-  box.append(h('summary', '', t('rvTitle')));
+  const sum = h('summary', '', t('rvTitle'));
+  // 自分で開いたときは、振り返りを札の上へ寄せる（数字の表の下に隠れて、チップの行が 1〜2 行しか見えないため）
+  sum.onclick = () => requestAnimationFrame(() => box.open && box.scrollIntoView({ block: 'start' }));
+  box.append(sum);
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const bar = (cls: string, label: string, share: number, note = '', go?: () => void) => {
     const row = h(go ? 'button' : 'div', 'rvrow ' + cls + (go ? ' go' : ''));
