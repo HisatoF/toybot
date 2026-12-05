@@ -5,7 +5,9 @@
 import type { BattleEvent, Build } from '@toybot/types';
 import { readMachine } from '@toybot/record';
 import type { BattleView } from '@toybot/render';
-import { actionName, npcName, t } from './i18n';
+import { GAME_DATA } from '@toybot/data';
+import { actionName, npcName, partName, t } from './i18n';
+import { partIcon, partKind } from './part-icons';
 import { specialName } from './special-text';
 import { momentAt, momentsOf, type Moment } from './moments';
 
@@ -140,7 +142,9 @@ export function clearClock(
 
 export class Hud {
   /** 上の端の名札（誰がどちらかだけ。耐久は頭上で見る） */
-  private plates: { box: HTMLElement; name: HTMLElement; sub: HTMLElement }[] = [];
+  private plates: { box: HTMLElement; name: HTMLElement; sub: HTMLElement; gear: HTMLElement }[] = [];
+  /** 頭上の耐久の札の位置（下の辺の真ん中と、幅の半分）。ダメージの数字が札に重ならないように使う */
+  private overAt: { x: number; y: number; hw: number }[] = [];
   private overs: Over[] = [];
   private timer: HTMLElement;
   /** 実況の札（先制・逆転・追い上げ・あとわずか）と、その試合の山場の一覧 */
@@ -157,7 +161,7 @@ export class Hud {
   ) {
     for (const side of ['a', 'b']) {
       const p = el(`plate ${side}`, root);
-      this.plates.push({ box: p, name: el('name', p), sub: el('sub', p) });
+      this.plates.push({ box: p, name: el('name', p), sub: el('sub', p), gear: el('gear', p) });
       const box = el(`over ${side}`, root);
       const tag = el('tag', box);
       const g = el('ohp', box);
@@ -197,6 +201,17 @@ export class Hud {
     m.builds.forEach((b, k) => {
       this.plates[k].name.textContent = m.mine && k === 0 ? b.name : npcName(b.name);
       this.plates[k].sub.textContent = m.frameNames[k];
+      // 装備のアイコン（主武器・サブ武器・装置・防御。付けていない物は出さない）: 相手が何を積んでいるかを、試合中に確かめられる
+      const gear = this.plates[k].gear;
+      gear.replaceChildren();
+      for (const s of ['main', 'sub', 'device', 'defense'] as const) {
+        const part = GAME_DATA.parts[s][b[s]];
+        if (!part || b[s] === 'none') continue;
+        const g = el('gi', gear, 'span');
+        g.innerHTML = partIcon(partKind(s, part), 18);
+        g.title = partName(b[s], part.name);
+        g.setAttribute('aria-label', g.title);
+      }
     });
   }
 
@@ -266,6 +281,7 @@ export class Hud {
     const under = clearClock(at, { l: tl, r: tl + tm.offsetWidth, b: tm.offsetTop + tm.offsetHeight }, CLOCK_W);
     const before = frames[Math.max(0, i - 14)];
     const prev = [readMachine(before.a), readMachine(before.b)];
+    this.overAt = at.map((p, k) => ({ x: p.x, y: p.y, hw: k === this.focus ? 108 : 82 }));
     snaps.forEach((s, k) => {
       const o = this.overs[k];
       const hp = Math.max(0, s.hp),
@@ -385,8 +401,14 @@ export class Hud {
       p.textContent = text;
       p.style.color = color;
       p.style.fontSize = `${size}px`;
-      p.style.left = `${at.x + 14}px`;
-      p.style.top = `${at.y - k * 30 + dy}px`;
+      const left = at.x + 14;
+      let top = at.y - k * 30 + dy;
+      // 頭上の耐久の札に重なるなら、札の下へ出す（数字で耐久が読めなくならないように）
+      const ph = size * 1.3;
+      for (const o of this.overAt)
+        if (Math.abs(left - o.x) < o.hw + 26 && top > o.y - 38 && top - ph < o.y + 2) top = o.y + ph + 4;
+      p.style.left = `${left}px`;
+      p.style.top = `${top}px`;
       p.style.opacity = String(Math.min(1, (1 - k) * 1.6));
       // ぽんと大きく出てから落ち着く
       const sc = k < 0.1 ? 0.5 + (k / 0.1) * 0.8 : Math.max(1, 1.3 - (k - 0.1) * 2);

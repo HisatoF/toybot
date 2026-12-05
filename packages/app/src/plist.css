@@ -103,6 +103,8 @@
   background: none;
   border: 0;
   border-radius: var(--r-pill);
+  /* 押す所は高さ 32px 以上 */
+  min-height: 32px;
   padding: 4px 8px;
   white-space: nowrap;
   cursor: pointer;
@@ -520,7 +522,7 @@
 .stile small {
   font-size: var(--fs-xs);
   font-weight: 800;
-  opacity: 0.6;
+  opacity: 0.72;
 }
 .stile b {
   font-size: var(--fs-xl);
@@ -528,6 +530,10 @@
 }
 .stile.cost {
   color: var(--muted);
+}
+/* 色でもう薄くしてあるので、小さい文字の透明度は重ねない */
+.stile.cost small {
+  opacity: 1;
 }
 .stile.bad {
   color: var(--b-fg);
@@ -603,7 +609,6 @@
 }
 .qnone small {
   font-size: var(--fs-xs);
-  opacity: 0.8;
 }
 .qcards {
   display: grid;

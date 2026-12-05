@@ -385,9 +385,21 @@
   margin: 0;
 }
 .vstop .lgrow {
+  /* 残りの幅を全部使い、入り切らない分は横に送れる（右のボタンの下に潜らない）。端のぼかしは「続きがある」の合図 */
+  flex: 1;
+  min-width: 0;
   flex-wrap: nowrap;
   overflow-x: auto;
+  scrollbar-width: none;
   margin: 0;
+  padding-right: 28px;
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 1) calc(100% - 36px), transparent);
+}
+.vstop .lgrow::-webkit-scrollbar {
+  display: none;
+}
+.vstop .vsrank {
+  flex: none;
 }
 .vstop .lgchip {
   flex: none;

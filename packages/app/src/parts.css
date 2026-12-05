@@ -53,7 +53,7 @@
 .slot small {
   font-size: var(--fs-xs);
   font-weight: 800;
-  opacity: 0.6;
+  opacity: 0.72;
 }
 .slot b {
   font-size: var(--fs-sm);
@@ -142,7 +142,7 @@ details.later > .prow {
 .choose .caret {
   flex: none;
   font-size: var(--fs-xs);
-  opacity: 0.6;
+  opacity: 0.72;
   transition: transform 0.15s;
 }
 .choose.open .caret {
@@ -166,7 +166,7 @@ details.later > .prow {
 .pickpop .pgroup {
   font-size: var(--fs-xs);
   font-weight: 800;
-  opacity: 0.55;
+  opacity: 0.72;
   margin: 6px 4px 4px;
 }
 .pickpop .pgroup:first-child {

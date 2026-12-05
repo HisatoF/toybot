@@ -46,7 +46,7 @@
   right: 18px;
   top: 24px;
   font-size: var(--fs-xs);
-  opacity: 0.5;
+  opacity: 0.72;
   pointer-events: none;
 }
 #gstats {
@@ -89,10 +89,11 @@
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
-#gstats .num span,
+/* 薄くするのは 1 段だけ（中の入れ子まで薄くすると、2 重に掛かって読めなくなる） */
+#gstats .num > span:not(.delta),
 #gstats .k {
   font-size: var(--fs-sm);
-  opacity: 0.7;
+  opacity: 0.72;
 }
 /* 重量・出力: 見出しと数字を左右に、その下に太めの棒 */
 .meter {
@@ -157,8 +158,9 @@
   background: rgba(155, 140, 255, 0.25);
   color: var(--read-ink);
 }
-/* 使える行動は押すと説明が出る */
+/* 使える行動は押すと説明が出る（押す所は高さ 32px 以上） */
 button.pill {
+  min-height: 32px;
   cursor: pointer;
   padding: 4px 10px;
 }
@@ -242,7 +244,7 @@ button.pill.on {
 .group {
   font-size: var(--fs-xs);
   font-weight: 800;
-  opacity: 0.6;
+  opacity: 0.72;
   margin-top: 10px;
   letter-spacing: 0.04em;
 }
@@ -262,8 +264,9 @@ button.pill.on {
     background 0.12s,
     border-color 0.12s;
 }
+/* マウスを載せた行は、少しだけ濃く（濃くしすぎると、増減の数字の色が読みにくくなる） */
 .opt:hover {
-  background: var(--edge);
+  background: var(--fill-2);
 }
 .opt.on {
   border-color: var(--a-fg);
@@ -374,7 +377,7 @@ input.name {
 }
 .note {
   font-size: var(--fs-xs);
-  opacity: 0.6;
+  opacity: 0.72;
   line-height: 1.5;
 }
 .gfoot {
@@ -458,7 +461,7 @@ button:focus-visible {
 }
 .rolehead .dflt {
   font-size: var(--fs-xs);
-  opacity: 0.6;
+  opacity: 0.72;
 }
 .chiprow2 {
   display: flex;
@@ -478,7 +481,7 @@ button:focus-visible {
   place-items: center;
 }
 .chiprow2 .arrow {
-  opacity: 0.5;
+  opacity: 0.72;
 }
 .mini {
   font: inherit;
@@ -608,7 +611,7 @@ details.own .role {
   margin-top: 8px;
 }
 .chiprow2 .mini {
-  opacity: 0.55;
+  opacity: 0.72;
 }
 .chiprow2:hover .mini,
 .chiprow2 .mini:focus-visible {
@@ -843,6 +846,7 @@ details.own .role {
   background: var(--glow);
   border: 0;
   border-radius: var(--r-md);
+  min-height: 32px;
   padding: 6px 16px;
   cursor: pointer;
   box-shadow: 0 3px 0 var(--glow-deep);

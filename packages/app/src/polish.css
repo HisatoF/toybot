@@ -178,7 +178,7 @@ strong {
   right: 18px;
   bottom: 14px;
   font-size: var(--fs-xs);
-  opacity: 0.6;
+  opacity: 0.72;
 }
 #intro.go .iside,
 #intro.go .ivs,
@@ -314,7 +314,7 @@ strong {
 .rrow .rb {
   font-size: var(--fs-xl);
   font-weight: 800;
-  opacity: 0.55;
+  opacity: 0.72;
 }
 .rrow .lead {
   opacity: 1;
@@ -409,9 +409,20 @@ strong {
 }
 .rview summary {
   cursor: pointer;
+  /* 押す所は高さ 32px 以上にする */
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
   font-size: var(--fs-sm);
   font-weight: 800;
   color: var(--muted);
+}
+.rview summary::before {
+  content: '▸';
+}
+.rview[open] summary::before {
+  content: '▾';
 }
 .rvcols {
   display: grid;
@@ -462,7 +473,7 @@ strong {
   background: linear-gradient(90deg, var(--b-fg) calc(var(--w) * 100%), var(--fill-2) 0);
 }
 .rvrow.idle {
-  opacity: 0.6;
+  opacity: 0.72;
 }
 .rvrow.idle .rvnum {
   color: var(--b-fg);
@@ -522,16 +533,27 @@ strong {
   transform: translateY(2px);
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
+/* 再生位置の棒: 見た目は細い棒のまま、押せる高さは 24px（つかみやすくする） */
 #seek {
   -webkit-appearance: none;
   appearance: none;
+  height: 24px;
+  background: none;
+  cursor: pointer;
+}
+#seek::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: var(--r-xs);
   background: linear-gradient(90deg, var(--glow) var(--p, 0%), var(--fill-3) var(--p, 0%));
-  cursor: pointer;
+}
+#seek::-moz-range-track {
+  height: 8px;
+  border-radius: var(--r-xs);
+  background: linear-gradient(90deg, var(--glow) var(--p, 0%), var(--fill-3) var(--p, 0%));
 }
 #seek::-webkit-slider-thumb {
   -webkit-appearance: none;
+  margin-top: -5px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -603,15 +625,21 @@ strong {
   gap: 6px;
   padding: 8px 12px;
   background: transparent;
-  color: var(--muted);
+  /* 選んでいないタブは少し薄く（濃い帯の上でも比 4.5 を超える濃さ） */
+  color: var(--fg);
+  opacity: 0.78;
   transition:
     background 0.15s,
     color 0.15s,
+    opacity 0.15s,
     transform 0.15s var(--ease-spring);
 }
 .tabs button:hover {
-  color: var(--fg);
+  opacity: 1;
   background: var(--fill-1);
+}
+.tabs button.on {
+  opacity: 1;
 }
 .tabs button.on {
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
@@ -693,7 +721,7 @@ strong {
 }
 .group {
   text-transform: none;
-  opacity: 0.55;
+  opacity: 0.72;
   margin-top: 14px;
 }
 .opt {
@@ -899,7 +927,7 @@ strong {
 .rcoach b {
   font-size: var(--fs-xs);
   font-weight: 800;
-  color: var(--glow-deep);
+  color: var(--glow-fg);
 }
 .rcoach p {
   margin: 2px 0 0;

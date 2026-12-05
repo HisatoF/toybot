@@ -286,6 +286,11 @@ export class MenuScreens {
       );
     const top = h('div', 'vstop');
     top.append(...leagueRow(n));
+    // 今いるリーグを、帯の見える所へ寄せる（後半のリーグでは、右へ送った位置から始まる）
+    const lg0 = top.querySelector<HTMLElement>('.lgrow');
+    requestAnimationFrame(() =>
+      lg0?.querySelector<HTMLElement>('.lgchip.now')?.scrollIntoView({ inline: 'center', block: 'nearest' }),
+    );
     // ランクマッチ（常設のレート戦）と世界大会（週1の勝ち抜き戦）の入口（ADR-183）。オフラインのときは押せず、理由を出す
     const rk = btn(
       'secondary vsrank',
