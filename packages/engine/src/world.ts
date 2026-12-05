@@ -69,6 +69,8 @@ export interface World {
   pace: PaceRule | null;
   /** 試合の流れを読む条件の線（rules.situ に既定の値を重ねたもの、ADR-187） */
   situ: SituRule;
+  /** チーム向けの条件と狙いの線（rules.team に既定の値を重ねたもの、ADR-201） */
+  teamRule: import('@toybot/types').TeamRule;
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */
   leap: { mul: number; cd: number } | null;
   lob: { spd: number } | null;

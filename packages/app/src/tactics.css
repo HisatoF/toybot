@@ -256,6 +256,19 @@
   border-radius: var(--r-xs) var(--r-md) var(--r-md) var(--r-xs);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
+/* 狙いの段（チーム戦、ADR-201）: 右の積み木は「狙う相手」。行動と取り違えないよう、陣営の色（味方の青）を混ぜる */
+.tacdo.tacaim {
+  --tac-bg: color-mix(in srgb, var(--a-fg) 42%, var(--fg));
+}
+/* 段の見出しに添える短い言葉（狙いの段の「チーム戦だけ」） */
+.tactag {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
 .tacblk.open {
   outline: 2px solid var(--a-fg);
   outline-offset: 1px;

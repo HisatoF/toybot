@@ -2,7 +2,7 @@
  * 画面の文言（日本語・英語、ADR-095）。文言は必ずこの表を通す。
  * データの名前（NPC・行動・ステージ）の英語もここに置く。データ側に言語の項目を持たせるかは段階3で決める。
  */
-import { GAME_DATA } from '@toybot/data';
+import { AIMS, GAME_DATA } from '@toybot/data';
 import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
@@ -14,7 +14,7 @@ import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
-import { ACTIONS_EN, CHASSIS_EN, CONDS_EN, PARTS_EN } from './i18n-en';
+import { ACTIONS_EN, AIMS_EN, CHASSIS_EN, CONDS_EN, PARTS_EN } from './i18n-en';
 
 export type Lang = 'ja' | 'en';
 
@@ -417,6 +417,9 @@ const FRAMES_EN: Record<string, string> = { S: 'S Buggy', M: 'M Armored car', L:
 /** 大きさの名前（データの frames[大きさ].name） */
 export const frameName = (key: string, ja: string): string => (lang === 'en' ? (FRAMES_EN[key] ?? key) : ja);
 export const condName = (key: string, ja: string): string => (lang === 'en' ? (CONDS_EN[key] ?? key) : ja);
+/** チーム戦の狙い方の名前（狙いの札の右の積み木、ADR-201） */
+export const aimName = (key: string): string =>
+  lang === 'en' ? (AIMS_EN[key] ?? key) : ((AIMS as Record<string, { name: string }>)[key]?.name ?? key);
 export const presetText = (name: string, d: string): [string, string] =>
   lang === 'en' ? (PRESETS_EN[name] ?? [name, '']) : [name, d];
 

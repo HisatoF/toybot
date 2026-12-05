@@ -21,6 +21,10 @@ export const RULE_LABELS = {
   'loose.shot': '動く障害物: 弾の傷 1 あたりの速さ（px/秒）',
   'loose.max': '動く障害物: 速さの上限（px/秒）',
   guardMax: '構えの最長時間（秒）',
+  'team.mateFar': 'チーム戦の条件「味方と離れている」とみなす距離',
+  'team.bothNear': 'チーム戦の条件「敵が 2 台とも近い」とみなす距離',
+  'team.weakBand': 'チーム戦の狙い「弱っている敵」へ替える線（今の相手より、耐久の割合がこれだけ少ないとき）',
+  'team.reach': 'チーム戦の狙いの札で選べる敵の遠さ（近い敵までの距離 + これ以内の敵だけ）',
   maxChips: '作戦チップの枚数の上限（合計）',
   'defaultAction.mv': 'どのチップも当てはまらないときの移動',
   'defaultAction.at': 'どのチップも当てはまらないときの攻撃',
@@ -81,6 +85,7 @@ export function dataPages() {
   const conds = json('conditions.json');
   const acts = json('actions.json');
   const presets = json('presets.json');
+  const aims = json('aims.json');
   const specials = json('specials.json');
   const quirks = json('quirks.json');
   const combos = json('quirk-combos.json');
@@ -236,7 +241,7 @@ ${partTable('device')}
     '一覧-作戦チップ.md',
     page(
       '作戦チップ（もし◯◯なら → △△する）で選べる条件・行動と、見本の作戦を確かめる',
-      src('conditions.json', 'actions.json', 'presets.json', 'rules.json', 'shop.json'),
+      src('conditions.json', 'actions.json', 'aims.json', 'presets.json', 'rules.json', 'shop.json'),
       `
 作戦は「条件 × 行動」のチップを、役割（移動・攻撃・防御）ごとに上から並べる。上ほど優先。
 付けられるのは合計 ${rules.maxChips} 枚まで（${code('rules.maxChips')}）。
@@ -256,6 +261,16 @@ ${table(
 ${table(
   ['鍵', '名前', '役割', '要る物', '補足'],
   Object.entries(acts).map(([k, a]) => [code(k), a.name, ROLE[a.role], a.need ?? '', a.note ?? '']),
+)}
+
+## 狙い方（チーム戦の狙いの札）
+
+チーム戦だけで使う札「もし〔条件〕▷ 狙う〔相手〕」の、右側に選べる物（ADR-201）。条件は上の表の物がどれも使える。
+仲間「チーム」の条件は、チーム戦でしか成り立たない。決まりは [遊びの決まり](遊びの決まり.md) の「チーム戦の作戦」。
+
+${table(
+  ['鍵', '名前', '説明'],
+  Object.entries(aims).map(([k, a]) => [code(k), a.name, a.note]),
 )}
 
 ## 見本の作戦

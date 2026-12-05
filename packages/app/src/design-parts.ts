@@ -120,6 +120,12 @@ function demoTactics(): void {
         },
         shop,
         draw,
+        undefined,
+        undefined,
+        (aims) => {
+          b = { ...b, aims };
+          draw();
+        },
       ),
     );
   draw();

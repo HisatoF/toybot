@@ -25,8 +25,9 @@ import type {
   Special,
   Stage,
   StageProp,
+  AimKey,
 } from '@toybot/types';
-import { SLOTS, ROLES } from '@toybot/types';
+import { SLOTS, ROLES, AIM_KEYS, AIM_MAX } from '@toybot/types';
 import frames from '../json/frames.json' with { type: 'json' };
 import sizeScale from '../json/size-scale.json' with { type: 'json' };
 import parts from '../json/parts.json' with { type: 'json' };
@@ -47,6 +48,7 @@ import quirkCombos from '../json/quirk-combos.json' with { type: 'json' };
 import specials from '../json/specials.json' with { type: 'json' };
 import coach from '../json/coach.json' with { type: 'json' };
 import cup from '../json/cup.json' with { type: 'json' };
+import aims from '../json/aims.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
 export const GAME_DATA: GameData = {
@@ -87,6 +89,8 @@ export const COACH: Readonly<Record<string, { fix?: CoachFix }>> = coach as Reco
 export const SHOP: Shop = shop as Shop;
 /** 世界大会の開催・組み合わせ・報酬（ADR-183） */
 export const CUP: CupRule = cup as CupRule;
+/** チーム戦の狙い方の名前と説明（狙いの札の右側、ADR-201）。中身の決まりは engine の team.ts */
+export const AIMS: Readonly<Record<AimKey, { name: string; note: string }>> = aims;
 
 /**
  * 構成がデータに照らして正しいかを調べ、問題の一覧を返す（空なら正しい）。
@@ -119,6 +123,17 @@ export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
       if (!act) errs.push(`${b.name}: 行動 ${c.do} がない`);
       else if (act.role !== role)
         errs.push(`${b.name}: 行動 ${c.do} は役割 ${act.role} のもの（${role} に置かれている）`);
+    }
+  }
+  // 狙いの札（チーム戦、ADR-201）: 無くてよい。あるなら上限まで、知っている条件と狙い方だけ
+  if (b.aims !== undefined) {
+    if (!Array.isArray(b.aims)) errs.push(`${b.name}: 狙いの札が列でない`);
+    else {
+      if (b.aims.length > AIM_MAX) errs.push(`${b.name}: 狙いの札が ${b.aims.length} 枚（上限 ${AIM_MAX}）`);
+      for (const c of b.aims) {
+        if (!data.conditions[c?.if]) errs.push(`${b.name}: 狙いの札の条件 ${c?.if} がない`);
+        if (!AIM_KEYS.includes(c?.to)) errs.push(`${b.name}: 狙い方 ${c?.to} がない`);
+      }
     }
   }
   // 追加オプション（ADR-119・120）: 枠ごとに最大2つ、知っている癖だけ

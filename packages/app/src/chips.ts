@@ -4,12 +4,13 @@
  * - 見本: 名前だけの小さい札。押すと、下のチップが入れ替わる。今のパーツでは一部が空振りする見本はたたんでおく
  *   （たたんだ中でも選べる。ADR-176）。自分で組んだ作戦は、見本に入れ替えても 1 つだけ取っておき、押せば戻せる
  * - チップの札: 今の作戦を、最初から「もし〔条件〕▷〔行動〕」の札で見せる（chip-cards.ts）。主役はここ
+ * - 狙いの札: チーム戦で狙う相手を決める札（チップの札の下の段。見本を入れ替えても変わらない、ADR-201）
  * 見本と読む条件は最初から全部使える（ADR-176）。店で買うのは特殊チップ（special-ui.ts）。
  * 言葉は短く: 見本は名前だけ（説明は吹き出しへ）、決まりの説明は 1 行。
  * hisato:「作戦は説明が長いのでもっとシンプルに(説明なくても良いかも)」
  * ガレージから店へのボタンは置かない（店はホームから入る。選び窓の「店」の札が買える場所を知らせる）。
  */
-import type { Build, ChipSet, Role } from '@toybot/types';
+import type { AimChip, Build, ChipSet, Role } from '@toybot/types';
 import { ROLES } from '@toybot/types';
 import { GAME_DATA, PRESETS, presetChips } from '@toybot/data';
 import { stats } from '@toybot/engine';
@@ -161,6 +162,8 @@ export function renderChips(
   onTry?: () => void,
   /** 特殊チップを付け替える（undefined で外す。sub = そのチップに付いているおまけ）。渡したときだけ上の札に出す */
   onSpecial?: (key: string | undefined, sub?: string) => void,
+  /** 狙いの札（チーム戦、ADR-201）を変える。渡したときだけ、チップの札の下に「狙い」の段を出す */
+  onAims?: (a: AimChip[]) => void,
 ): HTMLElement[] {
   const D = GAME_DATA;
   const s = stats(D, b);
@@ -216,7 +219,7 @@ export function renderChips(
   const used = ROLES.some((r) => b.chips[r].some((c) => lastUse(r, c) !== undefined));
   head.append(title, h('span', 'tacrule', t(used ? 'chipUseHelp' : 'chipsNote')));
   if (onTry) head.append(tryButton());
-  out.push(head, ...chipLanes({ b, acts: s.acts, full: n >= max, shop, onChips, refresh }));
+  out.push(head, ...chipLanes({ b, acts: s.acts, full: n >= max, shop, onChips, onAims, refresh }));
   return out;
 }
 

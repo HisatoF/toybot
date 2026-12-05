@@ -321,6 +321,11 @@ export class Hud {
       o.num.textContent = hp > 0 ? String(Math.ceil(hp)) : '';
       o.box.classList.toggle('low', ratio > 0 && ratio < 0.3);
       o.box.classList.toggle('down', hp <= 0);
+      // チーム戦: 自分のマシンがいま狙っている敵に、的のアイコンを付ける（狙いの札の働きが見える、ADR-201）
+      o.box.classList.toggle(
+        'aimed',
+        !!m.mine && snaps.length > 2 && snaps[0].hp > 0 && hp > 0 && snaps[0].target === k,
+      );
       const pl = this.plates[k & 1];
       (k < 2 ? pl.name : pl.mate).classList.toggle('down', hp <= 0);
       (k < 2 ? pl.gear : pl.mgear).classList.toggle('down', hp <= 0);

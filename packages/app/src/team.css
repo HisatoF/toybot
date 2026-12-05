@@ -220,6 +220,18 @@
 .over.down .oname {
   opacity: 0.55;
 }
+/* 自分のマシンがいま狙っている敵: 名前の頭に的のアイコン（輪と中心の点。相手の陣営の色）を出す（ADR-201） */
+.over.aimed .oname::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  vertical-align: -1px;
+  border: 2px solid var(--b-fg);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--b-fg) 0 2px, transparent 2.5px);
+}
 /* 名札: 相棒の名前は一段小さく。チーム戦では 2 行目（大きさとステージ）を出さない */
 .plate .name.mate {
   margin-top: 6px;

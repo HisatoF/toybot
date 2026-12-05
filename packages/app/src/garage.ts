@@ -190,7 +190,6 @@ export class GarageScreen {
         return btn;
       }),
     );
-
     // 一覧
     if (this.tab === 'chassis') this.list.replaceChildren(...this.picker.chassis(chKey));
     else if (this.tab === 'arms') this.list.replaceChildren(...this.picker.arms());
@@ -203,6 +202,7 @@ export class GarageScreen {
           () => this.render(),
           () => this.onFight(this.build, 'practice'),
           (special, specialSub) => this.set({ special, specialSub }),
+          (aims) => this.set({ aims: aims.length ? aims : undefined }),
         ),
       );
     else this.list.replaceChildren(...paintPanel(b, (p) => this.set(p)));

@@ -6,6 +6,7 @@
  * 行動と条件で同じ枠を取り合うときは行動を優先する（その組は条件が成り立たず、発動 0% になる）。
  */
 import { GAME_DATA } from '@toybot/data';
+import { soloConds } from '@toybot/data/analysis';
 import type { ActionKey, Build, Chip, ConditionKey, Role } from '@toybot/types';
 import base from '../../data/json/default-build.json' with { type: 'json' };
 import type { Job } from './strength';
@@ -46,11 +47,11 @@ export function withChip(b: Build, c: Chip): Build {
 
 export const chipKey = (c: Chip) => `${c.if}>${c.do}`;
 
-/** すべての条件 × 行動 */
+/** すべての条件 × 行動（チーム向けの条件は 1 対 1 では成り立たないので入れない。team-bal.ts で測る） */
 export function allChips(): Chip[] {
   const out: Chip[] = [];
   for (const a of Object.keys(GAME_DATA.actions))
-    for (const c of Object.keys(GAME_DATA.conditions) as ConditionKey[]) out.push({ if: c, do: a });
+    for (const c of soloConds(GAME_DATA) as ConditionKey[]) out.push({ if: c, do: a });
   return out;
 }
 

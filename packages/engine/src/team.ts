@@ -4,10 +4,12 @@
  * 1 対 1 のとき、ここの関数はどれも「もう 1 台」を返す（今までの計算とまったく同じ結果になる）。
  *
  * チーム戦の決まり:
- * - 狙う相手は、相手チームの場にいるマシンのうち近い方。今の相手より SWITCH 倍より近くなったときだけ乗り換える（行き来しない）
+ * - 狙う相手は、相手チームの場にいるマシンのうち近い方。今の相手より SWITCH 倍より近くなったときだけ乗り換える（行き来しない）。
+ *   狙いの札（Build.aims、ADR-201）があれば、その札の狙い方で決める（aim.ts）
  * - 弾・爆風・置いた物は、相手チームの場にいるマシン全員に当たる。味方には当たらない
  * - 倒れたマシン（耐久 0）は場から外れる: 動かず、当たらず、狙われない。置いた物と飛んでいる弾は残る
  */
+import type { AimKey } from '@toybot/types';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -45,20 +47,87 @@ export function foe(ctx: World, i: number): Machine {
   return nearestFoe(ctx, i, me.x, me.y) ?? cur;
 }
 
-/** チーム戦: フレームの頭で、場にいるマシンそれぞれの狙う相手を決める */
-export function pickTargets(ctx: World): void {
-  for (const me of ctx.M) {
-    if (me.hp <= 0) continue;
-    const near = nearestFoe(ctx, me.i, me.x, me.y);
-    if (!near) continue;
-    const cur = me.tg === undefined ? null : ctx.M[me.tg];
-    if (!cur || cur.hp <= 0) me.tg = near.i;
-    else if (near !== cur) {
-      const dn = Math.hypot(near.x - me.x, near.y - me.y),
-        dc = Math.hypot(cur.x - me.x, cur.y - me.y);
-      if (dn < dc * SWITCH) me.tg = near.i;
+/** i 番の味方（倒れていても返す）。1 対 1 は null */
+export const mateOf = (ctx: World, i: number): Machine | null =>
+  ctx.team ? (ctx.M.find((m) => m.i !== i && sameTeam(m.i, i)) ?? null) : null;
+
+const dist = (a: Machine, b: Machine): number => Math.hypot(a.x - b.x, a.y - b.y);
+const ratio = (m: Machine): number => m.hp / m.s.hp;
+
+/** 札の狙い方で選んだ相手は、届く範囲（rules.team.reach）のこの倍まで離れても手放さない（行き来しない） */
+const KEEP = 1.25;
+
+/**
+ * チーム戦: me の狙う相手を、狙い方 how で決め直す（フレームの頭で 1 回。狙い方は aim.ts が狙いの札から決める、ADR-201）。
+ * - near: 近い敵。今の相手より SWITCH 倍より近くなったときだけ乗り換える（ADR-196 のまま）
+ * - weak: 耐久の割合がいちばん少ない敵。今の相手（いなければ近い敵）より weakBand 以上少ないときだけ替える
+ * - mate: 味方が狙っている敵。味方が倒れていれば near
+ * - cover: 味方を狙っている敵のうち、自分に近い方。いなければ near
+ * near のほかの狙い方で選べるのは、届く範囲の敵だけ（近い敵までの距離 + reach 以内）。遠い敵を追って、近い敵に撃たれ続けないため。
+ * 届く範囲に当てはまる敵がいなければ near と同じ
+ */
+export function retarget(ctx: World, me: Machine, how: AimKey): void {
+  const near = nearestFoe(ctx, me.i, me.x, me.y);
+  if (!near) return;
+  const cur = me.tg === undefined ? null : ctx.M[me.tg],
+    live = cur && cur.hp > 0 ? cur : null;
+  let want: Machine | null = null;
+  if (how !== 'near') {
+    const R = ctx.teamRule,
+      lim = dist(near, me) + R.reach,
+      ok = (f: Machine) => f.hp > 0 && dist(f, me) <= (f === live ? lim + R.reach * (KEEP - 1) : lim),
+      mate = mateOf(ctx, me.i),
+      up = mate && mate.hp > 0 ? mate : null;
+    if (how === 'weak') {
+      const base = live && ok(live) ? live : near;
+      let best = base;
+      for (const f of ctx.foes[me.i]) if (ok(f) && ratio(f) < ratio(best)) best = f;
+      want = ratio(best) < ratio(base) - R.weakBand ? best : base;
+    } else if (how === 'mate') {
+      const t = up?.tg === undefined ? null : ctx.M[up.tg];
+      if (t && ok(t)) want = t;
+    } else if (up) {
+      for (const f of ctx.foes[me.i]) if (f.tg === up.i && ok(f) && (!want || dist(f, me) < dist(want, me))) want = f;
     }
   }
+  if (want) me.tg = want.i;
+  else if (!live) me.tg = near.i;
+  else if (near !== live && dist(near, me) < dist(live, me) * SWITCH) me.tg = near.i;
+}
+
+/** i 番を狙っている敵（場にいる）の数 */
+const aimedBy = (ctx: World, i: number): number => ctx.foes[i].filter((f) => f.hp > 0 && f.tg === i).length;
+
+/**
+ * チーム向けの条件（conditions.json の分類「チーム」、ADR-201）。1 対 1 ではどれも成り立たない。
+ * 距離の条件（味方と離れている・敵が 2 台とも近い）は、一度成り立ったら遊び幅（rules.motion.condBand）の分だけ戻るまで成り立ち続ける
+ */
+export function teamCond(ctx: World, c: string, me: Machine): boolean {
+  if (!ctx.team) return false;
+  const mate = mateOf(ctx, me.i),
+    up = mate && mate.hp > 0 ? mate : null,
+    R = ctx.teamRule,
+    B = ctx.motion.condBand ?? 0;
+  switch (c) {
+    case 'mhp50':
+      return !!up && ratio(up) <= 0.5;
+    case 'mdown':
+      return !!mate && mate.hp <= 0;
+    case 'edown':
+      return ctx.foes[me.i].length > 1 && ctx.foes[me.i].filter((f) => f.hp > 0).length === 1;
+    case 'focused':
+      return aimedBy(ctx, me.i) >= 2;
+    case 'mfocused':
+      return !!up && aimedBy(ctx, up.i) >= 2;
+    case 'mfar':
+      return (me.mfarOn = !!up && dist(up, me) > R.mateFar - (me.mfarOn ? B : 0));
+    case 'enear2': {
+      const live = ctx.foes[me.i].filter((f) => f.hp > 0),
+        lim = R.bothNear + (me.enear2On ? B : 0);
+      return (me.enear2On = live.length >= 2 && live.every((f) => dist(f, me) < lim));
+    }
+  }
+  return false;
 }
 
 /** t 番のチーム（0 = A、1 = B）が全員倒れたか */

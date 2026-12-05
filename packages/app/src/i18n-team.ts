@@ -30,6 +30,12 @@ export const TEAM = {
     ja: '動かせるのは自分のマシンだけ。相棒は作戦どおりに動く',
     en: 'You steer only your own machine. Your partner follows its tactics',
   },
+  teamRule5: {
+    ja: '狙う相手は、ガレージの作戦タブの「狙い」で決められる',
+    en: 'Choose who to aim at under Target in the Garage tactics tab',
+  },
+  teamAimNone: { ja: '狙い: 近い敵', en: 'Target: nearest enemy' },
+  teamAimSet: { ja: '狙いの札 {0} 枚', en: 'Target rules: {0}' },
   teamNote: {
     ja: 'お試しの試合です（賞金とリーグの進みは変わりません）',
     en: 'A trial match (no coins, no league progress)',
@@ -37,4 +43,11 @@ export const TEAM = {
   teamOf: { ja: '{0} チーム', en: 'Team {0}' },
   teamYouWin: { ja: 'チームの勝ち！', en: 'Your team wins!' },
   teamYouLose: { ja: 'チームの負け…', en: 'Your team lost…' },
+  // 作戦タブの「狙い」の段（狙いの札、ADR-201）
+  aimLane: { ja: '狙い', en: 'Target' },
+  aimOnly: { ja: 'チーム戦だけ', en: 'Team Battle only' },
+  aimTo: { ja: '狙う', en: 'Aim' },
+  dfltAim: { ja: 'なければ近い敵を狙う', en: 'Else: nearest enemy' },
+  addAim: { ja: '＋ 狙いを足す', en: '+ Add target rule' },
+  condTeam: { ja: 'チーム（チーム戦だけ）', en: 'Team (Team Battle only)' },
 } as const;

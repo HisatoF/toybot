@@ -22,7 +22,7 @@ import type {
   StageKey,
   Winner,
 } from '@toybot/types';
-import { SITU_DEFAULT } from '@toybot/types';
+import { SITU_DEFAULT, TEAM_DEFAULT } from '@toybot/types';
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
 import { moveProps } from './loose';
@@ -33,7 +33,8 @@ import { updateShots } from './shots';
 import { stats } from './stats';
 import type { BattleResult, Breakable, Loose, Machine } from './state';
 import { thinkAndSteer } from './think';
-import { pickTargets, teamDown, teamHp } from './team';
+import { pickTargets } from './aim';
+import { teamDown, teamHp } from './team';
 import { fireWeapons } from './weapons';
 import type { World } from './world';
 
@@ -220,6 +221,7 @@ export function createBattle(
     counter: data.rules.counter ?? null,
     pace: data.rules.pace ?? null,
     situ: { ...SITU_DEFAULT, ...data.rules.situ },
+    teamRule: { ...TEAM_DEFAULT, ...data.rules.team },
     leap: data.rules.leap ?? null,
     lob: data.rules.lob ?? null,
     crit: data.rules.crit ?? null,

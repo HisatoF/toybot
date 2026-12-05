@@ -65,12 +65,12 @@ export class TeamScreen {
     return $('teamBody').querySelector<HTMLElement>('.primary');
   }
 
-  /** マシン 1 台の札: 絵・役目（あなた／相棒）・名前・大きさと主武器 */
-  private card(b: Build, side: 0 | 1, role: string, name: string): HTMLElement {
+  /** マシン 1 台の札: 絵・役目（あなた／相棒）・名前・大きさと主武器。note = 3 行目に添える一言（自分の狙い方） */
+  private card(b: Build, side: 0 | 1, role: string, name: string, note = ''): HTMLElement {
     const c = h('div', 'teamcard');
     const main = mainOf(b);
     // 相手は、型の一言（どう戦ってくるか。日本語のデータだけ）
-    const tip = side === 1 && b.tip && getLang() !== 'en' ? b.tip : '';
+    const tip = note || (side === 1 && b.tip && getLang() !== 'en' ? b.tip : '');
     c.append(
       portrait(b, side, 'teampic', 200),
       ...(role ? [h('span', 'teamrole', role)] : []),
@@ -103,7 +103,14 @@ export class TeamScreen {
     const vs = h('div', 'teamvs');
     vs.append(
       side('mine', t('teamMine'), [
-        this.card(me, 0, t('teamYou'), me.name),
+        // 自分の狙い方（狙いの札、ADR-201）: 札が無ければ近い敵。決めるのはガレージの作戦タブ
+        this.card(
+          me,
+          0,
+          t('teamYou'),
+          me.name,
+          me.aims?.length ? t('teamAimSet').replace('{0}', String(me.aims.length)) : t('teamAimNone'),
+        ),
         this.card(mate, 0, t('teamMate'), npcName(mate.name)),
       ]),
       h('span', 'mmark', 'VS'),
@@ -137,7 +144,8 @@ export class TeamScreen {
     pick.append(head, chips);
 
     const rules = h('ul', 'teamrules');
-    for (const k of ['teamRule1', 'teamRule2', 'teamRule3', 'teamRule4'] as const) rules.append(h('li', '', t(k)));
+    for (const k of ['teamRule1', 'teamRule2', 'teamRule3', 'teamRule4', 'teamRule5'] as const)
+      rules.append(h('li', '', t(k)));
     const act = h('div', 'teamact');
     const again = h('button', 'secondary', t('teamShuffle')) as HTMLButtonElement;
     again.onclick = () => {

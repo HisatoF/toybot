@@ -139,5 +139,11 @@
     "lead": 0.15,
     "reach": 3,
     "late": 12
+  },
+  "team": {
+    "mateFar": 280,
+    "bothNear": 200,
+    "weakBand": 0.1,
+    "reach": 120
   }
 }

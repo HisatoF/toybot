@@ -29,6 +29,8 @@ export type { PushRule } from './push';
 export type { CounterRule } from './counter';
 export type { PaceRule } from './pace';
 export { SITU_DEFAULT, type SituRule } from './situ';
+import type { AimChip } from './team';
+export { AIM_KEYS, AIM_MAX, TEAM_DEFAULT, type AimChip, type AimKey, type TeamRule } from './team';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */
@@ -191,7 +193,7 @@ export interface Chassis {
 
 export interface ConditionDef {
   name: string;
-  /** 分類（基本・自分・相手・位置・読む） */
+  /** 分類（基本・自分・相手・位置・読む・流れ・チーム）。「チーム」はチーム戦でだけ成り立つ */
   g: string;
   /** 試作の値段（使っていない。店の値段は shop.json） */
   price?: number;
@@ -239,6 +241,8 @@ export interface Build {
   specialSub?: SpecialKey;
   /** パーツに付いたエンチャント。差し込み口ごとに2〜3枠（ADR-131）。ないときは今までと同じ結果 */
   ench?: Partial<Record<Slot, Ench[]>>;
+  /** チーム戦の狙いの札（ADR-201）。上から順に見る。ないとき・1 対 1 では、今までと同じ結果 */
+  aims?: AimChip[];
 }
 
 /** 能力の強化で伸びる数値（威力・射程・再使用待ちの短さ） */
@@ -384,6 +388,7 @@ export interface Rules {
   counter?: import('./counter').CounterRule; // 撃ち返し（ADR-174）
   pace?: import('./pace').PaceRule; // 動きの緩急（ADR-175）
   situ?: Partial<import('./situ').SituRule>; // 試合の流れを読む条件の線（ADR-187）
+  team?: Partial<import('./team').TeamRule>; // チーム向けの条件の線（ADR-201）
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。

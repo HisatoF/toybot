@@ -116,6 +116,9 @@ export interface Machine {
   out?: boolean;
   /** チーム戦で、いま狙っている相手の番号（team.ts。1 対 1 では使わない） */
   tg?: number;
+  /** チーム向けの距離の条件が成り立っているか（遊び幅のために覚える。team.ts の teamCond） */
+  mfarOn?: boolean;
+  enear2On?: boolean;
   /** サブ武器を、作戦のチップ（行動 sub）が選ばれたときだけ撃つ（そのチップを持つ構成）。無ければ射程に入ると自動で撃つ */
   subHold?: boolean;
   /** ため撃ちのたまり具合（0〜rules.subCharge.max。撃つと 0 に戻る） */

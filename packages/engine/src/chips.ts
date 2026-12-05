@@ -3,7 +3,7 @@ import type { ActionKey, ConditionKey, Role } from '@toybot/types';
 import { devList } from './devices';
 import { losOK } from './queries';
 import { qadd } from './quirks';
-import { foe } from './team';
+import { foe, teamCond } from './team';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -97,7 +97,8 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
     case 'late':
       return ctx.t >= ctx.situ.late;
   }
-  return false;
+  // チーム向けの条件（分類「チーム」、ADR-201）。1 対 1 ではどれも成り立たない
+  return teamCond(ctx, c, me);
 }
 /**
  * 押している（sign = 1）・押されている（sign = -1）。遊び幅（rules.motion.steady.leadBand）があれば、

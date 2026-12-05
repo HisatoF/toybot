@@ -46,6 +46,21 @@ export const CONDS_EN: Record<string, string> = {
   ahead: 'I am winning (HP 15% ahead)',
   noreach: 'Enemy out of reach for 3s',
   late: 'Late in the match (from 12s)',
+  mhp50: 'Partner HP ≤ 50%',
+  mdown: 'Partner is down',
+  edown: 'One enemy left',
+  focused: 'Two enemies target me',
+  mfocused: 'Two enemies target my partner',
+  mfar: 'Far from my partner',
+  enear2: 'Both enemies are near',
+};
+
+/** チーム戦の狙い方の英語名（data の aims.json の鍵ごと） */
+export const AIMS_EN: Record<string, string> = {
+  near: 'Nearest enemy',
+  weak: 'Weakest enemy',
+  mate: "My partner's target",
+  cover: 'Enemy targeting my partner',
 };
 
 /** 車体とパーツの英語名（data の chassis.json・parts.json の鍵ごと）。パーツや車体を足したら、ここに 1 行足す */
