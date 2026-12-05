@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import type { MachineSnapshot } from '@toybot/record';
+import { foeOf } from './team';
 import type { VehicleRig } from './vehicle';
 
 /** サブ武器の弾の形（data の parts.json の sub・device の形。主武器の形とは重ならない） */
@@ -65,10 +66,11 @@ export function shotView(
   out.y = y;
   out.h = 10;
   out.room = 1e3;
-  const rig = rigs[o],
+  const fo = foeOf(snaps, o),
+    rig = rigs[o],
     s = snaps[o],
-    e = snaps[1 - o],
-    foe = rigs[1 - o];
+    e = snaps[fo],
+    foe = rigs[fo];
   if (!rig || !s || !e || !foe) return out;
   const goal = bodyHeight(foe, e);
   // はね返した弾は、はね返した体の高さからそのまま飛ぶ

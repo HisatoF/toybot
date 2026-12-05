@@ -128,3 +128,20 @@ export function saveRunBest(b: RunBest): void {
     /* 保存できなくても遊べる */
   }
 }
+
+// チーム戦（2 対 2、team-screen.ts）: 選んだ相棒の名前
+const TEAM_MATE = 'toybot.teamMate.v1';
+export function loadTeamMate(): string | null {
+  try {
+    return localStorage.getItem(TEAM_MATE);
+  } catch {
+    return null;
+  }
+}
+export function saveTeamMate(name: string): void {
+  try {
+    localStorage.setItem(TEAM_MATE, name);
+  } catch {
+    /* 保存できなくても遊べる */
+  }
+}

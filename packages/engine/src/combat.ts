@@ -4,6 +4,7 @@ import { faceMul } from './facing';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
 import { qmul } from './quirks';
+import { foe } from './team';
 import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -64,16 +65,17 @@ export function spawn(
 // 溜めを見て避けた結果、狙い弾が外れたら読み勝ち
 export function readOut(ctx: World, p: Shot) {
   if (!p.readMiss || p.dodged) return;
-  const tg = ctx.M[1 - p.o];
+  const tg = foe(ctx, p.o);
   tg.reads++;
   p.readMiss = false;
   if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
 }
 export function blast(ctx: World, p: Shot, x: number, y: number) {
-  const tg = ctx.M[1 - p.o],
-    src = ctx.M[p.o];
-  if (!(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
-    hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y], true);
+  const src = ctx.M[p.o];
+  // 爆風は、届く所にいる敵の全員に当たる（味方には当たらない）
+  for (const tg of ctx.foes[p.o])
+    if (!(ctx.team && tg.hp <= 0) && !(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
+      hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y], true);
   if (ctx.loose.length) blastProps(ctx, x, y, p.splash);
   if (ctx.brk.length) blastBreak(ctx, x, y, p.splash, p.dmg, p.o);
   if (ctx.rec)
@@ -281,5 +283,7 @@ export function hurt(
       sy: src.y,
       tx: tgt.x,
       ty: tgt.y,
+      // チーム戦だけ: 当たった相手の番号（1 対 1 は「撃った側でない方」なので入れない。記録の形を変えない）
+      ...(ctx.team ? { to: tgt.i } : {}),
     });
 }

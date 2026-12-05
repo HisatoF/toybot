@@ -5,6 +5,7 @@ import { clamp, segBlocked } from './geometry';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
 import type { Machine } from './state';
+import { foe } from './team';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
 
@@ -46,7 +47,7 @@ export function placeDevice(ctx: World, me: Machine, ux: number, uy: number, d: 
 export function updateDevices(ctx: World): void {
   const { M, dt, rec, E, r } = ctx;
   ctx.bombs = ctx.bombs.filter((bo) => {
-    const tg0 = M[1 - bo.o];
+    const tg0 = foe(ctx, bo.o);
     if (bo.follow > 0) {
       bo.follow -= dt;
       // 追う速さがある弾（ねばねばボム）は、その速さでしか追えない（速い相手は振り切れる）。ないものは真上に付いて回る
@@ -66,14 +67,20 @@ export function updateDevices(ctx: World): void {
     }
     bo.t -= dt;
     if (bo.t > 0) return true;
-    const src = M[bo.o],
-      tg = M[1 - bo.o];
-    if (bo.sb.sky && !(Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r) && !(tg.airT > 0)) {
-      tg.reads++;
-      if (rec) E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
+    const src = M[bo.o];
+    // 爆発は、届く所にいる敵の全員に当たる（味方には当たらない）
+    for (const tg of ctx.foes[bo.o]) {
+      if (ctx.team && tg.hp <= 0) continue;
+      if (bo.sb.sky && !(Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r) && !(tg.airT > 0)) {
+        // 空からの弾の「読み勝ち」は、狙われていた相手だけ
+        if (!ctx.team || tg === tg0) {
+          tg.reads++;
+          if (rec) E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
+        }
+      }
+      if (!(tg.airT > 0) && Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r)
+        hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), 'bomb', 0, false, false, [bo.x, bo.y]);
     }
-    if (!(tg.airT > 0) && Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r)
-      hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), 'bomb', 0, false, false, [bo.x, bo.y]);
     if (ctx.loose.length) blastProps(ctx, bo.x, bo.y, bo.sb.radius);
     if (ctx.brk.length) blastBreak(ctx, bo.x, bo.y, bo.sb.radius, bo.sb.dmg * (bo.k ?? 1), bo.o);
     if (rec)
@@ -93,12 +100,15 @@ export function updateDevices(ctx: World): void {
   ctx.mines = ctx.mines.filter((m) => {
     m.arm -= dt;
     if (m.arm > 0) return true;
-    const tg = M[1 - m.o];
-    if (
-      !tg.s.p.legs.hover &&
-      !(tg.airT > 0) &&
-      Math.hypot(tg.x - m.x, tg.y - m.y) <= tg.s.r + (M[m.o].s.p.device.trig || 14)
-    ) {
+    // 踏むのは敵だけ（味方は踏まない）
+    const tg = ctx.foes[m.o].find(
+      (t) =>
+        !(ctx.team && t.hp <= 0) &&
+        !t.s.p.legs.hover &&
+        !(t.airT > 0) &&
+        Math.hypot(t.x - m.x, t.y - m.y) <= t.s.r + (M[m.o].s.p.device.trig || 14),
+    );
+    if (tg) {
       const dv = M[m.o].s.p.device;
       hurt(ctx, M[m.o], tg, dv.dmg, 'mine', 0, false, false, [m.x, m.y]);
       if (ctx.loose.length) blastProps(ctx, m.x, m.y, 30);
@@ -125,12 +135,16 @@ export function updateDevices(ctx: World): void {
     tu.life -= dt;
     if (tu.life <= 0) return false;
     tu.cd -= dt;
-    const tg = M[1 - tu.o];
-    if (
+    // 射程と見通しの中にいる敵を撃つ
+    const tg =
       tu.cd <= 0 &&
-      Math.hypot(tg.x - tu.x, tg.y - tu.y) <= tu.dv.range &&
-      !segBlocked(tu.x, tu.y, tg.x, tg.y, ctx.solid)
-    ) {
+      ctx.foes[tu.o].find(
+        (t) =>
+          !(ctx.team && t.hp <= 0) &&
+          Math.hypot(t.x - tu.x, t.y - tu.y) <= tu.dv.range &&
+          !segBlocked(tu.x, tu.y, t.x, t.y, ctx.solid),
+      );
+    if (tg) {
       tu.cd = tu.dv.rate;
       spawn(ctx, M[tu.o], tg.x, tg.y, tu.dv, tu.dv.dmg, 'turret', false, tu.x, tu.y);
     }

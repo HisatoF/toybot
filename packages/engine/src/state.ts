@@ -114,6 +114,8 @@ export interface Machine {
   dead?: boolean;
   /** 場外に落ちた（その試合は負け） */
   out?: boolean;
+  /** チーム戦で、いま狙っている相手の番号（team.ts。1 対 1 では使わない） */
+  tg?: number;
   /** サブ武器を、作戦のチップ（行動 sub）が選ばれたときだけ撃つ（そのチップを持つ構成）。無ければ射程に入ると自動で撃つ */
   subHold?: boolean;
   /** ため撃ちのたまり具合（0〜rules.subCharge.max。撃つと 0 に戻る） */

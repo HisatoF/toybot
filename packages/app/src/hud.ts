@@ -3,7 +3,8 @@
  * 文字は HTML で出す（くっきり読め、日英の切り替えが楽。ADR-095）。
  */
 import type { BattleEvent, Build } from '@toybot/types';
-import { readMachine } from '@toybot/record';
+import type { FrameRecord } from '@toybot/types';
+import { machineRow, readMachine, readMachines } from '@toybot/record';
 import type { BattleView } from '@toybot/render';
 import { GAME_DATA } from '@toybot/data';
 import { actionName, npcName, partName, t } from './i18n';
@@ -12,8 +13,10 @@ import { specialName } from './special-text';
 import { momentAt, momentsOf, type Moment } from './moments';
 
 export interface HudMatch {
-  builds: [Build, Build];
-  maxHp: [number, number];
+  /** マシンの番号の順（1 対 1 は 2 台。チーム戦は 4 台で、2 = A の相棒、3 = B の相棒） */
+  builds: Build[];
+  maxHp: number[];
+  /** 上の名札の 2 行目（A 側・B 側） */
   frameNames: [string, string];
   actions: Record<string, { name: string }>;
   /** A が自分のマシン（名前はそのまま出す） */
@@ -142,7 +145,15 @@ export function clearClock(
 
 export class Hud {
   /** 上の端の名札（誰がどちらかだけ。耐久は頭上で見る） */
-  private plates: { box: HTMLElement; name: HTMLElement; sub: HTMLElement; gear: HTMLElement }[] = [];
+  private plates: {
+    box: HTMLElement;
+    name: HTMLElement;
+    sub: HTMLElement;
+    gear: HTMLElement;
+    /** チーム戦だけ: 相棒の名前と装備 */
+    mate: HTMLElement;
+    mgear: HTMLElement;
+  }[] = [];
   /** 頭上の耐久の札の位置（下の辺の真ん中と、幅の半分）。ダメージの数字が札に重ならないように使う */
   private overAt: { x: number; y: number; hw: number }[] = [];
   private overs: Over[] = [];
@@ -161,8 +172,19 @@ export class Hud {
   ) {
     for (const side of ['a', 'b']) {
       const p = el(`plate ${side}`, root);
-      this.plates.push({ box: p, name: el('name', p), sub: el('sub', p), gear: el('gear', p) });
+      this.plates.push({
+        box: p,
+        name: el('name', p),
+        sub: el('sub', p),
+        gear: el('gear', p),
+        mate: el('name mate', p),
+        mgear: el('gear', p),
+      });
+    }
+    // 頭上の札は 4 台ぶん作っておき、1 対 1 では後ろの 2 つを隠す（3・4 台目は相棒。陣営の色は同じ）
+    for (const side of ['a', 'b', 'a', 'b']) {
       const box = el(`over ${side}`, root);
+      el('oname', box);
       const tag = el('tag', box);
       const g = el('ohp', box);
       const track = el('track', g);
@@ -177,6 +199,8 @@ export class Hud {
 
   load(m: HudMatch): void {
     this.m = m;
+    this.root.classList.toggle('team', m.builds.length > 2);
+    this.overs.forEach((o, k) => (o.box.hidden = k >= m.builds.length));
     this.setFocus(m.mine ? 0 : -1);
     this.relabel();
   }
@@ -198,11 +222,19 @@ export class Hud {
     const m = this.m;
     if (!m) return;
     if (frameNames) m.frameNames = frameNames;
+    const team = m.builds.length > 2;
     m.builds.forEach((b, k) => {
-      this.plates[k].name.textContent = m.mine && k === 0 ? b.name : npcName(b.name);
-      this.plates[k].sub.textContent = m.frameNames[k];
+      const p = this.plates[k & 1],
+        name = m.mine && k === 0 ? b.name : npcName(b.name);
+      // チーム戦は、頭上の札にも名前を出す（同じ色の 2 台を見分ける）
+      (this.overs[k].box.firstElementChild as HTMLElement).textContent = team ? name : '';
+      if (k < 2) {
+        p.name.textContent = name;
+        p.sub.textContent = m.frameNames[k];
+        p.mate.hidden = p.mgear.hidden = !team;
+      } else p.mate.textContent = name;
       // 装備のアイコン（主武器・サブ武器・装置・防御。付けていない物は出さない）: 相手が何を積んでいるかを、試合中に確かめられる
-      const gear = this.plates[k].gear;
+      const gear = k < 2 ? p.gear : p.mgear;
       gear.replaceChildren();
       for (const s of ['main', 'sub', 'device', 'defense'] as const) {
         const part = GAME_DATA.parts[s][b[s]];
@@ -226,11 +258,9 @@ export class Hud {
   }
 
   /** 今の行動名になってから何フレームたったか（TAG_FRAMES まで見る。試合の最初は切り替わりと見なさない） */
-  private sinceChange(frames: readonly { a: unknown[]; b: unknown[] }[], i: number, k: number, label: string): number {
-    for (let n = 1; n <= TAG_FRAMES && i - n >= 0; n++) {
-      const f = frames[i - n];
-      if (this.label(readMachine(k ? f.b : f.a)) !== label) return n - 1;
-    }
+  private sinceChange(frames: readonly FrameRecord[], i: number, k: number, label: string): number {
+    for (let n = 1; n <= TAG_FRAMES && i - n >= 0; n++)
+      if (this.label(readMachine(machineRow(frames[i - n], k))) !== label) return n - 1;
     return TAG_FRAMES;
   }
 
@@ -244,11 +274,16 @@ export class Hud {
   }
 
   /** 実況の札: 記録の耐久の動きから拾った山場を、起きてから 1.6 秒だけ時計の下に出す（再生位置から決まる） */
-  private showMoment(frames: readonly { a: unknown[]; b: unknown[] }[], i: number, post: number): void {
-    const m = this.m!;
+  private showMoment(frames: readonly FrameRecord[], i: number, post: number): void {
+    const m = this.m!,
+      team = m.builds.length > 2;
     if (this.moments?.frames !== frames) {
-      const hp = frames.map((f) => [f.a[2] as number, f.b[2] as number] as const);
-      this.moments = { frames, list: momentsOf(hp, m.maxHp) };
+      // チーム戦は、チームの耐久の合計で山場を拾う
+      const sum = (f: FrameRecord, s: number) =>
+        (machineRow(f, s)[2] as number) + (team ? (machineRow(f, s + 2)[2] as number) : 0);
+      const hp = frames.map((f) => [sum(f, 0), sum(f, 1)] as const);
+      const max = [0, 1].map((s) => m.maxHp[s] + (team ? m.maxHp[s + 2] : 0)) as [number, number];
+      this.moments = { frames, list: momentsOf(hp, max) };
     }
     const hit = post === 0 ? momentAt(this.moments.list, i) : null;
     this.telop.hidden = !hit;
@@ -256,7 +291,8 @@ export class Hud {
     const { kind, side } = hit.m;
     const key = { first: 'mFirst', turn: 'mTurn', chase: 'mChase', clutch: 'mClutch' } as const;
     const b = side === 1 ? m.builds[1] : m.builds[0];
-    const who = side < 0 ? '' : m.mine && side === 0 ? b.name : npcName(b.name);
+    const one = side < 0 ? '' : m.mine && side === 0 ? b.name : npcName(b.name);
+    const who = one && team ? t('teamOf').replace('{0}', one) : one;
     this.telop.textContent = who ? `${t(key[kind])} ${who}` : t(key[kind]);
     this.telop.className = `telop ${kind}` + (side < 0 ? '' : side === 0 ? ' a' : ' b');
     // 出るときに少し弾み、終わりに薄れる
@@ -265,12 +301,12 @@ export class Hud {
     this.telop.style.transform = `translateX(-50%) scale(${(1 + 0.25 * Math.max(0, 1 - a * 6)).toFixed(3)})`;
   }
 
-  update(view: BattleView, frames: readonly { a: unknown[]; b: unknown[] }[], pos: number, post: number): void {
+  update(view: BattleView, frames: readonly FrameRecord[], pos: number, post: number): void {
     const m = this.m;
     if (!m) return;
     const i = Math.max(0, Math.min(frames.length - 1, Math.floor(pos)));
     const f = frames[i];
-    const snaps = [readMachine(f.a), readMachine(f.b)];
+    const snaps = readMachines(f);
     const at = snaps.map((s) => view.project(s.x, s.y, 70 + s.height * 60));
     unstack(at);
     const bands = this.bands();
@@ -280,7 +316,7 @@ export class Hud {
     // 横幅は、いちばん長い行動名の札に合わせて広めに見る
     const under = clearClock(at, { l: tl, r: tl + tm.offsetWidth, b: tm.offsetTop + tm.offsetHeight }, CLOCK_W);
     const before = frames[Math.max(0, i - 14)];
-    const prev = [readMachine(before.a), readMachine(before.b)];
+    const prev = readMachines(before);
     this.overAt = at.map((p, k) => ({ x: p.x, y: p.y, hw: k === this.focus ? 108 : 82 }));
     snaps.forEach((s, k) => {
       const o = this.overs[k];

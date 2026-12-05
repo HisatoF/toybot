@@ -3,6 +3,7 @@ import { clamp } from './geometry';
 import { shoveProp } from './loose';
 import { pinCheck, pushShare } from './push';
 import type { Machine } from './state';
+import { gone, sameTeam } from './team';
 import type { World } from './world';
 
 /** 引き寄せ・磁石を加え、位置を進めて壁・障害物・相手との重なりを解く */
@@ -13,7 +14,7 @@ export function moveMachines(ctx: World): void {
   for (const me of M) {
     me.px = 0;
     me.py = 0;
-    if (me.airT > 0) continue;
+    if (me.airT > 0 || gone(ctx, me)) continue;
     if (me.pullT > 0) {
       const src = M[me.pullBy],
         ddx = src.x - me.x,
@@ -26,7 +27,7 @@ export function moveMachines(ctx: World): void {
       me.pullT -= dt;
     }
     for (const g of ctx.magnets) {
-      if (g.o === me.i) continue;
+      if (sameTeam(g.o, me.i)) continue;
       const ddx = g.x - me.x,
         ddy = g.y - me.y,
         dd = Math.hypot(ddx, ddy) || 1;
@@ -39,7 +40,7 @@ export function moveMachines(ctx: World): void {
   }
   // ベルトコンベア：乗っている間、浮いていないマシンを運ぶ（ADR-112）
   for (const me of M)
-    if (!(me.airT > 0))
+    if (!(me.airT > 0) && !gone(ctx, me))
       for (const [bx, by, bw, bh, bvx, bvy] of ctx.belts)
         if (me.x >= bx && me.x <= bx + bw && me.y >= by && me.y <= by + bh) {
           // 流れる向きの端では押しを弱める（端で押し出される・戻るを毎フレーム繰り返して震えない。ADR-142）
@@ -55,6 +56,7 @@ export function moveMachines(ctx: World): void {
   ctx.chaffs = ctx.chaffs.filter((g) => (g.life -= dt) > 0);
   const kbKeep = Math.exp(-ctx.motion.kbDecay * dt);
   for (const me of M) {
+    if (gone(ctx, me)) continue;
     const R = me.s.r;
     if (ctx.fall) {
       moveOpen(ctx, me, kbKeep);
@@ -108,14 +110,19 @@ export function moveMachines(ctx: World): void {
     me.x = nx;
     me.y = ny;
   }
-  if (!(M[0].airT > 0 || M[1].airT > 0)) {
-    const a = M[0],
-      b = M[1],
-      dx = b.x - a.x,
+  // マシンどうしの重なりを解く（チーム戦は全部の組。味方どうしも押し合うが、壁ばさみの傷は敵だけ）
+  for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) overlap(ctx, M[i], M[j]);
+  if (ctx.fall) for (const me of M) if (!gone(ctx, me)) checkOut(ctx, me);
+}
+
+/** 2 台の重なりを解く。浮いている・場にいないマシンとは重ならない */
+function overlap(ctx: World, a: Machine, b: Machine): void {
+  if (!(a.airT > 0 || b.airT > 0) && !gone(ctx, a) && !gone(ctx, b)) {
+    const dx = b.x - a.x,
       dy = b.y - a.y,
       d = Math.hypot(dx, dy) || 1,
       mn = a.s.r + b.s.r;
-    if (d < mn + 2) pinCheck(ctx, a, b);
+    if (d < mn + 2 && !sameTeam(a.i, b.i)) pinCheck(ctx, a, b);
     if (d < mn) {
       // 押し込み（ADR-171）: 重なりは重さの比で分けて解く（重い方が進み、軽い方が下がる）。規則がなければ半分ずつ
       const k = pushShare(ctx, a, b),
@@ -137,7 +144,6 @@ export function moveMachines(ctx: World): void {
       }
     }
   }
-  if (ctx.fall) for (const me of M) checkOut(ctx, me);
 }
 
 /** ふちの内側の線（端から lim の手前）の内に収める。すでに線の外にいる（押し出された）ときは、今より外へは出さない */

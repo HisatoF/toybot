@@ -3,6 +3,7 @@ import type { ActionKey, ConditionKey, Role } from '@toybot/types';
 import { devList } from './devices';
 import { losOK } from './queries';
 import { qadd } from './quirks';
+import { foe } from './team';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -22,11 +23,11 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
   // サブ武器を撃つ: 撃てる状態（再使用待ちが明け、射程の内。爆弾のほかは見通しも要る）のときだけ
   if (act === 'sub') {
     const sb = p.sub;
-    return !!sb.range && !sb.noAuto && me.scd <= 0 && d <= sb.range && (!!sb.radius || losOK(ctx, me, ctx.M[1 - me.i]));
+    return !!sb.range && !sb.noAuto && me.scd <= 0 && d <= sb.range && (!!sb.radius || losOK(ctx, me, foe(ctx, me.i)));
   }
   // 物陰越しの締め：見通しがなくても山なりに撃てる（rules.lob、ADR-144）
   if (act === 'finish')
-    return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && (!!ctx.lob || losOK(ctx, me, ctx.M[1 - me.i]));
+    return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && (!!ctx.lob || losOK(ctx, me, foe(ctx, me.i)));
   // 跳び込み：敵が射程外なら届く距離の外からでも跳べる（rules.leap、ADR-144）
   if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && (d < me.s.jump.dist + 40 || (!!ctx.leap && !!me.farOn));
   return true;

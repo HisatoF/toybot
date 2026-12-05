@@ -1,0 +1,237 @@
+/* ---------- チーム戦（2 対 2。team-screen.ts、ADR-196） ---------- */
+/* 上に 2 チームを向かい合わせ（左 = 自分と相棒、右 = 相手の 2 台）、下に相棒を選ぶ札と、決まり・戦うボタン */
+.teambody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.teamvs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-3);
+}
+.teamvs .mmark {
+  align-self: center;
+  font-size: var(--fs-5xl);
+}
+/* チームの札: 陣営の色の帯を上に引く（左 = 自分の側の色、右 = 相手の側の色） */
+.teamside {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border-top: 6px solid var(--a);
+  box-shadow: var(--shadow-card);
+}
+.teamside.foe {
+  border-top-color: var(--b);
+}
+.teamlabel {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--muted);
+}
+.teamrow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+.teamcard {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  text-align: center;
+}
+.teampic {
+  display: block;
+  width: 100%;
+  max-width: 190px;
+  aspect-ratio: 1;
+  /* 絵の下の余白ぶん、名前を寄せる */
+  margin-bottom: -24px;
+}
+.teampic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* 相手は左（こちら）を向かせる */
+.teamside.foe .teampic img {
+  transform: scaleX(-1);
+}
+/* 役目（あなた・相棒）は札の左上に重ねる（左右のチームで名前の高さをそろえるため、行にしない） */
+.teamrole {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+}
+.teamname {
+  max-width: 100%;
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.teamsub,
+.teamtip {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* 相棒を選ぶ札 */
+.teampick {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+.teamhead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+.teamhead b {
+  font-size: var(--fs-lg);
+}
+.teamhead span {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.teamchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  max-height: 132px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.teamchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-weight: 800;
+  font-size: var(--fs-md);
+  color: var(--fg);
+  background: var(--fill-2);
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  padding: 6px 12px 6px 8px;
+  cursor: pointer;
+}
+.teamchip i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+.teamchip small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.teamchip:hover,
+.teamchip:focus-visible {
+  border-color: var(--a);
+}
+.teamchip.on {
+  background: var(--a);
+  color: var(--ink);
+}
+.teamchip.on small {
+  color: inherit;
+}
+
+/* 下の帯: 左に決まり、右にステージ・相手を変える・戦う */
+.teamfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+.teamrules {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.teamact {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-3);
+  flex-shrink: 0;
+}
+.teamact .primary {
+  min-width: 200px;
+}
+.teamact .secondary {
+  display: grid;
+  place-items: center;
+}
+.teamstage {
+  align-self: center;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--muted);
+}
+.teamnote {
+  margin: 0;
+  text-align: right;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* ---------- 対戦中の表示: チーム戦の名札と頭上の名前（hud.ts） ---------- */
+/* 頭上の名前はチーム戦だけ（同じ色の 2 台を見分ける）。空のときは場所を取らない */
+.oname:empty {
+  display: none;
+}
+.oname {
+  max-width: 150px;
+  padding: 1px 8px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--fg);
+  background: var(--panel);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.over.down .oname {
+  opacity: 0.55;
+}
+/* 名札: 相棒の名前は一段小さく。チーム戦では 2 行目（大きさとステージ）を出さない */
+.plate .name.mate {
+  margin-top: 6px;
+  font-size: var(--fs-md);
+}
+#hud.team .plate .sub {
+  display: none;
+}
+#hud.team .plate .gear {
+  margin-top: 3px;
+}
+#hud.team .plate .gi {
+  width: 22px;
+  height: 22px;
+}

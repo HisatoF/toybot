@@ -33,6 +33,7 @@ import { updateShots } from './shots';
 import { stats } from './stats';
 import type { BattleResult, Breakable, Loose, Machine } from './state';
 import { thinkAndSteer } from './think';
+import { pickTargets, teamDown, teamHp } from './team';
 import { fireWeapons } from './weapons';
 import type { World } from './world';
 
@@ -60,9 +61,12 @@ export const handAt = (track: readonly number[], f: number): Hand | null => {
   return x || y ? [x / 100, y / 100] : null;
 };
 
+/** チーム戦（2 対 2）の相棒: [A の相棒, B の相棒]。マシンの番号は A = 0、B = 1、A の相棒 = 2、B の相棒 = 3（ADR-196） */
+export type Mates = readonly [Build, Build];
+
 /**
  * 試合を最後まで計算する。hand = A のマシンを手で動かした向きの並び（なければ作戦どおり）。
- * 手を離していたフレーム・並びが終わった後のフレームは、作戦どおりに動く
+ * 手を離していたフレーム・並びが終わった後のフレームは、作戦どおりに動く。mates を渡すと 2 対 2
  */
 export function sim(
   data: GameData,
@@ -72,13 +76,14 @@ export function sim(
   seed: number,
   rec: boolean,
   hand?: readonly number[],
+  mates?: Mates,
 ): BattleResult {
-  const b = createBattle(data, A, Bb, stageKey, seed, rec);
+  const b = createBattle(data, A, Bb, stageKey, seed, rec, mates);
   while (stepBattle(b, hand ? [handAt(hand, b.ctx.fi)] : undefined));
   return battleResult(b);
 }
 
-/** 試合を用意する（最初のフレームを計算する前の状態） */
+/** 試合を用意する（最初のフレームを計算する前の状態）。mates を渡すと 2 対 2（左に A のチーム、右に B のチームが上下に並ぶ） */
 export function createBattle(
   data: GameData,
   A: Build,
@@ -86,6 +91,7 @@ export function createBattle(
   stageKey: StageKey,
   seed: number,
   rec: boolean,
+  mates?: Mates,
 ): Battle {
   const stage = data.stages[stageKey];
   if (!stage) throw new Error(`unknown stage: ${stageKey}`);
@@ -111,8 +117,9 @@ export function createBattle(
       b,
       s,
       hp: s.hp,
-      x: i ? 490 : 110,
-      y: 300 + (r() - 0.5) * 200,
+      x: i & 1 ? 490 : 110,
+      // チーム戦は上下に分かれて並ぶ（1 台目が上、相棒が下）
+      y: mates ? (i < 2 ? 190 : 410) + (r() - 0.5) * 120 : 300 + (r() - 0.5) * 200,
       cd: 0.2 + r() * 0.4,
       scd: 0.5 + r(),
       act: { mv: 'hold', at: null, df: null } as Record<Role, ActionKey | null>,
@@ -179,15 +186,17 @@ export function createBattle(
     // サブ武器の使いどころを作戦で決める構成（行動 sub のチップがある）は、自動では撃たない
     if (b.chips.at.some((c) => c.do === 'sub')) m.subHold = true;
     // 向きと背後（ADR-169）: 始めは相手の方（左の台は右、右の台は左）を向く
-    if (data.rules.facing) m.face = i ? Math.PI : 0;
+    if (data.rules.facing) m.face = i & 1 ? Math.PI : 0;
     return m;
   };
-  const M = [mk(A, 0), mk(Bb, 1)],
+  const M = (mates ? [A, Bb, mates[0], mates[1]] : [A, Bb]).map(mk),
     dt = 1 / 30,
     F: FrameRecord[] = [],
     E: BattleEvent[] = [];
   const ctx: World = {
     M,
+    team: M.length > 2,
+    foes: M.map((m) => M.filter((o) => (o.i ^ m.i) & 1)),
     r,
     obs,
     solid: obs.filter((o) => !loose.some((L) => L.o === o) && !brk.some((B) => B.o === o)),
@@ -259,6 +268,7 @@ export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined
   const SR = ctx.shrink;
   // 場外のあるステージ（箱の上）は縮めない: 落とし合いの間合いを保つ
   if (SR && !ctx.fall && ctx.t >= SR.t) ctx.edge = SR.inset * Math.min(1, (ctx.t - SR.t) / SR.ramp);
+  if (ctx.team) pickTargets(ctx);
   thinkAndSteer(ctx);
   moveMachines(ctx);
   if (ctx.loose.length) moveProps(ctx);
@@ -269,20 +279,26 @@ export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined
   recordFrame(ctx);
   ctx.fi++;
   ctx.t += ctx.dt;
-  b.over = M[0].hp <= 0 || M[1].hp <= 0 || !(ctx.t < MAX_T);
+  b.over = (ctx.team ? teamDown(ctx, 0) || teamDown(ctx, 1) : M[0].hp <= 0 || M[1].hp <= 0) || !(ctx.t < MAX_T);
   return !b.over;
 }
 
-/** 今の時点の勝ち負け（決着の前に呼ぶと、その時点の耐久の割合で決まる） */
+/**
+ * 今の時点の勝ち負け（決着の前に呼ぶと、その時点の耐久の割合で決まる）。
+ * チーム戦は、相手チームを全員倒した側の勝ち。時間切れは、チームの残り耐久の割合（全員の平均）で決まる
+ */
 export function battleResult(b: Battle): BattleResult {
   const ctx = b.ctx,
     { M, F, E } = ctx;
-  const p0 = Math.max(0, M[0].hp) / M[0].s.hp,
-    p1 = Math.max(0, M[1].hp) / M[1].s.hp;
+  const T = ctx.team,
+    p0 = T ? teamHp(ctx, 0) : Math.max(0, M[0].hp) / M[0].s.hp,
+    p1 = T ? teamHp(ctx, 1) : Math.max(0, M[1].hp) / M[1].s.hp,
+    d0 = T ? teamDown(ctx, 0) : M[0].hp <= 0,
+    d1 = T ? teamDown(ctx, 1) : M[1].hp <= 0;
   let win: Winner;
-  if (M[0].hp <= 0 && M[1].hp <= 0) win = -1;
-  else if (M[1].hp <= 0) win = 0;
-  else if (M[0].hp <= 0) win = 1;
+  if (d0 && d1) win = -1;
+  else if (d1) win = 0;
+  else if (d0) win = 1;
   else win = Math.abs(p0 - p1) < 0.005 ? -1 : p0 > p1 ? 0 : 1;
-  return { win, t: Math.min(ctx.t, MAX_T), M, F, E, ko: M[0].hp <= 0 || M[1].hp <= 0, stage: b.stage };
+  return { win, t: Math.min(ctx.t, MAX_T), M, F, E, ko: d0 || d1, stage: b.stage };
 }

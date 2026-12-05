@@ -18,8 +18,11 @@ import type { Bomb, Breakable, Chaff, Decoy, Loose, Machine, Magnet, Mine, Shot,
  * 試作では sim の中のクロージャ変数だったもの。
  */
 export interface World {
-  /** 2台のマシン（0 = 先手、1 = 後手） */
+  /** マシン（0 = 先手、1 = 後手。チーム戦は 2 = 先手の相棒、3 = 後手の相棒。番号の偶数が A チーム、奇数が B チーム） */
   M: Machine[];
+  /** チーム戦か（マシンが 3 台以上）と、マシンの番号ごとの相手チームのマシン（team.ts、ADR-196） */
+  team: boolean;
+  foes: Machine[][];
   /** 手で動かす向き（このフレームのぶん。マシンの番号で引く。なければ作戦どおり動く） */
   manual?: readonly (readonly [number, number] | null | undefined)[];
   /** シード付き乱数。対戦計算で使ってよい乱数はこれだけ */

@@ -4,6 +4,7 @@
  * 記録だけから決めるので、巻き戻し・スロー・観戦で同じ姿勢になる（状態を持たない）。
  */
 import type { FrameRecord } from '@toybot/types';
+import { hitOf, rowOf } from './team';
 
 const FPS = 30;
 
@@ -19,6 +20,7 @@ export interface Pose {
 interface PoseEvent {
   f: number;
   from: number;
+  to?: unknown;
   hit?: boolean;
   boom?: boolean;
   dmg?: number;
@@ -29,13 +31,13 @@ interface PoseEvent {
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /**
- * key の車体の全フレームの姿勢を作る。head は view.ts が作った向き（エンジンの角度）。
+ * k 番の車体の全フレームの姿勢を作る。head は view.ts が作った向き（エンジンの角度）。count = マシンの台数。
  * 速さの変化は前後2フレームの差から取り、0.35 の割合でなめらかにする（細かな揺れを姿勢に出さない）。
  */
-export function poses(F: FrameRecord[], key: 'a' | 'b', head: number[], events: PoseEvent[], k: number): Pose[] {
+export function poses(F: FrameRecord[], k: number, head: number[], events: PoseEvent[], count = 2): Pose[] {
   const n = F.length,
     out = new Array<Pose>(n);
-  const P = (i: number) => F[clamp(i, 0, n - 1)][key] as unknown[];
+  const P = (i: number) => rowOf(F[clamp(i, 0, n - 1)], k);
   // 前後の差からの速度（px/秒）
   const vx = new Float32Array(n),
     vy = new Float32Array(n);
@@ -49,7 +51,7 @@ export function poses(F: FrameRecord[], key: 'a' | 'b', head: number[], events: 
   const jolt = new Float32Array(n),
     joltAng = new Float32Array(n);
   for (const e of events) {
-    if (!e.hit || e.boom || e.from === k || !(e.dmg && e.dmg > 0) || e.f < 0 || e.f >= n) continue;
+    if (!e.hit || e.boom || hitOf(e, count) !== k || !(e.dmg && e.dmg > 0) || e.f < 0 || e.f >= n) continue;
     const s = P(e.f);
     const str = clamp(e.dmg / 40, 0.15, 1);
     if (str > jolt[e.f]) {
@@ -77,7 +79,7 @@ export function poses(F: FrameRecord[], key: 'a' | 'b', head: number[], events: 
     while (dh > Math.PI) dh -= 2 * Math.PI;
     while (dh < -Math.PI) dh += 2 * Math.PI;
     const lat = dh * FPS * Math.abs(fNow);
-    const s = F[i][key] as unknown[];
+    const s = P(i);
     const air = (s[15] as number) > 0;
     const pitchT = air ? 0 : clamp(acc / 2600, -0.16, 0.16),
       rollT = air ? 0 : clamp(-lat / 900, -0.14, 0.14);

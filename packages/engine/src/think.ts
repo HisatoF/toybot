@@ -6,6 +6,7 @@ import { qmul } from './quirks';
 import { placeDevice } from './devices';
 import { blastProps } from './loose';
 import { losOK } from './queries';
+import { foe } from './team';
 import { escapeWall, handAct, moveDir, steer } from './steer';
 import type { PaceRule } from '@toybot/types';
 import type { Machine } from './state';
@@ -14,9 +15,11 @@ import type { World } from './world';
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
 export function thinkAndSteer(ctx: World): void {
   const { M, dt, rec, E, r, guardMax: GUARD_MAX, motion: MO } = ctx;
-  for (let i = 0; i < 2; i++) {
-    const me = M[i],
-      en = M[1 - i],
+  for (let i = 0; i < M.length; i++) {
+    const me = M[i];
+    // チーム戦で倒れたマシンは、もう動かない
+    if (ctx.team && me.hp <= 0) continue;
+    const en = foe(ctx, i),
       dx = en.x - me.x,
       dy = en.y - me.y,
       d = Math.hypot(dx, dy) || 1,
@@ -170,15 +173,17 @@ export function thinkAndSteer(ctx: World): void {
       if (me.airT <= 0 && me.launched) {
         me.launched = false;
       } else if (me.airT <= 0) {
-        const J = me.s.jump!,
-          dd = Math.hypot(en.x - me.x, en.y - me.y);
+        const J = me.s.jump!;
         me.evAtk = ctx.t;
         if (ctx.loose.length) blastProps(ctx, me.x, me.y, J.rad);
-        if (dd <= J.rad + en.s.r && en.airT <= 0) {
-          const save = en.s.noKB;
-          en.s.noKB = false;
-          hurt(ctx, me, en, J.dmg, 'quake', J.kb, true);
-          en.s.noKB = save;
+        // 着地の衝撃波は、届く所にいる敵の全員に当たる
+        for (const tg of ctx.foes[i]) {
+          if ((ctx.team && tg.hp <= 0) || !(Math.hypot(tg.x - me.x, tg.y - me.y) <= J.rad + tg.s.r && tg.airT <= 0))
+            continue;
+          const save = tg.s.noKB;
+          tg.s.noKB = false;
+          hurt(ctx, me, tg, J.dmg, 'quake', J.kb, true);
+          tg.s.noKB = save;
         }
         if (rec)
           E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });

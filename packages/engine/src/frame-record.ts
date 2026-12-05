@@ -50,6 +50,12 @@ export function recordFrame(ctx: World): void {
       pr: ctx.shots.map((p) => [p.x, p.y, p.o, p.size, p.shape, Math.atan2(p.vy, p.vx)]),
       mg: ctx.magnets.map((g) => [g.x, g.y, g.o, g.life, g.dv.mrad]),
     };
+    // チーム戦の 3 台目から（A の相棒・B の相棒）。1 対 1 の記録の形は変えない
+    if (M.length > 2) {
+      fr.x = M.slice(2).map(snap);
+      // いま狙っている相手の番号（マシンの番号の順。描画が砲の向き・照準・弾の高さに使う）
+      fr.tg = M.map((m) => m.tg ?? m.i ^ 1);
+    }
     // 癖パーツの置き物は、あるときだけ足す（今までの記録の形を変えない）
     if (ctx.decoys.length) fr.dc = ctx.decoys.map((g) => [g.x, g.y, g.o, g.life]);
     // 衝撃で動く障害物の位置（動く物のあるステージだけ。0.1 刻み）

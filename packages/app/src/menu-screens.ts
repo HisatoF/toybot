@@ -1,6 +1,6 @@
 /**
  * 入り口（ホーム）と、対戦・予想と観戦の画面（ADR-137 を更新: 入り口を独立した画面にする）。
- * - ホーム: 行き先を大きな札で。対戦の札がいちばん大きい（よく使う道を先に、ADR-102 の 3）。となりに勝ち抜き戦（試作）
+ * - ホーム: 行き先を大きな札で。対戦の札がいちばん大きい（よく使う道を先に、ADR-102 の 3）。となりに勝ち抜き戦（試作）とチーム戦（2 対 2）
  * - 対戦: 自分と次の相手を向かい合わせ、挑戦は大きなボタン1つ。右にリーグの表
  * - 予想・観戦: 勝敗予想と NPC どうしの観戦を、2台の絵の札で
  * ガレージと店は展示台を使うので garage.ts が描く。
@@ -22,6 +22,8 @@ export interface MenuHooks {
   /** 最初の持ち物より増えたか（店で買った。はじめての案内に使う） */
   bought: () => boolean;
   build: () => Build;
+  /** チーム戦の今の相棒（ホームの札の絵） */
+  mate: () => Build;
   next: () => NextMatch;
   money: () => number;
   /** 店でまだ見ていない品の数 */
@@ -178,6 +180,13 @@ export class MenuScreens {
       ),
       // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）
       tile('run', art(portrait(me, 0, 'hpic', 320)), [h('span', '', t('runSub'))], t('runBadge')),
+      // チーム戦（2 対 2）: 自分と相棒の 2 台を並べる（team-screen.ts、ADR-196）
+      tile(
+        'team',
+        art(portrait(me, 0, 'hpic', 320), portrait(this.hk.mate(), 0, 'hpic', 320)),
+        [h('span', '', t('teamSub'))],
+        t('teamBadge'),
+      ),
       tile('garage', art(portrait(me, 0, 'hpic', 320)), [h('span', '', me.name)]),
       tile('shop', shelf, [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
       this.freeTile(),

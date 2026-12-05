@@ -132,6 +132,7 @@ function demoNav(): void {
   new MenuScreens({
     bought: () => false,
     build: () => DEFAULT_BUILD,
+    mate: () => NPCS[0],
     next: () => ({ opp, league: lg, beaten: 1, retry: false }),
     money: () => 200,
     newCount: () => 3,

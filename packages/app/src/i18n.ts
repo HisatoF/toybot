@@ -8,6 +8,7 @@ import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
 import { ONLINE } from './i18n-online';
 import { RUN } from './i18n-run';
+import { TEAM } from './i18n-team';
 import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
@@ -19,6 +20,7 @@ export type Lang = 'ja' | 'en';
 const UI = {
   ...MENU,
   ...RUN,
+  ...TEAM,
   ...CHIPS_UI,
   ...TIPS,
   ...COACH_UI,

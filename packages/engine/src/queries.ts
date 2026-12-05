@@ -1,6 +1,7 @@
 // 場の問い合わせ：見通し・バンク撃ちの道筋・おとりを含む狙う先
 import { segBlocked } from './geometry';
 import type { Machine } from './state';
+import { sameTeam } from './team';
 import type { World } from './world';
 
 // バンク撃ち：障害物で見えない相手へ、壁で1回跳ね返る道筋を探す
@@ -41,7 +42,7 @@ export const losOK = (ctx: World, a: Machine, b: Machine) => !segBlocked(a.x, a.
  * 弾速 spd を渡すと、相手の動きを rules.lead の分だけ先読みした所を狙う（横に回り続けるだけで避けられないように）
  */
 export function aimPoint(ctx: World, me: Machine, en: Machine, reach: number, spd = 0): { x: number; y: number } {
-  for (const dc of ctx.decoys) if (dc.o === en.i && Math.hypot(dc.x - me.x, dc.y - me.y) <= reach) return dc;
+  for (const dc of ctx.decoys) if (sameTeam(dc.o, en.i) && Math.hypot(dc.x - me.x, dc.y - me.y) <= reach) return dc;
   if (!spd || !ctx.lead) return en;
   const T = (Math.hypot(en.x - me.x, en.y - me.y) / spd) * ctx.lead;
   return { x: en.x + en.vx * T, y: en.y + en.vy * T };

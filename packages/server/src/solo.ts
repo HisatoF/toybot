@@ -97,6 +97,8 @@ export function submitSolo(
   if (first?.id !== t.id) throw new ServerError(409, '試合券は渡した順に使う');
   store.putTicket({ ...t, used: true });
   if (rec.input.seed !== t.seed) throw new ServerError(400, '試合券のシードと記録のシードが違う');
+  // チーム戦（2 対 2）はお試しで、賞金も進みも変えない（ADR-196）。1 対 1 の試合として受け取らない
+  if (rec.input.mates) throw new ServerError(400, 'チーム戦の記録は、1 対 1 の試合として送れない');
   const v = verifyRun(rec);
   if (!v.ok) throw new ServerError(400, v.reason);
   const miss = missingItem(acc.save.wallet, SHOP, GAME_DATA, rec.input.a);

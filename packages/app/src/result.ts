@@ -23,7 +23,9 @@ export interface ResultInfo {
   /** 場外で決まった（机のはし） */
   out?: boolean;
   mine: boolean;
-  /** 2台の名前（表示用に訳したもの） */
+  /** チーム戦（2 対 2）。見出しを「チームの勝ち」にし、成績はチームの合計 */
+  team?: boolean;
+  /** 左右の名前（表示用に訳したもの。チーム戦は「自分 ＆ 相棒」） */
   names: [string, string];
   stats: [SideStats, SideStats];
   /** 賞金・昇格などの一言（なければ出さない） */
@@ -60,7 +62,12 @@ export function renderResult(
   const outcome = r.win === -1 ? 'draw' : r.mine ? (r.win === 0 ? 'win' : 'lose') : 'watch';
   root.className = `result ${outcome}`;
   const big =
-    r.win === -1 ? t('draw') : r.mine ? t(r.win === 0 ? 'youWin' : 'youLose') : `${r.names[r.win]}${t('win')}`;
+    r.win === -1
+      ? t('draw')
+      : r.mine
+        ? t(r.win === 0 ? (r.team ? 'teamYouWin' : 'youWin') : r.team ? 'teamYouLose' : 'youLose')
+        : // 観戦: チーム戦は「（先頭の名前）チーム」で短く言う（2 台の名前を並べると見出しが 2 行に割れる）
+          `${r.team ? t('teamOf').replace('{0}', r.names[r.win].split(' ＆ ')[0]) : r.names[r.win]}${t('win')}`;
   const card = h('div', 'rcard');
   if (r.promo) {
     // 昇格・制覇: リボンの見出しと紙吹雪（ふつうの1勝と見分けが付く節目のごほうび）
