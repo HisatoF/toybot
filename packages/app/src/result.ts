@@ -140,6 +140,8 @@ function coachBox(c: CoachView): HTMLElement {
 /**
  * 振り返りの欄（たたんでおける。負け・引き分けのときは開いて出す）:
  * 左に「何に削られたか」の棒、右に「作戦の働き」（チップごとの選ばれていた時間。0 のチップは「一度も当てはまらず」）。
+ * 左右の行は同じ高さ・同じ間隔で並べ、段をそろえる（hisato:「リザルトの内訳は左右で段を合わせてほしい」）。
+ * そのため役割（移動・攻撃・防御）は見出しの行にせず、その役割の最初の行の頭に書く。
  * toChip があれば、チップの行は押せる（作戦タブのその札へ行く）
  */
 function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number) => void): HTMLElement {
@@ -164,15 +166,16 @@ function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number
   hurt.append(h('b', '', t('rvHurt')));
   if (v.hurt.length) for (const x of v.hurt) hurt.append(bar('hurt', x.name, x.share));
   else hurt.append(h('p', 'rvnone', t('rvNoHurt')));
-  const chips = h('div', 'rvcol');
+  const chips = h('div', 'rvcol rvuse');
   chips.append(h('b', '', t('rvChips')));
   if (!v.chips.length) chips.append(h('p', 'rvnone', t('rvNoChips')));
   let role = '';
   for (const c of v.chips) {
-    if (c.role !== role) chips.append(h('span', 'rvrole', (role = c.role)));
+    // 役割の名前は、その役割の最初の行の頭にだけ書く（2 行目からは空けておく）
+    chips.append(h('span', 'rvrole', c.role !== role ? (role = c.role) : ''));
     const idle = c.share < 0.005;
     const go = toChip && (() => toChip(c.key, c.n));
-    chips.append(bar(idle ? 'chip idle' : 'chip', c.text, c.share, idle ? t('rvIdle') : '', go));
+    chips.append(bar(idle ? 'use idle' : 'use', c.text, c.share, idle ? t('rvIdle') : '', go));
   }
   cols.append(hurt, chips);
   box.append(cols);

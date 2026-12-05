@@ -424,33 +424,51 @@ strong {
 .rview[open] summary::before {
   content: '▾';
 }
+/* 左（何に削られたか）と右（作戦の働き）の行は、同じ高さ・同じ間隔で並べて段をそろえる */
 .rvcols {
   display: grid;
-  grid-template-columns: 1fr 1.25fr;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.45fr);
   gap: var(--sp-4);
   margin-top: var(--sp-2);
 }
 .rvcol {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: 4px;
   min-width: 0;
 }
+/* 右の列: 役割の名前（その役割の最初の行だけ）＋ チップの行 */
+.rvcol.rvuse {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 6px;
+}
 .rvcol > b {
+  grid-column: 1 / -1;
   font-size: var(--fs-xs);
+  line-height: 1.5;
   color: var(--muted);
 }
 .rvrole {
-  margin-top: 2px;
   font-size: var(--fs-xs);
   font-weight: 800;
+  white-space: nowrap;
 }
 .rvrow {
+  box-sizing: border-box;
+  /* 左右とも同じ高さ（右の押せる行に合わせて 32px） */
+  min-height: 32px;
+  padding: 4px 8px 5px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
   align-items: center;
   gap: 0 var(--sp-2);
   font-size: var(--fs-xs);
+  line-height: 1.4;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
 }
 .rvname {
   overflow: hidden;
@@ -472,13 +490,15 @@ strong {
 .rvrow.hurt .rvbar {
   background: linear-gradient(90deg, var(--b-fg) calc(var(--w) * 100%), var(--fill-2) 0);
 }
-.rvrow.idle {
+.rvrow.idle .rvname,
+.rvrow.idle .rvbar {
   opacity: 0.72;
 }
 .rvrow.idle .rvnum {
   color: var(--b-fg);
 }
 .rvnone {
+  grid-column: 1 / -1;
   margin: 0;
   font-size: var(--fs-xs);
   color: var(--muted);

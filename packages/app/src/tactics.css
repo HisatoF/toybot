@@ -384,18 +384,17 @@
 }
 
 /* ---------- 結果の札の振り返り: チップの行を押すと、作戦タブのその札へ ---------- */
+/* 行の大きさと並びは polish.css の .rvrow（左右の段をそろえる）。ここは「押せる」見た目だけ: 下の厚みと右の「›」 */
 button.rvrow.go {
   font: inherit;
   font-size: var(--fs-xs);
+  line-height: 1.4;
   color: inherit;
   text-align: left;
-  background: var(--fill-1);
   border: 0;
-  border-radius: var(--r-sm);
-  /* 押す所は高さ 32px 以上 */
-  min-height: 32px;
-  padding: 4px 22px 5px 8px;
+  padding-right: 22px;
   position: relative;
+  box-shadow: 0 2px 0 var(--block);
   cursor: pointer;
 }
 button.rvrow.go::after {
@@ -410,4 +409,8 @@ button.rvrow.go::after {
 }
 button.rvrow.go:hover {
   background: var(--fill-3);
+}
+button.rvrow.go:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--block);
 }
