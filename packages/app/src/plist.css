@@ -82,7 +82,7 @@
 .plistbar .pcats {
   flex: 1;
 }
-/* 並べ替え: 札 2 つ。項目の札（押すたびに次の項目へ）と、向きの札（▼ 良い順 ⇄ ▲ 逆順） */
+/* 並べ替え: 札 2 つ。項目の札（押すたびに次の項目へ）と、向きの札（▼ 良い順 ⇄ ▲ 逆順）。いつもどれかの項目で並ぶ */
 .psort {
   display: flex;
   align-items: center;
@@ -100,8 +100,8 @@
   align-items: center;
   justify-content: center;
   font: inherit;
-  color: var(--fg);
-  background: var(--fill-2);
+  color: var(--on-fg);
+  background: var(--fg);
   border: 0;
   border-radius: var(--r-pill);
   /* 押す所は高さ 32px 以上 */
@@ -109,6 +109,7 @@
   padding: 4px 12px;
   white-space: nowrap;
   cursor: pointer;
+  transition: filter var(--dur-fast);
 }
 /* 項目が替わっても、札の幅が動かないようにする（いちばん長い「重量上限」に合わせる） */
 .psort button.pskey {
@@ -118,20 +119,8 @@
   min-width: 32px;
   padding: 4px;
 }
-.psort button.pcol:hover:not(:disabled) {
-  background: var(--fill-4);
-}
-/* 並べ替えている間は、2 つとも濃い札（マウスを載せても、押した直後も同じ色） */
-.psort button.pcol.sorted,
-.psort button.pcol.sorted:hover,
-.psort button.pskey.sorted + .psdir,
-.psort button.pskey.sorted + .psdir:hover {
-  color: var(--on-fg);
-  background: var(--fg);
-}
-.psort button.pcol:disabled {
-  opacity: 0.45;
-  cursor: default;
+.psort button.pcol:hover {
+  filter: brightness(1.4);
 }
 
 /* ---------- 一覧の行の列の並び ---------- */

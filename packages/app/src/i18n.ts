@@ -194,7 +194,6 @@ const UI = {
   overWShort: { ja: '付けると重量オーバー（出られない）', en: 'Overweight (cannot enter)' },
   laterGroup: { ja: 'これから並ぶ', en: 'Coming later' },
   sortBy: { ja: '押すたびに、並べ替える項目が替わる', en: 'Tap to change what to sort by' },
-  sortNone: { ja: '元の順', en: 'Default' },
   sortBest: { ja: '良い順（押すと逆順）', en: 'Best first (tap to reverse)' },
   sortRev: { ja: '逆順（押すと良い順）', en: 'Reversed (tap for best first)' },
   sortLabel: { ja: '並べ替え', en: 'Sort' },
