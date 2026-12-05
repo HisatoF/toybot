@@ -13,6 +13,7 @@ import {
   buyItem,
   enchantLoot,
   scrapLoot,
+  verifyRecord,
   type Ticket,
 } from '../src/index';
 import { ServerError } from '../src/accounts';
@@ -65,6 +66,23 @@ describe('一人遊びの確かめ（ADR-125・126）', () => {
     expect(status(() => submitSolo(store, me, tickets[1]!.id, on(LEAGUES[0]!.stage, tickets[1]!), 'league'))).toBe(200);
     // フリー対戦はステージを問わない
     expect(status(() => submitSolo(store, me, tickets[2]!.id, on(other, tickets[2]!), 'free'))).toBe(200);
+  });
+
+  it('チーム戦（2 対 2）の記録は、相棒ごと計算し直して確かめられる。ただし 1 対 1 の試合としては受け取らない（ADR-196）', () => {
+    const { store, me, tickets } = setup();
+    const t = tickets[0]!;
+    const opp = firstOpp(),
+      mates: [Build, Build] = [npc(LEAGUES[0]!.npcs[1]!), npc(LEAGUES[0]!.npcs[2]!)];
+    const input = { engineVersion: ENGINE_VERSION, a: DEFAULT_BUILD, b: opp, stage: 'open', seed: t.seed, mates };
+    const x = sim(GAME_DATA, DEFAULT_BUILD, opp, 'open', t.seed, false, undefined, mates);
+    const rec = createRecord(input, x);
+    expect(verifyRecord(rec)).toEqual({ ok: true });
+    // 結果を書き換えた記録・相棒の構成が壊れた記録は通らない
+    expect(verifyRecord({ ...rec, result: { ...rec.result, win: x.win === 0 ? 1 : 0 } }).ok).toBe(false);
+    const bad = { ...mates[0], main: 'ない武器' } as Build;
+    expect(verifyRecord({ ...rec, input: { ...input, mates: [bad, mates[1]] } }).ok).toBe(false);
+    // 賞金の出る試合としては送れない
+    expect(status(() => submitSolo(store, me, t.id, rec, 'free'))).toBe(400);
   });
 
   it('試合券は上限まで補われ、使うまで同じものが返る', () => {

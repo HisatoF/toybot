@@ -80,10 +80,19 @@ export function reviewOf(
   return { hurt, chips };
 }
 
+/** 最後の自分の試合の振り返り（ガレージの作戦タブで、チップごとの出番を出す。chip-cards.ts） */
+let last: Review | null = null;
+/** 振り返りを覚えておく（そのまま返す）。どの札も動いた記録がない試合（結果だけの記録）は覚えない */
+export const keepReview = (r: Review): Review => ((last = r.chips.some((c) => c.share > 0) ? r : null), r);
+/** 最後の自分の試合で、同じ条件・同じ行動の札が選ばれていた時間の割合（その札がなかったら undefined） */
+export const lastUse = (role: Role, c: { if: string; do: string }): number | undefined =>
+  last?.chips.find((x) => x.role === role && x.if === c.if && x.do === c.do)?.share;
+
 /** 結果の札に出す形（訳した名前と割合）。hurt は多い順に上位3つ、chips は役割ごとに上から */
 export interface ReviewView {
   hurt: { name: string; share: number }[];
-  chips: { role: string; text: string; share: number }[];
+  /** key・n = どの札か（役割と、その中で上から何枚目か。押すと作戦タブのその札へ） */
+  chips: { role: string; key: Role; n: number; text: string; share: number }[];
 }
 
 /** 振り返りを、画面に出す名前にする。opp は相手の構成（どのパーツに削られたかの名前に使う） */
@@ -96,6 +105,8 @@ export function reviewView(rv: Review, opp: Build): ReviewView {
     hurt: rv.hurt.slice(0, 3).map((h) => ({ name: name(h), share: h.share })),
     chips: rv.chips.map((c) => ({
       role: role[c.role],
+      key: c.role,
+      n: c.n,
       text: `${condName(c.if, conditions[c.if]?.name ?? c.if)} → ${actionName(c.do, actions[c.do]?.name ?? c.do)}`,
       share: c.share,
     })),

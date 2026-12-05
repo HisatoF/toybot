@@ -65,8 +65,25 @@ body {
 }
 .plate .sub {
   font-size: var(--fs-sm);
-  opacity: 0.7;
+  opacity: 0.72;
   margin-top: 2px;
+}
+/* 装備のアイコン（主武器・サブ武器・装置・防御）。相手が何を積んでいるかを、試合中に確かめられる */
+.plate .gear {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.plate.b .gear {
+  justify-content: flex-end;
+}
+.plate .gi {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--fill-2);
 }
 .timer {
   position: absolute;

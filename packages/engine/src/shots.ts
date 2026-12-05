@@ -5,6 +5,7 @@ import { hitProp } from './loose';
 import { hurtProp } from './breakable';
 import { qmul } from './quirks';
 import type { Machine } from './state';
+import { foe, nearestFoe, sameTeam } from './team';
 import type { World } from './world';
 
 /** 入れ替えビーコン：撃った側と当たった側の位置を入れ替える */
@@ -22,7 +23,8 @@ function swapPlaces(ctx: World, a: Machine, b: Machine) {
 export function updateShots(ctx: World): void {
   const { M, dt, rec, E, obs, r } = ctx;
   ctx.shots = ctx.shots.filter((p) => {
-    const tg = M[1 - p.o];
+    // 弾が向かう相手（割れる・追尾するときの目当て）。チーム戦は、弾にいちばん近い敵
+    const tg = ctx.team ? (nearestFoe(ctx, p.o, p.x, p.y) ?? foe(ctx, p.o)) : M[1 - p.o];
     // クラスター：相手に近づくか射程の端で割れて、子弾を前方へばらまく
     if (p.cluster && (Math.hypot(tg.x - p.x, tg.y - p.y) < p.split! || p.dist >= p.max * 0.95)) {
       const c = p.cluster,
@@ -65,7 +67,7 @@ export function updateShots(ctx: World): void {
       }
     // 磁石ブイ：近くを通る相手の弾を吸い寄せ、ぶつかったら止める
     for (const g of ctx.magnets) {
-      if (g.o === p.o || p.shape === 'hook') continue;
+      if (sameTeam(g.o, p.o) || p.shape === 'hook') continue;
       const gx = g.x - p.x,
         gy = g.y - p.y,
         gd = Math.hypot(gx, gy);
@@ -89,7 +91,7 @@ export function updateShots(ctx: World): void {
     }
     // おとり人形：相手の弾がぶつかると止まる
     for (const dc of ctx.decoys)
-      if (dc.o !== p.o && Math.hypot(p.x - dc.x, p.y - dc.y) < 12 + p.size) {
+      if (!sameTeam(dc.o, p.o) && Math.hypot(p.x - dc.x, p.y - dc.y) < 12 + p.size) {
         if (rec)
           E.push({ f: ctx.fi, from: dc.o, hit: true, boom: true, kind: 'decoy', tx: dc.x, ty: dc.y, rad: 8, dmg: 0 });
         readOut(ctx, p);
@@ -163,15 +165,26 @@ export function updateShots(ctx: World): void {
         else readOut(ctx, p);
         return false;
       }
-      if ((!(tg.airT > 0) || p.aa) && Math.hypot(tg.x - p.x, tg.y - p.y) < tg.s.r + p.size) {
-        const through = piercesDodge(ctx, p);
-        if (tg.dodgeT > 0 && !through) {
+      // 当たり: 敵の全員を見る（味方には当たらない）。回避でかわされた弾は、そのまま飛び続ける
+      let hit: Machine | null = null,
+        slipped = false;
+      const through = piercesDodge(ctx, p);
+      for (const m of ctx.foes[p.o]) {
+        if (ctx.team && m.hp <= 0) continue;
+        if (!((!(m.airT > 0) || p.aa) && Math.hypot(m.x - p.x, m.y - p.y) < m.s.r + p.size)) continue;
+        if (m.dodgeT > 0 && !through) {
           if (!p.dodged) {
             p.dodged = true;
-            hurt(ctx, M[p.o], tg, 0, p.kind, 0, p.tele);
+            hurt(ctx, M[p.o], m, 0, p.kind, 0, p.tele);
           }
+          slipped = true;
           continue;
         }
+        hit = m;
+        break;
+      }
+      if (hit) {
+        const tg = hit;
         if (p.splash) blast(ctx, p, p.x, p.y);
         else {
           hurt(
@@ -203,6 +216,7 @@ export function updateShots(ctx: World): void {
         }
         return false;
       }
+      if (slipped) continue;
       if (p.dist >= p.max) {
         if (p.splash) blast(ctx, p, p.x, p.y);
         else readOut(ctx, p);

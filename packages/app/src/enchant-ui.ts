@@ -1,12 +1,13 @@
 /**
  * エンチャント（ADR-131）の札。拾ったパーツの札の下に出す。
  * - 枠を絵の札で並べる（最初は0、リーグの進みで1つずつ開き最大3つ。開いていない枠は錠前と開くリーグ）。中身は印と大きな数字か癖の名前だけ（文字を読ませない）
- * - かけると固定していない枠が全部引き直しになる。枠の錠前を押すと固定の印を使って残す
+ * - かけると固定していない枠が全部引き直しになる。枠の錠前を押すと固定シールを使って残す
  * - 払う額はコイン・かけら・印の記号と数だけ。分解は2回押しで確かめる
  * 計算は @toybot/economy（サーバーと同じ）。オンラインでは抽選をサーバーが決める。
  */
 import { GAME_DATA, LEAGUES, SHOP } from '@toybot/data';
 import { canPay, enchantCost, equipLoot, maxSlots, scrapGain, wearing, type Loot } from '@toybot/economy';
+import { heldByOthers, machines } from './machines';
 import type { Build, Ench } from '@toybot/types';
 import type { ShopAccess } from './shop-access';
 import { leagueName, quirkText, t, type UiKey } from './i18n';
@@ -51,7 +52,7 @@ export function shardBadge(n: number): HTMLElement {
   return e;
 }
 
-/** 固定の印の数の小さな札 */
+/** 固定シールの数の小さな札 */
 export function lockBadge(n: number): HTMLElement {
   const e = h('span', 'locks');
   e.append(h('i', '', LOCK), String(n));
@@ -102,12 +103,14 @@ export function enchantRows(g: EnchantHost, l: Loot): HTMLElement[] {
     note = null;
     g.render();
   };
-  const worn = wearing(g.build, l);
+  // 控えのマシンが付けている物も分解させない（そのマシンが組めなくなる、ADR-198）
+  const held = heldByOthers(machines(), l, g.shop.loot());
+  const worn = wearing(g.build, l) || held;
   const armed = scrapArmed === l.id;
   const sc = h('button', 'sbtn' + (armed ? ' armed' : '')) as HTMLButtonElement;
   sc.append(`${t(armed ? 'scrapSure' : 'scrap')} → `, shardBadge(scrapGain(SHOP, l)));
   sc.disabled = worn;
-  if (worn) sc.title = t('wornNoScrap');
+  if (worn) sc.title = t(held ? 'machHeld' : 'wornNoScrap');
   sc.onclick = () => {
     if (!armed) {
       scrapArmed = l.id;

@@ -7,6 +7,7 @@ import {
   encodeRecord,
   HAND_MAX,
   readMachine,
+  readMachines,
   RecordFormatError,
   RECORD_VERSION,
 } from './index';
@@ -57,5 +58,22 @@ describe('対戦記録', () => {
     expect(decodeRecord(withHand([100, -100, 0, 0])).input.hand).toEqual([100, -100, 0, 0]);
     for (const bad of [[101, 0], [0.5, 0], [1, 2, 3], 'x', new Array(HAND_MAX + 2).fill(0)])
       expect(() => decodeRecord(withHand(bad))).toThrow(/向きの並び/);
+  });
+
+  it('チーム戦（2 対 2）は相棒を入力に持ち、同じ入力から計算し直せる。フレームは 4 台ぶん読める', () => {
+    const mates: [typeof input.a, typeof input.b] = [NPCS[2], NPCS[3]];
+    const x = sim(GAME_DATA, input.a, input.b, input.stage, input.seed, true, undefined, mates);
+    const back = decodeRecord(encodeRecord(createRecord({ ...input, mates }, x, { frames: x.F, events: x.E })));
+    const i = back.input;
+    const y = sim(GAME_DATA, i.a, i.b, i.stage, i.seed, false, i.hand, i.mates);
+    expect({ win: y.win, t: y.t, ko: y.ko }).toEqual(back.result);
+    const ms = readMachines(back.frames![0]);
+    expect(ms.map((m) => m.hp)).toEqual(x.M.map((m) => m.s.hp));
+    // 1 対 1 の記録は 2 台
+    const solo = sim(GAME_DATA, input.a, input.b, input.stage, input.seed, true);
+    expect(readMachines(solo.F[0])).toHaveLength(2);
+    const ok = JSON.parse(encodeRecord(createRecord(input, { win: 0, t: 10, ko: true })));
+    for (const bad of [[NPCS[0]], 'x', [NPCS[0], 1]])
+      expect(() => decodeRecord(JSON.stringify({ ...ok, input: { ...ok.input, mates: bad } }))).toThrow(/相棒/);
   });
 });

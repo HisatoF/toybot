@@ -76,7 +76,7 @@ export function moveProps(ctx: World): void {
       }
     };
     for (const q of obs) if (q !== o) out(q[0], q[1], q[2]);
-    for (const m of M) if (!(m.airT > 0)) out(m.x, m.y, m.s.r);
+    for (const m of M) if (!(m.airT > 0) && !(ctx.team && m.hp <= 0)) out(m.x, m.y, m.s.r);
     o[0] = clamp(o[0], r, 600 - r);
     o[1] = clamp(o[1], r, 600 - r);
   }

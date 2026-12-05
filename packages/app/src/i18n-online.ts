@@ -40,7 +40,7 @@ export const ONLINE = {
   // 報酬の品
   przCoins: { ja: 'コイン', en: 'Coins' },
   przShards: { ja: 'かけら', en: 'Shards' },
-  przLocks: { ja: '固定の印', en: 'Lock marks' },
+  przLocks: { ja: '固定シール', en: 'Lock seals' },
   przLoot: { ja: '癖付きパーツ', en: 'Quirk parts' },
   // 残り時間
   tDay: { ja: '日', en: 'd' },

@@ -9,7 +9,7 @@
  * - 環境音: 場と時間帯から（ambience.ts）
  */
 import type { Build, FrameRecord } from '@toybot/types';
-import { readMachine } from '@toybot/record';
+import { machineRow, readMachine, readMachines } from '@toybot/record';
 import { ambienceFor } from './ambience';
 import { fireSoundOf, stateCues } from './battle-cues';
 import { pickCues, type CueEvent, type FireSound } from './cues';
@@ -19,14 +19,14 @@ import type { SoundKey } from './sounds';
 export class BattleAudio {
   private fire: FireSound = () => ['fire', 1];
   private frames: FrameRecord[] = [];
-  private maxHp = [0, 0];
+  private maxHp: number[] = [0, 0];
 
   /** 試合を読み込んだ: 撃つ音の表を作り、場の環境音を流す */
   load(builds: readonly Build[], frames: FrameRecord[], stage: string, mood: number): void {
     this.fire = fireSoundOf(builds);
     this.frames = frames;
     const f0 = frames[0];
-    this.maxHp = f0 ? [readMachine(f0.a as unknown[]).hp, readMachine(f0.b as unknown[]).hp] : [0, 0];
+    this.maxHp = f0 ? readMachines(f0).map((s) => s.hp) : [0, 0];
     sound.ambience(ambienceFor(stage, mood));
   }
 
@@ -49,10 +49,9 @@ export class BattleAudio {
     const F = this.frames;
     const played = new Set<SoundKey>();
     for (let f = Math.max(1, from + 1); f <= to && f < F.length; f++)
-      for (const k of [0, 1] as const) {
-        const side = k ? 'b' : 'a';
-        const now = readMachine(F[f][side] as unknown[]);
-        for (const key of stateCues(readMachine(F[f - 1][side] as unknown[]), now, this.maxHp[k])) {
+      for (let k = 0; k < this.maxHp.length; k++) {
+        const now = readMachine(machineRow(F[f], k));
+        for (const key of stateCues(readMachine(machineRow(F[f - 1], k)), now, this.maxHp[k])) {
           if (played.has(key)) continue;
           played.add(key);
           sound.play(key, pan(now.x, now.y));

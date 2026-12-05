@@ -305,7 +305,7 @@ export interface CraftCost {
  * エンチャントの決まり（ADR-131）。拾い物を分解すると癖1つにつき scrapPerQuirk 個のかけら。
  * 枠の数は進みで開く: slotLeagues[i] のリーグに着いたら i+1 枠目が使える（どの拾い物も同じ。最初は0）。
  * cost は1回の値段で、かけるたびに固定していない枠を全部引き直す。
- * 枠を固定するには1枠につき「固定の印」を1つ使う（ランキングの報酬などで配る）。
+ * 枠を固定するには1枠につき「固定シール」を1つ使う（ランキングの報酬などで配る）。
  * weights は抽選の重み。能力の強化の割合は statMin〜statMax（引きの差が出る）。癖はエンチャント込みで maxQuirks まで
  */
 export interface CraftRule {
@@ -330,7 +330,7 @@ export interface Rules {
   /** 賭け試合の胴元の取り分 */
   betTake: number;
   /** 動き方（ADR-115） */
-  motion: MotionRules;
+  motion: MotionRules & { steady?: import('./steady').SteadyRule }; // steady = ウロウロを抑える（ADR-188）
   /** 弾を撃つとき、相手の動きをどれだけ先読みして狙うか（0 = 今いる所、1 = 当たる時に居る所） */
   lead?: number;
   /** エンチャント（ADR-131）。plus = 癖の強化の倍率、useOutput なら能力・癖の強化は1枠 o・癖の追加はその癖の出力を使う */
@@ -464,36 +464,9 @@ export interface GameData {
 /** 勝者。0 = 先手（A）、1 = 後手（B）、-1 = 引き分け */
 export type Winner = 0 | 1 | -1;
 
-/**
- * 対戦記録の1フレーム（試作の形のまま）。
- * a/b はマシンの状態の配列、そのほかは設置物・弾など。描画（render）はこれだけを見て再生する。
- */
-export interface FrameRecord {
-  a: unknown[];
-  b: unknown[];
-  m: unknown[];
-  tu: unknown[];
-  bo: unknown[];
-  cf: unknown[];
-  pr: unknown[];
-  mg: unknown[];
-  /** おとり人形 [x, y, 持ち主, 残り秒数]。置いたときだけ入る */
-  dc?: unknown[];
-  /** 衝撃で動く障害物の今の位置（障害物の番号, x, y を、動く物の数だけ並べる）。動く物のあるステージだけ入る */
-  ob?: number[];
-  /** 壊れる障害物の残りの耐久の割合（障害物の番号, 0〜1 を、壊れる物の数だけ並べる。0 = 壊れた）。壊れる物のあるステージだけ入る（ADR-181） */
-  hp?: number[];
-}
-
-/** 対戦中の出来事（命中・読み勝ち・発射など） */
-export interface BattleEvent {
-  f: number;
-  from: number;
-  [k: string]: unknown;
-}
-
 // パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）・癖と特殊チップ・ステージ・世界大会の型
 export * from './analysis';
 export * from './quirk';
 export * from './stage';
 export * from './cup';
+export * from './frames';

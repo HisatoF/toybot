@@ -4,17 +4,18 @@ import { clamp } from './geometry';
 import { aimPoint, bankAim, losOK } from './queries';
 import { facingOK, turnFace } from './facing';
 import { qmul } from './quirks';
+import { foe } from './team';
 import type { World } from './world';
 
 /** 各マシンの武器（近接・射撃・副武器）を撃つ */
 export function fireWeapons(ctx: World): void {
   const { M, dt, rec, E, r } = ctx;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < M.length; i++) {
     const me = M[i],
-      en = M[1 - i],
+      en = foe(ctx, i),
       p = me.s.p,
       d = Math.hypot(en.x - me.x, en.y - me.y);
-    if (me.hp <= 0) continue;
+    if (me.hp <= 0 || (ctx.team && en.hp <= 0)) continue;
     // 癖：再使用待ちの減る速さ（ADR-120、癖がなければ 1 倍）
     const cdk = me.q ? qmul(ctx, me, 'cd') : 1;
     me.cd -= dt * cdk;

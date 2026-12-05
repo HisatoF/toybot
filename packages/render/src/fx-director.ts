@@ -16,6 +16,7 @@ import { quirkFx } from './fx-quirks';
 import type { FxEvent, FxOut, FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
+import { foeOf, hitOf, nearFoe } from './team';
 import { FX_COLOR, specialFxOf } from './special-looks';
 import { TOY_COLORS } from './stationery';
 
@@ -51,7 +52,7 @@ export function drawEffects(S: FxScene): FxOut {
   // ---- 命中・爆発・読み勝ちなど（最近 16 フレーム）
   recent(S, 16, (e, ago) => {
     const seed = e.f * 13.7 + (e.from ?? 0) * 101 + (e.tx ?? 0) * 0.37;
-    const tgt = e.from === 0 ? 1 : 0;
+    const tgt = Math.max(0, hitOf(e, S.rigs.length));
     if (quirkFx(X, e, ago, seed, bump)) return;
     if (e.hit && !e.boom && e.dmg) {
       const R = S.rigs[tgt]?.R ?? 17,
@@ -154,7 +155,7 @@ export function drawEffects(S: FxScene): FxOut {
       X.glow(e.tx, e.ty, 24, 80, READ, Math.max(0, 1 - ago / 10) * 0.7);
       X.glow(e.tx, e.ty, 1.6, 150, READ, Math.max(0, 1 - ago / 12) * 0.5, true);
       X.flare(e.tx, e.ty, 30, READ, Math.max(0, 1 - ago / 8) * 0.8);
-    } else if (e.counter && (e.from === 0 || e.from === 1)) {
+    } else if (e.counter && e.from !== undefined && S.snaps[e.from]) {
       // 撃ち返し（読み勝ちで武器の待ちが消えた）: 読み勝った側の足もとに、白い輪と紫の光
       const m = S.snaps[e.from];
       X.ring(m.x, m.y, 30, ago / 10, '#FFFFFF', 2.4);
@@ -185,11 +186,11 @@ export function drawEffects(S: FxScene): FxOut {
 
   // ---- 回復の特殊チップ（効くのは一瞬）: 効き始めから 1.2 秒、緑の光と絵を出して、何が起きたかを見せる
   recent(S, HEAL_SHOW, (e, ago) => {
-    if (e.special === undefined || e.quiet || (e.from !== 0 && e.from !== 1) || specialFxOf(e.special) !== 'heal')
-      return;
-    const m = S.snaps[e.from],
-      R = S.rigs[e.from]?.R ?? 17;
-    specialFx(S, e.from, m.x, m.y, m.height * R * 3, R, e.special, !e.sub, Math.max(0, 1 - ago / HEAL_SHOW));
+    const who = e.from ?? -1;
+    if (e.special === undefined || e.quiet || !S.snaps[who] || specialFxOf(e.special) !== 'heal') return;
+    const m = S.snaps[who],
+      R = S.rigs[who]?.R ?? 17;
+    specialFx(S, who, m.x, m.y, m.height * R * 3, R, e.special, !e.sub, Math.max(0, 1 - ago / HEAL_SHOW));
   });
 
   // ---- 観客の盛り上がり（山場のあと 1.5 秒ほど跳ねる）と、爆発の焦げ跡（3 秒ほど床に残る）
@@ -212,16 +213,17 @@ export function drawEffects(S: FxScene): FxOut {
 
   // ---- 発射: 光と煙を、撃った口から出す（主武器は砲口、サブ武器は背負い物の発射口、置き砲台はその砲台）
   recent(S, 8, (e, ago) => {
-    if (e.from !== 0 && e.from !== 1) return;
+    if (e.from === undefined || !S.rigs[e.from]) return;
     const rig = S.rigs[e.from],
       s = S.snaps[e.from],
-      o = S.snaps[1 - e.from];
+      fo = foeOf(S.snaps, e.from),
+      o = S.snaps[fo];
     if (e.beam) {
       // 光線: 砲口と届いた先が赤く光る（帯と白い芯は props.ts）
       const a = ago / 8;
       const p = muzzleAt(rig, 0, tmp);
       X.glow(p.x + 300, p.z + 300, p.y, 30, '#FF8A8A', (1 - a) * 0.8);
-      X.glow(e.ex, e.ey, bodyHeight(S.rigs[1 - e.from], o), 46 * (1 - a * 0.5), '#FF8A8A', 1 - a);
+      X.glow(e.ex, e.ey, bodyHeight(S.rigs[fo], o), 46 * (1 - a * 0.5), '#FF8A8A', 1 - a);
       X.flare(e.ex, e.ey, 22, '#FF7A7A', (1 - a) * 0.7);
     }
     if (!e.fire || ago >= 6) return;
@@ -230,7 +232,8 @@ export function drawEffects(S: FxScene): FxOut {
       // 置き砲台が撃った: その持ち主の砲台の先で小さく光る
       for (const tu of S.frames[S.i].tu as number[][]) {
         if (tu[2] !== e.from) continue;
-        const an = Math.atan2(o.y - tu[1], o.x - tu[0]);
+        const near = nearFoe(S.snaps, e.from, tu[0], tu[1]);
+        const an = Math.atan2(near.y - tu[1], near.x - tu[0]);
         const gx = tu[0] + Math.cos(an) * 15,
           gy = tu[1] + Math.sin(an) * 15;
         if (a < 1) X.glow(gx, gy, 12, 20 * (1 - a * 0.5), '#FFF6C8', 1 - a);
@@ -282,7 +285,7 @@ export function drawEffects(S: FxScene): FxOut {
     if (!v) continue;
     const [, , o, size, shape, ang] = q as [number, number, number, number, string, number];
     const { x, y, h, room } = v;
-    const col = SIDE[o] ?? GLOW;
+    const col = SIDE[o < 0 ? -1 : o & 1] ?? GLOW;
     const sz = Math.max(2, size);
     if (shape === 'rocket' || shape === 'shell') {
       for (let k = 1; k <= 4; k++) {

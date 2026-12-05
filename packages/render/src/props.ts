@@ -270,24 +270,24 @@ export class Props {
     m.rotation.set(0, -(a as number), 0);
     const s = Math.max(2, size as number);
     m.scale.setScalar(s);
-    if (shape === 'dot') (m as THREE.Mesh).material = sideMats[o as number];
+    if (shape === 'dot') (m as THREE.Mesh).material = sideMats[(o as number) & 1];
   }
   /** 地雷 [x, y, 陣営]。f はフレーム（灯の点滅に使う） */
   mine([x, y, o]: Tuple, f = 0): void {
     const g = this.mines.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
-    (g.userData.rim as THREE.Mesh).material = sideMats[o as number];
+    (g.userData.rim as THREE.Mesh).material = sideMats[(o as number) & 1];
     const lamp = g.userData.lamp as THREE.Mesh;
     // 場所ごとに少しずらして点滅（全部が同時に光らないように）
     const on = (f + Math.floor((x as number) * 0.7 + (y as number) * 0.3)) % 24 < 5;
-    (lamp.material as THREE.MeshBasicMaterial).color.copy(hue(on ? SIDE[o as number] : INK));
+    (lamp.material as THREE.MeshBasicMaterial).color.copy(hue(on ? SIDE[(o as number) & 1] : INK));
     lamp.scale.setScalar(on ? 1.25 : 1);
   }
   turret([x, y, o]: Tuple, aim: number): void {
     const g = this.turrets.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
     g.rotation.y = -aim;
-    (g.userData.base as THREE.Mesh).material = sideMats[o as number];
+    (g.userData.base as THREE.Mesh).material = sideMats[(o as number) & 1];
   }
   /** ボム [x, y, 陣営, 残り秒数, 半径, 空から, 追う]。f はフレーム（的の回転に使う） */
   bomb([x, y, o, t, rad, sky]: Tuple, f = 0): void {
@@ -305,7 +305,7 @@ export class Props {
     z.scale.setScalar((rad as number) * (1 + 0.03 * Math.sin(f * (0.3 + near * 0.6))));
     z.rotation.z = f * 0.02;
     const m = z.material as THREE.MeshBasicMaterial;
-    m.color.copy(hue(sky ? '#FF5A5A' : SIDE[o as number]));
+    m.color.copy(hue(sky ? '#FF5A5A' : SIDE[(o as number) & 1]));
     m.opacity = 0.35 + 0.65 * near;
   }
   chaff([x, y, , life, rad]: Tuple, f: number): void {
@@ -329,7 +329,7 @@ export class Props {
     const ph = (f % 30) / 30;
     ring.scale.setScalar((rad as number) * (1 - ph * 0.6));
     const m = ring.material as THREE.MeshBasicMaterial;
-    m.color.copy(hue(SIDE[o as number]));
+    m.color.copy(hue(SIDE[(o as number) & 1]));
     m.opacity = 0.5 * (1 - ph) + 0.15;
   }
   /** おとり人形 [x, y, 陣営, 残り秒数]。消える前は点滅する */
@@ -337,7 +337,7 @@ export class Props {
     const g = this.decoys.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
     g.visible = (life as number) > 0.6 || f % 6 < 3;
-    (g.userData.body as THREE.Mesh).material = sideMats[o as number];
+    (g.userData.body as THREE.Mesh).material = sideMats[(o as number) & 1];
   }
   boom(x: number, y: number, rad: number, age: number): void {
     const b = this.booms.take() as THREE.Mesh;

@@ -82,7 +82,7 @@
 .plistbar .pcats {
   flex: 1;
 }
-/* 並べ替え: 印と言葉の札。押すたびに 良い順 → 逆順 → 元の順 */
+/* 並べ替え: 札 2 つ。項目の札（押すたびに次の項目へ）と、向きの札（▼ 良い順 ⇄ ▲ 逆順）。いつもどれかの項目で並ぶ */
 .psort {
   display: flex;
   align-items: center;
@@ -98,30 +98,29 @@
 .psort button.pcol {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  border-radius: var(--r-pill);
-  padding: 4px 8px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.psort button.pcol:hover {
-  color: var(--fg);
-  background: var(--fill-2);
-}
-.psort button.pcol.sorted {
   color: var(--on-fg);
   background: var(--fg);
+  border: 0;
+  border-radius: var(--r-pill);
+  /* 押す所は高さ 32px 以上 */
+  min-height: 32px;
+  padding: 4px 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter var(--dur-fast);
 }
-.psort button.pcol.sorted::after {
-  content: '▼';
-  font-size: var(--fs-glyph);
-  margin-left: 3px;
+/* 項目が替わっても、札の幅が動かないようにする（いちばん長い「重量上限」に合わせる） */
+.psort button.pskey {
+  min-width: 92px;
 }
-.psort button.pcol.sorted.rev::after {
-  content: '▲';
+.psort button.psdir {
+  min-width: 32px;
+  padding: 4px;
+}
+.psort button.pcol:hover {
+  filter: brightness(1.4);
 }
 
 /* ---------- 一覧の行の列の並び ---------- */
@@ -520,7 +519,7 @@
 .stile small {
   font-size: var(--fs-xs);
   font-weight: 800;
-  opacity: 0.6;
+  opacity: 0.72;
 }
 .stile b {
   font-size: var(--fs-xl);
@@ -528,6 +527,10 @@
 }
 .stile.cost {
   color: var(--muted);
+}
+/* 色でもう薄くしてあるので、小さい文字の透明度は重ねない */
+.stile.cost small {
+  opacity: 1;
 }
 .stile.bad {
   color: var(--b-fg);
@@ -603,7 +606,6 @@
 }
 .qnone small {
   font-size: var(--fs-xs);
-  opacity: 0.8;
 }
 .qcards {
   display: grid;

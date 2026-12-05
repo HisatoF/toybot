@@ -1,6 +1,6 @@
 /**
  * 入り口（ホーム）と、対戦・予想と観戦の画面（ADR-137 を更新: 入り口を独立した画面にする）。
- * - ホーム: 行き先を大きな札で。対戦の札がいちばん大きい（よく使う道を先に、ADR-102 の 3）。となりに勝ち抜き戦（試作）
+ * - ホーム: 行き先を大きな札で。対戦の札がいちばん大きい（よく使う道を先に、ADR-102 の 3）。となりに勝ち抜き戦（試作）とチーム戦（2 対 2）
  * - 対戦: 自分と次の相手を向かい合わせ、挑戦は大きなボタン1つ。右にリーグの表
  * - 予想・観戦: 勝敗予想と NPC どうしの観戦を、2台の絵の札で
  * ガレージと店は展示台を使うので garage.ts が描く。
@@ -22,6 +22,8 @@ export interface MenuHooks {
   /** 最初の持ち物より増えたか（店で買った。はじめての案内に使う） */
   bought: () => boolean;
   build: () => Build;
+  /** チーム戦の今の相棒（ホームの札の絵） */
+  mate: () => Build;
   next: () => NextMatch;
   money: () => number;
   /** 店でまだ見ていない品の数 */
@@ -69,7 +71,37 @@ export class MenuScreens {
     $(`${p}Money`).replaceChildren(moneyChip(this.hk.money()));
   }
 
+  /** リーグで勝った直後か（次に対戦の画面を描くとき、勝ち上がりの動きを付ける。ADR-189） */
+  private fresh = false;
+  private timer = 0;
+  won(): void {
+    this.fresh = true;
+  }
+  get pending(): boolean {
+    return this.fresh;
+  }
+  /**
+   * 対戦の画面で勝ち上がりを見せてから then を呼ぶ（表を押せばすぐ）。見せる動きがなければ、すぐ呼ぶ。
+   * 待っている間にほかの画面へ移ったら、呼ばない
+   */
+  advance(then: () => void): void {
+    const scr = $('versusScr'),
+      box = scr.querySelector<HTMLElement>('.bracket');
+    clearTimeout(this.timer);
+    if (scr.hidden || !box?.querySelector('.fresh, .fresh-out')) return then();
+    const reduced = getComputedStyle(box).getPropertyValue('--bk-anim').trim() === '0';
+    const go = () => {
+      clearTimeout(this.timer);
+      box.onclick = null;
+      if (!scr.hidden && box.isConnected) then();
+    };
+    box.classList.add('auto');
+    box.onclick = go;
+    this.timer = window.setTimeout(go, reduced ? 700 : 2600);
+  }
+
   render(p: MenuPlace): void {
+    clearTimeout(this.timer);
     this.money(p);
     if (p === 'home') this.home();
     else if (p === 'versus') this.versus();
@@ -133,6 +165,7 @@ export class MenuScreens {
       guide.push(g);
     }
     $('homeBody').classList.toggle('guided', !!step);
+    // 並べる順（ADR-199）: 左に主役の対戦、中の列に「ほかの戦い方」、右の列に「準備と観戦」
     $('homeBody').replaceChildren(
       ...guide,
       tile(
@@ -146,11 +179,20 @@ export class MenuScreens {
             ]
           : [h('b', '', t('allClear'))],
       ),
+      h('div', 'hgroup g-more', t('homeMore')),
+      this.freeTile(),
       // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）
       tile('run', art(portrait(me, 0, 'hpic', 320)), [h('span', '', t('runSub'))], t('runBadge')),
+      // チーム戦（2 対 2）: 自分と相棒の 2 台を並べる（team-screen.ts、ADR-196）
+      tile(
+        'team',
+        art(portrait(me, 0, 'hpic', 320), portrait(this.hk.mate(), 0, 'hpic', 320)),
+        [h('span', '', t('teamSub'))],
+        t('teamBadge'),
+      ),
+      h('div', 'hgroup g-prep', t('homePrep')),
       tile('garage', art(portrait(me, 0, 'hpic', 320)), [h('span', '', me.name)]),
       tile('shop', shelf, [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
-      this.freeTile(),
       tile(
         'watch',
         art(portrait(pair[0], 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(pair[1], 1, 'hpic', 320)),
@@ -256,6 +298,11 @@ export class MenuScreens {
       );
     const top = h('div', 'vstop');
     top.append(...leagueRow(n));
+    // 今いるリーグを、帯の見える所へ寄せる（後半のリーグでは、右へ送った位置から始まる）
+    const lg0 = top.querySelector<HTMLElement>('.lgrow');
+    requestAnimationFrame(() =>
+      lg0?.querySelector<HTMLElement>('.lgchip.now')?.scrollIntoView({ inline: 'center', block: 'nearest' }),
+    );
     // ランクマッチ（常設のレート戦）と世界大会（週1の勝ち抜き戦）の入口（ADR-183）。オフラインのときは押せず、理由を出す
     const rk = btn(
       'secondary vsrank',
@@ -272,7 +319,10 @@ export class MenuScreens {
     );
     cp.disabled = !this.hk.cup;
     top.append(rk, cp);
-    $('versusBody').replaceChildren(top, bracket(n, me), bar);
+    // 画面を出すときは続けて 2 回描くことがあるので（描く・文言の書き直し）、印を消すのは少し後にする
+    const anim = this.fresh;
+    if (anim) setTimeout(() => (this.fresh = false));
+    $('versusBody').replaceChildren(top, bracket(n, me, anim), bar);
   }
 
   private watch(): void {

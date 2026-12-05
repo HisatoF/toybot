@@ -6,6 +6,7 @@
 import { drawEmblem, drawPattern } from '@toybot/render';
 import type { Build } from '@toybot/types';
 import { EMBLEM_KEYS, PATTERN_KEYS, emblemName, patternName, t, type UiKey } from './i18n';
+import { NAME_MAX, nameFor } from './machines';
 
 /** 塗りに使える色（黄色は溜めの光り用に外してある、ADR-055） */
 const PAINTS = [
@@ -36,9 +37,10 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void): HTML
   const out: HTMLElement[] = [];
   out.push(h('div', 'group', t('name')));
   const input = h('input', 'name') as HTMLInputElement;
-  input.maxLength = 12;
+  input.maxLength = NAME_MAX;
   input.value = b.name;
-  input.onchange = () => set({ name: input.value.trim() || b.name });
+  // マシンは名前で見分けるので、控えのマシンとかぶる名前には番号を付ける（machines.ts、ADR-198）
+  input.onchange = () => set({ name: nameFor(input.value) });
   out.push(input);
   const swatches = (key: 'c1' | 'c2', label: UiKey) => {
     out.push(h('div', 'group', t(label)));

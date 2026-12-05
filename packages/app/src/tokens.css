@@ -168,6 +168,7 @@
 .plate,
 .timer,
 .ohp,
+.oname,
 .tag,
 .rcard,
 #banner,
@@ -185,11 +186,12 @@
   --fg: var(--ink);
   --on-fg: var(--card);
   --muted: rgba(27, 31, 46, 0.68);
-  --a-fg: #08766d;
-  --b-fg: #c23b2b;
+  --a-fg: #066a61;
+  /* 青緑・赤・緑は、紙の札の上（少し色の付いた行の上でも）で比 4.5 を超える濃さにする */
+  --b-fg: #b93426;
   --glow-fg: #855600;
-  --good-fg: #1b7f4f;
-  --worse-fg: #c23b2b;
+  --good-fg: #1a7448;
+  --worse-fg: #b93426;
   --read-ink: #4a39b8;
   --good-ink: #17694a;
   --surface: var(--card);

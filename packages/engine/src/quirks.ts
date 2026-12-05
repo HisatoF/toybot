@@ -3,6 +3,7 @@
 // 枠の癖を並べる順: 追加オプションの枠の順、そのあとエンチャントだけの枠
 import type { Build, GameData, Quirk, QuirkCombo, QuirkEff, Slot } from '@toybot/types';
 import type { Machine } from './state';
+import { foe } from './team';
 import type { World } from './world';
 
 /** 同じパーツに揃った化ける組（なければ undefined） */
@@ -115,7 +116,7 @@ export function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean 
 /** 効き目 eff の倍率（効いている癖の v を掛け合わせる。癖がなければ 1） */
 export function qmul(ctx: World, me: Machine, eff: QuirkEff): number {
   if (!me.q) return 1;
-  const en = ctx.M[1 - me.i];
+  const en = foe(ctx, me.i);
   let k = 1;
   for (const q of me.q) if (q.eff === eff && active(ctx, me, en, q)) k *= q.v;
   return k;
@@ -137,6 +138,7 @@ export function qadd(me: Machine, eff: QuirkEff): number {
  */
 export function tickSpecials(ctx: World): void {
   for (const me of ctx.M) {
+    if (ctx.team && me.hp <= 0) continue;
     let fresh = false;
     if (me.reads > (me.readsSeen ?? 0)) {
       me.readsSeen = me.reads;
@@ -146,7 +148,7 @@ export function tickSpecials(ctx: World): void {
     }
     const sp = me.sp;
     if (!sp) continue;
-    const en = ctx.M[1 - me.i];
+    const en = foe(ctx, me.i);
     // 主と副を、それぞれ自分のきっかけで世話する（効き始めの回復と、画面の合図）
     for (const [k, x] of [sp, sp.sub].entries()) {
       if (!x) continue;
@@ -190,6 +192,6 @@ function counterHit(ctx: World, me: Machine): void {
     me.cd = me.scd = me.lungeCd = 0;
     if (ctx.rec) ctx.E.push({ f: ctx.fi, from: me.i, counter: true, tx: me.x, ty: me.y });
   }
-  const en = ctx.M[1 - me.i];
+  const en = foe(ctx, me.i);
   if (c.stagger) en.focusRec = Math.max(en.focusRec, c.stagger);
 }

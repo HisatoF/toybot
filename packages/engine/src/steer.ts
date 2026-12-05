@@ -49,7 +49,15 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     let df = (a - en.face) % (2 * Math.PI);
     if (df > Math.PI) df -= 2 * Math.PI;
     if (df < -Math.PI) df += 2 * Math.PI;
-    if (Math.abs(df) > 0.17) me.dir = df > 0 ? -1 : 1;
+    // 一度変えたら少しの間は変えない・真正面の近くでは変えない（回る向きが行き来して震えないように。ADR-188）
+    const S = MO.steady,
+      want = df > 0 ? -1 : 1;
+    if (!S) {
+      if (Math.abs(df) > 0.17) me.dir = want;
+    } else if (Math.abs(df) > S.faceDead && want !== me.dir && (me.sideT ?? 0) <= 0) {
+      me.dir = want;
+      me.sideT = S.faceHold;
+    }
   }
   // 見通しのない相手には、射程を保つ・回り込むは横へ回って見通しを取りに行く（障害物越しに撃てない武器だけ。ADR-128）
   if ((mv === 'keep' || mv === 'strafe') && MO.flank && !(w.beam || w.curve || w.bounce) && !losOK(ctx, me, en)) {
@@ -162,7 +170,14 @@ function roomBehind(me: Machine, ux: number, uy: number, rim = 0): number {
  * rim = 場外のあるステージの「ふち」の幅。ふちの内側の線を壁として扱い、
  * ふちの中へ押し込まれたら、どの動きでも内へ戻る向きを足す（作戦に関係なく、自分でふちから出ようとする）
  */
-export function escapeWall(me: Machine, mv: ActionKey | null, vx: number, vy: number, rim = 0): [number, number] {
+export function escapeWall(
+  me: Machine,
+  mv: ActionKey | null,
+  vx: number,
+  vy: number,
+  rim = 0,
+  steady = false,
+): [number, number] {
   if (rim > 0) {
     // ふちの深くにいるほど強く、内へ戻る向きを足す（深さ 0〜1）
     const lim = me.s.r + rim,
@@ -180,15 +195,22 @@ export function escapeWall(me: Machine, mv: ActionKey | null, vx: number, vy: nu
   }
   // 壁に追い詰められたら壁沿いに逃げる（速いマシンが隅で捕まらないように）
   if (mv === 'retreat' || mv === 'keep') {
-    const W = me.s.r + 50 + rim;
-    if ((me.x < W && vx < 0) || (me.x > 600 - W && vx > 0)) {
-      vy += (vy >= 0 ? 1 : -1) * Math.abs(vx);
+    const W = me.s.r + 50 + rim,
+      px = (me.x < W && vx < 0) || (me.x > 600 - W && vx > 0),
+      py = (me.y < W && vy < 0) || (me.y > 600 - W && vy > 0);
+    // 壁に沿って逃げる向きは、その壁から離れるまで変えない（壁際で行ったり来たりしない。ADR-188）。
+    // 隅では、もう一方の壁から離れる向きへ逃げる
+    if (px) {
+      const sy = steady ? (me.slideY ??= me.y < W ? 1 : me.y > 600 - W ? -1 : vy >= 0 ? 1 : -1) : vy >= 0 ? 1 : -1;
+      vy = steady ? sy * (Math.abs(vy) + Math.abs(vx)) : vy + sy * Math.abs(vx);
       vx = 0;
-    }
-    if ((me.y < W && vy < 0) || (me.y > 600 - W && vy > 0)) {
-      vx += (vx >= 0 ? 1 : -1) * Math.abs(vy);
+    } else if (steady) me.slideY = undefined;
+    const py2 = steady ? (me.y < W && vy < 0) || (me.y > 600 - W && vy > 0) : py;
+    if (py2) {
+      const sx = steady ? (me.slideX ??= me.x < W ? 1 : me.x > 600 - W ? -1 : vx >= 0 ? 1 : -1) : vx >= 0 ? 1 : -1;
+      vx = steady ? sx * (Math.abs(vx) + Math.abs(vy)) : vx + sx * Math.abs(vy);
       vy = 0;
-    }
-  }
+    } else if (steady) me.slideX = undefined;
+  } else if (steady) me.slideX = me.slideY = undefined;
   return [vx, vy];
 }

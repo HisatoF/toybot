@@ -111,12 +111,14 @@ export function specialFx(
 /** マシンごと: 溜めの光の集まり、回避の線、走った後の砂ぼこり、足回りの光、弱ったときの煙、特殊チップが効いている間の演出 */
 export function machineFx(S: FxScene): void {
   const X = S.fx;
-  for (let k = 0; k < 2; k++) {
+  const team = S.rigs.length > 2;
+  for (let k = 0; k < S.rigs.length; k++) {
     const s = S.snaps[k],
       rig = S.rigs[k],
       R = rig.R,
       b = S.builds[k];
-    const alive = S.post === 0 || s.hp > 0;
+    // チーム戦で倒れたマシンは、試合の途中でも、もう光らない（足回りの光・特殊チップ・弱りの煙）
+    const alive = team ? s.hp > 0 : S.post === 0 || s.hp > 0;
     if (s.windingUp && S.post === 0) {
       // 黄の光がまわりから体へ吸い込まれる（溜めは読み合いの合図なので、はっきり見せる）
       for (let n = 0; n < 6; n++) {
@@ -237,31 +239,48 @@ export function machineFx(S: FxScene): void {
 
 /**
  * 決着の演出。倒れた方は白い閃光と大きな「バン！」、塗りの破片、歯車とばねが飛び出して、煙がくすぶる。
- * 勝った方には陣営の色の紙吹雪。返り値は画面の揺れ（0〜1）
+ * 勝った方には陣営の色の紙吹雪。返り値は画面の揺れ（0〜1）。
+ * チーム戦（ADR-196）: 途中で倒れたマシンは、その場で同じ「バン！」を出す（試合は続く）。紙吹雪は、勝ったチームの残っているマシンに出す
  */
 export function finaleFx(S: FxScene): number {
-  if (S.post <= 0 || (S.win !== 0 && S.win !== 1)) return 0;
   const X = S.fx,
-    t = S.post,
-    loser = 1 - S.win;
+    team = S.rigs.length > 2;
+  let shake = 0;
+  if (team)
+    for (let k = 0; k < S.rigs.length; k++)
+      if (S.down[k] <= S.pos) shake = Math.max(shake, koBurst(S, k, (S.pos - S.down[k]) / FPS + S.post));
+  if (S.post <= 0 || (S.win !== 0 && S.win !== 1)) return shake;
+  const t = S.post,
+    party = [SIDE[S.win], '#FFFFFF', GLOW, SIDE[S.win]];
   // 勝った方: 左右から紙吹雪（少し遅れて2発）。動きを減らす設定では出さない
-  const w = S.snaps[S.win],
-    Rw = S.rigs[S.win].R;
-  const party = [SIDE[S.win], '#FFFFFF', GLOW, SIDE[S.win]];
-  for (let n = 0; n < 2 && !fxMotion.calm; n++) {
-    const tt = t - 0.35 - n * 0.3,
-      ox = (n ? 1 : -1) * Rw * 2.2;
-    X.confetti(w.x + ox, w.y, Rw * 1.2, tt, 5.5, 31 + n * 57, 60, party, 0.9);
-    if (tt > 0 && tt < 0.3) {
-      X.glow(w.x + ox, w.y, Rw * 1.2, Rw * 4 * (1 - tt / 0.3), '#FFFFFF', 1 - tt / 0.3);
-      X.sparkBurst(w.x + ox, w.y, Rw * 1.2, 0, 0, tt / 0.3, 77 + n, 8, SIDE[S.win]);
+  for (let k = S.win; k < S.rigs.length; k += 2) {
+    const w = S.snaps[k],
+      Rw = S.rigs[k].R;
+    if (team && w.hp <= 0) continue;
+    for (let n = 0; n < 2 && !fxMotion.calm; n++) {
+      const tt = t - 0.35 - n * 0.3,
+        ox = (n ? 1 : -1) * Rw * 2.2;
+      X.confetti(w.x + ox, w.y, Rw * 1.2, tt, 5.5, 31 + n * 57 + k, 60, party, 0.9);
+      if (tt > 0 && tt < 0.3) {
+        X.glow(w.x + ox, w.y, Rw * 1.2, Rw * 4 * (1 - tt / 0.3), '#FFFFFF', 1 - tt / 0.3);
+        X.sparkBurst(w.x + ox, w.y, Rw * 1.2, 0, 0, tt / 0.3, 77 + n, 8, SIDE[S.win]);
+      }
     }
   }
-  const s = S.snaps[loser];
-  if (s.hp > 0) return 0;
-  const R = S.rigs[loser].R;
+  if (team) return shake;
+  const loser = 1 - S.win;
+  return S.snaps[loser].hp > 0
+    ? 0
+    : koBurst(S, loser, t, !!S.evAt[S.frames.length - 1]?.some((e) => e.out && e.from === loser));
+}
+
+/** k 番のマシンが倒れた演出。t = 倒れてからの秒数、fell = 場外に落ちて負けたか。返り値は画面の揺れ */
+function koBurst(S: FxScene, k: number, t: number, fell = S.fell[k] >= 0): number {
+  const X = S.fx,
+    s = S.snaps[k],
+    R = S.rigs[k].R;
   // 場外で負けた: 壊れてはいないので爆発はなし。端で土ぼこり、机に落ちた所でほこりの輪
-  if (S.evAt[S.frames.length - 1]?.some((e) => e.out && e.from === loser)) {
+  if (fell) {
     X.sparkBurst(s.x, s.y, 6, 0, 0, t / 0.5, 515, 10, '#EDE3CF');
     const p = fallPose(t, s.x, s.y, R),
       tl = t - FALL_LAND;
@@ -275,10 +294,10 @@ export function finaleFx(S: FxScene): number {
   // 白い閃光と火の玉
   tmp.set(s.x - 300, R, s.y - 300);
   X.flash(tmp, R * 1.8, t / 0.25, '#FFFFFF');
-  for (let k = 0; k < 4; k++) {
-    const an = k * 1.57 + 0.4;
-    tmp.set(s.x - 300 + Math.cos(an) * R * 0.8, R * (0.6 + k * 0.3), s.y - 300 + Math.sin(an) * R * 0.8);
-    X.flash(tmp, R * (0.9 - k * 0.12), (t - k * 0.07) / 0.6, k % 2 ? '#FF9A3C' : '#FFE08A');
+  for (let n = 0; n < 4; n++) {
+    const an = n * 1.57 + 0.4;
+    tmp.set(s.x - 300 + Math.cos(an) * R * 0.8, R * (0.6 + n * 0.3), s.y - 300 + Math.sin(an) * R * 0.8);
+    X.flash(tmp, R * (0.9 - n * 0.12), (t - n * 0.07) / 0.6, n % 2 ? '#FF9A3C' : '#FFE08A');
   }
   X.glow(s.x, s.y, 1.6, R * 14, '#FFD9A0', Math.max(0, 1 - t / 0.7), true);
   X.star(s.x, s.y, R * 1.4, R * 3, t / 0.42, 4242, GLOW);
@@ -286,15 +305,15 @@ export function finaleFx(S: FxScene): number {
   X.sparkBurst(s.x, s.y, 12, 0, 0, t / 0.9, 977, 30, GLOW);
   X.ring(s.x, s.y, R * 6, t / 0.8, '#FFFFFF');
   X.ring(s.x, s.y, R * 3.6, t / 0.6, GLOW, 1.6);
-  for (let k = 0; k < 8; k++) {
-    const an = k * 0.785;
+  for (let n = 0; n < 8; n++) {
+    const an = n * 0.785;
     const L = R * 4 * Math.min(1, t / 0.2) * Math.max(0, 1 - t / 0.5);
     X.streak(s.x + Math.cos(an) * (R + L), s.y + Math.sin(an) * (R + L), R * 0.8, an, L, 3, GLOW);
   }
   // 塗りの破片と、飛び出す歯車とばね
-  X.debris(s.x, s.y, R, t / 1.8, 4242 + loser, 18, paintsOf(S.builds[loser as 0 | 1]), R * 0.2, 0.85);
-  X.parts(s.x, s.y, R, t, 4.2, 808 + loser, 12, R * 0.26, 0.95);
-  X.scorchMark(s.x, s.y, R * 1.6, Math.min(0.69, t / 6), 99);
+  X.debris(s.x, s.y, R, t / 1.8, 4242 + k, 18, paintsOf(S.builds[k]), R * 0.2, 0.85);
+  X.parts(s.x, s.y, R, t, 4.2, 808 + k, 12, R * 0.26, 0.95);
+  X.scorchMark(s.x, s.y, R * 1.6, Math.min(0.69, t / 6), 99 + k);
   for (let n = 0; n < 10; n++) {
     const ph = t * 0.9 + n / 10;
     X.puff(s.x, s.y, R * 0.8, R * 0.42, ph % 1, n + Math.floor(ph) * 17, n % 3 ? '#4A4E5C' : '#6A6E7C', 46);

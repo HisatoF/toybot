@@ -2,14 +2,15 @@
  * 記録の位置の並びから、車体の向きと、転がった距離を作る（再生の前に 1 回。手で動かす試合は、記録が伸びるたびに作り直す）。
  */
 import type { FrameRecord } from '@toybot/types';
+import { rowOf } from './team';
 
 /** 位置の変化から向きをなめらかに出す（後退は向きを変えずにバック） */
-export function headings(F: FrameRecord[], key: 'a' | 'b', init: number): number[] {
+export function headings(F: FrameRecord[], k: number, init: number): number[] {
   const out = new Array<number>(F.length);
   let h = init;
   for (let i = 0; i < F.length; i++) {
-    const a = F[i][key] as number[],
-      b = F[Math.max(0, i - 3)][key] as number[];
+    const a = rowOf(F[i], k) as number[],
+      b = rowOf(F[Math.max(0, i - 3)], k) as number[];
     const dx = a[0] - b[0],
       dy = a[1] - b[1];
     if (Math.hypot(dx, dy) > 1.5) {
@@ -22,13 +23,13 @@ export function headings(F: FrameRecord[], key: 'a' | 'b', init: number): number
   }
   return out;
 }
-export function rolls(F: FrameRecord[], key: 'a' | 'b'): number[] {
+export function rolls(F: FrameRecord[], k: number): number[] {
   const out = new Array<number>(F.length);
   let r = 0;
   for (let i = 0; i < F.length; i++) {
     if (i) {
-      const a = F[i][key] as number[],
-        b = F[i - 1][key] as number[];
+      const a = rowOf(F[i], k) as number[],
+        b = rowOf(F[i - 1], k) as number[];
       r += Math.hypot(a[0] - b[0], a[1] - b[1]);
     }
     out[i] = r;

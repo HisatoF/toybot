@@ -10,6 +10,10 @@
   gap: 6px;
 }
 .setBtn.icon {
+  /* 押す所は 36px 四方以上 */
+  min-width: 36px;
+  min-height: 36px;
+  justify-content: center;
   padding: 6px 8px;
   line-height: 0;
 }
@@ -87,7 +91,7 @@
 }
 .setlab small {
   font-size: var(--fs-xs);
-  opacity: 0.6;
+  opacity: 0.72;
 }
 /* 選べる値を並べた切り替え（今の値は明るい板） */
 .seg {

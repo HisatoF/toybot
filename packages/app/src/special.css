@@ -34,7 +34,7 @@
 .slot .spicon.blank {
   box-shadow: inset 0 0 0 2px currentColor;
   font-size: var(--fs-lg);
-  opacity: 0.5;
+  opacity: 0.85;
 }
 
 /* ---------- 札の顔: チップの絵（色は効き目の仲間） ---------- */

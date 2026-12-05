@@ -178,7 +178,7 @@ strong {
   right: 18px;
   bottom: 14px;
   font-size: var(--fs-xs);
-  opacity: 0.6;
+  opacity: 0.72;
 }
 #intro.go .iside,
 #intro.go .ivs,
@@ -314,7 +314,7 @@ strong {
 .rrow .rb {
   font-size: var(--fs-xl);
   font-weight: 800;
-  opacity: 0.55;
+  opacity: 0.72;
 }
 .rrow .lead {
   opacity: 1;
@@ -409,37 +409,66 @@ strong {
 }
 .rview summary {
   cursor: pointer;
+  /* 押す所は高さ 32px 以上にする */
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
   font-size: var(--fs-sm);
   font-weight: 800;
   color: var(--muted);
 }
+.rview summary::before {
+  content: '▸';
+}
+.rview[open] summary::before {
+  content: '▾';
+}
+/* 左（何に削られたか）と右（作戦の働き）の行は、同じ高さ・同じ間隔で並べて段をそろえる */
 .rvcols {
   display: grid;
-  grid-template-columns: 1fr 1.25fr;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.45fr);
   gap: var(--sp-4);
   margin-top: var(--sp-2);
 }
 .rvcol {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: 4px;
   min-width: 0;
 }
+/* 右の列: 役割の名前（その役割の最初の行だけ）＋ チップの行 */
+.rvcol.rvuse {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 6px;
+}
 .rvcol > b {
+  grid-column: 1 / -1;
   font-size: var(--fs-xs);
+  line-height: 1.5;
   color: var(--muted);
 }
 .rvrole {
-  margin-top: 2px;
   font-size: var(--fs-xs);
   font-weight: 800;
+  white-space: nowrap;
 }
 .rvrow {
+  box-sizing: border-box;
+  /* 左右とも同じ高さ（右の押せる行に合わせて 32px） */
+  min-height: 32px;
+  padding: 4px 8px 5px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
   align-items: center;
   gap: 0 var(--sp-2);
   font-size: var(--fs-xs);
+  line-height: 1.4;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
 }
 .rvname {
   overflow: hidden;
@@ -461,13 +490,15 @@ strong {
 .rvrow.hurt .rvbar {
   background: linear-gradient(90deg, var(--b-fg) calc(var(--w) * 100%), var(--fill-2) 0);
 }
-.rvrow.idle {
-  opacity: 0.6;
+.rvrow.idle .rvname,
+.rvrow.idle .rvbar {
+  opacity: 0.72;
 }
 .rvrow.idle .rvnum {
   color: var(--b-fg);
 }
 .rvnone {
+  grid-column: 1 / -1;
   margin: 0;
   font-size: var(--fs-xs);
   color: var(--muted);
@@ -522,16 +553,27 @@ strong {
   transform: translateY(2px);
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
+/* 再生位置の棒: 見た目は細い棒のまま、押せる高さは 24px（つかみやすくする） */
 #seek {
   -webkit-appearance: none;
   appearance: none;
+  height: 24px;
+  background: none;
+  cursor: pointer;
+}
+#seek::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: var(--r-xs);
   background: linear-gradient(90deg, var(--glow) var(--p, 0%), var(--fill-3) var(--p, 0%));
-  cursor: pointer;
+}
+#seek::-moz-range-track {
+  height: 8px;
+  border-radius: var(--r-xs);
+  background: linear-gradient(90deg, var(--glow) var(--p, 0%), var(--fill-3) var(--p, 0%));
 }
 #seek::-webkit-slider-thumb {
   -webkit-appearance: none;
+  margin-top: -5px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -603,15 +645,21 @@ strong {
   gap: 6px;
   padding: 8px 12px;
   background: transparent;
-  color: var(--muted);
+  /* 選んでいないタブは少し薄く（濃い帯の上でも比 4.5 を超える濃さ） */
+  color: var(--fg);
+  opacity: 0.78;
   transition:
     background 0.15s,
     color 0.15s,
+    opacity 0.15s,
     transform 0.15s var(--ease-spring);
 }
 .tabs button:hover {
-  color: var(--fg);
+  opacity: 1;
   background: var(--fill-1);
+}
+.tabs button.on {
+  opacity: 1;
 }
 .tabs button.on {
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
@@ -693,7 +741,7 @@ strong {
 }
 .group {
   text-transform: none;
-  opacity: 0.55;
+  opacity: 0.72;
   margin-top: 14px;
 }
 .opt {
@@ -899,7 +947,7 @@ strong {
 .rcoach b {
   font-size: var(--fs-xs);
   font-weight: 800;
-  color: var(--glow-deep);
+  color: var(--glow-fg);
 }
 .rcoach p {
   margin: 2px 0 0;

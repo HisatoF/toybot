@@ -16,7 +16,8 @@ import type { ShopAccess } from './shop-access';
 import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
 import { keyLabel } from './stat-icons';
-import { arrange, cycleSort, isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
+import { arrange, flipSort, nextSort, sortOf } from './list-prefs';
+import { isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
 import { detailSheet, type Entry, type Num } from './part-detail';
 import { armAxes, armRows, chassisRows, numAxes } from './part-spec';
 import { shopTiles } from './shop-tiles';
@@ -143,7 +144,8 @@ export class PartPicker {
     if (this.shopMode) return this.shopList(sale, later, CHASSIS_COLS, false);
     const out: HTMLElement[] = [this.listBar(null, CHASSIS_COLS)];
     for (const z of new Set(all.filter(([, e]) => e.state === 'owned').map(([n]) => n))) {
-      const g = arrange(all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e));
+      const own = all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e);
+      const g = arrange(own, CHASSIS_COLS);
       out.push(this.head(z, g.length), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
     }
     return out;
@@ -195,7 +197,9 @@ export class PartPicker {
 
     scaleBars([...items, ...quirky], cols);
     this.pickOpen([...items, ...quirky]);
-    const plain = arrange(items.filter((e) => e.state === 'owned'));
+    // 並べ替えの札があるのは持ち物の一覧だけ。店の品は、店の並びのまま
+    const own = items.filter((e) => e.state === 'owned');
+    const plain = arrange(own, cols);
     const sale = arrange(items.filter((e) => e.state === 'sale'));
     const later = arrange(items.filter((e) => e.state === 'locked'));
 
@@ -213,7 +217,7 @@ export class PartPicker {
       extra.append(shardBadge(this.g.shop.shards()));
       if (this.g.shop.locks()) extra.append(lockBadge(this.g.shop.locks()));
       head.querySelector('.pname')!.append(extra);
-      out.push(head, ...arrange(quirky).map((e) => this.row(e, cols, true)));
+      out.push(head, ...arrange(quirky, cols).map((e) => this.row(e, cols, true)));
     }
     if (!prefs.cats.plain && !(prefs.cats.quirk && quirky.length)) out.push(h('p', 'pempty', t('catNone')));
     return out;
@@ -377,24 +381,28 @@ export class PartPicker {
 
   /**
    * 一覧のいちばん上の帯: 左に「癖なし・癖あり」の出す・隠す（武装だけ）、右に並べ替え。
-   * 並べ替えは、印と言葉の札を押すたびに 良い順 → 逆順 → 元の順（今の並べ方に▼▲）
+   * 並べ替えは札 2 つ: 項目の札（押すたびに次の項目へ）と、向きの札（▼ 良い順 ⇄ ▲ 逆順）。いつもどれかの項目で並ぶ
    */
   private listBar(left: HTMLElement | null, cols: UiKey[]): HTMLElement {
     const bar = h('div', 'plistbar');
     const sort = h('div', 'psort');
     sort.append(h('span', 'pslabel', t('sortLabel')));
-    for (const k of cols) {
-      const on = prefs.sort?.k === k;
-      const c = h('button', 'pcol' + (on ? ' sorted' + (prefs.sort!.rev ? ' rev' : '') : '')) as HTMLButtonElement;
-      c.append(keyLabel(k, t(k), false, 14));
-      c.title = t('sortBy');
-      c.setAttribute('aria-pressed', String(on));
-      c.onclick = () => {
-        cycleSort(k);
-        this.g.render();
-      };
-      sort.append(c);
-    }
+    const cur = sortOf(cols)!;
+    // 押したあとも同じ札に焦点を残す（キーボード・パッドで続けて押せる）
+    const press = (cls: string, fn: (cols: UiKey[]) => void) => () => {
+      fn(cols);
+      this.g.render();
+      document.querySelector<HTMLElement>(`.psort .${cls}`)?.focus({ preventScroll: true });
+    };
+    const key = h('button', 'pcol pskey') as HTMLButtonElement;
+    key.append(keyLabel(cur.k as UiKey, t(cur.k as UiKey), false, 14));
+    key.title = t('sortBy');
+    key.onclick = press('pskey', nextSort);
+    const dir = h('button', 'pcol psdir', cur.rev ? '▲' : '▼') as HTMLButtonElement;
+    dir.title = t(cur.rev ? 'sortRev' : 'sortBest');
+    dir.setAttribute('aria-label', dir.title);
+    dir.onclick = press('psdir', flipSort);
+    sort.append(key, dir);
     if (left) bar.append(left);
     bar.append(sort);
     return bar;

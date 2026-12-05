@@ -114,6 +114,8 @@ export interface Machine {
   dead?: boolean;
   /** 場外に落ちた（その試合は負け） */
   out?: boolean;
+  /** チーム戦で、いま狙っている相手の番号（team.ts。1 対 1 では使わない） */
+  tg?: number;
   /** サブ武器を、作戦のチップ（行動 sub）が選ばれたときだけ撃つ（そのチップを持つ構成）。無ければ射程に入ると自動で撃つ */
   subHold?: boolean;
   /** ため撃ちのたまり具合（0〜rules.subCharge.max。撃つと 0 に戻る） */
@@ -122,6 +124,18 @@ export interface Machine {
   shoveT?: number;
   /** 射程外になった時刻（条件「敵に届かない時間が続く」、ADR-187）。射程の内にいる間は未定義 */
   farSince?: number;
+  // 動きを落ち着かせる（rules.motion.steady、ADR-188）
+  /** 砲の向きを見て回る向きを変えたあとの待ち（秒） */
+  sideT?: number;
+  /** 今の移動のチップを選んでからの秒 */
+  mvT?: number;
+  /** 条件「壁際」「押している」「押されている」の今の成り立ち（遊び幅つき） */
+  wallOn?: boolean;
+  aheadOn?: boolean;
+  behindOn?: boolean;
+  /** 壁沿いに逃げている向き（x の壁に沿うときの y の向き・y の壁に沿うときの x の向き。離れたら忘れる） */
+  slideY?: number;
+  slideX?: number;
 }
 
 /** 場に置かれるものの共通部分。o は持ち主（0 = 先手、1 = 後手） */

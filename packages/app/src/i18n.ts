@@ -8,6 +8,9 @@ import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
 import { ONLINE } from './i18n-online';
 import { RUN } from './i18n-run';
+import { TEAM } from './i18n-team';
+import { MACHINES_UI } from './i18n-machines';
+import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
@@ -18,6 +21,9 @@ export type Lang = 'ja' | 'en';
 const UI = {
   ...MENU,
   ...RUN,
+  ...TEAM,
+  ...MACHINES_UI,
+  ...CHIPS_UI,
   ...TIPS,
   ...COACH_UI,
   ...SPEC,
@@ -107,16 +113,16 @@ const UI = {
   scrap: { ja: '分解', en: 'Scrap' },
   scrapSure: { ja: '本当に分解する', en: 'Really scrap' },
   shards: { ja: 'かけら', en: 'shards' },
-  locks: { ja: '固定の印', en: 'Lock seals' },
+  locks: { ja: '固定シール', en: 'Lock seals' },
   wornNoScrap: { ja: '付けている物は分解できません', en: "Can't scrap an equipped part" },
   rerollHint: { ja: '固定していない枠を全部引き直します', en: 'Rerolls every unlocked slot' },
-  lockHint: { ja: '固定の印で枠を残す', en: 'Use a seal to keep a slot' },
+  lockHint: { ja: '固定シールで枠を残す', en: 'Use a seal to keep a slot' },
   needOnline: {
     ja: 'エンチャントはサーバーにつながっているときだけできます',
     en: 'Enchanting needs a server connection',
   },
   shortShards: { ja: 'かけらが足りません。あと ', en: 'Not enough shards. Need ' },
-  shortLocks: { ja: '固定の印が足りません', en: 'Not enough lock seals' },
+  shortLocks: { ja: '固定シールが足りません', en: 'Not enough lock seals' },
   enchQuirk: { ja: '癖', en: 'Quirk' },
   slotOpens: { ja: 'で開く', en: 'unlocks this slot' },
   enchPlus: { ja: '強化', en: 'Boost' },
@@ -163,13 +169,12 @@ const UI = {
   dfltDf: { ja: 'なければ何もしない', en: 'Else: nothing' },
   addChip: { ja: '＋ チップを足す', en: '+ Add chip' },
   chipCount: { ja: 'チップ', en: 'Chips' },
-  chipsNote: { ja: '上のチップほど優先', en: 'The top chip wins' },
-  presets: { ja: '作戦を選ぶ', en: 'Pick tactics' },
+  chipsNote: { ja: '役割ごとに、上の札ほど優先', en: 'In each role, the top chip wins' },
+  presets: { ja: '見本', en: 'Presets' },
   up: { ja: '上へ', en: 'Up' },
   down: { ja: '下へ', en: 'Down' },
   remove: { ja: '外す', en: 'Remove' },
   readTag: { ja: '読む', en: 'Read' },
-  ownTactics: { ja: '自分で組む', en: 'Build your own' },
   // 試合の演出と結果カード
   start: { ja: 'スタート！', en: 'Go!' },
   skip: { ja: 'クリックで飛ばす', en: 'Click to skip' },
@@ -192,7 +197,9 @@ const UI = {
   overOShort: { ja: '付けると出力オーバー（{0}）', en: 'Over power limit ({0})' },
   overWShort: { ja: '付けると重量オーバー（出られない）', en: 'Overweight (cannot enter)' },
   laterGroup: { ja: 'これから並ぶ', en: 'Coming later' },
-  sortBy: { ja: '押すと並べ替え（良い順 → 逆順 → 元の順）', en: 'Sort (best first → reverse → default)' },
+  sortBy: { ja: '押すたびに、並べ替える項目が替わる', en: 'Tap to change what to sort by' },
+  sortBest: { ja: '良い順（押すと逆順）', en: 'Best first (tap to reverse)' },
+  sortRev: { ja: '逆順（押すと良い順）', en: 'Reversed (tap for best first)' },
   sortLabel: { ja: '並べ替え', en: 'Sort' },
   favOn: { ja: 'お気に入りにする（上に並ぶ）', en: 'Add to favorites (listed first)' },
   favOff: { ja: 'お気に入りから外す', en: 'Remove from favorites' },

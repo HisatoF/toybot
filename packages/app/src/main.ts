@@ -11,7 +11,8 @@ import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
 import { newCount, showcase } from './shop-screen';
 import { chassisName, getLang, leagueName, lootLabel, partName, platformLang, setLang, t, type Lang } from './i18n';
-import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
+import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
+import { keepMachine, MachineMenu } from './machine-menu';
 import {
   buy,
   enchant,
@@ -39,11 +40,10 @@ import { loadSettings, motionReduced, pixelRatioFor, settings, type Settings } f
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { applyZoom } from './fit-zoom';
 import { devStats } from './dev-stats';
-import { RunScreen } from './run-screen';
+import { extraModes } from './extra-modes';
 import { TipsPanel } from './tips-panel';
-import { runFoe, type RunState } from './run';
 import { sound } from './audio/player';
-import { leagueMusic, menuMusic, runMusic } from './audio/scene-music';
+import { leagueMusic, menuMusic } from './audio/scene-music';
 import { leagueNote } from './league-note';
 import { coachView } from './coach';
 import { guidePlayed } from './guide';
@@ -70,7 +70,7 @@ const randomSeed = () => Math.floor(Math.random() * 1e9);
 // 言語: ?lang= → 設定で選んだ言語 → 配信先の言語（Steam のゲームの言語・OS、ADR-179）
 setLang((q.get('lang') || loadLang() || platformLang()) as Lang);
 
-type Screen = 'title' | MenuPlace | 'run' | 'garage' | 'battle';
+type Screen = 'title' | MenuPlace | 'run' | 'team' | 'garage' | 'battle';
 const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'versus' || s === 'watch';
 let screen: Screen = 'title';
 const watching = q.has('a') || q.has('b');
@@ -198,6 +198,7 @@ function onResult(
   if (online && ticket) online.addMatch(ticket, kind, rec);
   saveWallet((wallet = x.state.wallet));
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
+  if (kind === 'league' && win === 0) menus.won();
   const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
   const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
   const note = x.outcome ? leagueNote(win, before.league, x.outcome, x.rewards, progress, itemName) : undefined;
@@ -236,7 +237,9 @@ const battle = new BattleScreen(
   () => {
     shownNext = null;
     garage.setNext(garageNext());
-    startFight(garage.build, lastKind);
+    // リーグ戦は、トーナメントの表で勝ち上がりを見せてから次の試合へ（ADR-189）
+    if (lastKind === 'league' && menus.pending) show('versus');
+    menus.advance(() => startFight(garage.build, lastKind));
   },
 );
 /** 結果の札の案内（ADR-178）: 直して同じ相手と再戦、または店へ */
@@ -266,29 +269,25 @@ function startFight(me: Build, kind: Kind): void {
   });
   show('battle');
 }
-/** 勝ち抜き戦（試作。run-screen.ts）の次の試合。結果は勝ち抜き戦の画面が受け取り、戻る先も勝ち抜き戦 */
-function startRun(r: RunState): void {
-  backTo = 'run';
-  battle.start({
-    a: r.build,
-    b: runFoe(r)!,
-    stage: r.stages[r.step],
-    seed: r.seeds[r.step],
-    mine: true,
-    mood: r.step,
-    music: runMusic(r.step, r.foes.length),
-    backLabel: t('runNext'),
-    onResult: (win) => runScr.result(win),
-  });
-  show('battle');
-}
-const runScr = new RunScreen({ mine: () => garage.build, fight: startRun, home: () => show('home') });
-const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, startFight, () => show('home'));
+// 勝ち抜き戦（試作）とチーム戦（2 対 2）の画面（extra-modes.ts）。試合から戻る先は、その画面
+const { runScr, teamScr } = extraModes({
+  battle,
+  mine: () => garage.build,
+  league: () => progress.league,
+  toBattle: (back) => ((backTo = back), show('battle')),
+  home: () => show('home'),
+});
+/** 勝ち抜き戦・チーム戦の画面を出しているなら、その画面 */
+const sideScr = () => (screen === 'run' ? runScr : screen === 'team' ? teamScr : null);
+const garage = new GarageScreen(pixelRatio, firstBuild, keepMachine, nextMatch(), shop, startFight, () => show('home'));
+// マシンの控え（プリセット）を選ぶ窓（machine-menu.ts、ADR-198）
+const mach = new MachineMenu(garage, () => wallet);
 // ホーム・対戦・予想と観戦（menu-screens.ts）
 const menus = new MenuScreens({
   // 最初の持ち物（値段 0 の品）より増えたか（店で買った）
   bought: () => wallet.owned.length > startWallet(SHOP, []).owned.length,
   build: () => garage.build,
+  mate: () => teamScr.mate(),
   next: () => garageNext(),
   money: () => wallet.money,
   newCount: () => newCount(shop),
@@ -328,7 +327,11 @@ function watchMatch(first: boolean): void {
   while (b.name === a.name && !(first && q.get('b'))) b = pick(NPCS);
   const stage = (first && q.get('stage')) || randomStage();
   const seed = (first && Number(q.get('seed'))) || randomSeed();
-  battle.start({ a, b, stage, seed, mood: Number(q.get('mood')) || progress.league });
+  // ?a2= と ?b2= を付けると、NPC どうしのチーム戦（2 対 2）の観戦
+  const a2 = first && npc(q.get('a2')),
+    b2 = first && npc(q.get('b2'));
+  const mates: [Build, Build] | undefined = a2 && b2 ? [a2, b2] : undefined;
+  battle.start({ a, b, mates, stage, seed, mood: Number(q.get('mood')) || progress.league });
   show('battle');
 }
 
@@ -341,10 +344,10 @@ function show(s: Screen): void {
   screen = s;
   if (s !== 'battle') watchFromMenu = false;
   $('homeBtn').hidden = !watchFromMenu;
-  for (const k of ['title', 'home', 'versus', 'watch', 'run', 'garage', 'battle'] as const)
+  for (const k of ['title', 'home', 'versus', 'watch', 'run', 'team', 'garage', 'battle'] as const)
     $(`${k}Scr`).hidden = s !== k;
   if (isMenu(s)) menus.render(s);
-  else if (s === 'run') runScr.render();
+  else sideScr()?.render();
   // 切り替えは短くふわっと出す（動きを減らす設定なら CSS 側で止める）
   const el = $(`${s}Scr`);
   el.classList.remove('enter');
@@ -372,7 +375,7 @@ function labels(): void {
   battle.labels();
   garage.render();
   if (isMenu(screen)) menus.render(screen);
-  else if (screen === 'run') runScr.render();
+  else sideScr()?.render();
   title.labels();
   tips.labels();
 }
@@ -421,10 +424,10 @@ const { rank, cup } = onlinePanels(
     show('battle');
   },
 );
-/** 開いている窓（ランクマッチ・予想が上） */
 // ヒント集の窓（どの画面でも、歯車の横の i から。tips-panel.ts、ADR-170）
 const tips = new TipsPanel($('tipsModal'));
-const modal = () => (tips.isOpen ? tips : rank?.isOpen ? rank : cup?.isOpen ? cup : predict?.isOpen ? predict : panel);
+/** 開いている窓（先に書いた窓が上。どれも開いていなければ設定の窓） */
+const modal = () => [mach, tips, rank, cup, predict].find((w) => w?.isOpen) ?? panel;
 // ボタンを押したときの軽い音（どの画面のボタンでも）
 document.addEventListener('click', (e) => {
   if ((e.target as Element | null)?.closest?.('button')) sound.play('click');
@@ -461,8 +464,8 @@ const padCtx: PadContext = {
   back,
   cycleTab: (d) => garage.cycleTab(d),
   cycleSlot: (d) => garage.cycleSlot(d),
-  fight: () => (isMenu(screen) ? menus.start(screen) : screen === 'run' ? runScr.first()?.click() : garage.fight()),
-  first: () => (isMenu(screen) ? menus.first(screen) : screen === 'run' ? runScr.first() : null),
+  fight: () => (isMenu(screen) ? menus.start(screen) : sideScr() ? sideScr()!.first()?.click() : garage.fight()),
+  first: () => (isMenu(screen) ? menus.first(screen) : (sideScr()?.first() ?? null)),
 };
 const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
 applySettings(settings());

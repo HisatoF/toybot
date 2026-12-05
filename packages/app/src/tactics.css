@@ -1,0 +1,416 @@
+/*
+ * 作戦タブ（chips.ts・chip-cards.ts、ADR-191）。parts.css・plist.css の後に読む。
+ * - 見本: 名前だけの小さい積み木の札。足りないパーツがある見本は、たたんだ中に置く
+ * - チップの札: 1 枚 = 番号・「もし〔条件〕▷〔行動〕」・前の試合での出番・入れ替えと外すボタン。
+ *   条件と行動は、かみ合う 2 つの積み木（条件 = 明るい積み木、行動 = 濃い積み木。条件の右の出っ張りが行動にはまる）
+ * クラスの名前は、ほかの画面とぶつからないよう tac で始める。
+ */
+
+/* ---------- 見本 ---------- */
+.tacpills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--sp-1);
+}
+.taclabel {
+  margin-right: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+.tacpill {
+  font: inherit;
+  color: var(--fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  box-shadow: 0 2px 0 var(--block);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast);
+}
+.tacpill b {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.tacpill:hover {
+  background: var(--fill-2);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--block);
+}
+.tacpill:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--block);
+}
+/* 今の作戦と同じ中身の札（選んでいる物のしるし = 青緑の枠とチェック） */
+.tacpill.on {
+  border-color: var(--a-fg);
+  box-shadow:
+    0 0 0 1px var(--a-fg),
+    0 2px 0 1px var(--a-fg);
+  background: rgba(79, 209, 197, 0.12);
+  cursor: default;
+  transform: none;
+}
+.tacpill.on::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--a)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1f2e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / 11px no-repeat;
+}
+.tacpill .ptag {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* 足りないパーツがある見本を開く札（開くと、この札の後ろに並ぶ。開けば選べる） */
+.tacfold {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.tacfold::before {
+  content: '▸';
+}
+.tacfold.open::before {
+  content: '▾';
+}
+.tacfold:hover {
+  background: var(--fill-2);
+}
+.tacfold .count,
+.tactitle .count {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--fg);
+}
+
+/* ---------- チップの札の見出し ---------- */
+.tachead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--edge);
+}
+.tactitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.tactitle b {
+  font-size: var(--fs-lg);
+  font-weight: 900;
+}
+.tactitle .count.full {
+  background: var(--glow);
+  color: var(--ink);
+}
+.tacrule {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.tachead .trybtn {
+  flex: none;
+  align-self: center;
+}
+
+/* ---------- 役割ごとの段 ---------- */
+.taclane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tacrole {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 900;
+}
+.tacrole::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--edge);
+}
+
+/* ---------- チップの札 ---------- */
+.taccard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--sp-2);
+  padding: 4px 6px 6px 8px;
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  /* 選び窓を開いたとき、上に固定された札（作戦・特殊チップ）の下に見えるように */
+  scroll-margin-top: 76px;
+}
+.tacnum {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--on-fg);
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+.tacpair {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 3px;
+}
+/* 積み木（条件・行動）。押すと下に選び窓が開く */
+.tacblk {
+  --tac-bg: var(--surface);
+  position: relative;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 12px;
+  color: var(--fg);
+  background: var(--tac-bg);
+  border: 0;
+  box-shadow: 0 2px 0 var(--block);
+  cursor: pointer;
+  transition: filter var(--dur-fast);
+}
+.tacblk:hover {
+  filter: brightness(1.06);
+}
+.tacblk:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--block);
+}
+.tacif {
+  flex: 1.25 1 0;
+  border-radius: var(--r-md) var(--r-xs) var(--r-xs) var(--r-md);
+  z-index: 1;
+}
+/* 条件の右の出っ張り（行動の積み木にはまる矢じり） */
+.tacif::after {
+  content: '';
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 0 var(--r-xs) 0 0;
+  background: var(--tac-bg);
+  transform: translateY(-50%) rotate(45deg);
+}
+/* 読む条件は紫（読みの色） */
+.tacif.read {
+  --tac-bg: color-mix(in srgb, var(--read) 24%, var(--surface));
+  color: var(--read-ink);
+}
+.tacdo {
+  --tac-bg: var(--fg);
+  flex: 1 1 0;
+  padding-left: 22px;
+  color: var(--on-fg);
+  border-radius: var(--r-xs) var(--r-md) var(--r-md) var(--r-xs);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.tacblk.open {
+  outline: 2px solid var(--a-fg);
+  outline-offset: 1px;
+}
+.taclead {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  opacity: 0.72;
+}
+.tacl {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.tacl b {
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+.tacl small {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  opacity: 0.78;
+}
+/* 前の試合での出番（動いていた時間の割合。一度も当てはまらなかった札は警告の色） */
+.tacuse {
+  flex: none;
+  min-width: 40px;
+  text-align: right;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.tacuse.idle {
+  color: var(--b-fg);
+}
+.tactools {
+  flex: none;
+  display: flex;
+  gap: 2px;
+}
+.tacmini {
+  font: inherit;
+  font-size: var(--fs-xs);
+  /* 入れ替え・外すの押す所（高さ 32px 以上） */
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--fg);
+  background: transparent;
+  opacity: 0.72;
+  cursor: pointer;
+}
+.tacmini:hover:not(:disabled),
+.tacmini:focus-visible {
+  background: var(--fill-3);
+  opacity: 1;
+}
+.tacmini:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+/* パーツが無くて使えない行動: 行動の積み木を薄くし、要るパーツを下に出す */
+.taccard.lack .tacdo {
+  opacity: 0.55;
+}
+.tacneed {
+  flex-basis: 100%;
+  padding-left: 30px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--b-fg);
+}
+/* 結果の札の振り返りから来たとき: 押されたチップの札を、少しの間だけ光らせる */
+.taccard.spot {
+  outline: 2px solid var(--glow);
+  outline-offset: 1px;
+  animation: tacSpot 0.9s var(--ease-out) 2;
+}
+@keyframes tacSpot {
+  from {
+    box-shadow: 0 0 0 0 rgba(255, 200, 69, 0.7);
+  }
+  to {
+    box-shadow: 0 0 0 12px rgba(255, 200, 69, 0);
+  }
+}
+/* 選び窓は札の下に、積み木の左端に合わせて出す */
+.taclane > .pickpop {
+  margin: 0 0 6px 38px;
+}
+
+/* 段の終わり: どの札も当てはまらないときの動きと、足すボタン */
+.tacfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-left: 38px;
+}
+.tacdflt {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.tacadd {
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--fg);
+  background: transparent;
+  border: 1px dashed var(--fill-5);
+  border-radius: var(--r-md);
+  min-height: 32px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+.tacadd:hover:not(:disabled) {
+  background: var(--fill-2);
+}
+.tacadd:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- 結果の札の振り返り: チップの行を押すと、作戦タブのその札へ ---------- */
+/* 行の大きさと並びは polish.css の .rvrow（左右の段をそろえる）。ここは「押せる」見た目だけ: 下の厚みと右の「›」 */
+button.rvrow.go {
+  font: inherit;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: inherit;
+  text-align: left;
+  border: 0;
+  padding-right: 22px;
+  position: relative;
+  box-shadow: 0 2px 0 var(--block);
+  cursor: pointer;
+}
+button.rvrow.go::after {
+  content: '›';
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--fs-md);
+  font-weight: 900;
+  opacity: 0.72;
+}
+button.rvrow.go:hover {
+  background: var(--fill-3);
+}
+button.rvrow.go:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--block);
+}

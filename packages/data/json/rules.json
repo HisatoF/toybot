@@ -46,28 +46,83 @@
         "reflect": 0.8,
         "bomblet": 1
       }
+    },
+    "steady": {
+      "faceHold": 1.2,
+      "faceDead": 0.45,
+      "mvHold": 0.4,
+      "wallBand": 30,
+      "leadBand": 0.05
     }
   },
   "lead": 0.6,
-  "dodgeThrough": ["net", "hack", "splash"],
+  "dodgeThrough": [
+    "net",
+    "hack",
+    "splash"
+  ],
   "slowNoDodge": true,
-  "readThreat": { "dodgeAt": 0.3 },
-  "counter": { "reset": true },
-  "pace": { "creep": 0.2, "cdMin": 0.4, "rush": 1.5 },
-  "leap": { "mul": 1.6, "cd": 1.5 },
-  "lob": { "spd": 0.6 },
-  "crit": { "chance": 0.1, "mul": 1.3, "kinds": ["main", "missile", "bomb", "wire", "finish"], "read": 1.5 },
-  "subCharge": { "perSec": 0.5, "max": 1.5 },
+  "readThreat": {
+    "dodgeAt": 0.3
+  },
+  "counter": {
+    "reset": true
+  },
+  "pace": {
+    "creep": 0.2,
+    "cdMin": 0.4,
+    "rush": 1.5
+  },
+  "leap": {
+    "mul": 1.6,
+    "cd": 1.5
+  },
+  "lob": {
+    "spd": 0.6
+  },
+  "crit": {
+    "chance": 0.1,
+    "mul": 1.3,
+    "kinds": [
+      "main",
+      "missile",
+      "bomb",
+      "wire",
+      "finish"
+    ],
+    "read": 1.5
+  },
+  "subCharge": {
+    "perSec": 0.5,
+    "max": 1.5
+  },
   "specialSub": 0.3,
   "armorMin": 0.5,
-  "ringOut": { "throw": { "base": 45, "min": 0.4, "max": 1.6, "recoil": 0.3 } },
+  "ringOut": {
+    "throw": {
+      "base": 45,
+      "min": 0.4,
+      "max": 1.6,
+      "recoil": 0.3
+    }
+  },
   "ench": {
     "plus": 1.5,
     "o": 1,
     "useOutput": true
   },
-  "overOut": { "spd": true, "cd": true, "dmg": false },
-  "loose": { "friction": 3, "push": 0.9, "blast": 240, "shot": 5, "max": 320 },
+  "overOut": {
+    "spd": true,
+    "cd": true,
+    "dmg": false
+  },
+  "loose": {
+    "friction": 3,
+    "push": 0.9,
+    "blast": 240,
+    "shot": 5,
+    "max": 320
+  },
   "facing": {
     "side": 1.15,
     "back": 1.3,

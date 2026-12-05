@@ -1,11 +1,12 @@
 // フェーズ1：判断と移動の向き
-import { pick, setRule, updateRangeConds } from './chips';
+import { pick, setRule, updateRangeConds, usable } from './chips';
 import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
 import { blastProps } from './loose';
 import { losOK } from './queries';
+import { foe } from './team';
 import { escapeWall, handAct, moveDir, steer } from './steer';
 import type { PaceRule } from '@toybot/types';
 import type { Machine } from './state';
@@ -14,9 +15,11 @@ import type { World } from './world';
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
 export function thinkAndSteer(ctx: World): void {
   const { M, dt, rec, E, r, guardMax: GUARD_MAX, motion: MO } = ctx;
-  for (let i = 0; i < 2; i++) {
-    const me = M[i],
-      en = M[1 - i],
+  for (let i = 0; i < M.length; i++) {
+    const me = M[i];
+    // チーム戦で倒れたマシンは、もう動かない
+    if (ctx.team && me.hp <= 0) continue;
+    const en = foe(ctx, i),
       dx = en.x - me.x,
       dy = en.y - me.y,
       d = Math.hypot(dx, dy) || 1,
@@ -31,6 +34,7 @@ export function thinkAndSteer(ctx: World): void {
     me.placeCd -= dt;
     me.focusCd -= dt;
     me.turnCd -= dt;
+    if (me.sideT) me.sideT = Math.max(0, me.sideT - dt);
     if (me.focusT > 0) {
       me.focusT -= dt;
       if (me.focusT <= 0) {
@@ -138,7 +142,13 @@ export function thinkAndSteer(ctx: World): void {
           if (rec) E.push({ f: ctx.fi, from: i, finish: true, n: ch, tx: me.x, ty: me.y });
         }
       } else setRule(ctx, me, 'at', -1, null);
-      const [mva, mvk] = hand ? [handAct(hand, ux, uy), -1] : pick(ctx, me, en, d, 'mv');
+      let [mva, mvk] = hand ? [handAct(hand, ux, uy), -1] : pick(ctx, me, en, d, 'mv');
+      // 移動のチップは、切り替わった直後にまた切り替えない（今の行動が使える間だけ。境目で行き来しない。ADR-188）
+      const hold = MO.steady?.mvHold ?? 0,
+        cur = me.act.mv;
+      if (hold && !hand && cur && mvk !== me.rule.mv && (me.mvT ?? hold) < hold && usable(ctx, me, cur, d))
+        [mva, mvk] = [cur, me.rule.mv];
+      me.mvT = mvk === me.rule.mv ? (me.mvT ?? 0) + dt : 0;
       setRule(ctx, me, 'mv', mvk, mva);
     }
     me.tally[me.act.mv as string] = (me.tally[me.act.mv as string] || 0) + dt;
@@ -163,15 +173,17 @@ export function thinkAndSteer(ctx: World): void {
       if (me.airT <= 0 && me.launched) {
         me.launched = false;
       } else if (me.airT <= 0) {
-        const J = me.s.jump!,
-          dd = Math.hypot(en.x - me.x, en.y - me.y);
+        const J = me.s.jump!;
         me.evAtk = ctx.t;
         if (ctx.loose.length) blastProps(ctx, me.x, me.y, J.rad);
-        if (dd <= J.rad + en.s.r && en.airT <= 0) {
-          const save = en.s.noKB;
-          en.s.noKB = false;
-          hurt(ctx, me, en, J.dmg, 'quake', J.kb, true);
-          en.s.noKB = save;
+        // 着地の衝撃波は、届く所にいる敵の全員に当たる
+        for (const tg of ctx.foes[i]) {
+          if ((ctx.team && tg.hp <= 0) || !(Math.hypot(tg.x - me.x, tg.y - me.y) <= J.rad + tg.s.r && tg.airT <= 0))
+            continue;
+          const save = tg.s.noKB;
+          tg.s.noKB = false;
+          hurt(ctx, me, tg, J.dmg, 'quake', J.kb, true);
+          tg.s.noKB = save;
         }
         if (rec)
           E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
@@ -200,7 +212,7 @@ export function thinkAndSteer(ctx: World): void {
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
-    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge);
+    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
     const n = Math.hypot(vx, vy);
     if (n > 1) {
       vx /= n;

@@ -3,6 +3,7 @@ import type { ActionKey, ConditionKey, Role } from '@toybot/types';
 import { devList } from './devices';
 import { losOK } from './queries';
 import { qadd } from './quirks';
+import { foe } from './team';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -22,18 +23,18 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
   // サブ武器を撃つ: 撃てる状態（再使用待ちが明け、射程の内。爆弾のほかは見通しも要る）のときだけ
   if (act === 'sub') {
     const sb = p.sub;
-    return !!sb.range && !sb.noAuto && me.scd <= 0 && d <= sb.range && (!!sb.radius || losOK(ctx, me, ctx.M[1 - me.i]));
+    return !!sb.range && !sb.noAuto && me.scd <= 0 && d <= sb.range && (!!sb.radius || losOK(ctx, me, foe(ctx, me.i)));
   }
   // 物陰越しの締め：見通しがなくても山なりに撃てる（rules.lob、ADR-144）
   if (act === 'finish')
-    return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && (!!ctx.lob || losOK(ctx, me, ctx.M[1 - me.i]));
+    return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && (!!ctx.lob || losOK(ctx, me, foe(ctx, me.i)));
   // 跳び込み：敵が射程外なら届く距離の外からでも跳べる（rules.leap、ADR-144）
   if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && (d < me.s.jump.dist + 40 || (!!ctx.leap && !!me.farOn));
   return true;
 }
 /** 壁（場外のあるステージでは、ふちの内側の線）から 60 以内にいるか */
-const nearWall = (ctx: World, m: Machine) => {
-  const W = 60 + ctx.fall + ctx.edge;
+const nearWall = (ctx: World, m: Machine, band = 0) => {
+  const W = 60 + band + ctx.fall + ctx.edge;
   return m.x < W || m.x > 600 - W || m.y < W || m.y > 600 - W;
 };
 export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: number): boolean {
@@ -56,7 +57,7 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return me.nearOn ?? d < 120;
     // 壁際: 壁（場外のあるステージでは、ふちの内側の線）から 60 以内
     case 'wall':
-      return nearWall(ctx, me);
+      return me.wallOn ?? nearWall(ctx, me);
     // 敵が壁際（場外のあるステージでは、押し出す好機）
     case 'ewall':
       return nearWall(ctx, en);
@@ -88,15 +89,27 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return me.chainN >= 5 && ctx.t - me.lastHit <= 1.5;
     // 試合の流れを読む条件（ADR-187）: 試合の流れを見て作戦を切り替える（押されたら勝負に出る・押したら守る・届かなければ詰め方を変える）
     case 'behind':
-      return me.hp / me.s.hp <= en.hp / en.s.hp - ctx.situ.lead;
+      return lead(ctx, me, en, -1);
     case 'ahead':
-      return me.hp / me.s.hp >= en.hp / en.s.hp + ctx.situ.lead;
+      return lead(ctx, me, en, 1);
     case 'noreach':
       return me.farSince !== undefined && ctx.t - me.farSince >= ctx.situ.reach;
     case 'late':
       return ctx.t >= ctx.situ.late;
   }
   return false;
+}
+/**
+ * 押している（sign = 1）・押されている（sign = -1）。遊び幅（rules.motion.steady.leadBand）があれば、
+ * 一度成り立ったら差がその幅だけ縮むまで成り立ち続ける（境目で作戦が行き来しない。ADR-188）
+ */
+function lead(ctx: World, me: Machine, en: Machine, sign: 1 | -1): boolean {
+  const diff = (me.hp / me.s.hp - en.hp / en.s.hp) * sign,
+    B = ctx.motion.steady?.leadBand ?? 0,
+    key = sign > 0 ? 'aheadOn' : 'behindOn',
+    on = diff >= ctx.situ.lead - (me[key] ? B : 0);
+  if (B) me[key] = on;
+  return on;
 }
 /**
  * 距離の条件の判定をフレームの頭で1回だけ進める。遊び幅（rules.motion.condBand）があれば、
@@ -107,6 +120,10 @@ export function updateRangeConds(ctx: World, me: Machine, d: number): void {
     R = me.s.p.main.range;
   me.farOn = me.farOn && B ? d > R - B : d > R;
   me.nearOn = me.nearOn && B ? d < 120 + B : d < 120;
+  // 自分の「壁際」も、一度成り立ったら幅の分だけ離れるまで成り立ち続ける（ADR-188）。
+  // 「敵が壁際」は撃つ・押す時機に使うので、幅を持たせない
+  const WB = ctx.motion.steady?.wallBand;
+  if (WB) me.wallOn = nearWall(ctx, me, me.wallOn ? WB : 0);
   // 条件「敵に届かない時間が続く」（ADR-187）のために、射程外になった時刻を覚える
   me.farSince = me.farOn ? (me.farSince ?? ctx.t) : undefined;
 }
