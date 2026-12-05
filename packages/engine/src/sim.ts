@@ -22,6 +22,7 @@ import type {
   StageKey,
   Winner,
 } from '@toybot/types';
+import { SITU_DEFAULT } from '@toybot/types';
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
 import { moveProps } from './loose';
@@ -209,6 +210,7 @@ export function createBattle(
     readThreat: data.rules.readThreat ?? null,
     counter: data.rules.counter ?? null,
     pace: data.rules.pace ?? null,
+    situ: { ...SITU_DEFAULT, ...data.rules.situ },
     leap: data.rules.leap ?? null,
     lob: data.rules.lob ?? null,
     crit: data.rules.crit ?? null,

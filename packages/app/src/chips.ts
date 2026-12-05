@@ -43,7 +43,14 @@ let openPick: string | null = null;
 /** 選んだ後に焦点を戻す選ぶボタン（キーボード・パッドで続けて操作できるように） */
 let refocus: string | null = null;
 /** 条件の見出しの英語 */
-const GROUP_EN: Record<string, string> = { 基本: 'Basic', 自分: 'Self', 相手: 'Enemy', 位置: 'Position', 読む: 'Read' };
+const GROUP_EN: Record<string, string> = {
+  基本: 'Basic',
+  自分: 'Self',
+  相手: 'Enemy',
+  位置: 'Position',
+  流れ: 'Flow',
+  読む: 'Read',
+};
 
 /** 開いている選び窓を閉じる（Esc・パッドの B）。閉じたら true */
 export function closeChipPicker(): boolean {

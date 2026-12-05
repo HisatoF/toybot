@@ -15,11 +15,9 @@ export type FrameSize = 'S' | 'M' | 'L';
 /** パーツの差し込み口 */
 export type Slot = 'main' | 'sub' | 'device' | 'legs' | 'defense';
 export const SLOTS: readonly Slot[] = ['main', 'sub', 'device', 'legs', 'defense'];
-
 /** チップの役割。移動・攻撃・防御（ADR-048） */
 export type Role = 'mv' | 'at' | 'df';
 export const ROLES: readonly Role[] = ['mv', 'at', 'df'];
-
 export type StageKey = string;
 export type PartKey = string;
 export type ConditionKey = string;
@@ -30,6 +28,7 @@ import type { PushRule } from './push';
 export type { PushRule } from './push';
 export type { CounterRule } from './counter';
 export type { PaceRule } from './pace';
+export { SITU_DEFAULT, type SituRule } from './situ';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */
@@ -384,6 +383,7 @@ export interface Rules {
   push?: PushRule; // 押し込みと壁ばさみ（ADR-171）
   counter?: import('./counter').CounterRule; // 撃ち返し（ADR-174）
   pace?: import('./pace').PaceRule; // 動きの緩急（ADR-175）
+  situ?: Partial<import('./situ').SituRule>; // 試合の流れを読む条件の線（ADR-187）
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。
