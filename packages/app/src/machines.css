@@ -1,0 +1,201 @@
+/* ---------- マシンの控え（プリセット。machine-menu.ts、ADR-198） ---------- */
+/* ガレージの名前の下のボタン: 左端を名前にそろえ、車体の名前の 10px 下に置く */
+#gmach {
+  position: absolute;
+  left: 24px;
+  top: 105px;
+}
+/* 店では出さない（買う間は、付けた姿を見るだけ） */
+#garageScr.shopping #gmach {
+  display: none;
+}
+.machbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* 押す所は高さ 32px 以上 */
+  min-height: 34px;
+  font-weight: 800;
+}
+.machbtn small {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+}
+
+/* 窓: 設定の窓と同じ紙の板。マシンを 1 台 1 行で並べる */
+#machModal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 13, 22, 0.55);
+  backdrop-filter: blur(4px);
+  animation: setFade var(--dur) var(--ease-out);
+}
+#machModal[hidden] {
+  display: none;
+}
+.machbox {
+  width: min(680px, 100%);
+}
+.mnote {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.mlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.mrow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-2);
+}
+/* 行（押すとそのマシンに替わる）: 絵・名前と車体・装備のアイコン・「使っている」 */
+.opt.mpick {
+  flex: 1;
+  min-width: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 72px;
+  padding: 4px 14px 4px 8px;
+}
+/* 選んでいる丸いチェックは、絵の左上の角に重ねる（行の中身の位置は、ほかの行と同じ） */
+.opt.mpick.on {
+  padding-left: 8px;
+}
+.opt.mpick.on::before {
+  left: 6px;
+  top: 6px;
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.opt.mpick:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.mpick.medit {
+  cursor: default;
+}
+.mpic {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+.mpic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mtext {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.mtext b {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mtext small.warn {
+  color: var(--worse-fg);
+  opacity: 1;
+}
+.mtext .mname {
+  width: 100%;
+  margin: 0;
+}
+.mgear {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+.mgear i.none {
+  visibility: hidden;
+}
+.mgear i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--fill-2);
+}
+.mnow {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  background: var(--a);
+}
+/* 行の右: 名前を変える・消す（消すは 2 回押し。1 回目で「本当に消す」に変わる） */
+.macts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* ボタン 2 つぶんの幅に決めておく（「本当に消す」に変わっても、行の幅が動かない） */
+  width: 86px;
+}
+.micon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+.micon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.mbin.armed {
+  flex: 1;
+  font-weight: 800;
+  color: var(--paper);
+  background: var(--worse-fg);
+}
+.mfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.madd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-weight: 800;
+}
+.madd:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.mcount {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

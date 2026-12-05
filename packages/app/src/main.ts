@@ -11,7 +11,8 @@ import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
 import { newCount, showcase } from './shop-screen';
 import { chassisName, getLang, leagueName, lootLabel, partName, platformLang, setLang, t, type Lang } from './i18n';
-import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
+import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
+import { keepMachine, MachineMenu } from './machine-menu';
 import {
   buy,
   enchant,
@@ -278,7 +279,9 @@ const { runScr, teamScr } = extraModes({
 });
 /** 勝ち抜き戦・チーム戦の画面を出しているなら、その画面 */
 const sideScr = () => (screen === 'run' ? runScr : screen === 'team' ? teamScr : null);
-const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, startFight, () => show('home'));
+const garage = new GarageScreen(pixelRatio, firstBuild, keepMachine, nextMatch(), shop, startFight, () => show('home'));
+// マシンの控え（プリセット）を選ぶ窓（machine-menu.ts、ADR-198）
+const mach = new MachineMenu(garage, () => wallet);
 // ホーム・対戦・予想と観戦（menu-screens.ts）
 const menus = new MenuScreens({
   // 最初の持ち物（値段 0 の品）より増えたか（店で買った）
@@ -421,10 +424,10 @@ const { rank, cup } = onlinePanels(
     show('battle');
   },
 );
-/** 開いている窓（ランクマッチ・予想が上） */
 // ヒント集の窓（どの画面でも、歯車の横の i から。tips-panel.ts、ADR-170）
 const tips = new TipsPanel($('tipsModal'));
-const modal = () => (tips.isOpen ? tips : rank?.isOpen ? rank : cup?.isOpen ? cup : predict?.isOpen ? predict : panel);
+/** 開いている窓（先に書いた窓が上。どれも開いていなければ設定の窓） */
+const modal = () => [mach, tips, rank, cup, predict].find((w) => w?.isOpen) ?? panel;
 // ボタンを押したときの軽い音（どの画面のボタンでも）
 document.addEventListener('click', (e) => {
   if ((e.target as Element | null)?.closest?.('button')) sound.play('click');

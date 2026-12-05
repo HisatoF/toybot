@@ -9,6 +9,7 @@ import { PLAY } from './i18n-play';
 import { ONLINE } from './i18n-online';
 import { RUN } from './i18n-run';
 import { TEAM } from './i18n-team';
+import { MACHINES_UI } from './i18n-machines';
 import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
@@ -21,6 +22,7 @@ const UI = {
   ...MENU,
   ...RUN,
   ...TEAM,
+  ...MACHINES_UI,
   ...CHIPS_UI,
   ...TIPS,
   ...COACH_UI,

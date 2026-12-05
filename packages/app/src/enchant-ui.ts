@@ -7,6 +7,7 @@
  */
 import { GAME_DATA, LEAGUES, SHOP } from '@toybot/data';
 import { canPay, enchantCost, equipLoot, maxSlots, scrapGain, wearing, type Loot } from '@toybot/economy';
+import { heldByOthers, machines } from './machines';
 import type { Build, Ench } from '@toybot/types';
 import type { ShopAccess } from './shop-access';
 import { leagueName, quirkText, t, type UiKey } from './i18n';
@@ -102,12 +103,14 @@ export function enchantRows(g: EnchantHost, l: Loot): HTMLElement[] {
     note = null;
     g.render();
   };
-  const worn = wearing(g.build, l);
+  // 控えのマシンが付けている物も分解させない（そのマシンが組めなくなる、ADR-198）
+  const held = heldByOthers(machines(), l, g.shop.loot());
+  const worn = wearing(g.build, l) || held;
   const armed = scrapArmed === l.id;
   const sc = h('button', 'sbtn' + (armed ? ' armed' : '')) as HTMLButtonElement;
   sc.append(`${t(armed ? 'scrapSure' : 'scrap')} → `, shardBadge(scrapGain(SHOP, l)));
   sc.disabled = worn;
-  if (worn) sc.title = t('wornNoScrap');
+  if (worn) sc.title = t(held ? 'machHeld' : 'wornNoScrap');
   sc.onclick = () => {
     if (!armed) {
       scrapArmed = l.id;
