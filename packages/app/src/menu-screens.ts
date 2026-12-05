@@ -165,6 +165,7 @@ export class MenuScreens {
       guide.push(g);
     }
     $('homeBody').classList.toggle('guided', !!step);
+    // 並べる順（ADR-199）: 左に主役の対戦、中の列に「ほかの戦い方」、右の列に「準備と観戦」
     $('homeBody').replaceChildren(
       ...guide,
       tile(
@@ -178,6 +179,8 @@ export class MenuScreens {
             ]
           : [h('b', '', t('allClear'))],
       ),
+      h('div', 'hgroup g-more', t('homeMore')),
+      this.freeTile(),
       // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）
       tile('run', art(portrait(me, 0, 'hpic', 320)), [h('span', '', t('runSub'))], t('runBadge')),
       // チーム戦（2 対 2）: 自分と相棒の 2 台を並べる（team-screen.ts、ADR-196）
@@ -187,9 +190,9 @@ export class MenuScreens {
         [h('span', '', t('teamSub'))],
         t('teamBadge'),
       ),
+      h('div', 'hgroup g-prep', t('homePrep')),
       tile('garage', art(portrait(me, 0, 'hpic', 320)), [h('span', '', me.name)]),
       tile('shop', shelf, [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
-      this.freeTile(),
       tile(
         'watch',
         art(portrait(pair[0], 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(pair[1], 1, 'hpic', 320)),

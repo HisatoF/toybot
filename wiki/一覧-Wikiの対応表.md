@@ -25,6 +25,7 @@
 | `packages/app/src/fit-zoom.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/hud.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/machines.ts` | [遊びの決まり](遊びの決まり.md) |
+| `packages/app/src/menu-screens.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/nav.css` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/part-icons.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/picker.ts` | [画面とデザインの型](画面とデザインの型.md) |
