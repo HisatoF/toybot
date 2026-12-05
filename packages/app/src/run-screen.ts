@@ -197,12 +197,12 @@ export class RunScreen {
     me.append(this.buildList(run.build));
     const you = h('div', 'runside foe on-paper');
     const st = run.stages[run.step];
-    const tip = foe.tip && getLang() !== 'en' ? ` · ${foe.tip}` : '';
+    const tip = foe.tip && getLang() !== 'en' ? foe.tip : '';
     you.append(
       h('span', 'runlabel', `${t('runRoundPre')}${run.step + 1}${t('runRoundPost')} · ${t('runFoe')}`),
       portrait(foe, 1, 'runpic', 240),
       h('b', 'runname', npcName(foe.name)),
-      h('span', 'runsub', frameName(foe.frame, GAME_DATA.frames[foe.frame].name) + tip),
+      ...(tip ? [h('span', 'runsub', tip)] : []),
       h('span', 'runsub', `${t('vsStage')} ${stageName(st, GAME_DATA.stages[st]?.name ?? st)}`),
     );
     const vs = h('div', 'runvs');

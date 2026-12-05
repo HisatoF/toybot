@@ -11,7 +11,7 @@ import { loadTeamMate, saveTeamMate } from './store';
 import { renderHead } from './nav';
 import { portrait } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
-import { frameName, getLang, npcName, partName, stageName, t } from './i18n';
+import { getLang, npcName, partName, stageName, t } from './i18n';
 
 /** チーム戦の 1 試合の顔ぶれ */
 export interface TeamMatch {
@@ -75,11 +75,7 @@ export class TeamScreen {
       portrait(b, side, 'teampic', 200),
       ...(role ? [h('span', 'teamrole', role)] : []),
       h('b', 'teamname', name),
-      h(
-        'span',
-        'teamsub',
-        `${frameName(b.frame, GAME_DATA.frames[b.frame].name)} · ${partName(b.main, main?.name ?? b.main)}`,
-      ),
+      h('span', 'teamsub', partName(b.main, main?.name ?? b.main)),
       ...(tip ? [h('span', 'teamtip', tip)] : []),
     );
     return c;

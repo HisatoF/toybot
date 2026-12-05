@@ -36,11 +36,6 @@
   letter-spacing: 0.02em;
   text-shadow: 0 2px 0 var(--ink);
 }
-#gname .sub {
-  font-size: var(--fs-base);
-  opacity: 0.75;
-  margin-top: 2px;
-}
 #ghint {
   position: absolute;
   right: 18px;

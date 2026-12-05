@@ -4,7 +4,7 @@
 import type { Build } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import type { BattleRecord } from '@toybot/record';
-import { frameName, getLang, stageName, t } from './i18n';
+import { getLang, stageName, t } from './i18n';
 
 /** el の中身を、この試合の VS の札に書き換える。names = 2 台の名前（表示用）、mood = 机の上の時間帯 */
 export function fillIntro(el: HTMLElement, rec: BattleRecord, names: [string, string], mood: number): void {
@@ -14,11 +14,13 @@ export function fillIntro(el: HTMLElement, rec: BattleRecord, names: [string, st
     d.className = `iside ${cls}`;
     const n = document.createElement('b');
     n.textContent = name;
-    const s = document.createElement('span');
-    // 大きさと、相手の型の一言（どう戦ってくるか。日本語のデータだけなので、英語では出さない）
-    const tip = b.tip && getLang() !== 'en' ? ` · ${b.tip}` : '';
-    s.textContent = frameName(b.frame, GAME_DATA.frames[b.frame].name) + tip;
-    d.append(n, s);
+    d.append(n);
+    // 相手の型の一言（どう戦ってくるか。日本語のデータだけなので、英語では出さない）。大きさの名前は付けない（ADR-202）
+    if (b.tip && getLang() !== 'en') {
+      const s = document.createElement('span');
+      s.textContent = b.tip;
+      d.append(s);
+    }
     return d;
   };
   const vs = document.createElement('div');

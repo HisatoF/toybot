@@ -232,13 +232,10 @@
   border-radius: 50%;
   background: radial-gradient(circle, var(--b-fg) 0 2px, transparent 2.5px);
 }
-/* 名札: 相棒の名前は一段小さく。チーム戦では 2 行目（大きさとステージ）を出さない */
+/* 名札: 相棒の名前は一段小さく */
 .plate .name.mate {
   margin-top: 6px;
   font-size: var(--fs-md);
-}
-#hud.team .plate .sub {
-  display: none;
 }
 #hud.team .plate .gear {
   margin-top: 3px;

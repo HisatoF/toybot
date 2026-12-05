@@ -108,6 +108,9 @@ strong {
   grid-row: 2;
   display: flex;
   flex-direction: column;
+  /* 2 枚の札は同じ高さにし、名前だけの札（型の一言が無い側）は、その高さの真ん中に名前を置く */
+  align-self: stretch;
+  justify-content: center;
   gap: 4px;
   padding: 16px 22px;
   border-radius: var(--r-xl);

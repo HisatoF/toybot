@@ -14,7 +14,7 @@ import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
 import { scoutCard } from './scout';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
-import { frameName, getLang, leagueName, npcName, stageName, t } from './i18n';
+import { getLang, leagueName, npcName, stageName, t } from './i18n';
 
 export type MenuPlace = 'home' | 'versus' | 'watch';
 
@@ -234,13 +234,9 @@ export class MenuScreens {
 
     const side = (b: Build, s: 0 | 1, who: string) => {
       const c = h('div', 'vsside s' + s);
-      // 相手は、大きさの横に型の一言（どう戦ってくるか。日本語のデータだけ）
-      const tip = s === 1 && b.tip && getLang() !== 'en' ? ` · ${b.tip}` : '';
-      c.append(
-        portrait(b, s, 'vspic', 240),
-        h('b', '', who),
-        h('span', '', frameName(b.frame, GAME_DATA.frames[b.frame].name) + tip),
-      );
+      // 相手は、名前の下に型の一言（どう戦ってくるか。日本語のデータだけ）。大きさの名前は付けない（ADR-202）
+      const tip = s === 1 && b.tip && getLang() !== 'en' ? b.tip : '';
+      c.append(portrait(b, s, 'vspic', 240), h('b', '', who), ...(tip ? [h('span', '', tip)] : []));
       return c;
     };
     const stage = h('div', 'vsstage');

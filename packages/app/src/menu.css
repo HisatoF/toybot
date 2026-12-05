@@ -744,6 +744,10 @@ html.reduce-motion .fresh-now {
   width: max-content;
   max-width: 8.5em;
 }
+/* 名前だけのとき（下に型の一言が無い）は、絵の高さの真ん中に置く */
+.vsside b:last-child {
+  grid-row: 1 / 3;
+}
 .vsside span:not(.vspic) {
   font-size: var(--fs-xs);
   color: var(--muted);
@@ -1032,10 +1036,6 @@ html.reduce-motion .fresh-now {
 }
 .scname b {
   font-size: var(--fs-xl);
-}
-.scname span {
-  font-size: var(--fs-xs);
-  color: var(--muted);
 }
 .scname em {
   font-style: normal;

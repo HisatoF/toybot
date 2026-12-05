@@ -5,8 +5,8 @@
  */
 import type { Build } from '@toybot/types';
 import { GAME_DATA, SHOP } from '@toybot/data';
-import { chassisOf, missingItem, type Wallet } from '@toybot/economy';
-import { chassisName, frameName, partName, t } from './i18n';
+import { missingItem, type Wallet } from '@toybot/economy';
+import { partName, t } from './i18n';
 import {
   addMachine,
   dropMachine,
@@ -131,7 +131,6 @@ export class MachineMenu {
   private row(b: Build, i: number, cur: number, n: number): HTMLElement {
     const on = i === cur;
     const row = h('div', 'mrow');
-    const key = chassisOf(GAME_DATA, b);
     const missing = !on && missingItem(this.wallet(), SHOP, GAME_DATA, refit(b, this.wallet().loot ?? [])) !== null;
 
     const pick = h('button', 'opt mpick' + (on ? ' on' : '')) as HTMLButtonElement;
@@ -152,18 +151,8 @@ export class MachineMenu {
     }
     const line = h('span', 'mline');
     line.append(h('b', '', b.name), ...(on ? [h('span', 'mnow', t('machUsing'))] : []));
-    text.append(
-      line,
-      h(
-        'small',
-        missing ? 'warn' : '',
-        missing
-          ? t('machMissing')
-          : key
-            ? chassisName(key, GAME_DATA.chassis[key].name)
-            : frameName(b.frame, GAME_DATA.frames[b.frame].name),
-      ),
-    );
+    // 名前の下は、組めないときの注意だけ（車体の名前の注釈は付けない、ADR-202）
+    text.append(line, ...(missing ? [h('small', 'warn', t('machMissing'))] : []));
     pick.append(portrait(b, 0, 'mpic', 160), text, gear);
     pick.onclick = () => {
       if (!on) this.use(i);

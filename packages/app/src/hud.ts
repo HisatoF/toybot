@@ -15,8 +15,6 @@ export interface HudMatch {
   /** マシンの番号の順（1 対 1 は 2 台。チーム戦は 4 台で、2 = A の相棒、3 = B の相棒） */
   builds: Build[];
   maxHp: number[];
-  /** 上の名札の 2 行目（A 側・B 側） */
-  frameNames: [string, string];
   actions: Record<string, { name: string }>;
   /** A が自分のマシン（名前はそのまま出す） */
   mine?: boolean;
@@ -143,11 +141,10 @@ export function clearClock(
 }
 
 export class Hud {
-  /** 上の端の名札（誰がどちらかだけ。耐久は頭上で見る） */
+  /** 上の端の名札（名前と装備だけ。大きさやステージの注釈は付けない、ADR-202。耐久は頭上で見る） */
   private plates: {
     box: HTMLElement;
     name: HTMLElement;
-    sub: HTMLElement;
     gear: HTMLElement;
     /** チーム戦だけ: 相棒の名前と装備 */
     mate: HTMLElement;
@@ -176,7 +173,6 @@ export class Hud {
       this.plates.push({
         box: p,
         name: el('name', p),
-        sub: el('sub', p),
         gear: el('gear', p),
         mate: el('name mate', p),
         mgear: el('gear', p),
@@ -219,10 +215,9 @@ export class Hud {
   }
 
   /** 言語を変えたときに名前を書き直す */
-  relabel(frameNames?: [string, string]): void {
+  relabel(): void {
     const m = this.m;
     if (!m) return;
-    if (frameNames) m.frameNames = frameNames;
     const team = m.builds.length > 2;
     this.gears = [];
     m.builds.forEach((b, k) => {
@@ -232,7 +227,6 @@ export class Hud {
       (this.overs[k].box.firstElementChild as HTMLElement).textContent = team ? name : '';
       if (k < 2) {
         p.name.textContent = name;
-        p.sub.textContent = m.frameNames[k];
         p.mate.hidden = p.mgear.hidden = !team;
       } else p.mate.textContent = name;
       // 装備のアイコン（主武器・サブ武器・装置・防御）

@@ -15,7 +15,7 @@ import { fillIntro } from './battle-intro';
 import { HandInput } from './hand-input';
 import { LiveBattle, recordOf, type MatchInput } from './live-battle';
 import { Hud } from './hud';
-import { frameName, getLang, npcName, stageName, t, type Lang, type UiKey } from './i18n';
+import { getLang, npcName, t, type Lang, type UiKey } from './i18n';
 import { renderResult, type SideStats } from './result';
 import { keepReview, reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
@@ -307,7 +307,6 @@ export class BattleScreen {
     this.hud.load({
       builds: all,
       maxHp,
-      frameNames: [this.frameLabel(a), this.frameLabel(b)],
       actions: GAME_DATA.actions,
       mine: this.mine,
     });
@@ -344,12 +343,6 @@ export class BattleScreen {
     this.hud.setVisible(this.intro <= 0);
   }
 
-  private frameLabel(b: Build): string {
-    const st = this.rec?.input.stage ?? 'open';
-    const size = frameName(b.frame, GAME_DATA.frames[b.frame].name);
-    return `${size} · ${stageName(st, GAME_DATA.stages[st]?.name ?? st)}`;
-  }
-
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
@@ -357,8 +350,7 @@ export class BattleScreen {
     this.nextBtn.textContent =
       this.setup?.backLabel ??
       (this.mine && this.replaying ? t(this.backKey) : this.mine || this.replaying ? t('back') : t('next'));
-    const rec = this.rec;
-    if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
+    this.hud.relabel();
     if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
   }
 
