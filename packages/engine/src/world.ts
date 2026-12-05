@@ -7,7 +7,7 @@ import type {
   PaceRule,
   SituRule,
   FrameRecord,
-  MotionRules,
+  Rules,
   Obstacle,
   Role,
 } from '@toybot/types';
@@ -51,7 +51,7 @@ export interface World {
   justWindow: number;
   guardMax: number;
   /** 動き方の数値（慣性・遊び幅・切り返し・ノックバックの滑り） */
-  motion: MotionRules;
+  motion: Rules['motion'];
   /** 弾の先読みの度合い（rules.lead） */
   lead: number;
   /** 回避の無敵でもかわせない弾（rules.dodgeThrough、ADR-143） */

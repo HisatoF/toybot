@@ -1,5 +1,5 @@
 // フェーズ1：判断と移動の向き
-import { pick, setRule, updateRangeConds } from './chips';
+import { pick, setRule, updateRangeConds, usable } from './chips';
 import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
 import { qmul } from './quirks';
@@ -31,6 +31,7 @@ export function thinkAndSteer(ctx: World): void {
     me.placeCd -= dt;
     me.focusCd -= dt;
     me.turnCd -= dt;
+    if (me.sideT) me.sideT = Math.max(0, me.sideT - dt);
     if (me.focusT > 0) {
       me.focusT -= dt;
       if (me.focusT <= 0) {
@@ -138,7 +139,13 @@ export function thinkAndSteer(ctx: World): void {
           if (rec) E.push({ f: ctx.fi, from: i, finish: true, n: ch, tx: me.x, ty: me.y });
         }
       } else setRule(ctx, me, 'at', -1, null);
-      const [mva, mvk] = hand ? [handAct(hand, ux, uy), -1] : pick(ctx, me, en, d, 'mv');
+      let [mva, mvk] = hand ? [handAct(hand, ux, uy), -1] : pick(ctx, me, en, d, 'mv');
+      // 移動のチップは、切り替わった直後にまた切り替えない（今の行動が使える間だけ。境目で行き来しない。ADR-188）
+      const hold = MO.steady?.mvHold ?? 0,
+        cur = me.act.mv;
+      if (hold && !hand && cur && mvk !== me.rule.mv && (me.mvT ?? hold) < hold && usable(ctx, me, cur, d))
+        [mva, mvk] = [cur, me.rule.mv];
+      me.mvT = mvk === me.rule.mv ? (me.mvT ?? 0) + dt : 0;
       setRule(ctx, me, 'mv', mvk, mva);
     }
     me.tally[me.act.mv as string] = (me.tally[me.act.mv as string] || 0) + dt;
@@ -200,7 +207,7 @@ export function thinkAndSteer(ctx: World): void {
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
-    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge);
+    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
     const n = Math.hypot(vx, vy);
     if (n > 1) {
       vx /= n;

@@ -122,6 +122,18 @@ export interface Machine {
   shoveT?: number;
   /** 射程外になった時刻（条件「敵に届かない時間が続く」、ADR-187）。射程の内にいる間は未定義 */
   farSince?: number;
+  // 動きを落ち着かせる（rules.motion.steady、ADR-188）
+  /** 砲の向きを見て回る向きを変えたあとの待ち（秒） */
+  sideT?: number;
+  /** 今の移動のチップを選んでからの秒 */
+  mvT?: number;
+  /** 条件「壁際」「押している」「押されている」の今の成り立ち（遊び幅つき） */
+  wallOn?: boolean;
+  aheadOn?: boolean;
+  behindOn?: boolean;
+  /** 壁沿いに逃げている向き（x の壁に沿うときの y の向き・y の壁に沿うときの x の向き。離れたら忘れる） */
+  slideY?: number;
+  slideX?: number;
 }
 
 /** 場に置かれるものの共通部分。o は持ち主（0 = 先手、1 = 後手） */

@@ -330,7 +330,7 @@ export interface Rules {
   /** 賭け試合の胴元の取り分 */
   betTake: number;
   /** 動き方（ADR-115） */
-  motion: MotionRules;
+  motion: MotionRules & { steady?: import('./steady').SteadyRule }; // steady = ウロウロを抑える（ADR-188）
   /** 弾を撃つとき、相手の動きをどれだけ先読みして狙うか（0 = 今いる所、1 = 当たる時に居る所） */
   lead?: number;
   /** エンチャント（ADR-131）。plus = 癖の強化の倍率、useOutput なら能力・癖の強化は1枠 o・癖の追加はその癖の出力を使う */
