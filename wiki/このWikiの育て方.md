@@ -88,6 +88,7 @@ wiki/ を直す → npm run wiki:gen（一覧）→ npm run check:wiki → PR �
 | --- | --- |
 | 足す | 役目（入口・手引き・一覧）のどれかに当てはまるかを確かめる → 頭の札を書く → `README.md` の目次に足す → `npm run wiki:gen` |
 | 一覧を足す | `scripts/wiki-pages.mjs`（データから作る物）か `scripts/wiki-gen.mjs` に足す（データから作れる物だけ） |
+| 決まりの数値に鍵を足す | `rules.json` に鍵を足したら、`scripts/wiki-pages.mjs` の `RULE_LABELS` に、その鍵の説明を 1 行足す（足さないと、[一覧-決まりの数値](一覧-決まりの数値.md) の説明の欄が空で出る） |
 | 消す | ファイルを消し、`README.md` の目次とリンク元を直す（点検がリンク切れを教える） |
 
 ## 載せない物
