@@ -6,7 +6,7 @@ import { qmul } from './quirks';
 import { placeDevice } from './devices';
 import { blastProps } from './loose';
 import { losOK } from './queries';
-import { foe } from './team';
+import { foe, hunterOf } from './team';
 import { drive, type DriveMode } from './drive';
 import { escapeWall, handAct, moveDir, steer } from './steer';
 import type { PaceRule } from '@toybot/types';
@@ -76,7 +76,8 @@ export function thinkAndSteer(ctx: World): void {
     const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0;
     if (!locked) {
       // 防御 → 攻撃 → 移動 の順に、それぞれの役割の中で上から1枚選ぶ（役割どうしは同時に効く）
-      const [dfa, dfk] = pick(ctx, me, en, d, 'df');
+      // チーム戦の守りは、狙っている相手のほかに、自分を狙っているもう 1 台の敵も見る（ADR-207）
+      const [dfa, dfk, dfBy] = pick(ctx, me, en, d, 'df', hunterOf(ctx, me, en));
       setRule(ctx, me, 'df', dfk, dfa);
       const wasG = me.guard;
       me.guard = dfa === 'guard';
@@ -92,10 +93,12 @@ export function thinkAndSteer(ctx: World): void {
       if (dfa === 'dodge') {
         me.dodgeT = 0.35;
         me.dodgeCd = me.s.p.legs.dodgeCd;
-        // 回避の向き: 作戦で動くときは相手に対して横へ。手で動かしているときは、動かしている向きへ
-        const hn = hand ? Math.hypot(hand[0], hand[1]) : 0;
-        me.dx = hn > 0.05 ? hand![0] / hn : -uy * me.dir;
-        me.dy = hn > 0.05 ? hand![1] / hn : ux * me.dir;
+        // 回避の向き: 作戦で動くときは、回避を出させた敵に対して横へ。手で動かしているときは、動かしている向きへ
+        const hn = hand ? Math.hypot(hand[0], hand[1]) : 0,
+          bd = Math.hypot(dfBy.x - me.x, dfBy.y - me.y) || 1,
+          [sx, sy] = dfBy === en ? [ux, uy] : [(dfBy.x - me.x) / bd, (dfBy.y - me.y) / bd];
+        me.dx = hn > 0.05 ? hand![0] / hn : -sy * me.dir;
+        me.dy = hn > 0.05 ? hand![1] / hn : sx * me.dir;
         me.evDodge = ctx.t;
         me.uses++;
         if (me.s.p.legs.blink) {

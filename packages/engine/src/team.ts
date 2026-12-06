@@ -6,6 +6,7 @@
  * チーム戦の決まり:
  * - 狙う相手は、相手チームの場にいるマシンのうち近い方。今の相手より SWITCH 倍より近くなったときだけ乗り換える（行き来しない）。
  *   狙いの札（Build.aims、ADR-201）があれば、その札の狙い方で決める（aim.ts）
+ * - 守り（防御のチップ）は、狙っている相手のほかに、自分を狙っているもう 1 台の敵も見る（hunterOf、ADR-207）
  * - 弾・爆風・置いた物は、相手チームの場にいるマシン全員に当たる。味方には当たらない
  * - 倒れたマシン（耐久 0）は場から外れる: 動かず、当たらず、狙われない。置いた物と飛んでいる弾は残る
  */
@@ -53,6 +54,25 @@ export const mateOf = (ctx: World, i: number): Machine | null =>
 
 const dist = (a: Machine, b: Machine): number => Math.hypot(a.x - b.x, a.y - b.y);
 const ratio = (m: Machine): number => m.hp / m.s.hp;
+
+/**
+ * チーム戦: me を狙っている敵のうち、me がいま狙っている相手 en のほかで、いちばん近い敵（ADR-207）。
+ * 守り（防御のチップ）が、狙っている相手とあわせてこの敵も見る。いない・決まり（rules.team.wary）が無いときは null
+ */
+export function hunterOf(ctx: World, me: Machine, en: Machine): Machine | null {
+  if (!ctx.team || !ctx.teamRule.wary?.length) return null;
+  let best: Machine | null = null,
+    bd = Infinity;
+  for (const f of ctx.foes[me.i]) {
+    if (f === en || f.hp <= 0 || f.tg !== me.i) continue;
+    const d = dist(f, me);
+    if (d < bd) {
+      bd = d;
+      best = f;
+    }
+  }
+  return best;
+}
 
 /** 札の狙い方で選んだ相手は、届く範囲（rules.team.reach）のこの倍まで離れても手放さない（行き来しない） */
 const KEEP = 1.25;

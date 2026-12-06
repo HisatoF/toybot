@@ -24,11 +24,13 @@ export const AIM_MAX = 3;
  * - bothNear: 「敵が 2 台とも近い」とみなす距離
  * - weakBand: 「弱っている敵」へ狙いを替える線（今の相手より、耐久の割合がこれだけ少ないときに替える。行き来しない）
  * - reach: 狙いの札で選べる敵の遠さ（近い敵までの距離 + これ以内の敵だけ。遠い敵を追って、近い敵に撃たれ続けないため）
+ * - wary: 防御のチップの条件のうち、自分を狙っているもう 1 台の敵で成り立っても使う物（ADR-207。無しなら、守りは狙っている相手だけを見る）
  */
 export interface TeamRule {
   mateFar: number;
   bothNear: number;
   weakBand: number;
   reach: number;
+  wary?: readonly string[];
 }
 export const TEAM_DEFAULT: TeamRule = { mateFar: 280, bothNear: 200, weakBand: 0.1, reach: 120 };

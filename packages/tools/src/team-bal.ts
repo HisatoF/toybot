@@ -4,7 +4,8 @@
  * NPC 4 体（重なりなし）とステージとシードを決まった乱数で引き、同じ組を「狙いの札なし」と「札つき」で戦わせて比べる。
  * 出す物:
  * 1. 試合の形: 先に並ぶ側（A）の勝率・時間切れの割合・先に 1 台倒した側がそのまま勝つ割合
- * 2. 狙いの札の効き目: A の 1 台め（自分のマシンにあたる）だけ・A の 2 台ともに札を持たせたときの、札なしとの勝率の差（同じ組どうしの比べ）
+ * 2. 狙いの札の効き目: A の 1 台め（自分のマシンにあたる）だけ・A の 2 台ともに札を持たせたときの、札なしとの勝率の差（同じ組どうしの比べ）。
+ *    あわせて「残り耐久の差」（試合の終わりの、A の残り耐久の割合 − B の残り耐久の割合）の動きも出す。勝ち負けより細かく、誤差が小さい
  * 3. チーム向けの条件が成り立つ割合（場にいるマシン × フレームのうち）と、1 回でも成り立った試合の割合
  * 4. チームで強い NPC・弱い NPC（組んだ試合の勝率。出番が少ないので目安）
  * 5. --chips: チーム向けの条件 × 行動のチップを、A の 2 台の役割の一番上に足したときの勝率の差と発動（数分かかる）
@@ -52,6 +53,8 @@ export function matchup(k: number): { ids: number[]; stage: string; seed: number
 
 interface BaseOut {
   win: number;
+  /** 残り耐久の差（A − B。それぞれ、チームの残り耐久の割合の平均） */
+  margin: number;
   t: number;
   ko: boolean;
   /** 先に 1 台倒した側（0 = A、1 = B、-1 = だれも倒れない） */
@@ -61,8 +64,8 @@ interface BaseOut {
 }
 interface JobOut {
   base: BaseOut;
-  /** 狙いの札ごとの [A の 1 台めだけに持たせた勝ち負け, 2 台ともに持たせた勝ち負け] */
-  aims: [number, number][];
+  /** 狙いの札ごとの [A の 1 台めだけに持たせた勝ち負け, 2 台ともに持たせた勝ち負け, 1 台めだけの残り耐久の差, 2 台ともの残り耐久の差] */
+  aims: [number, number, number, number][];
   chips: [number, number, number][];
 }
 interface Job {
@@ -71,6 +74,14 @@ interface Job {
 }
 
 const score = (win: number) => (win === 0 ? 1 : win === -1 ? 0.5 : 0);
+/** 残り耐久の差: A チームの残り耐久の割合の平均 − B チームの残り耐久の割合の平均 */
+function margin(M: readonly { i: number; hp: number; s: { hp: number } }[]): number {
+  const of = (t: number) => {
+    const ms = M.filter((m) => (m.i & 1) === t);
+    return ms.reduce((s, m) => s + Math.max(0, m.hp) / m.s.hp, 0) / (ms.length || 1);
+  };
+  return of(0) - of(1);
+}
 const withAims = (b: Build, aims: AimChip[]): Build => ({ ...b, aims });
 function withChip(b: Build, c: Chip): Build {
   const role = GAME_DATA.actions[c.do].role as Role;
@@ -101,7 +112,7 @@ function runBase(A: Build, B: Build, A2: Build, B2: Build, stage: string, seed: 
         }
   }
   const x = battleResult(b);
-  return { win: x.win, t: x.t, ko: !!x.ko, first, conds };
+  return { win: x.win, margin: margin(M), t: x.t, ko: !!x.ko, first, conds };
 }
 
 function runJob({ k, chips }: Job): JobOut {
@@ -110,7 +121,11 @@ function runJob({ k, chips }: Job): JobOut {
   const fight = (a: Build, a2: Build) => sim(GAME_DATA, a, B, stage, seed, false, undefined, [a2, B2]);
   return {
     base: runBase(A, B, A2, B2, stage, seed),
-    aims: RECIPES.map((r) => [fight(withAims(A, r.aims), A2).win, fight(withAims(A, r.aims), withAims(A2, r.aims)).win]),
+    aims: RECIPES.map((r) => {
+      const solo = fight(withAims(A, r.aims), A2),
+        both = fight(withAims(A, r.aims), withAims(A2, r.aims));
+      return [solo.win, both.win, margin(solo.M), margin(both.M)];
+    }),
     chips: chips.map((c) => {
       const role = GAME_DATA.actions[c.do].role as Role,
         x = fight(withChip(A, c), withChip(A2, c)),
@@ -209,11 +224,14 @@ async function main() {
   const recipes = RECIPES.map((r, i) => {
     const side = (j: 0 | 1) => {
       const ws = outs.map((o) => score(o.aims[i][j])),
-        diffs = ws.map((w, k) => w - bs[k]);
+        diffs = ws.map((w, k) => w - bs[k]),
+        mds = outs.map((o) => o.aims[i][j + 2] - o.base.margin);
       return {
         win: mean(ws),
         lift: mean(diffs),
         se: se(diffs),
+        margin: mean(mds),
+        marginSe: se(mds),
         up: diffs.filter((d) => d > 0).length,
         down: diffs.filter((d) => d < 0).length,
       };
@@ -226,6 +244,15 @@ async function main() {
   say('| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
   for (const r of recipes) {
     const cell = (x: typeof r.solo) => `${signed(x.lift)} ±${(x.se * 200).toFixed(1)} | ${x.up} | ${x.down}`;
+    say(`| ${r.name} | ${cell(r.solo)} | ${cell(r.both)} |`);
+  }
+  say();
+  say('## 狙いの札の効き目を、残り耐久の差で見る（試合の終わりの、A の残り耐久の割合 − B の残り耐久の割合。札なしとの差、ポイント）');
+  say();
+  say('| 狙いの札 | 1 台だけ | 2 台とも |');
+  say('| --- | ---: | ---: |');
+  for (const r of recipes) {
+    const cell = (x: typeof r.solo) => `${signed(x.margin)} ±${(x.marginSe * 200).toFixed(1)}`;
     say(`| ${r.name} | ${cell(r.solo)} | ${cell(r.both)} |`);
   }
   say();

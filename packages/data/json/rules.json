@@ -152,6 +152,7 @@
     "mateFar": 280,
     "bothNear": 200,
     "weakBand": 0.1,
-    "reach": 120
+    "reach": 120,
+    "wary": ["near", "emelee", "ewind", "ejustatk", "eair"]
   }
 }
