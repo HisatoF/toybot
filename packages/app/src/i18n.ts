@@ -327,6 +327,8 @@ const NPCS_EN: Record<string, string> = {
   クイウチ: 'Piledriver',
   テッペキ: 'Ironwall',
   ボウソウ: 'Runaway',
+  アチチ: 'Ouch-Hot',
+  ヤマナリ: 'Lobber',
 };
 
 const PATTERNS: Record<string, [string, string]> = {

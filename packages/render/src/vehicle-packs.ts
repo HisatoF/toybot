@@ -76,6 +76,18 @@ export const PACK_LOOKS: Record<string, PackLook> = {
       k.put(k.cone(0.07, 0.2, 6, c('#FF8A3D', '#C8501A')), 0, 0.6);
     },
   },
+  clusterbomb: {
+    shape: '黄の子爆弾を5つのせた、黄の帯の紺の樽',
+    build: (k) => {
+      k.put(k.tube(0.17, 0.19, 0.22, 10, c('#3A3F55')), 0, 0.27);
+      k.put(k.tube(0.2, 0.2, 0.05, 10, c('#FFD23F')), 0, 0.25);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        k.put(k.ball(0.06, c('#FFD23F'), 0), Math.cos(a) * 0.1, 0.41, Math.sin(a) * 0.1);
+      }
+      k.put(k.tube(0.035, 0.035, 0.1, 6, k.steel), 0, 0.45);
+    },
+  },
   bigmine: {
     shape: '赤い踏み板の大きな円盤',
     build: (k) => {

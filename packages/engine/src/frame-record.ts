@@ -1,9 +1,11 @@
 // フェーズ6：記録（rec=true のとき）
 import type { FrameRecord } from '@toybot/types';
-import type { Machine } from './state';
+import type { Bomb, Machine } from './state';
 import type { World } from './world';
 
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
+/** 山なりに飛ぶ弾の姿: 0 = 砲弾、1 = 火を残す壺、2 = クラスター爆弾、3 = その子爆弾（ADR-208・209） */
+const lobLook = (x: Bomb) => (x.sb.burn ? 1 : x.child ? 3 : x.sb.bomblets ? 2 : 0);
 
 /** 記録ありのとき、このフレームの状態を記録に足す */
 export function recordFrame(ctx: World): void {
@@ -52,7 +54,7 @@ export function recordFrame(ctx: World): void {
       b: snap(M[1]),
       m: ctx.mines.map((m) => [m.x, m.y, m.o]),
       tu: ctx.turrets.map((x) => [x.x, x.y, x.o]),
-      // 山なりに飛ぶ弾（主武器の砲撃・投げ込む爆弾）は、後ろに 投げた所 x, y・落ちるまでの秒数・火を残すか を足す（ADR-208）
+      // 山なりに飛ぶ弾（主武器の砲撃・投げ込む爆弾）は、後ろに 投げた所 x, y・落ちるまでの秒数・弾の姿 を足す（ADR-208・209）
       bo: ctx.bombs.map((x) => [
         x.x,
         x.y,
@@ -61,7 +63,7 @@ export function recordFrame(ctx: World): void {
         x.sb.radius,
         x.sb.sky ? 1 : 0,
         x.follow > 0 ? 1 : 0,
-        ...(x.sx !== undefined ? [Math.round(x.sx), Math.round(x.sy!), x.t0!, x.sb.burn ? 1 : 0] : []),
+        ...(x.sx !== undefined ? [Math.round(x.sx), Math.round(x.sy!), x.t0!, lobLook(x)] : []),
       ]),
       cf: ctx.chaffs.map((g) => [g.x, g.y, g.o, g.life, g.rad]),
       pr: ctx.shots.map((p) => [p.x, p.y, p.o, p.size, p.shape, Math.atan2(p.vy, p.vx)]),

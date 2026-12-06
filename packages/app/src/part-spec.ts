@@ -76,6 +76,7 @@ export function armRows(part: Part, p: Part): [string, string][] {
     ['spKb', p.kb ? String(Math.round(p.kb)) : null],
     ['spRadius', p.radius ? String(Math.round(p.radius)) : null],
     ['spDelay', p.delay ? sec(p.delay) : null],
+    ['spBomblets', p.bomblets && p.dmg ? `${r1(p.dmg * p.bomblets.k)}×${p.bomblets.n}` : null],
     ['spMax', p.max ? String(p.max) : null],
   ];
   const out = rows.filter((r): r is [UiKey, string] => r[1] !== null).map(([k, v]): [string, string] => [t(k), v]);

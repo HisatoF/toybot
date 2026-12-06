@@ -240,6 +240,8 @@ export interface Bomb extends Placed {
   sx?: number;
   sy?: number;
   t0?: number;
+  /** クラスター爆弾がばらまいた子爆弾（ADR-209）。描き分けにだけ使う */
+  child?: boolean;
 }
 
 export interface BattleResult {

@@ -56,7 +56,8 @@ export type PartKind =
   | 'plate'
   | 'mortar'
   | 'fireball'
-  | 'firebomb';
+  | 'firebomb'
+  | 'clusterbomb';
 
 type P = Part &
   Record<string, unknown> & {
@@ -96,7 +97,10 @@ export function partKind(slot: string, part: Part): PartKind {
   if (p.swap) return 'beacon';
   if (p.hack) return 'hack';
   if (p.beam) return 'beam';
-  if (p.radius && !p.sh) return p.salvo ? 'mortar' : p.burn ? 'firebomb' : p.sky ? 'sky' : p.follow ? 'sticky' : 'bomb';
+  if (p.radius && !p.sh) {
+    if (p.bomblets) return 'clusterbomb';
+    return p.salvo ? 'mortar' : p.burn ? 'firebomb' : p.sky ? 'sky' : p.follow ? 'sticky' : 'bomb';
+  }
   if (p.burn) return 'fireball';
   const shape = p.sh?.shape,
     n = p.sh?.n ?? 1;
@@ -123,7 +127,7 @@ export function partKind(slot: string, part: Part): PartKind {
  * - 手描きのまま（合う絵がどちらの一式にもない）: gun・shotgun・rifle・cannon・upper・curve・mine・turret・spring・treads・hover・blink・armor、
  *   と ADR-182 で足した bouncer・gatling・aa・superball・bow・cluster・bazooka・rockets・lowmissile・sky・sticky・net2・
  *   bigmine・magnet・chaff・rocketpod・reflector、ピーキーなパーツで足した pea・pile・roller・plate、
- *   範囲系の武装（ADR-208）で足した mortar・firebomb
+ *   範囲系の武装（ADR-208・209）で足した mortar・firebomb・clusterbomb
  */
 const PATHS: Record<PartKind, string> = {
   none: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
@@ -198,6 +202,8 @@ const PATHS: Record<PartKind, string> = {
   fireball: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
   firebomb:
     '<circle cx="12" cy="15.5" r="6.5"/><path d="M12 9c-2.2-1.4-1.9-4 .3-6.2.3 1.6 1.5 2.4 2.1 3.4.6 1.1.1 2.3-1 2.8"/>',
+  clusterbomb:
+    '<circle cx="12" cy="12.5" r="4.5"/><path d="M12 8V5.5"/><circle cx="12" cy="21.5" r="1.5"/><circle cx="3.2" cy="15" r="1.5"/><circle cx="6.2" cy="4.6" r="1.5"/><circle cx="17.8" cy="4.6" r="1.5"/><circle cx="20.8" cy="15" r="1.5"/>',
 };
 
 /** 絵の SVG（文字列）。色は文字の色に従う */

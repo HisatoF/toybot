@@ -1,11 +1,12 @@
 // 置く装置（地雷・ばね床・磁石・チャフ・タレット・おとり）とボムの処理をここに集める（ADR-110）。
 // 種類の判定・置く・フェーズ5で動かす、のどれもこのファイルだけで済むようにする
+import type { Part } from '@toybot/types';
 import { hurt, launchUp, spawn } from './combat';
 import { clamp, segBlocked } from './geometry';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
 import { fireOn, ignite } from './fire';
-import type { Machine } from './state';
+import type { Bomb, Machine } from './state';
 import { foe } from './team';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -72,9 +73,45 @@ export function lobSalvo(ctx: World, me: Machine, tx: number, ty: number, w: Res
 /** 一斉砲撃の 1 発ごとの遅れ（秒） */
 const SALVO_GAP = 0.12;
 
+/**
+ * クラスター爆弾（ADR-209）: 爆発した所から、子爆弾を輪に散らす。輪の向きは毎回変わり、1 個ずつ少し遅れて爆発する。
+ * 子爆弾は、傷と半径だけが違う爆弾として扱う（もう一度ばらまかない・火も残さない）
+ */
+function bomblets(ctx: World, bo: Bomb): Bomb[] {
+  const c = bo.sb.bomblets!,
+    a0 = ctx.r() * Math.PI * 2,
+    part: Part = { ...bo.sb, dmg: bo.sb.dmg * c.k, radius: c.radius, bomblets: undefined, burn: undefined },
+    sb = part as ResolvedPart,
+    out: Bomb[] = [];
+  for (let k = 0; k < c.n; k++) {
+    const a = a0 + (k * Math.PI * 2) / c.n,
+      q = c.ring * (0.85 + ctx.r() * 0.3),
+      t = c.delay + k * BOMBLET_GAP;
+    out.push({
+      x: clamp(bo.x + Math.cos(a) * q, 0, 600),
+      y: clamp(bo.y + Math.sin(a) * q, 0, 600),
+      o: bo.o,
+      t,
+      t0: t,
+      sb,
+      follow: 0,
+      k: bo.k,
+      main: bo.main,
+      sx: bo.x,
+      sy: bo.y,
+      child: true,
+    });
+  }
+  return out;
+}
+/** 子爆弾の 1 個ごとの遅れ（秒） */
+const BOMBLET_GAP = 0.05;
+
 /** フェーズ5：ボム・地雷・タレット・おとり・燃える地面を進める */
 export function updateDevices(ctx: World): void {
   const { M, dt, rec, E, r } = ctx;
+  // 爆発で生まれた子爆弾（一覧を回している間は足さず、回し終えてから足す）
+  const born: Bomb[] = [];
   ctx.bombs = ctx.bombs.filter((bo) => {
     const tg0 = foe(ctx, bo.o);
     if (bo.follow > 0) {
@@ -128,8 +165,10 @@ export function updateDevices(ctx: World): void {
       });
     // 燃やす爆弾は、爆発した所に火を残す（ADR-208）
     ignite(ctx, bo.o, bo.x, bo.y, bo.sb.burn, bo.main ? 'main' : 'sub');
+    if (bo.sb.bomblets) born.push(...bomblets(ctx, bo));
     return false;
   });
+  if (born.length) ctx.bombs.push(...born);
   // 燃える地面（ADR-208）: 触れている敵は、まず 1 回、そのあと決まった間隔で傷を受ける。
   // 回避の無敵の間・浮いている間は受けない。装甲と構えでは減らない（combat.ts の hurt）
   if (ctx.fires.length) {

@@ -239,7 +239,8 @@ export class Props {
       m.rotation.x = -Math.PI / 2;
       return m;
     });
-    // 山なりに飛ぶ弾（ADR-208）: 砲撃の弾は黄の玉に黒い帯（芝の上で見失わない色）、火を残す弾は赤い玉に橙の口
+    // 山なりに飛ぶ弾（ADR-208）: 砲撃の弾は黄の玉に黒い帯（芝の上で見失わない色）、火を残す弾は赤い玉に橙の口。
+    // クラスター爆弾は、黄の子爆弾を抱いた紺の玉（ADR-209。子爆弾は、砲撃の弾を小さくした姿）
     this.lobs = new Pool(g, () => {
       const o = new THREE.Group();
       const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat(GLOW, { emissive: '#7A5A10' }));
@@ -250,7 +251,15 @@ export class Props {
       wick.position.y = 1.2;
       pot.add(wick);
       pot.name = 'pot';
-      o.add(shell, pot);
+      const can = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat('#3A3F55', { rough: 0.5 }));
+      for (let i = 0; i < 5; i++) {
+        const kid = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), mat(GLOW, { emissive: '#7A5A10' }));
+        kid.position.set(Math.cos(i * 1.2566) * 0.92, 0, Math.sin(i * 1.2566) * 0.92);
+        can.add(kid);
+      }
+      can.add(new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.16, 5, 14), mat(GLOW, { emissive: '#7A5A10' })));
+      can.name = 'can';
+      o.add(shell, pot, can);
       return o;
     });
   }
@@ -338,20 +347,24 @@ export class Props {
    * ボム [x, y, 陣営, 残り秒数, 半径, 空から, 追う, 投げた所 x, y, 落ちるまでの秒数, 火を残すか]。f はフレーム（的の回転に使う）。
    * 投げた所があるボムは、そこから落ちる所へ山なりに飛ぶ弾を描く（ADR-208）
    */
-  bomb([x, y, o, t, rad, sky, , sx, sy, t0, burn]: Tuple, f = 0): void {
+  bomb([x, y, o, t, rad, sky, , sx, sy, t0, look]: Tuple, f = 0): void {
     const px = (x as number) - 300,
       pz = (y as number) - 300;
     if (sx !== undefined) {
       const u = Math.min(1, Math.max(0, 1 - (t as number) / (t0 as number))),
         ox = (sx as number) - 300,
         oz = (sy as number) - 300,
-        top = 46 + Math.hypot(px - ox, pz - oz) * 0.28;
+        // 姿: 0 = 砲弾、1 = 火を残す壺、2 = クラスター爆弾、3 = その子爆弾（爆発した所から、低く小さく跳ねる）
+        kid = look === 3,
+        y0 = kid ? 4 : 14,
+        top = (kid ? 20 : 46) + Math.hypot(px - ox, pz - oz) * 0.28;
       const g = this.lobs.take() as THREE.Group;
-      g.position.set(ox + (px - ox) * u, 14 + (2 - 14) * u + top * 4 * u * (1 - u), oz + (pz - oz) * u);
-      g.scale.setScalar(burn ? 6 : 6.5);
+      g.position.set(ox + (px - ox) * u, y0 + (2 - y0) * u + top * 4 * u * (1 - u), oz + (pz - oz) * u);
+      g.scale.setScalar(kid ? 4.2 : look === 2 ? 7.5 : look === 1 ? 6 : 6.5);
       g.rotation.set(f * 0.21, f * 0.13, 0);
-      (g.userData.shell as THREE.Object3D).visible = !burn;
-      (g.userData.pot as THREE.Object3D).visible = !!burn;
+      (g.userData.shell as THREE.Object3D).visible = !look || kid;
+      (g.userData.pot as THREE.Object3D).visible = look === 1;
+      (g.userData.can as THREE.Object3D).visible = look === 2;
       const d = this.lobFloors.take() as THREE.Mesh;
       d.position.set(px, 0.75, pz);
       d.scale.setScalar(rad as number);

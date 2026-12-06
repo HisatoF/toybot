@@ -31,6 +31,8 @@ export type { PaceRule } from './pace';
 export type { DriveRule } from './drive';
 import type { BurnRule, BurnSpec } from './burn';
 export type { BurnRule, BurnSpec } from './burn';
+import type { BombletSpec } from './bomblets';
+export type { BombletSpec } from './bomblets';
 export type { Trait } from './trait';
 export { SITU_DEFAULT, type SituRule } from './situ';
 import type { AimChip } from './team';
@@ -141,6 +143,8 @@ export interface Part {
   scatter?: number;
   /** 着弾した所を燃やす（爆発する弾・爆弾に付ける。ADR-208） */
   burn?: BurnSpec;
+  /** 爆発した所から子爆弾をばらまく（クラスター爆弾、ADR-209） */
+  bomblets?: BombletSpec;
   delay?: number;
   slow?: number;
   pull?: number;

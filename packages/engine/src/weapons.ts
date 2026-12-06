@@ -178,8 +178,8 @@ export function fireWeapons(ctx: World): void {
           sb,
           follow: sb.follow || 0,
           k: charge(),
-          // 火を残す爆弾は投げ込む（山なりに飛ぶ姿を描くために、投げた所を覚える）
-          ...(sb.burn ? { sx: me.x, sy: me.y, t0: sb.delay } : {}),
+          // 火を残す爆弾・クラスター爆弾は投げ込む（山なりに飛ぶ姿を描くために、投げた所を覚える）
+          ...(sb.burn || sb.bomblets ? { sx: me.x, sy: me.y, t0: sb.delay } : {}),
         });
       } else if (losOK(ctx, me, en)) {
         if (sb.aim) {
