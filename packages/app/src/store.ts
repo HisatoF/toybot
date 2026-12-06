@@ -129,18 +129,18 @@ export function saveRunBest(b: RunBest): void {
   }
 }
 
-// チーム戦（2 対 2、team-screen.ts）: 選んだ相棒の名前
-const TEAM_MATE = 'toybot.teamMate.v1';
-export function loadTeamMate(): string | null {
+// チーム戦（2 対 2、team-screen.ts）: 選んだ顔ぶれ（自分の 2 台の名前。確かめるのは team-pick.ts の sanitizePref）
+const TEAM_PREF = 'toybot.team.v1';
+export function loadTeamPref(): unknown {
   try {
-    return localStorage.getItem(TEAM_MATE);
+    return JSON.parse(localStorage.getItem(TEAM_PREF) ?? 'null');
   } catch {
     return null;
   }
 }
-export function saveTeamMate(name: string): void {
+export function saveTeamPref(p: object): void {
   try {
-    localStorage.setItem(TEAM_MATE, name);
+    localStorage.setItem(TEAM_PREF, JSON.stringify(p));
   } catch {
     /* 保存できなくても遊べる */
   }

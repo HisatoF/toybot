@@ -84,8 +84,10 @@ export function renderResult(
 
   // 2台の成績を左右に並べる（左が A、右が B）。勝っている方の数字を明るくする
   const table = h('div', 'rstats');
-  const head = h('div', 'rrow rhead');
-  head.append(h('span', 'ra', r.names[0]), h('span', 'rk', ''), h('span', 'rb', r.names[1]));
+  // チーム戦の名前（「自分 ＆ 相棒」）は 2 行に分ける（1 行では切れる）
+  const head = h('div', 'rrow rhead' + (r.team ? ' duo' : ''));
+  const nm = (k: 0 | 1) => (r.team ? r.names[k].replace(' ＆ ', '\n＆ ') : r.names[k]);
+  head.append(h('span', 'ra', nm(0)), h('span', 'rk', ''), h('span', 'rb', nm(1)));
   table.append(head);
   const rows: [string, (s: SideStats) => number, (n: number) => string][] = [
     [t('resDealt'), (s) => s.dealt, (n) => String(Math.round(n))],

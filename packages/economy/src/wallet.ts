@@ -24,6 +24,8 @@ export function itemsOf(b: Build, chassisKey: string | undefined): string[] {
   const out = [`main.${b.main}`, `sub.${b.sub}`, `device.${b.device}`];
   for (const r of Object.values(b.chips))
     for (const c of r) if (!out.includes(`cond.${c.if}`)) out.push(`cond.${c.if}`);
+  // 狙いの札（チーム戦、ADR-201）の条件も、作戦チップの条件と同じに数える
+  for (const c of b.aims ?? []) if (!out.includes(`cond.${c.if}`)) out.push(`cond.${c.if}`);
   if (chassisKey) out.push(`chassis.${chassisKey}`);
   if (b.special !== undefined) out.push(`special.${b.special}`);
   return out;

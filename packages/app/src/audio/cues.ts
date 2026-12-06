@@ -93,6 +93,9 @@ const GUARD_KINDS = new Set(['absorb', 'chaff', 'decoy', 'reflect']);
 export const FIRE_FAMILY: Record<string, SoundKey> = {
   rocket: 'fireRocket',
   cluster: 'fireRocket',
+  fireball: 'fireRocket',
+  // 山なりの砲撃（弾の形を持たない主武器。battle-cues.ts が、この名前で引く）
+  lob: 'fireCannon',
   ball: 'fireCannon',
   shell: 'fireCannon',
   bouncer: 'fireCannon',

@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { hash01, sparkColor } from './fx';
+import { fireFx } from './fx-fire';
 import { finaleFx, machineFx, paintsOf, specialFx } from './fx-machines';
 import { fxMotion } from './motion';
 import { quirkFx } from './fx-quirks';
@@ -287,7 +288,7 @@ export function drawEffects(S: FxScene): FxOut {
     const { x, y, h, room } = v;
     const col = SIDE[o < 0 ? -1 : o & 1] ?? GLOW;
     const sz = Math.max(2, size);
-    if (shape === 'rocket' || shape === 'shell') {
+    if (shape === 'rocket' || shape === 'shell' || shape === 'fireball') {
       for (let k = 1; k <= 4; k++) {
         const d = k * 6;
         if (d > room) break;
@@ -310,6 +311,7 @@ export function drawEffects(S: FxScene): FxOut {
     }
   }
 
+  fireFx(S);
   machineFx(S);
   const fin = finaleFx(S);
   if (S.post > 0 && (S.win === 0 || S.win === 1)) cheer = Math.max(cheer, S.post < 4 ? 1 : 0.5);

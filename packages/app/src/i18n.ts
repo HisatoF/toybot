@@ -2,7 +2,7 @@
  * 画面の文言（日本語・英語、ADR-095）。文言は必ずこの表を通す。
  * データの名前（NPC・行動・ステージ）の英語もここに置く。データ側に言語の項目を持たせるかは段階3で決める。
  */
-import { GAME_DATA } from '@toybot/data';
+import { AIMS, GAME_DATA } from '@toybot/data';
 import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
@@ -14,7 +14,7 @@ import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
-import { ACTIONS_EN, CHASSIS_EN, CONDS_EN, PARTS_EN } from './i18n-en';
+import { ACTIONS_EN, AIMS_EN, CHASSIS_EN, CONDS_EN, PARTS_EN } from './i18n-en';
 
 export type Lang = 'ja' | 'en';
 
@@ -63,6 +63,8 @@ const UI = {
   acts: { ja: '使える行動', en: 'Actions' },
   none: { ja: 'なし', en: 'None' },
   fit: { ja: '向き', en: ' fit' },
+  traits: { ja: '特徴', en: 'Traits' },
+  traitsEquipped: { ja: 'パーツの特徴', en: 'Part traits' },
   overW: { ja: '重量オーバー: このままでは出られません', en: 'Overweight: cannot enter' },
   overO: { ja: '出力オーバー: {0}', en: 'Over power limit: {0}' },
   powSpd: { ja: '速さ', en: 'speed' },
@@ -325,6 +327,8 @@ const NPCS_EN: Record<string, string> = {
   クイウチ: 'Piledriver',
   テッペキ: 'Ironwall',
   ボウソウ: 'Runaway',
+  アチチ: 'Ouch-Hot',
+  ヤマナリ: 'Lobber',
 };
 
 const PATTERNS: Record<string, [string, string]> = {
@@ -397,6 +401,13 @@ export const npcName = (ja: string): string => {
 };
 export const chassisName = (key: string, ja: string): string => (lang === 'en' ? (CHASSIS_EN[key] ?? key) : ja);
 export const partName = (key: string, ja: string): string => (lang === 'en' ? (PARTS_EN[key] ?? key) : ja);
+/** 品物の表示名（chassis.<車体> / main.<主武器> など。店の品の鍵から引く） */
+export function itemName(key: string): string {
+  const [slot, k] = key.split('.');
+  if (slot === 'chassis') return chassisName(k, GAME_DATA.chassis[k]?.name ?? k);
+  const p = GAME_DATA.parts[slot as 'main' | 'sub' | 'device']?.[k];
+  return partName(k, p?.name ?? k);
+}
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 export const emblemName = (key: string): string => (EMBLEMS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 /** 日本語だけの説明文（データの d）。英語では出さない（データ側の多言語化は段階3） */
@@ -417,6 +428,9 @@ const FRAMES_EN: Record<string, string> = { S: 'S Buggy', M: 'M Armored car', L:
 /** 大きさの名前（データの frames[大きさ].name） */
 export const frameName = (key: string, ja: string): string => (lang === 'en' ? (FRAMES_EN[key] ?? key) : ja);
 export const condName = (key: string, ja: string): string => (lang === 'en' ? (CONDS_EN[key] ?? key) : ja);
+/** チーム戦の狙い方の名前（狙いの札の右の積み木、ADR-201） */
+export const aimName = (key: string): string =>
+  lang === 'en' ? (AIMS_EN[key] ?? key) : ((AIMS as Record<string, { name: string }>)[key]?.name ?? key);
 export const presetText = (name: string, d: string): [string, string] =>
   lang === 'en' ? (PRESETS_EN[name] ?? [name, '']) : [name, d];
 

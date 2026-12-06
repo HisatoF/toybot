@@ -1,5 +1,6 @@
 // フェーズ3：武器を撃つ
 import { hurt, launchUp, spawn } from './combat';
+import { lobSalvo } from './devices';
 import { clamp } from './geometry';
 import { aimPoint, bankAim, losOK } from './queries';
 import { facingOK, turnFace } from './facing';
@@ -25,7 +26,8 @@ export function fireWeapons(ctx: World): void {
       busy = me.guard || me.dodgeT > 0 || me.windT > 0 || me.focusRec > 0 || me.launched;
     const sb = p.sub;
     // おとり人形があれば狙いがそちらへ向く（なければ相手そのもの）
-    const tgM = aimPoint(ctx, me, en, w.range, w.sh?.spd),
+    // 山なりの砲撃（主武器の radius）は、落ちるまでの時間のぶんだけ先を狙う
+    const tgM = aimPoint(ctx, me, en, w.range, w.sh?.spd, w.radius ? w.delay : 0),
       tgS = aimPoint(ctx, me, en, sb.range || 0, sb.sh?.spd);
     // 向きと背後（ADR-169）: 砲は狙う所へ旋回の速さでしか向き直れず、主武器は向いているときだけ撃てる
     // 溜めている間は溜め始めの狙いへ向いたまま（溜め終わりの一発はその向きへ出る）
@@ -68,6 +70,11 @@ export function fireWeapons(ctx: World): void {
           en.reads++;
           if (rec) E.push({ f: ctx.fi, from: en.i, read: true, tx: en.x, ty: en.y });
         }
+        return;
+      }
+      // 山なりの一斉砲撃（ADR-208）: 弾を飛ばさず、狙った所の周りへ落とす
+      if (w.radius) {
+        lobSalvo(ctx, me, tele ? me.aimX : tgM.x, tele ? me.aimY : tgM.y, w);
         return;
       }
       spawn(
@@ -125,7 +132,7 @@ export function fireWeapons(ctx: World): void {
       me.pendingShot = null;
       me.evAtk = ctx.t;
       if (ps === 'fire') {
-        if (d <= reach * 1.1 && (w.beam || losOK(ctx, me, en))) shoot(true);
+        if (d <= reach * 1.1 && (w.beam || w.radius || losOK(ctx, me, en))) shoot(true);
         else me.cd = w.cd * 0.5;
       } else {
         if (d <= sb.range * 1.1 && losOK(ctx, me, en)) fireSub(true);
@@ -138,7 +145,13 @@ export function fireWeapons(ctx: World): void {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
       spawn(ctx, me, bank[0], bank[1], w, w.dmg, 'main', false, me.x, me.y);
       if (rec) E.push({ f: ctx.fi, from: i, bank: true });
-    } else if (free && aimed && d <= reach && me.cd <= 0 && (w.melee || w.beam || w.curve || losOK(ctx, me, en))) {
+    } else if (
+      free &&
+      aimed &&
+      d <= reach &&
+      me.cd <= 0 &&
+      (w.melee || w.beam || w.curve || w.radius || losOK(ctx, me, en))
+    ) {
       if (w.melee) melee();
       else if (w.aim) {
         me.windT = w.aim;
@@ -157,7 +170,17 @@ export function fireWeapons(ctx: World): void {
       if (sb.radius) {
         me.scd = sb.cd;
         me.shots++;
-        ctx.bombs.push({ x: tgS.x, y: tgS.y, o: i, t: sb.delay, sb, follow: sb.follow || 0, k: charge() });
+        ctx.bombs.push({
+          x: tgS.x,
+          y: tgS.y,
+          o: i,
+          t: sb.delay,
+          sb,
+          follow: sb.follow || 0,
+          k: charge(),
+          // 火を残す爆弾・クラスター爆弾は投げ込む（山なりに飛ぶ姿を描くために、投げた所を覚える）
+          ...(sb.burn || sb.bomblets ? { sx: me.x, sy: me.y, t0: sb.delay } : {}),
+        });
       } else if (losOK(ctx, me, en)) {
         if (sb.aim) {
           me.windT = sb.aim;

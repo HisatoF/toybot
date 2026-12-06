@@ -6,7 +6,7 @@
 import { GAME_DATA } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import type { Build } from '@toybot/types';
-import { actionName, frameName, getLang, npcName, partName, t, type UiKey } from './i18n';
+import { actionName, npcName, partName, t, type UiKey } from './i18n';
 import { keyLabel } from './stat-icons';
 import { portrait } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
@@ -27,7 +27,7 @@ function rangeOf(b: Build): string {
 }
 
 export function scoutCard(opp: Build, close: () => void): HTMLElement {
-  const { parts, frames, actions } = GAME_DATA;
+  const { parts, actions } = GAME_DATA;
   const s = stats(GAME_DATA, opp);
   const box = h('div', 'scout');
   box.setAttribute('role', 'dialog');
@@ -35,9 +35,7 @@ export function scoutCard(opp: Build, close: () => void): HTMLElement {
 
   const head = h('div', 'schead');
   const nm = h('div', 'scname');
-  nm.append(h('b', '', npcName(opp.name)), h('span', '', frameName(opp.frame, frames[opp.frame].name)));
-  // 型の一言は日本語のデータだけ（英語では出さない）
-  if (opp.tip && getLang() !== 'en') nm.append(h('em', '', opp.tip));
+  nm.append(h('b', '', npcName(opp.name)));
   const x = h('button', 'sclose', '×') as HTMLButtonElement;
   x.title = x.ariaLabel = t('close');
   x.onclick = close;

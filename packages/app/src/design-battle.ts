@@ -21,13 +21,9 @@ function h(tag: string, cls = '', text = '', parent?: HTMLElement): HTMLElement 
 function band(): void {
   const root = $('dsBand');
   root.replaceChildren();
-  const plate = (side: 'a' | 'b', name: string, sub: string) => {
-    const p = h('div', `plate ${side}`, '', root);
-    h('div', 'name', name, p);
-    h('div', 'sub', sub, p);
-  };
-  plate('a', 'マイマシン', 'M 装甲車 · おもちゃ工場');
-  plate('b', 'ハネカエシ', 'S バギー · おもちゃ工場');
+  const plate = (side: 'a' | 'b', name: string) => h('div', 'name', name, h('div', `plate ${side}`, '', root));
+  plate('a', 'マイマシン');
+  plate('b', 'ハネカエシ');
   const timer = h('div', 'timer', '36', root);
   const over = h('div', 'over b', '', root);
   const g = h('div', 'ohp', '', over);

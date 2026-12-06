@@ -34,6 +34,8 @@ export interface Review {
 /** 命中の種類（記録の kind）が、相手のどこから来たか。ここにない種類はサブ武器 */
 const SOURCE: Record<string, Hurt['from']> = {
   main: 'main',
+  // 主武器の山なりの砲撃（ADR-208）
+  mortar: 'main',
   mine: 'device',
   turret: 'device',
   spring: 'device',
@@ -56,9 +58,15 @@ export function reviewOf(
 ): Review {
   const by = new Map<Hurt['from'], number>();
   let total = 0;
-  for (const e of (events ?? []) as (BattleEvent & { hit?: boolean; dmg?: number; kind?: string })[]) {
+  for (const e of (events ?? []) as (BattleEvent & {
+    hit?: boolean;
+    dmg?: number;
+    kind?: string;
+    via?: Hurt['from'];
+  })[]) {
     if (!e.hit || !e.dmg || e.from !== 1 - side) continue;
-    const src = SOURCE[e.kind ?? ''] ?? 'sub';
+    // 燃える地面の傷（ADR-208）は、火を付けた武装の枠（via）に数える
+    const src = (e.kind === 'burn' && e.via) || (SOURCE[e.kind ?? ''] ?? 'sub');
     by.set(src, (by.get(src) ?? 0) + e.dmg);
     total += e.dmg;
   }

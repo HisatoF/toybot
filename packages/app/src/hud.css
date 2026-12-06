@@ -28,9 +28,6 @@
 .plate .name {
   font-size: var(--fs-xl);
 }
-.plate .sub {
-  font-size: var(--fs-xs);
-}
 /*
  * 装備の再使用待ち（クールタイム、ADR-197）: 待っている間はアイコンを薄くし、升の下から濃い色がたまっていく。
  * いっぱいになったら使える（アイコンが濃く戻る）。--cd は残りの割合（1 = 使った直後、0 = 使える。hud-gear.ts）
@@ -50,27 +47,55 @@
   background: var(--fill-3);
   border-top: 2px solid var(--fill-6);
 }
-/* 倒れたマシン: 名前の前と、頭上の札の数字の所にバッテンを付け、名前と装備を薄くする（ADR-197） */
+/*
+ * 倒れたマシン（ADR-197・ADR-202）: 名札の名前は薄くして、名前の文字の幅いっぱいにバッテンを重ねる。装備も薄くする。
+ * hisato:「戦闘中の名前の横のバッテンは、キャラ名全体に掛けて被せる形でバッテンにしてほしい」
+ * 名前の箱は文字の幅に合わせる（箱いっぱいの線が、ちょうど名前の端から端になる）。線は箱の角から角へ引く
+ */
+.plate .name {
+  width: fit-content;
+  max-width: 100%;
+}
+.plate.b .name {
+  margin-left: auto;
+}
 .plate .name.down {
+  position: relative;
   color: var(--muted);
 }
 .plate .gear.down {
   opacity: 0.35;
 }
-.plate .name.down::before,
+.plate .name.down::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  --x: var(--worse-fg);
+  --half: 1.5px;
+  background:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - var(--half)),
+      var(--x) calc(50% - var(--half)) calc(50% + var(--half)),
+      transparent calc(50% + var(--half))
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - var(--half)),
+      var(--x) calc(50% - var(--half)) calc(50% + var(--half)),
+      transparent calc(50% + var(--half))
+    );
+}
+/* 頭上の札は、数字の所に小さなバッテン */
 .over.down .onum::before {
   content: '';
   display: inline-block;
   width: 0.72em;
   height: 0.72em;
-  margin-right: 0.3em;
   color: var(--worse-fg);
   background:
     linear-gradient(45deg, transparent 40%, currentColor 40% 60%, transparent 60%),
     linear-gradient(-45deg, transparent 40%, currentColor 40% 60%, transparent 60%);
-}
-.over.down .onum::before {
-  margin-right: 0;
 }
 
 .over {

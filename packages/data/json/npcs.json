@@ -2428,5 +2428,145 @@
       "pat": "flame",
       "em": "star"
     }
+  },
+  {
+    "name": "アチチ",
+    "frame": "M",
+    "main": "fireball",
+    "sub": "firebomb",
+    "device": "none",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "炎で足場を狭める型",
+    "paint": {
+      "c1": "#F08A3C",
+      "c2": "#D9473B",
+      "pat": "flame",
+      "em": "star"
+    }
+  },
+  {
+    "name": "ヤマナリ",
+    "frame": "L",
+    "main": "mortar",
+    "sub": "clusterbomb",
+    "device": "none",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [],
+      "df": []
+    },
+    "tip": "山なりの砲撃と子爆弾で広く押さえる型",
+    "paint": {
+      "c1": "#3C7BD9",
+      "c2": "#FFC845",
+      "pat": "check",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "アチチ改",
+    "frame": "M",
+    "main": "fireball",
+    "sub": "firebomb",
+    "device": "decoy",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "おとりで引きつけて、炎で囲む",
+    "paint": {
+      "c1": "#D9473B",
+      "c2": "#F08A3C",
+      "pat": "flame",
+      "em": "star"
+    }
+  },
+  {
+    "name": "ヤマナリ改",
+    "frame": "L",
+    "main": "mortar",
+    "sub": "clusterbomb",
+    "device": "mine",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "tip": "地雷で寄せつけず、山なりで押さえる",
+    "paint": {
+      "c1": "#FFC845",
+      "c2": "#3C7BD9",
+      "pat": "check",
+      "em": "ring"
+    }
   }
 ]

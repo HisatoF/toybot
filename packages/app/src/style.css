@@ -63,11 +63,6 @@ body {
   font-size: var(--fs-2xl);
   letter-spacing: 0.02em;
 }
-.plate .sub {
-  font-size: var(--fs-sm);
-  opacity: 0.72;
-  margin-top: 2px;
-}
 /* 装備のアイコン（主武器・サブ武器・装置・防御）。相手が何を積んでいるかを、試合中に確かめられる */
 .plate .gear {
   display: flex;

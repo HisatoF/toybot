@@ -316,6 +316,22 @@
     "chassis.ironfort": {
       "price": 600,
       "league": 3
+    },
+    "main.fireball": {
+      "price": 350,
+      "league": 1
+    },
+    "sub.firebomb": {
+      "price": 300,
+      "league": 1
+    },
+    "sub.clusterbomb": {
+      "price": 450,
+      "league": 2
+    },
+    "main.mortar": {
+      "price": 450,
+      "league": 2
     }
   },
   "craft": {

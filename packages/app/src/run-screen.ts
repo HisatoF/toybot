@@ -16,7 +16,6 @@ import {
   comboName,
   descText,
   frameName,
-  getLang,
   npcName,
   partName,
   presetText,
@@ -197,12 +196,10 @@ export class RunScreen {
     me.append(this.buildList(run.build));
     const you = h('div', 'runside foe on-paper');
     const st = run.stages[run.step];
-    const tip = foe.tip && getLang() !== 'en' ? ` · ${foe.tip}` : '';
     you.append(
       h('span', 'runlabel', `${t('runRoundPre')}${run.step + 1}${t('runRoundPost')} · ${t('runFoe')}`),
       portrait(foe, 1, 'runpic', 240),
       h('b', 'runname', npcName(foe.name)),
-      h('span', 'runsub', frameName(foe.frame, GAME_DATA.frames[foe.frame].name) + tip),
       h('span', 'runsub', `${t('vsStage')} ${stageName(st, GAME_DATA.stages[st]?.name ?? st)}`),
     );
     const vs = h('div', 'runvs');
@@ -252,7 +249,7 @@ export class RunScreen {
     for (const o of run.picks) picks.append(h('span', 'runtag', offerText(o, run.build)[1]));
     const btns = h('div', 'runbar');
     btns.append(
-      button('ghost', t('navHome'), () => this.hk.home()),
+      button('ghost', t('navPlay'), () => this.hk.home()),
       button('primary', t('runAgain'), () => this.start()),
     );
     card.append(picks, btns);

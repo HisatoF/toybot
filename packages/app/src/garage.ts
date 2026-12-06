@@ -24,7 +24,7 @@ import { loadWarn } from './picker-num';
 import { guideScouted } from './guide';
 import { scoutCard } from './scout';
 import { keyLabel, statLabel, type StatIcon } from './stat-icons';
-import { actionHelp, actionName, chassisName, frameName, leagueName, npcName, partName, t, type UiKey } from './i18n';
+import { actionHelp, actionName, leagueName, npcName, partName, t, type UiKey } from './i18n';
 
 /** ガレージ（組む）と店（買う） */
 export type Place = 'garage' | 'shop';
@@ -138,17 +138,13 @@ export class GarageScreen {
     const chKey = Object.entries(GAME_DATA.chassis).find(
       ([, c]) => c.frame === b.frame && c.legs === b.legs && c.defense === b.defense,
     )?.[0];
-    const ch = chKey ? GAME_DATA.chassis[chKey] : null;
 
-    // 名前と車体
-    this.nameEl.replaceChildren(
-      h('div', 'big', b.name),
-      h('div', 'sub', ch ? chassisName(chKey!, ch.name) : frameName(b.frame, GAME_DATA.frames[b.frame].name)),
-    );
+    // 名前だけ（車体や大きさの名前の注釈は付けない、ADR-202）
+    this.nameEl.replaceChildren(h('div', 'big', b.name));
 
     this.renderStats();
 
-    renderHead(this.navEl, this.dest, () => this.onHome(), 'navHome');
+    renderHead(this.navEl, this.dest, () => this.onHome());
     // 下の挑戦ボタンは組むときだけ（買う間は隠す、1画面1目的）
     this.foot.hidden = this.dest === 'shop';
     // 店は品の札を並べるので右の枠を広げる（展示台は小さくなっても付けた姿は見える）
@@ -190,7 +186,6 @@ export class GarageScreen {
         return btn;
       }),
     );
-
     // 一覧
     if (this.tab === 'chassis') this.list.replaceChildren(...this.picker.chassis(chKey));
     else if (this.tab === 'arms') this.list.replaceChildren(...this.picker.arms());
@@ -203,6 +198,7 @@ export class GarageScreen {
           () => this.render(),
           () => this.onFight(this.build, 'practice'),
           (special, specialSub) => this.set({ special, specialSub }),
+          (aims) => this.set({ aims: aims.length ? aims : undefined }),
         ),
       );
     else this.list.replaceChildren(...paintPanel(b, (p) => this.set(p)));
@@ -365,11 +361,7 @@ export class GarageScreen {
       lg.npcs.forEach((_, i) => dots.append(h('i', i < beaten ? 'done' : i === beaten ? 'now' : '')));
       head.append(dots);
     } else head.textContent = t('allClear');
-    this.oppEl.replaceChildren(
-      head,
-      h('b', '', npcName(o.name)),
-      h('span', 'sub', `${frameName(o.frame, GAME_DATA.frames[o.frame].name)}${lg ? '' : ' · ' + t('freeFight')}`),
-    );
+    this.oppEl.replaceChildren(head, h('b', '', npcName(o.name)), ...(lg ? [] : [h('span', 'sub', t('freeFight'))]));
     if (retry) this.oppEl.append(h('span', 'retry', t('lostLast')));
     // 相手の下見: 組みながら相手の装備と得意な距離を確かめられる（札は右の板の下の帯の上に出す）
     const scout = h('button', 'ghost gscout' + (this.scoutOpen ? ' on' : ''), t('scoutBtn')) as HTMLButtonElement;

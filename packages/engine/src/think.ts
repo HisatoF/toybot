@@ -4,9 +4,11 @@ import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
+import { avoidFire } from './fire';
 import { blastProps } from './loose';
 import { losOK } from './queries';
-import { foe } from './team';
+import { foe, hunterOf } from './team';
+import { drive, type DriveMode } from './drive';
 import { escapeWall, handAct, moveDir, steer } from './steer';
 import type { PaceRule } from '@toybot/types';
 import type { Machine } from './state';
@@ -75,7 +77,8 @@ export function thinkAndSteer(ctx: World): void {
     const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0;
     if (!locked) {
       // 防御 → 攻撃 → 移動 の順に、それぞれの役割の中で上から1枚選ぶ（役割どうしは同時に効く）
-      const [dfa, dfk] = pick(ctx, me, en, d, 'df');
+      // チーム戦の守りは、狙っている相手のほかに、自分を狙っているもう 1 台の敵も見る（ADR-207）
+      const [dfa, dfk, dfBy] = pick(ctx, me, en, d, 'df', hunterOf(ctx, me, en));
       setRule(ctx, me, 'df', dfk, dfa);
       const wasG = me.guard;
       me.guard = dfa === 'guard';
@@ -91,10 +94,12 @@ export function thinkAndSteer(ctx: World): void {
       if (dfa === 'dodge') {
         me.dodgeT = 0.35;
         me.dodgeCd = me.s.p.legs.dodgeCd;
-        // 回避の向き: 作戦で動くときは相手に対して横へ。手で動かしているときは、動かしている向きへ
-        const hn = hand ? Math.hypot(hand[0], hand[1]) : 0;
-        me.dx = hn > 0.05 ? hand![0] / hn : -uy * me.dir;
-        me.dy = hn > 0.05 ? hand![1] / hn : ux * me.dir;
+        // 回避の向き: 作戦で動くときは、回避を出させた敵に対して横へ。手で動かしているときは、動かしている向きへ
+        const hn = hand ? Math.hypot(hand[0], hand[1]) : 0,
+          bd = Math.hypot(dfBy.x - me.x, dfBy.y - me.y) || 1,
+          [sx, sy] = dfBy === en ? [ux, uy] : [(dfBy.x - me.x) / bd, (dfBy.y - me.y) / bd];
+        me.dx = hn > 0.05 ? hand![0] / hn : -sy * me.dir;
+        me.dy = hn > 0.05 ? hand![1] / hn : sx * me.dir;
         me.evDodge = ctx.t;
         me.uses++;
         if (me.s.p.legs.blink) {
@@ -164,7 +169,10 @@ export function thinkAndSteer(ctx: World): void {
       vy = 0,
       sp = me.s.spd * (me.guard ? 0.5 : 1) * (me.slowT > 0 ? 0.5 : 1);
     const mv = me.act.mv;
+    // 車体の向きの扱い（ADR-205）: 一気の動きは遅くしない。打ち上げ・回避の間は車体を回さない
+    let mode: DriveMode = 'go';
     if (me.airT > 0) {
+      mode = me.launched ? 'slip' : 'dash';
       vx = me.jx;
       vy = me.jy;
       sp = me.jv;
@@ -189,11 +197,13 @@ export function thinkAndSteer(ctx: World): void {
           E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
       }
     } else if (me.dodgeT > 0) {
+      mode = 'slip';
       vx = me.dx;
       vy = me.dy;
       sp = me.s.spd * 3;
       me.dodgeT -= dt;
     } else if (me.lungeT > 0) {
+      mode = 'dash';
       vx = ux;
       vy = uy;
       sp = me.s.spd * 2.5;
@@ -207,9 +217,14 @@ export function thinkAndSteer(ctx: World): void {
         me.lungeEnd = ctx.t;
       }
     } else {
-      if (me.windT > 0) sp *= 0.25;
-      else if (ctx.pace && !hand) sp *= paceMul(ctx.pace, me, en, d);
+      if (me.windT > 0) {
+        sp *= 0.25;
+        // 踏み込み・跳躍の溜めの間に、車体を相手へ向け直す
+        if (me.windAct === 'lunge' || me.windAct === 'jump') mode = 'brace';
+      } else if (ctx.pace && !hand) sp *= paceMul(ctx.pace, me, en, d);
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
+      // 燃える地面（ADR-208）: 作戦で動くマシンは、敵の火を避けて通り、中にいたら出る
+      if (!hand && ctx.fires.length) [vx, vy] = avoidFire(ctx, me, en, vx, vy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
     [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
@@ -218,6 +233,8 @@ export function thinkAndSteer(ctx: World): void {
       vx /= n;
       vy /= n;
     }
+    // 車体の向きとバック（ADR-205）: 進む向きへ車体を回し、車体の後ろへ進む間は遅くなる
+    sp *= drive(ctx, me, vx, vy, mode, ux, uy);
     // 慣性と脚の癖：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
     steer(ctx, me, vx * sp, vy * sp, me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0);
   }

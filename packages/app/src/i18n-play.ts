@@ -26,8 +26,8 @@ export const PLAY = {
     en: 'Start with one match. Your machine acts on its own tactics. Challenge someone and watch.',
   },
   gdScout: {
-    ja: '次の相手を下見しましょう。対戦の画面の「相手を見る」で、得意な距離と装備が分かります。',
-    en: 'Scout your next rival. "Scout" on the Battle screen shows their best range and loadout.',
+    ja: '次の相手を下見しましょう。リーグ戦の画面の「相手を見る」で、得意な距離と装備が分かります。',
+    en: 'Scout your next rival. "Scout" on the League screen shows their best range and loadout.',
   },
   gdRead: {
     ja: '読みチップを使ってみましょう。ガレージの「作戦」で、相手の溜めを見て構える1枚を足せます。',
@@ -37,7 +37,7 @@ export const PLAY = {
     ja: '賞金でパーツを買いましょう。店には今のリーグの品が並んでいます。',
     en: 'Spend your winnings. The shop stocks parts for your current league.',
   },
-  gdToVersus: { ja: '対戦へ', en: 'To Battle' },
+  gdToVersus: { ja: 'リーグ戦へ', en: 'To League' },
   gdToGarage: { ja: 'ガレージへ', en: 'To Garage' },
   gdToShop: { ja: '店へ', en: 'To Shop' },
   gdOff: { ja: '案内を閉じる', en: 'Hide tips' },

@@ -53,7 +53,11 @@ export type PartKind =
   | 'pea'
   | 'pile'
   | 'roller'
-  | 'plate';
+  | 'plate'
+  | 'mortar'
+  | 'fireball'
+  | 'firebomb'
+  | 'clusterbomb';
 
 type P = Part &
   Record<string, unknown> & {
@@ -93,7 +97,11 @@ export function partKind(slot: string, part: Part): PartKind {
   if (p.swap) return 'beacon';
   if (p.hack) return 'hack';
   if (p.beam) return 'beam';
-  if (p.radius && !p.sh) return p.sky ? 'sky' : p.follow ? 'sticky' : 'bomb';
+  if (p.radius && !p.sh) {
+    if (p.bomblets) return 'clusterbomb';
+    return p.salvo ? 'mortar' : p.burn ? 'firebomb' : p.sky ? 'sky' : p.follow ? 'sticky' : 'bomb';
+  }
+  if (p.burn) return 'fireball';
   const shape = p.sh?.shape,
     n = p.sh?.n ?? 1;
   if (p.aa) return 'aa';
@@ -114,11 +122,12 @@ export function partKind(slot: string, part: Part): PartKind {
 
 /**
  * 絵の出どころ: 意味がそのまま合う絵は、フリーの一式の物をそのまま使う（stat-icons.ts と同じ決まり）。
- * - Lucide（v1.82.0、ISC License）: beam = laser、melee = hammer、drill = drill、rocket = rocket、bomb = bomb、net = grid-3x3、hook = fishing-hook、beacon = radio-tower、hack = square-terminal、field = circle-dot-dashed、decoy = person-standing、shield = shield、none = ban
+ * - Lucide（v1.82.0、ISC License）: beam = laser、melee = hammer、drill = drill、rocket = rocket、bomb = bomb、net = grid-3x3、hook = fishing-hook、beacon = radio-tower、hack = square-terminal、field = circle-dot-dashed、decoy = person-standing、shield = shield、none = ban、fireball = flame
  * - Tabler Icons（v3.52.0、MIT License）: wheels = wheel、booster = jetpack
  * - 手描きのまま（合う絵がどちらの一式にもない）: gun・shotgun・rifle・cannon・upper・curve・mine・turret・spring・treads・hover・blink・armor、
  *   と ADR-182 で足した bouncer・gatling・aa・superball・bow・cluster・bazooka・rockets・lowmissile・sky・sticky・net2・
- *   bigmine・magnet・chaff・rocketpod・reflector、ピーキーなパーツで足した pea・pile・roller・plate
+ *   bigmine・magnet・chaff・rocketpod・reflector、ピーキーなパーツで足した pea・pile・roller・plate、
+ *   範囲系の武装（ADR-208・209）で足した mortar・firebomb・clusterbomb
  */
 const PATHS: Record<PartKind, string> = {
   none: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
@@ -188,6 +197,13 @@ const PATHS: Record<PartKind, string> = {
   roller:
     '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M5 10h12l3 2-3 2H5z"/><path d="M5 10 2 12l3 2"/>',
   plate: '<rect x="3" y="4" width="18" height="16" rx="1"/><rect x="6" y="7" width="12" height="10"/>',
+  mortar:
+    '<path d="M3 21h11"/><path d="M6 21 10.5 9.5l3.6 1.5L10 21"/><path d="M15.5 6c2.4-3.2 5.6-1.6 6.3 3.2"/><path d="M19.4 7.6l2.4 1.8 1.2-2.7"/>',
+  fireball: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+  firebomb:
+    '<circle cx="12" cy="15.5" r="6.5"/><path d="M12 9c-2.2-1.4-1.9-4 .3-6.2.3 1.6 1.5 2.4 2.1 3.4.6 1.1.1 2.3-1 2.8"/>',
+  clusterbomb:
+    '<circle cx="12" cy="12.5" r="4.5"/><path d="M12 8V5.5"/><circle cx="12" cy="21.5" r="1.5"/><circle cx="3.2" cy="15" r="1.5"/><circle cx="6.2" cy="4.6" r="1.5"/><circle cx="17.8" cy="4.6" r="1.5"/><circle cx="20.8" cy="15" r="1.5"/>',
 };
 
 /** 絵の SVG（文字列）。色は文字の色に従う */

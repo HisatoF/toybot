@@ -15,7 +15,7 @@ import { fillIntro } from './battle-intro';
 import { HandInput } from './hand-input';
 import { LiveBattle, recordOf, type MatchInput } from './live-battle';
 import { Hud } from './hud';
-import { frameName, getLang, npcName, stageName, t, type Lang, type UiKey } from './i18n';
+import { getLang, npcName, t, type Lang, type UiKey } from './i18n';
 import { renderResult, type SideStats } from './result';
 import { keepReview, reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
@@ -45,6 +45,8 @@ const RESULT_AT = 1.1;
 export interface MatchSetup extends MatchInput {
   /** 自分のマシンが A のとき true（結果を「あなたの勝ち」で出す） */
   mine?: boolean;
+  /** チーム戦で、A の相棒も自分のマシン（名前をそのまま出す） */
+  mateMine?: boolean;
   /** 机の上の時間帯（リーグの番号。描画の MOODS。なければ昼下がり） */
   mood?: number;
   /**
@@ -66,6 +68,7 @@ export class BattleScreen {
   private hud: Hud;
   rec: BattleRecord | null = null;
   private mine = false;
+  private mateMine = false;
   private backKey: UiKey = 'rkBack';
   /** 賭け試合の観戦（終わったらガレージへ戻る） */
   private replaying = false;
@@ -216,6 +219,7 @@ export class BattleScreen {
   /** 試合を1つ計算して記録にし、再生の用意をする。自分の試合で「自分で動かす」設定のときは、計算しながら見せる */
   start(m: MatchSetup): void {
     this.mine = !!m.mine;
+    this.mateMine = !!m.mateMine;
     this.replaying = false;
     this.mood = m.mood ?? 0;
     this.setup = m;
@@ -266,6 +270,7 @@ export class BattleScreen {
    */
   startReplay(r: Replay, note?: string, mine = false, back: UiKey = 'rkBack'): void {
     this.mine = mine;
+    this.mateMine = false;
     this.backKey = back;
     this.replaying = true;
     this.setup = null;
@@ -307,9 +312,9 @@ export class BattleScreen {
     this.hud.load({
       builds: all,
       maxHp,
-      frameNames: [this.frameLabel(a), this.frameLabel(b)],
       actions: GAME_DATA.actions,
       mine: this.mine,
+      mateMine: this.mateMine,
     });
     this.audio.load(all, F, stage, this.mood);
     this.seek.max = String(F.length - 1);
@@ -332,8 +337,9 @@ export class BattleScreen {
   /** 左右の名前（表示用）。チーム戦は「自分 ＆ 相棒」の形で 1 行にする */
   private names(): [string, string] {
     const { a, b, mates } = this.rec!.input;
+    const mate = (k: 0 | 1) => (k === 0 && this.mateMine ? mates![0].name : npcName(mates![k].name));
     const nm = (x: Build, k: 0 | 1) =>
-      (this.mine && k === 0 ? x.name : npcName(x.name)) + (mates ? ` ＆ ${npcName(mates[k].name)}` : '');
+      (this.mine && k === 0 ? x.name : npcName(x.name)) + (mates ? ` ＆ ${mate(k)}` : '');
     return [nm(a, 0), nm(b, 1)];
   }
 
@@ -344,12 +350,6 @@ export class BattleScreen {
     this.hud.setVisible(this.intro <= 0);
   }
 
-  private frameLabel(b: Build): string {
-    const st = this.rec?.input.stage ?? 'open';
-    const size = frameName(b.frame, GAME_DATA.frames[b.frame].name);
-    return `${size} · ${stageName(st, GAME_DATA.stages[st]?.name ?? st)}`;
-  }
-
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
     this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
@@ -357,8 +357,7 @@ export class BattleScreen {
     this.nextBtn.textContent =
       this.setup?.backLabel ??
       (this.mine && this.replaying ? t(this.backKey) : this.mine || this.replaying ? t('back') : t('next'));
-    const rec = this.rec;
-    if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
+    this.hud.relabel();
     if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
   }
 

@@ -45,6 +45,11 @@ export function sized(e: Part, z: FrameSize, scale: Record<FrameSize, SizeScale>
   if (x.dmg) x.dmg = x.dmg * k.dmg;
   if (x.cd) x.cd = x.cd * k.cd;
   if (x.radius) x.radius = x.radius * k.splash;
+  // 燃える地面も、大きさに合わせて広さと傷が変わる（ADR-208）
+  if (x.burn) x.burn = { ...x.burn, r: x.burn.r * k.splash, dmg: x.burn.dmg * k.dmg };
+  // 子爆弾の散らばる輪と爆発の広さも、大きさに合わせる（傷は元の爆発の何倍かなので、そのまま付いてくる。ADR-209）
+  if (x.bomblets)
+    x.bomblets = { ...x.bomblets, ring: x.bomblets.ring * k.splash, radius: x.bomblets.radius * k.splash };
   if (x.melee) x.range = (x.range as number) * k.size;
   if (x.trig == null && x.max) x.trig = 14 * k.size;
   if (x.sh) {

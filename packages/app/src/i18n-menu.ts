@@ -3,9 +3,12 @@
  */
 export const MENU = {
   navHome: { ja: 'ホーム', en: 'Home' },
-  // ホームの列の見出し（ADR-199）
-  homeMore: { ja: 'ほかの戦い方', en: 'More ways to fight' },
-  homePrep: { ja: '準備と観戦', en: 'Prepare and watch' },
+  // 対戦（戦い方を選ぶ画面、ADR-204）
+  navPlay: { ja: '対戦', en: 'Battle' },
+  playSub: {
+    ja: 'リーグ戦、フリー対戦、勝ち抜き戦、チーム戦、予想・観戦',
+    en: 'League, free match, gauntlet, team battle, watch',
+  },
   shopSub: { ja: '車体・武装・特殊チップを買う', en: 'Buy chassis, weapons and special chips' },
   readHelp: {
     ja: '相手の溜めやスキを見て動くためのチップです。買うと、作戦の「もし◯◯なら」で選べるようになります。読み勝ちすると、直後 1.5 秒の攻撃が必ずクリティカルになります。',
@@ -16,7 +19,7 @@ export const MENU = {
   toWatch: { ja: '予想・観戦へ', en: 'Back to Watch' },
   navGarage: { ja: 'ガレージ', en: 'Garage' },
   navShop: { ja: '店', en: 'Shop' },
-  navVersus: { ja: '対戦', en: 'Battle' },
+  navVersus: { ja: 'リーグ戦', en: 'League' },
   navWatch: { ja: '予想・観戦', en: 'Watch' },
   ladder: { ja: 'リーグの表', en: 'League table' },
   bkFinal: { ja: '決勝', en: 'Final' },

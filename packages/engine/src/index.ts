@@ -10,4 +10,6 @@ export { battleResult, createBattle, handAt, MAX_T as MATCH_SEC, sim, stepBattle
 export type { Battle, Hand, Mates } from './sim';
 export type { BattleResult, Bomb, Chaff, Decoy, Machine, Magnet, Mine, Shot, Turret } from './state';
 export { ENGINE_VERSION } from './version';
+// チーム向けの条件（道具が、成り立つ割合を測るのに使う。ADR-201）
+export { teamCond } from './team';
 export { comboOf, LATE_SEC, quirkList, specialSubOf } from './quirks';

@@ -1,5 +1,5 @@
 import type { ActionKey, BattleEvent, Build, FrameRecord, Obstacle, Role, StageKey, Winner } from '@toybot/types';
-import type { ClusterSpec, Quirk } from '@toybot/types';
+import type { BurnSpec, ClusterSpec, Quirk } from '@toybot/types';
 import type { MachineStats, ResolvedPart } from './stats';
 
 /**
@@ -78,6 +78,11 @@ export interface Machine {
   pinT?: number;
   /** 砲の向き（ラジアン、atan2(dy, dx)）。rules.facing があるときだけ持つ（ADR-169） */
   face?: number;
+  /** 車体の向き（ラジアン、atan2(dy, dx)）。rules.drive があるときだけ持つ（ADR-205） */
+  head?: number;
+  /** 車体の後ろへ行きたい向きが続いている秒数（バックの長さ）と、車体を回し始めたときの回る向き */
+  backT?: number;
+  backSide?: number;
   /** ノックバックの滑り。位置を飛ばさず、この速さで押されて減っていく（ADR-115） */
   kbx: number;
   kby: number;
@@ -94,6 +99,8 @@ export interface Machine {
   burstLeft: number;
   /** ハッキングで一番上のチップが止まっている残り秒数（癖パーツ） */
   hackT?: number;
+  /** 燃える地面の傷を、次に受けられるフレームの番号（ADR-208） */
+  burnAt?: number;
   /** 追加オプションの癖と、その「直後」条件の時刻（癖がないときは未定義、ADR-120） */
   q?: Quirk[];
   evHurt?: number;
@@ -116,6 +123,9 @@ export interface Machine {
   out?: boolean;
   /** チーム戦で、いま狙っている相手の番号（team.ts。1 対 1 では使わない） */
   tg?: number;
+  /** チーム向けの距離の条件が成り立っているか（遊び幅のために覚える。team.ts の teamCond） */
+  mfarOn?: boolean;
+  enear2On?: boolean;
   /** サブ武器を、作戦のチップ（行動 sub）が選ばれたときだけ撃つ（そのチップを持つ構成）。無ければ射程に入ると自動で撃つ */
   subHold?: boolean;
   /** ため撃ちのたまり具合（0〜rules.subCharge.max。撃つと 0 に戻る） */
@@ -177,6 +187,16 @@ export interface Shot extends Placed {
   split?: number;
   /** 当てた相手を押す距離（はじき弾）。無ければ傷の大きさで決まる */
   kb?: number;
+  /** 爆発した所を燃やす（ADR-208） */
+  burn?: BurnSpec;
+}
+
+/** 燃える地面（ADR-208）。via = どの枠の武装が付けた火か（振り返りの集計に使う） */
+export interface Fire extends Placed {
+  life: number;
+  rad: number;
+  dmg: number;
+  via: 'main' | 'sub' | 'device';
 }
 
 export interface Mine extends Placed {
@@ -214,6 +234,14 @@ export interface Bomb extends Placed {
   follow: number;
   /** ため撃ちの倍率（無ければ 1） */
   k?: number;
+  /** 主武器の山なりの弾（ADR-208）。主武器の傷に数える（傷の種類は mortar） */
+  main?: boolean;
+  /** 投げた所と、落ちるまでの秒数（山なりに飛ぶ姿を描くときだけ入れる） */
+  sx?: number;
+  sy?: number;
+  t0?: number;
+  /** クラスター爆弾がばらまいた子爆弾（ADR-209）。描き分けにだけ使う */
+  child?: boolean;
 }
 
 export interface BattleResult {

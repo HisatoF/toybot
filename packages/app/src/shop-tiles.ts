@@ -1,7 +1,7 @@
 /**
  * 店の品の札（パネル）。パーツの絵が主役で、押すと詳しくの札（part-detail.ts）が開き、そこで確かめて買う（ADR-135）。
  * 絵: 主武器は砲塔と砲身だけを大きく、車体はその車体の機体、サブ・装置は背負い物そのものの立体の絵（機体では小さな箱なので）。
- * 札の下は名前・値段（NEW）・重量と出力（車体は積める上限）・今より良い／悪い数値。
+ * 札の下は名前・値段（NEW）・挙動のタグ・重量と出力（車体は積める上限）・今より良い／悪い数値。
  */
 import type { Build } from '@toybot/types';
 import type { Entry } from './part-detail';
@@ -11,6 +11,7 @@ import { makerOf, portrait } from './menu-panels';
 import { partIcon } from './part-icons';
 import { statIcon, statIconOf, statLabel } from './stat-icons';
 import { t } from './i18n';
+import { traitTag } from './trait-ui';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -97,9 +98,12 @@ export function shopTiles(es: Entry[], g: TileHost, open: string | null, keep: P
     c.dataset.id = e.id;
     const art = artOf(e, g.build);
     const name = h('b', 'stname', e.title);
+    // 値札・入手先の段と、挙動のタグ（ADR-206）の段は分ける。店の札は高さに余裕があるので、タグは全部出す
     const tags = h('span', 'ptags');
-    tags.append(...e.tags());
+    tags.append(...e.tags(true));
     if (e.warn) tags.prepend(h('span', 'ptag warn', '⚠'));
+    const traits = h('span', 'ptags');
+    traits.append(...(e.traits ?? []).map(traitTag));
     // 今より良い・悪い数値だけ（同じなら出さない）
     const nums = h('span', 'snums');
     for (const x of e.nums)
@@ -120,7 +124,7 @@ export function shopTiles(es: Entry[], g: TileHost, open: string | null, keep: P
         spec.append(statLabel(x.k === 'wcapS' ? 'weight' : 'output', `${t('capS')} ${x.txt}`, false, 13));
     for (const el of spec.children)
       (el as HTMLElement).title = (el as HTMLElement).classList.contains('s-weight') ? t('weight') : t('output');
-    c.append(art, name, tags, ...(spec.childElementCount ? [spec] : []), nums);
+    c.append(art, name, tags, ...[traits, spec].filter((x) => x.childElementCount), nums);
     if (e.warn) c.title = e.warn;
     c.onmouseenter = c.onfocus = () => g.preview(e.patch);
     c.onmouseleave = c.onblur = () => g.preview(keep);

@@ -26,6 +26,8 @@
   --glow: #ffc845; /* 溜めの黄・次の一手の大ボタン・コイン */
   --glow-deep: #b88a1c; /* 黄のボタンの厚み */
   --read: #9b8cff; /* 読み */
+  --trait: #6ba8ff; /* パーツの挙動のタグ（青）。「S 向き」（灰・黄）や癖（緑）と別の色にする（ADR-206） */
+  --trait-fill: rgba(107, 168, 255, 0.16); /* 挙動のタグの地 */
   --good: #7fe0b0; /* 今より良い・増える（塗り） */
   --worse: #ff8a7a; /* 今より悪い・減る（塗り） */
   --white: #ffffff; /* 光の芯 */
@@ -142,6 +144,8 @@
   --good-fg: var(--good);
   --worse-fg: var(--worse);
   --read-ink: #d9d3ff; /* 紫の札の文字 */
+  --trait-fg: #a5c9ff; /* 挙動のタグの文字 */
+  --trait-edge: rgba(107, 168, 255, 0.55); /* 挙動のタグの細い縁 */
   --good-ink: #c9ffe6; /* 緑の札の文字 */
   /* 面（奥から手前へ） */
   --surface: #1a3331; /* 横の板 */
@@ -193,6 +197,8 @@
   --good-fg: #1a7448;
   --worse-fg: #b93426;
   --read-ink: #4a39b8;
+  --trait-fg: #1b55ad;
+  --trait-edge: rgba(27, 85, 173, 0.38);
   --good-ink: #17694a;
   --surface: var(--card);
   --surface-sunk: var(--card-sunk);

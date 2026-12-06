@@ -120,19 +120,25 @@ function demoTactics(): void {
         },
         shop,
         draw,
+        undefined,
+        undefined,
+        (aims) => {
+          b = { ...b, aims };
+          draw();
+        },
       ),
     );
   draw();
 }
 
-/** ホーム（本番の MenuScreens を見本の進みで描く）と、行き先の画面の見出し */
+/** ホームと「対戦」（本番の MenuScreens を見本の進みで描く）と、行き先の画面の見出し */
 function demoNav(): void {
   const lg = LEAGUES[0];
   const opp = NPCS.find((n) => n.name === lg.npcs[1]) ?? NPCS[0];
-  new MenuScreens({
+  const menus = new MenuScreens({
     bought: () => false,
     build: () => DEFAULT_BUILD,
-    mate: () => NPCS[0],
+    team: () => [NPCS[0], NPCS[1]],
     next: () => ({ opp, league: lg, beaten: 1, retry: false }),
     money: () => 200,
     newCount: () => 3,
@@ -145,7 +151,9 @@ function demoNav(): void {
     ranked: null,
     cup: null,
     watch: () => {},
-  }).render('home');
+  });
+  menus.render('home');
+  menus.render('play');
   renderHead($('dsHead'), 'shop', () => {});
   $('dsBracket').replaceChildren(bracket({ opp, league: lg, beaten: 1, retry: false }, DEFAULT_BUILD));
   // 人数が少ないリーグ: 回戦が減り、札が大きくなる（人数から大きさを計算、ADR-141）

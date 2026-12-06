@@ -28,7 +28,15 @@ import type { PushRule } from './push';
 export type { PushRule } from './push';
 export type { CounterRule } from './counter';
 export type { PaceRule } from './pace';
+export type { DriveRule } from './drive';
+import type { BurnRule, BurnSpec } from './burn';
+export type { BurnRule, BurnSpec } from './burn';
+import type { BombletSpec } from './bomblets';
+export type { BombletSpec } from './bomblets';
+export type { Trait } from './trait';
 export { SITU_DEFAULT, type SituRule } from './situ';
+import type { AimChip } from './team';
+export { AIM_KEYS, AIM_MAX, TEAM_DEFAULT, type AimChip, type AimKey, type TeamRule } from './team';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */
@@ -129,7 +137,14 @@ export interface Part {
   kb?: number;
   lwind?: number;
   spread?: number;
-  radius?: number; // ここから sub
+  radius?: number; // ここから sub（主武器に付けると、山なりの砲撃になる。ADR-208）
+  /** 山なりの一斉砲撃（主武器、ADR-208）: 1 回に落とす弾の数と、狙った所からの散らばりの半径 */
+  salvo?: number;
+  scatter?: number;
+  /** 着弾した所を燃やす（爆発する弾・爆弾に付ける。ADR-208） */
+  burn?: BurnSpec;
+  /** 爆発した所から子爆弾をばらまく（クラスター爆弾、ADR-209） */
+  bomblets?: BombletSpec;
   delay?: number;
   slow?: number;
   pull?: number;
@@ -191,7 +206,7 @@ export interface Chassis {
 
 export interface ConditionDef {
   name: string;
-  /** 分類（基本・自分・相手・位置・読む） */
+  /** 分類（基本・自分・相手・位置・読む・流れ・チーム）。「チーム」はチーム戦でだけ成り立つ */
   g: string;
   /** 試作の値段（使っていない。店の値段は shop.json） */
   price?: number;
@@ -239,6 +254,8 @@ export interface Build {
   specialSub?: SpecialKey;
   /** パーツに付いたエンチャント。差し込み口ごとに2〜3枠（ADR-131）。ないときは今までと同じ結果 */
   ench?: Partial<Record<Slot, Ench[]>>;
+  /** チーム戦の狙いの札（ADR-201）。上から順に見る。ないとき・1 対 1 では、今までと同じ結果 */
+  aims?: AimChip[];
 }
 
 /** 能力の強化で伸びる数値（威力・射程・再使用待ちの短さ） */
@@ -342,6 +359,8 @@ export interface Rules {
    * 網や妨害で回避を読み返す手を作るため。無しなら回避は何でもかわす
    */
   dodgeThrough?: ('net' | 'hack' | 'splash')[];
+  /** 燃える地面（ADR-208）。無しなら燃えない */
+  burn?: BurnRule;
   /** 網やワイヤーで鈍っている間は回避ダッシュを出せない（ADR-143）。無しなら出せる */
   slowNoDodge?: boolean;
   /** 読みの時機（ADR-172）: 「敵が溜め中」を、溜めた攻撃が届き終えるまで成り立たせる。回避は届く dodgeAt 秒前まで待つ */
@@ -383,7 +402,9 @@ export interface Rules {
   push?: PushRule; // 押し込みと壁ばさみ（ADR-171）
   counter?: import('./counter').CounterRule; // 撃ち返し（ADR-174）
   pace?: import('./pace').PaceRule; // 動きの緩急（ADR-175）
+  drive?: import('./drive').DriveRule; // 車体の向きとバック（ADR-205）
   situ?: Partial<import('./situ').SituRule>; // 試合の流れを読む条件の線（ADR-187）
+  team?: Partial<import('./team').TeamRule>; // チーム向けの条件の線（ADR-201）
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。

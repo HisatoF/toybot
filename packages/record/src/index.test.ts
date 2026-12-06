@@ -32,6 +32,11 @@ describe('対戦記録', () => {
     expect(m.hp).toBe(x.M[0].s.hp);
     expect(typeof m.x).toBe('number');
     expect(m.rule).toEqual({ mv: expect.any(Number), at: expect.any(Number), df: expect.any(Number) });
+    // 砲の向き（ADR-169）と車体の向き（ADR-205）は、あれば数で読める。古い記録（向きのない行）は null
+    expect(typeof m.face).toBe('number');
+    expect(typeof m.head).toBe('number');
+    const old = readMachine(back.frames![0].a.slice(0, 19));
+    expect([old.face, old.head]).toEqual([null, null]);
   });
 
   it('壊れた記録や新しすぎる版を拒む', () => {

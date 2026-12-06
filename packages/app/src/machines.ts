@@ -5,8 +5,9 @@
  * パーツと拾い物は、どのマシンでも同じ持ち物から使う（同じパーツを何台に付けてもよい。試合に出るのは 1 台）。
  */
 import type { Build } from '@toybot/types';
-import { validateBuild } from '@toybot/data';
-import { keepOwnedOpts, LOOT_SLOTS, sameEnch, type Loot } from '@toybot/economy';
+import { GAME_DATA, SHOP, validateBuild } from '@toybot/data';
+import { stats } from '@toybot/engine';
+import { keepOwnedOpts, LOOT_SLOTS, missingItem, sameEnch, type Loot, type Wallet } from '@toybot/economy';
 import { loadBuild, saveBuild } from './store';
 
 /** 持てるマシンの数 */
@@ -97,6 +98,19 @@ export function refit(b: Build, loot: readonly Loot[]): Build {
     else delete ench[s];
   }
   return keepOwnedOpts({ ...b, ench }, loot);
+}
+
+/**
+ * 自分のマシンの一覧に、試合に出せるかを添える（チーム戦で 2 台を選ぶ、ADR-203）。
+ * 今のマシンは current（いまガレージにある構成）。控えは、今の持ち物に合わせ直してから見る。
+ * 出せる = 今の持ち物で組めて、重量と出力が足りている
+ */
+export function fieldable(m: Machines, current: Build, w: Wallet): { build: Build; ok: boolean }[] {
+  return m.list.map((b, i) => {
+    const build = i === m.cur ? current : refit(b, w.loot ?? []);
+    const owned = i === m.cur || missingItem(w, SHOP, GAME_DATA, build) === null;
+    return { build, ok: owned && stats(GAME_DATA, build).valid };
+  });
 }
 
 /**

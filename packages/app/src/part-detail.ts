@@ -6,12 +6,13 @@
  * - 説明・使える行動・癖の説明・付けたときの注意
  * - 次の一手のボタン1つ（付ける／買って付ける）。拾ったパーツはエンチャントと分解もここ
  */
-import type { Build } from '@toybot/types';
+import type { Build, Trait } from '@toybot/types';
 import type { Loot } from '@toybot/economy';
 import { enchantRows, type EnchantHost } from './enchant-ui';
 import { partIcon, type PartKind } from './part-icons';
 import { radarChart, type Axis } from './part-spec';
 import { quirkPanel } from './quirk-view';
+import { traitPanel } from './trait-ui';
 import { keyLabel } from './stat-icons';
 import { t, type UiKey } from './i18n';
 
@@ -45,7 +46,9 @@ export interface Entry {
   /** 詳しくにだけ出す文 */
   lines: string[];
   fit?: { text: string; hit: boolean };
-  /** sheet: 詳しくの札に出すとき（癖の欄と重なる札は省く） */
+  /** 挙動のタグ（ADR-206）。一覧では名前の下の札、詳しくの札では「特徴」の欄に出す */
+  traits?: Trait[];
+  /** sheet: 詳しくの札に出すとき（癖の欄・特徴の欄と重なる札は省く） */
   tags: (sheet?: boolean) => HTMLElement[];
   warn: string | null;
   patch: Partial<Build>;
@@ -103,6 +106,9 @@ export function detailSheet(
   for (const n of e.nums) grid.append(tile(n));
   for (const n of e.cost) grid.append(tile(n, e.warn ? 'bad' : 'cost'));
   if (grid.childElementCount) body.append(grid);
+  // 挙動のタグと、作戦を組むときの手がかり（ADR-206）。数値のすぐ下（開いてすぐ読める所）に置く
+  const traits = traitPanel(e.traits);
+  if (traits) body.append(traits);
   // 細かい数値とレーダーチャート（一覧には出さない。全体の中でどのあたりの品かを形で見せる）
   const axes = e.radar?.() ?? [],
     rows = e.rows?.() ?? [];

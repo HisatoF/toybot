@@ -3,6 +3,7 @@ import { clamp } from './geometry';
 import { faceMul } from './facing';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
+import { ignite, viaOf } from './fire';
 import { qmul } from './quirks';
 import { foe } from './team';
 import type { Machine, Shot } from './state';
@@ -57,6 +58,7 @@ export function spawn(
       swap: spec.swap || undefined,
       hack: spec.hack || undefined,
       kb: spec.kb || undefined,
+      burn: (sh.splash && spec.burn) || undefined,
     });
     src.shots++;
   }
@@ -80,6 +82,8 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
   if (ctx.brk.length) blastBreak(ctx, x, y, p.splash, p.dmg, p.o);
   if (ctx.rec)
     ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
+  // 燃やす弾は、爆発した所に火を残す（ADR-208）
+  ignite(ctx, p.o, x, y, p.burn, viaOf(p.kind));
 }
 /**
  * 向き (ux, uy) へ、合計 dist だけ滑るように押す（毎フレーム exp(-kbDecay·dt) 倍に減る速さ）。
@@ -141,6 +145,8 @@ export function hurt(
   /** 爆風での傷（はねかえし板は返せない） */
   boom?: boolean,
 ) {
+  // 燃える地面の傷（ADR-208）: 向き・構え・装甲で変わらず、押さず、命中と連続ヒットに数えない
+  const burn = kind === 'burn';
   // 読み勝ち：溜めのある攻撃（狙い撃ち・踏み込み）を回避か盾で受けたとき
   const telegraphed =
     !!tele ||
@@ -155,12 +161,12 @@ export function hurt(
     return;
   }
   // 向きと背後（ADR-169）: 横・背後から入った傷は増える（from = 傷が来た所。なければ撃った側の位置）
-  const [fk, side] = faceMul(ctx, tgt, from ? from[0] : src.x, from ? from[1] : src.y);
+  const [fk, side] = burn ? [1, 0 as const] : faceMul(ctx, tgt, from ? from[0] : src.x, from ? from[1] : src.y);
   dmg *= fk;
   let blk = 0;
   // 盾を貫く一撃（pierce）は、構えていても減らず、読み勝ちにもならない
   const pierce = kind === 'main' && !!src.s.p.main.pierce;
-  if (tgt.guard && kind !== 'mine' && !pierce) {
+  if (tgt.guard && kind !== 'mine' && !pierce && !burn) {
     blk = dmg * (1 - tgt.s.p.defense.guard);
     if (telegraphed) {
       tgt.reads++;
@@ -230,7 +236,7 @@ export function hurt(
   // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
   // クリティカルは装甲を無視する。押す力は装甲で変えない
   const raw = dmg;
-  if (!crit && tgt.s.armor > 0 && dmg > 0) dmg = Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor);
+  if (!crit && !burn && tgt.s.armor > 0 && dmg > 0) dmg = Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor);
   // 装甲で3割以上弾かれた命中（画面で「弾かれた」と分かるように印を残す）
   const dull = dmg <= raw * 0.7 && raw > 0;
   tgt.hp -= dmg;
@@ -240,9 +246,9 @@ export function hurt(
   src.dealt += dmg;
   tgt.taken += dmg;
   tgt.blocked += blk;
-  src.hits++;
+  if (!burn) src.hits++;
   // 連続ヒット：1.5秒以内に次を当てると数が増える
-  if (dmg > 0 && kind !== 'finish') {
+  if (dmg > 0 && kind !== 'finish' && !burn) {
     src.chainN = ctx.t - src.lastHit <= 1.5 ? src.chainN + 1 : 1;
     src.lastHit = ctx.t;
     src.maxChain = Math.max(src.maxChain || 0, src.chainN);
