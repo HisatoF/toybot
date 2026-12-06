@@ -29,6 +29,8 @@ export type { PushRule } from './push';
 export type { CounterRule } from './counter';
 export type { PaceRule } from './pace';
 export type { DriveRule } from './drive';
+import type { BurnRule, BurnSpec } from './burn';
+export type { BurnRule, BurnSpec } from './burn';
 export type { Trait } from './trait';
 export { SITU_DEFAULT, type SituRule } from './situ';
 import type { AimChip } from './team';
@@ -133,7 +135,12 @@ export interface Part {
   kb?: number;
   lwind?: number;
   spread?: number;
-  radius?: number; // ここから sub
+  radius?: number; // ここから sub（主武器に付けると、山なりの砲撃になる。ADR-208）
+  /** 山なりの一斉砲撃（主武器、ADR-208）: 1 回に落とす弾の数と、狙った所からの散らばりの半径 */
+  salvo?: number;
+  scatter?: number;
+  /** 着弾した所を燃やす（爆発する弾・爆弾に付ける。ADR-208） */
+  burn?: BurnSpec;
   delay?: number;
   slow?: number;
   pull?: number;
@@ -348,6 +355,8 @@ export interface Rules {
    * 網や妨害で回避を読み返す手を作るため。無しなら回避は何でもかわす
    */
   dodgeThrough?: ('net' | 'hack' | 'splash')[];
+  /** 燃える地面（ADR-208）。無しなら燃えない */
+  burn?: BurnRule;
   /** 網やワイヤーで鈍っている間は回避ダッシュを出せない（ADR-143）。無しなら出せる */
   slowNoDodge?: boolean;
   /** 読みの時機（ADR-172）: 「敵が溜め中」を、溜めた攻撃が届き終えるまで成り立たせる。回避は届く dodgeAt 秒前まで待つ */

@@ -465,6 +465,77 @@
       "range"
     ]
   },
+  "main.mortar": {
+    "role": "山なりの一斉砲撃。物陰ごしに、狙った所の周りへ3発を落とす",
+    "strengths": [
+      "3発が半径55の円の中に落ち、止まっている相手・遅い相手（L・履帯）には2〜3発当たる",
+      "障害物を越えるので、物陰に隠れる相手に届き、自分は物陰から撃てる",
+      "チーム戦では、固まった敵をまとめて巻き込める"
+    ],
+    "weaknesses": [
+      "落ちるまで0.9秒かかり、落ちる所が床に見える。速い相手（S・回避）は外へ出られる",
+      "再使用3秒と手数が少ない。外すと間が空く",
+      "空中の相手には当たらない"
+    ],
+    "goodVs": [
+      "frame.L",
+      "treads",
+      "stage.blocks"
+    ],
+    "badVs": [
+      "frame.S",
+      "evasive"
+    ],
+    "synergy": [
+      "sub.net",
+      "sub.wire",
+      "device.magnet"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "delay",
+      "radius",
+      "salvo",
+      "scatter"
+    ]
+  },
+  "main.fireball": {
+    "role": "着弾した所を3秒燃やす火の玉。相手を、今いる所から追い出す",
+    "strengths": [
+      "炎の傷は装甲と構えで減らない。足の遅い相手（L・履帯）と、構えて動かない相手を削れる",
+      "燃えている所には相手が入ってこないので、物陰や隅から追い出せる",
+      "1.7秒ごとに撃てるので、炎を2つ重ねて場を狭められる"
+    ],
+    "weaknesses": [
+      "直に当たる傷は14と小さい。速い相手（S）は炎からすぐ出るので削りきれない",
+      "近接で詰める相手は、炎を踏んででも殴りに来る",
+      "回避の無敵の間と、跳んでいる間は炎の傷を受けない"
+    ],
+    "goodVs": [
+      "frame.L",
+      "treads",
+      "guard",
+      "armor"
+    ],
+    "badVs": [
+      "frame.S",
+      "evasive",
+      "melee"
+    ],
+    "synergy": [
+      "sub.net",
+      "sub.wire",
+      "device.magnet"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "burn",
+      "splash",
+      "range"
+    ]
+  },
   "sub.bomb": {
     "role": "足元に置く時間差の爆弾。障害物を越える",
     "strengths": [
@@ -895,6 +966,42 @@
     "knobs": [
       "hack",
       "cd"
+    ]
+  },
+  "sub.firebomb": {
+    "role": "投げ込んで、広い炎を3秒残す。どの主武器にも「場を狭める手」を足す",
+    "strengths": [
+      "半径52の炎が3秒残る。障害物を越えるので、物陰に隠れる相手を追い出せる",
+      "炎の傷は装甲と構えで減らない",
+      "足の遅い相手（L・履帯）は、炎から出るまでに何度も焼ける"
+    ],
+    "weaknesses": [
+      "爆発そのものは12と小さい",
+      "再使用5秒と遅い",
+      "速い相手・回避を持つ相手は炎をすぐ抜ける。広場では逃げ場が多い"
+    ],
+    "goodVs": [
+      "frame.L",
+      "treads",
+      "stage.blocks",
+      "guard"
+    ],
+    "badVs": [
+      "frame.S",
+      "evasive",
+      "stage.open"
+    ],
+    "synergy": [
+      "main.hammer",
+      "main.cannon",
+      "device.magnet"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "delay",
+      "radius",
+      "burn"
     ]
   },
   "device.mine": {

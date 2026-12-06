@@ -45,6 +45,8 @@ export function sized(e: Part, z: FrameSize, scale: Record<FrameSize, SizeScale>
   if (x.dmg) x.dmg = x.dmg * k.dmg;
   if (x.cd) x.cd = x.cd * k.cd;
   if (x.radius) x.radius = x.radius * k.splash;
+  // 燃える地面も、大きさに合わせて広さと傷が変わる（ADR-208）
+  if (x.burn) x.burn = { ...x.burn, r: x.burn.r * k.splash, dmg: x.burn.dmg * k.dmg };
   if (x.melee) x.range = (x.range as number) * k.size;
   if (x.trig == null && x.max) x.trig = 14 * k.size;
   if (x.sh) {

@@ -44,7 +44,8 @@
         "turret": 0.6,
         "finish": 1.5,
         "reflect": 0.8,
-        "bomblet": 1
+        "bomblet": 1,
+        "mortar": 1.5
       }
     },
     "steady": {
@@ -61,6 +62,10 @@
     "hack",
     "splash"
   ],
+  "burn": {
+    "every": 0.5,
+    "margin": 14
+  },
   "slowNoDodge": true,
   "readThreat": {
     "dodgeAt": 0.3
@@ -88,7 +93,8 @@
       "missile",
       "bomb",
       "wire",
-      "finish"
+      "finish",
+      "mortar"
     ],
     "read": 1.5
   },
@@ -153,6 +159,12 @@
     "bothNear": 200,
     "weakBand": 0.1,
     "reach": 120,
-    "wary": ["near", "emelee", "ewind", "ejustatk", "eair"]
+    "wary": [
+      "near",
+      "emelee",
+      "ewind",
+      "ejustatk",
+      "eair"
+    ]
   }
 }

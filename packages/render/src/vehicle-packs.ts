@@ -68,6 +68,14 @@ export const PACK_LOOKS: Record<string, PackLook> = {
       fuse.rotation.y = Math.PI / 2;
     },
   },
+  firebomb: {
+    shape: '橙の炎が立つ、赤い丸びん',
+    build: (k) => {
+      k.put(k.ball(0.19, c('#D9473B')), 0, 0.27).scale.y = 0.85;
+      k.put(k.tube(0.07, 0.09, 0.1, 8, c('#F3F1EA')), 0, 0.46);
+      k.put(k.cone(0.07, 0.2, 6, c('#FF8A3D', '#C8501A')), 0, 0.6);
+    },
+  },
   bigmine: {
     shape: '赤い踏み板の大きな円盤',
     build: (k) => {

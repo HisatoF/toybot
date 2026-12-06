@@ -60,7 +60,12 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     }
   }
   // 見通しのない相手には、射程を保つ・回り込むは横へ回って見通しを取りに行く（障害物越しに撃てない武器だけ。ADR-128）
-  if ((mv === 'keep' || mv === 'strafe') && MO.flank && !(w.beam || w.curve || w.bounce) && !losOK(ctx, me, en)) {
+  if (
+    (mv === 'keep' || mv === 'strafe') &&
+    MO.flank &&
+    !(w.beam || w.curve || w.bounce || w.radius) &&
+    !losOK(ctx, me, en)
+  ) {
     const k = d > w.range * 0.6 ? MO.flank : 0;
     return [-uy * me.dir + ux * k, ux * me.dir + uy * k];
   }

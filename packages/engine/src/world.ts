@@ -11,7 +11,7 @@ import type {
   Obstacle,
   Role,
 } from '@toybot/types';
-import type { Bomb, Breakable, Chaff, Decoy, Loose, Machine, Magnet, Mine, Shot, Turret } from './state';
+import type { Bomb, Breakable, Chaff, Decoy, Fire, Loose, Machine, Magnet, Mine, Shot, Turret } from './state';
 
 /**
  * 1試合の計算中に共有する状態。sim がフレームごとに各フェーズへ渡す。
@@ -59,6 +59,8 @@ export interface World {
   lead: number;
   /** 回避の無敵でもかわせない弾（rules.dodgeThrough、ADR-143） */
   dodgeThrough: { net: boolean; hack: boolean; splash: boolean };
+  /** 燃える地面の決まり（rules.burn、ADR-208）。無しなら燃えない */
+  burn: { every: number; margin: number } | null;
   /** 鈍っている間は回避を出せない（rules.slowNoDodge、ADR-143） */
   slowNoDodge: boolean;
   /** 読みの時機（rules.readThreat、ADR-172）。無しなら「敵が溜め中」は溜めている間だけ */
@@ -105,4 +107,6 @@ export interface World {
   magnets: Magnet[];
   chaffs: Chaff[];
   decoys: Decoy[];
+  /** 燃えている地面（ADR-208） */
+  fires: Fire[];
 }

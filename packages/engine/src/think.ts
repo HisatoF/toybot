@@ -4,6 +4,7 @@ import { hurt, spawn } from './combat';
 import { clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
+import { avoidFire } from './fire';
 import { blastProps } from './loose';
 import { losOK } from './queries';
 import { foe, hunterOf } from './team';
@@ -222,6 +223,8 @@ export function thinkAndSteer(ctx: World): void {
         if (me.windAct === 'lunge' || me.windAct === 'jump') mode = 'brace';
       } else if (ctx.pace && !hand) sp *= paceMul(ctx.pace, me, en, d);
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
+      // 燃える地面（ADR-208）: 作戦で動くマシンは、敵の火を避けて通り、中にいたら出る
+      if (!hand && ctx.fires.length) [vx, vy] = avoidFire(ctx, me, en, vx, vy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
     [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);

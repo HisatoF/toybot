@@ -82,6 +82,35 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(tube(0.2, 0.2, 0.02, 10, mat(INK)), 1.555 * R);
     },
   },
+  // ぽんぽん迫撃砲: 斜め上を向いた短く太い筒と、左右に開いた二脚、足元に丸い台。
+  // 上から見ると「短い筒と V の字」（ドカンキャノンは長い 1 本の筒）
+  mortar: {
+    muzzle: { x: 1.08 },
+    build: ({ R, ink, steel, add, tube }) => {
+      const up = 0.62;
+      add(tube(0.25, 0.22, 0.8, 10, ink), 0.72 * R, 0.2 * R).rotation.z += up;
+      add(tube(0.3, 0.3, 0.12, 10, steel), 1.02 * R, 0.41 * R).rotation.z += up;
+      add(tube(0.2, 0.2, 0.02, 10, mat(INK)), 1.07 * R, 0.45 * R).rotation.z += up;
+      add(cyl(0.3 * R, 0.34 * R, 0.07 * R, 10, steel), 0.42 * R, -0.12 * R);
+      for (const s of [-1, 1]) {
+        const leg = add(rbox(0.07 * R, 0.62 * R, 0.07 * R, steel, 0.02 * R), 0.98 * R, 0.1 * R, s * 0.27 * R);
+        leg.rotation.x = s * 0.75;
+      }
+    },
+  },
+  // ひのたまランチャー: 赤い燃料の玉と、先の開いた丸い火口。口の中が橙に光る。
+  // 上から見ると「玉と、先の太い筒」（ばらまきショットの口は横に平たい）
+  fireball: {
+    muzzle: { x: 1.42 },
+    build: ({ R, ink, steel, add, tube }) => {
+      const tank = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24 * R, 1), mat('#D9473B', { rough: 0.35 }));
+      tank.castShadow = true;
+      add(tank, 0.6 * R, 0.14 * R);
+      add(tube(0.1, 0.1, 0.5, 8, ink), 0.95 * R);
+      add(tube(0.3, 0.12, 0.3, 12, steel), 1.27 * R);
+      add(tube(0.24, 0.24, 0.02, 12, mat('#FF8A3D', { emissive: '#C8501A' })), 1.415 * R);
+    },
+  },
   bounce: {
     muzzle: { x: 1.72 },
     build: ({ R, ink, steel, add, tube }) => {

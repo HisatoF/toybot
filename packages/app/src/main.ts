@@ -13,6 +13,7 @@ import { UNDER_PLAY } from './nav';
 import { newCount, showcase } from './shop-screen';
 import { getLang, itemName, leagueName, lootLabel, platformLang, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
+import { npc } from './watch-build';
 import { keepMachine, MachineMenu } from './machine-menu';
 import {
   buy,
@@ -64,7 +65,6 @@ debugView.rim = dev;
 const pixelRatio = pixelRatioFor(loadSettings());
 
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
-const npc = (name: string | null): Build | undefined => NPCS.find((n) => n.name === name);
 const randomStage = (): StageKey => pick(Object.keys(GAME_DATA.stages));
 const randomSeed = () => Math.floor(Math.random() * 1e9);
 // 言語: ?lang= → 設定で選んだ言語 → 配信先の言語（Steam のゲームの言語・OS、ADR-179）

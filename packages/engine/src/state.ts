@@ -1,5 +1,5 @@
 import type { ActionKey, BattleEvent, Build, FrameRecord, Obstacle, Role, StageKey, Winner } from '@toybot/types';
-import type { ClusterSpec, Quirk } from '@toybot/types';
+import type { BurnSpec, ClusterSpec, Quirk } from '@toybot/types';
 import type { MachineStats, ResolvedPart } from './stats';
 
 /**
@@ -99,6 +99,8 @@ export interface Machine {
   burstLeft: number;
   /** ハッキングで一番上のチップが止まっている残り秒数（癖パーツ） */
   hackT?: number;
+  /** 燃える地面の傷を、次に受けられるフレームの番号（ADR-208） */
+  burnAt?: number;
   /** 追加オプションの癖と、その「直後」条件の時刻（癖がないときは未定義、ADR-120） */
   q?: Quirk[];
   evHurt?: number;
@@ -185,6 +187,16 @@ export interface Shot extends Placed {
   split?: number;
   /** 当てた相手を押す距離（はじき弾）。無ければ傷の大きさで決まる */
   kb?: number;
+  /** 爆発した所を燃やす（ADR-208） */
+  burn?: BurnSpec;
+}
+
+/** 燃える地面（ADR-208）。via = どの枠の武装が付けた火か（振り返りの集計に使う） */
+export interface Fire extends Placed {
+  life: number;
+  rad: number;
+  dmg: number;
+  via: 'main' | 'sub' | 'device';
 }
 
 export interface Mine extends Placed {
@@ -222,6 +234,12 @@ export interface Bomb extends Placed {
   follow: number;
   /** ため撃ちの倍率（無ければ 1） */
   k?: number;
+  /** 主武器の山なりの弾（ADR-208）。主武器の傷に数える（傷の種類は mortar） */
+  main?: boolean;
+  /** 投げた所と、落ちるまでの秒数（山なりに飛ぶ姿を描くときだけ入れる） */
+  sx?: number;
+  sy?: number;
+  t0?: number;
 }
 
 export interface BattleResult {

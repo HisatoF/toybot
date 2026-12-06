@@ -375,6 +375,7 @@ export class BattleView {
     }
     for (const q of f.bo) P.bomb(q as unknown[], i);
     for (const q of f.cf) P.chaff(q as unknown[], i);
+    for (const q of f.fr ?? []) P.fire(q as unknown[], i);
     for (const q of f.mg) P.magnet(q as unknown[], i);
     for (const q of f.dc ?? []) P.decoy(q as unknown[], i);
     for (let k = 0; k < N; k++) {

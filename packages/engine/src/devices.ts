@@ -4,6 +4,7 @@ import { hurt, launchUp, spawn } from './combat';
 import { clamp, segBlocked } from './geometry';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
+import { fireOn, ignite } from './fire';
 import type { Machine } from './state';
 import { foe } from './team';
 import type { ResolvedPart } from './stats';
@@ -43,7 +44,35 @@ export function placeDevice(ctx: World, me: Machine, ux: number, uy: number, d: 
   } else ctx.turrets.push({ x: me.x, y: me.y, o: i, life: dv.dur, cd: 0.3, dv });
 }
 
-/** フェーズ5：ボム・地雷・タレット・おとりを進める */
+/**
+ * 山なりの一斉砲撃（主武器、ADR-208）: 狙った所の周りへ、salvo 発を少しずつ遅らせて落とす。障害物を越える。
+ * 1 発目は狙った所へ、2 発目からは散らばりの円（scatter）の中のどこかへ落ちる
+ */
+export function lobSalvo(ctx: World, me: Machine, tx: number, ty: number, w: ResolvedPart): void {
+  for (let k = 0; k < (w.salvo || 1); k++) {
+    const a = ctx.r() * Math.PI * 2,
+      q = k ? Math.sqrt(ctx.r()) * (w.scatter || 0) : 0,
+      t = w.delay + k * SALVO_GAP;
+    ctx.bombs.push({
+      x: clamp(tx + Math.cos(a) * q, 0, 600),
+      y: clamp(ty + Math.sin(a) * q, 0, 600),
+      o: me.i,
+      t,
+      t0: t,
+      sb: w,
+      follow: 0,
+      main: true,
+      sx: me.x,
+      sy: me.y,
+    });
+    me.shots++;
+  }
+  if (ctx.rec) ctx.E.push({ f: ctx.fi, from: me.i, fire: true, kind: 'main' });
+}
+/** 一斉砲撃の 1 発ごとの遅れ（秒） */
+const SALVO_GAP = 0.12;
+
+/** フェーズ5：ボム・地雷・タレット・おとり・燃える地面を進める */
 export function updateDevices(ctx: World): void {
   const { M, dt, rec, E, r } = ctx;
   ctx.bombs = ctx.bombs.filter((bo) => {
@@ -67,7 +96,9 @@ export function updateDevices(ctx: World): void {
     }
     bo.t -= dt;
     if (bo.t > 0) return true;
-    const src = M[bo.o];
+    const src = M[bo.o],
+      // 主武器の山なりの弾は、主武器の傷に数える（傷の種類は mortar）。置く爆弾と同じく、回避の無敵でかわせる
+      kind = bo.main ? 'mortar' : 'bomb';
     // 爆発は、届く所にいる敵の全員に当たる（味方には当たらない）
     for (const tg of ctx.foes[bo.o]) {
       if (ctx.team && tg.hp <= 0) continue;
@@ -79,7 +110,7 @@ export function updateDevices(ctx: World): void {
         }
       }
       if (!(tg.airT > 0) && Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r)
-        hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), 'bomb', 0, false, false, [bo.x, bo.y]);
+        hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), kind, 0, false, false, [bo.x, bo.y]);
     }
     if (ctx.loose.length) blastProps(ctx, bo.x, bo.y, bo.sb.radius);
     if (ctx.brk.length) blastBreak(ctx, bo.x, bo.y, bo.sb.radius, bo.sb.dmg * (bo.k ?? 1), bo.o);
@@ -89,14 +120,32 @@ export function updateDevices(ctx: World): void {
         from: bo.o,
         hit: true,
         boom: true,
-        kind: 'bomb',
+        kind,
         tx: bo.x,
         ty: bo.y,
         rad: bo.sb.radius,
         dmg: 0,
       });
+    // 燃やす爆弾は、爆発した所に火を残す（ADR-208）
+    ignite(ctx, bo.o, bo.x, bo.y, bo.sb.burn, bo.main ? 'main' : 'sub');
     return false;
   });
+  // 燃える地面（ADR-208）: 触れている敵は、まず 1 回、そのあと決まった間隔で傷を受ける。
+  // 回避の無敵の間・浮いている間は受けない。装甲と構えでは減らない（combat.ts の hurt）
+  if (ctx.fires.length) {
+    // 間隔はフレームの数で数える（秒の足し算の誤差で、間隔が 1 フレームずれないように）
+    const gap = Math.max(1, Math.round(ctx.burn!.every / dt));
+    for (const m of M) {
+      if (m.hp <= 0 || m.dodgeT > 0 || m.airT > 0 || ctx.fi < (m.burnAt ?? 0)) continue;
+      const f = fireOn(ctx, m);
+      if (!f) continue;
+      m.burnAt = ctx.fi + gap;
+      hurt(ctx, M[f.o], m, f.dmg, 'burn', 0, false, true);
+      // どの枠の武装が付けた火か（振り返りの「何にやられたか」に使う）
+      if (rec) E[E.length - 1].via = f.via;
+    }
+    ctx.fires = ctx.fires.filter((f) => (f.life -= dt) > 0);
+  }
   ctx.mines = ctx.mines.filter((m) => {
     m.arm -= dt;
     if (m.arm > 0) return true;

@@ -247,6 +247,7 @@ export function createBattle(
       hack: !!data.rules.dodgeThrough?.includes('hack'),
       splash: !!data.rules.dodgeThrough?.includes('splash'),
     },
+    burn: data.rules.burn ?? null,
     defaultAction: data.rules.defaultAction,
     mines: [],
     turrets: [],
@@ -256,6 +257,7 @@ export function createBattle(
     magnets: [],
     chaffs: [],
     decoys: [],
+    fires: [],
   };
   return { ctx, stage: stageKey, over: false };
 }

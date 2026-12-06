@@ -13,7 +13,14 @@ export const TRAITS_EN: Record<string, [string, string]> = {
   melee: ['Melee', 'Only hits at close quarters. Needs "Approach" or a lunge chip.'],
   burst: ['Burst', 'Fires small shots in a row. Builds hit chains, but armor shrugs much of it off.'],
   spread: ['Spread', 'Shots fan out. More of them land up close, so it suits closing in.'],
-  blast: ['Blast', 'Hits an area. A dodge dash cannot avoid it.'],
+  blast: [
+    'Blast',
+    'Hits an area. A dodge dash cannot avoid a shell blast (falling bombs and mortar shells can be dodged).',
+  ],
+  burn: [
+    'Burn',
+    'Leaves the impact spot burning. Works on slow foes and foes that guard in place. Armor and guarding do not reduce it.',
+  ],
   homing: ['Homing', 'Chases the foe. Lands even on foes that circle.'],
   bank: ['Ricochet', 'Bounces off walls and cover. Can reach foes behind cover.'],
   over: ['Over cover', 'Reaches foes behind cover. Fires even when the enemy is hidden.'],

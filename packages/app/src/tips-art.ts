@@ -174,6 +174,14 @@ const ART: Record<TipId, Art> = {
       txt(72, 62, f.mul(b), 'tt big side')
     );
   },
+  // 燃える地面: 相手の炎（赤い円）を、自分のマシンが回り込んで通る。円の中は傷を受ける間隔
+  burn: (f) =>
+    `<circle class="tz2" cx="128" cy="66" r="40"/>` +
+    txt(128, 74, f.sec(R().burn!.every), 'tt big back') +
+    mach(206, 34, 150, 12, 'b') +
+    mach(38, 112, -20, 13, 'a') +
+    `<path class="tmove" fill="none" d="M60 108Q128 142 190 104"/>` +
+    arrow(190, 104, 218, 82, 'tarr glow'),
   // 机のはし: 端の向こうへ押し出す
   ring: () =>
     `<rect class="tdesk" x="0" y="0" width="168" height="${H}"/>` +

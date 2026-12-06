@@ -19,7 +19,7 @@ const r1 = (x: number) => (Math.round(x * 10) / 10).toString();
 
 /** 武装の数値: 威力（1回の当たり×発数）・射程・間隔。このマシンの大きさに合わせた値 */
 export function armNums(slot: ArmSlot, p: MachineStats['p'][ArmSlot]): Num[] {
-  const n = (p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
+  const n = (p.salvo ?? p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
   const out: Num[] = [];
   if (p.dmg) out.push({ k: 'dmgK', txt: n > 1 ? `${r1(p.dmg)}×${n}` : r1(p.dmg), v: p.dmg * n, dir: 1 });
   if (p.range && slot !== 'device') out.push({ k: 'rangeK', txt: String(Math.round(p.range)), v: p.range, dir: 1 });

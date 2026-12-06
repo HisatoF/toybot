@@ -52,7 +52,17 @@ export function recordFrame(ctx: World): void {
       b: snap(M[1]),
       m: ctx.mines.map((m) => [m.x, m.y, m.o]),
       tu: ctx.turrets.map((x) => [x.x, x.y, x.o]),
-      bo: ctx.bombs.map((x) => [x.x, x.y, x.o, x.t, x.sb.radius, x.sb.sky ? 1 : 0, x.follow > 0 ? 1 : 0]),
+      // 山なりに飛ぶ弾（主武器の砲撃・投げ込む爆弾）は、後ろに 投げた所 x, y・落ちるまでの秒数・火を残すか を足す（ADR-208）
+      bo: ctx.bombs.map((x) => [
+        x.x,
+        x.y,
+        x.o,
+        x.t,
+        x.sb.radius,
+        x.sb.sky ? 1 : 0,
+        x.follow > 0 ? 1 : 0,
+        ...(x.sx !== undefined ? [Math.round(x.sx), Math.round(x.sy!), x.t0!, x.sb.burn ? 1 : 0] : []),
+      ]),
       cf: ctx.chaffs.map((g) => [g.x, g.y, g.o, g.life, g.rad]),
       pr: ctx.shots.map((p) => [p.x, p.y, p.o, p.size, p.shape, Math.atan2(p.vy, p.vx)]),
       mg: ctx.magnets.map((g) => [g.x, g.y, g.o, g.life, g.dv.mrad]),
@@ -66,6 +76,8 @@ export function recordFrame(ctx: World): void {
       // いま狙っている相手の番号（マシンの番号の順。描画が砲の向き・照準・弾の高さに使う）
       fr.tg = M.map((m) => m.tg ?? m.i ^ 1);
     }
+    // 燃える地面は、燃えている間だけ足す（ADR-208）
+    if (ctx.fires.length) fr.fr = ctx.fires.map((g) => [g.x, g.y, g.o, round3(g.life), g.rad]);
     // 癖パーツの置き物は、あるときだけ足す（今までの記録の形を変えない）
     if (ctx.decoys.length) fr.dc = ctx.decoys.map((g) => [g.x, g.y, g.o, g.life]);
     // 衝撃で動く障害物の位置（動く物のあるステージだけ。0.1 刻み）
