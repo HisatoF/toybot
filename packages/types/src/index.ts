@@ -28,6 +28,8 @@ import type { PushRule } from './push';
 export type { PushRule } from './push';
 export type { CounterRule } from './counter';
 export type { PaceRule } from './pace';
+export type { DriveRule } from './drive';
+export type { Trait } from './trait';
 export { SITU_DEFAULT, type SituRule } from './situ';
 import type { AimChip } from './team';
 export { AIM_KEYS, AIM_MAX, TEAM_DEFAULT, type AimChip, type AimKey, type TeamRule } from './team';
@@ -387,6 +389,7 @@ export interface Rules {
   push?: PushRule; // 押し込みと壁ばさみ（ADR-171）
   counter?: import('./counter').CounterRule; // 撃ち返し（ADR-174）
   pace?: import('./pace').PaceRule; // 動きの緩急（ADR-175）
+  drive?: import('./drive').DriveRule; // 車体の向きとバック（ADR-205）
   situ?: Partial<import('./situ').SituRule>; // 試合の流れを読む条件の線（ADR-187）
   team?: Partial<import('./team').TeamRule>; // チーム向けの条件の線（ADR-201）
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };

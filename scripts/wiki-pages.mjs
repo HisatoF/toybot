@@ -2,6 +2,7 @@
 // 載せない物: パーツの見立てと根拠（マスクデータ。使ってよいのは tools だけ）。ここでは読み込まない。
 import { join } from 'node:path';
 import { GEN_MARK, ROOT, headCard, read, table } from './wiki-lib.mjs';
+import { traitBody } from './wiki-traits.mjs';
 
 const DATA = 'packages/data/json/';
 const json = (name) => JSON.parse(read(join(ROOT, DATA, name)));
@@ -25,6 +26,13 @@ export const RULE_LABELS = {
   'team.bothNear': 'チーム戦の条件「敵が 2 台とも近い」とみなす距離',
   'team.weakBand': 'チーム戦の狙い「弱っている敵」へ替える線（今の相手より、耐久の割合がこれだけ少ないとき）',
   'team.reach': 'チーム戦の狙いの札で選べる敵の遠さ（近い敵までの距離 + これ以内の敵だけ）',
+  'drive.back': '車体の向きとバック: バックの速さ（前進に対する割合）',
+  'drive.fwdDeg': '車体の向きとバック: 進む向きが車体の向きからこの角度（度）までなら、前進の速さのまま',
+  'drive.backDeg': '車体の向きとバック: この角度（度）を越えたらバックの扱い（間はなめらかに落ちる）',
+  'drive.hold': '車体の向きとバック: 向きを変えずに下がってよい長さ（秒）。越えたら向きを変えて前進する',
+  'drive.nudge':
+    '車体の向きとバック: 向きを変えずに下がるのは、動きたい強さがこれより弱いときだけ（半歩下がる・間合いの手直し）',
+  'drive.turn': '車体の向きとバック: 車体が向きを変える速さ（砲塔の旋回の速さ turn の何倍か）',
   maxChips: '作戦チップの枚数の上限（合計）',
   'defaultAction.mv': 'どのチップも当てはまらないときの移動',
   'defaultAction.at': 'どのチップも当てはまらないときの攻撃',
@@ -219,6 +227,7 @@ ${table(
 「向き」は相性のよい車体の大きさで、合うと「向きが合うと」の利点が付く。
 弾の形や速さ（${code('sh')}）・利点の中身（${code('bonus')}）は ${code(DATA + 'parts.json')} を見る。
 強み・弱みの見立て（マスクデータ）は、この Wiki には載せない。
+挙動のタグ（溜め・追尾 など）は [一覧-挙動のタグ](一覧-挙動のタグ.md)。
 
 ## 主武器
 
@@ -232,6 +241,16 @@ ${partTable('sub')}
 
 ${partTable('device')}
 `,
+    ),
+  );
+
+  // ---- パーツの挙動のタグ（ADR-206）
+  out.set(
+    '一覧-挙動のタグ.md',
+    page(
+      'パーツの挙動のタグ（溜め・追尾 など）と、どのパーツに付くかを確かめる',
+      src('traits.json', 'parts.json'),
+      traitBody(json('traits.json'), parts, { table, code }),
     ),
   );
 

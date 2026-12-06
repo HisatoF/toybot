@@ -7,6 +7,7 @@ import { placeDevice } from './devices';
 import { blastProps } from './loose';
 import { losOK } from './queries';
 import { foe } from './team';
+import { drive, type DriveMode } from './drive';
 import { escapeWall, handAct, moveDir, steer } from './steer';
 import type { PaceRule } from '@toybot/types';
 import type { Machine } from './state';
@@ -164,7 +165,10 @@ export function thinkAndSteer(ctx: World): void {
       vy = 0,
       sp = me.s.spd * (me.guard ? 0.5 : 1) * (me.slowT > 0 ? 0.5 : 1);
     const mv = me.act.mv;
+    // 車体の向きの扱い（ADR-205）: 一気の動きは遅くしない。打ち上げ・回避の間は車体を回さない
+    let mode: DriveMode = 'go';
     if (me.airT > 0) {
+      mode = me.launched ? 'slip' : 'dash';
       vx = me.jx;
       vy = me.jy;
       sp = me.jv;
@@ -189,11 +193,13 @@ export function thinkAndSteer(ctx: World): void {
           E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
       }
     } else if (me.dodgeT > 0) {
+      mode = 'slip';
       vx = me.dx;
       vy = me.dy;
       sp = me.s.spd * 3;
       me.dodgeT -= dt;
     } else if (me.lungeT > 0) {
+      mode = 'dash';
       vx = ux;
       vy = uy;
       sp = me.s.spd * 2.5;
@@ -207,8 +213,11 @@ export function thinkAndSteer(ctx: World): void {
         me.lungeEnd = ctx.t;
       }
     } else {
-      if (me.windT > 0) sp *= 0.25;
-      else if (ctx.pace && !hand) sp *= paceMul(ctx.pace, me, en, d);
+      if (me.windT > 0) {
+        sp *= 0.25;
+        // 踏み込み・跳躍の溜めの間に、車体を相手へ向け直す
+        if (me.windAct === 'lunge' || me.windAct === 'jump') mode = 'brace';
+      } else if (ctx.pace && !hand) sp *= paceMul(ctx.pace, me, en, d);
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
@@ -218,6 +227,8 @@ export function thinkAndSteer(ctx: World): void {
       vx /= n;
       vy /= n;
     }
+    // 車体の向きとバック（ADR-205）: 進む向きへ車体を回し、車体の後ろへ進む間は遅くなる
+    sp *= drive(ctx, me, vx, vy, mode, ux, uy);
     // 慣性と脚の癖：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
     steer(ctx, me, vx * sp, vy * sp, me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0);
   }

@@ -188,6 +188,8 @@ export function createBattle(
     if (b.chips.at.some((c) => c.do === 'sub')) m.subHold = true;
     // 向きと背後（ADR-169）: 始めは相手の方（左の台は右、右の台は左）を向く
     if (data.rules.facing) m.face = i & 1 ? Math.PI : 0;
+    // 車体の向き（ADR-205）: 始めは相手の方を向く
+    if (data.rules.drive) m.head = i & 1 ? Math.PI : 0;
     return m;
   };
   const M = (mates ? [A, Bb, mates[0], mates[1]] : [A, Bb]).map(mk),
@@ -232,6 +234,7 @@ export function createBattle(
     shrink: stage.shrink ?? null,
     edge: 0,
     facing: data.rules.facing ?? null,
+    drive: data.rules.drive ?? null,
     push: data.rules.push ?? null,
     rails: {
       left: !!stage.rails?.includes('left'),

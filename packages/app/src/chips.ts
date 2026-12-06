@@ -22,6 +22,7 @@ import type { ShopAccess } from './shop-access';
 import { specialPanel, specialShelf, specialSlot } from './special-ui';
 import { clearSpot, keepOwnChips, ownChips } from './tactics-memo';
 import { lackingActs, needName } from './tactics-needs';
+import { traitStrip } from './trait-ui';
 import { unlockTag } from './unlock-tag';
 
 export { closeChipPicker } from './chip-cards';
@@ -188,6 +189,9 @@ export function renderChips(
   }
 
   out.push(presetStrip(b, s.acts, onChips, refresh));
+  // 積んでいるパーツの挙動のタグ（ADR-206）。作戦を組むときの手がかり
+  const traits = traitStrip(b);
+  if (traits) out.push(traits);
 
   // 読みチップの一押し: 持っている読みの条件を作戦で1枚も使っていなければ、いちばん素直な1枚を足せるようにする
   // （相手の溜めを見て、盾があれば構える・回避があれば避ける・どちらも無ければ離れる）

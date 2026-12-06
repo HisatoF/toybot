@@ -39,13 +39,24 @@ describe('向きと背後', () => {
   it('向きの規則がなければ、記録に向きは入らず、横・背後の当たりも出ない', () => {
     const off: GameData = JSON.parse(JSON.stringify(GAME_DATA));
     delete off.rules.facing;
+    // 車体の向き（ADR-205）は砲の向きの次に入るので、ここでは外して数える
+    delete off.rules.drive;
     const a = NPCS[0],
       b = NPCS[1];
     const r0 = sim(off, a, b, 'open', 3, true);
     expect((r0.F[0].a as unknown[]).length).toBe(19);
     expect((r0.E as { fc?: number }[]).some((e) => e.fc)).toBe(false);
-    const r1 = sim(GAME_DATA, a, b, 'open', 3, true);
+    const on: GameData = JSON.parse(JSON.stringify(GAME_DATA));
+    delete on.rules.drive;
+    const r1 = sim(on, a, b, 'open', 3, true);
     expect((r1.F[0].a as unknown[]).length).toBe(20);
+    // 砲の向きがなく車体の向きだけがある記録は、砲の向きの所を null で埋める（場所をずらさない）
+    const head: GameData = JSON.parse(JSON.stringify(GAME_DATA));
+    delete head.rules.facing;
+    const r2 = sim(head, a, b, 'open', 3, true);
+    expect((r2.F[0].a as unknown[]).length).toBe(21);
+    expect(r2.F[0].a[19]).toBeNull();
+    expect(typeof r2.F[0].a[20]).toBe('number');
   });
 
   it('総当たりの一部で、横・背後からの当たりが起きる', () => {

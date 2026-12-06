@@ -9,7 +9,7 @@
  * - まだ並んでいない物は「これから並ぶ」にたたむ（触れると数値の増減は見える）
  */
 import type { Build } from '@toybot/types';
-import { GAME_DATA } from '@toybot/data';
+import { GAME_DATA, traitsOf } from '@toybot/data';
 import { comboOf, stats } from '@toybot/engine';
 import { equipLoot, equipPlain, wearing, type Loot } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
@@ -21,6 +21,7 @@ import { isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-pr
 import { detailSheet, type Entry, type Num } from './part-detail';
 import { armAxes, armRows, chassisRows, numAxes } from './part-spec';
 import { shopTiles } from './shop-tiles';
+import { traitRoom, traitTags } from './trait-ui';
 import { unlockTag } from './unlock-tag';
 import { armNums, cell, chassisNums, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
 import { actionName, chassisName, comboName, descText, frameName, partName, quirkText, t, type UiKey } from './i18n';
@@ -126,6 +127,7 @@ export class PartPicker {
             acts.length ? `${t('acts')}: ${acts.join('・')}` : '',
             s.armor > 0 ? t('armorHelp') : '',
           ],
+          traits: [...traitsOf('legs', lg), ...traitsOf('defense', df)],
           warn: k === cur ? null : warnOf(s),
           patch,
           rows: () => chassisRows(c.frame, c.legs, c.defense),
@@ -182,6 +184,7 @@ export class PartPicker {
                 ],
           lines,
           fit: part.fit ? { text: `${part.fit}${t('fit')}`, hit: part.fit === b.frame } : undefined,
+          traits: traitsOf(slot, part),
           arm: true,
           warn: on ? null : warnOf(s),
           patch,
@@ -301,7 +304,8 @@ export class PartPicker {
       );
       if (combo) out.push(h('span', 'ptag combo', `✦${comboName(combo.name)}`));
       for (const e of l.ench ?? []) if (e.k === 'stat') out.push(enchTag(e));
-      return out;
+      // 挙動のタグは、癖の札の残りの幅にだけ出す（行を 1 段に保つ）
+      return [...out, ...traitTags(traitsOf(slot, part), traitRoom(true, false, !on && !!warnOf(s)), out)];
     };
     const out = part.o + l.opts.reduce((n, q) => n + (GAME_DATA.quirks?.[q]?.o ?? 0), 0) + enchOutput(l);
     return {
@@ -316,6 +320,7 @@ export class PartPicker {
         { k: 'output', txt: String(out), v: out },
       ],
       lines: [descText(part.d)],
+      traits: traitsOf(slot, part),
       arm: true,
       tags,
       warn: on ? null : warnOf(s),
@@ -335,7 +340,7 @@ export class PartPicker {
     const { shop } = this.g;
     const st = shop.state(id);
     const state: Entry['state'] = st === 'owned' ? 'owned' : st === 'locked' || st === 'reward' ? 'locked' : 'sale';
-    const tags = () => {
+    const tags = (sheet?: boolean) => {
       const out: HTMLElement[] = [];
       if (st === 'locked' || st === 'reward') {
         out.push(unlockTag(shop, id));
@@ -344,6 +349,7 @@ export class PartPicker {
         out.push(h('span', 'ptag price', `${shop.price(id)} ${t('coins')}`));
       }
       if (o.fit) out.push(h('span', 'fit' + (o.fit.hit ? ' hit' : ''), o.fit.text));
+      if (!sheet) out.push(...traitTags(o.traits ?? [], traitRoom(!!o.fit, !!o.fit, !!o.warn)));
       return out;
     };
     const onRow = () => (state === 'owned' ? this.g.set(o.patch) : this.toggle(id));

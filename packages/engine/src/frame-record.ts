@@ -3,6 +3,8 @@ import type { FrameRecord } from '@toybot/types';
 import type { Machine } from './state';
 import type { World } from './world';
 
+const round3 = (v: number) => Math.round(v * 1000) / 1000;
+
 /** 記録ありのとき、このフレームの状態を記録に足す */
 export function recordFrame(ctx: World): void {
   const { M, rec, F } = ctx;
@@ -37,8 +39,13 @@ export function recordFrame(ctx: World): void {
       m.pullT > 0 ? 1 : 0,
       ctx.t - m.lastHit <= 1.5 && m.chainN >= 2 ? m.chainN : 0,
       m.windAct === 'fire' && m.s.p.main.beam ? [m.aimX, m.aimY] : null,
-      // 砲の向き（向きと背後、ADR-169）。向きの規則がないときは入れない（今までの記録の形のまま）
-      ...(m.face !== undefined ? [Math.round(m.face * 1000) / 1000] : []),
+      // 砲の向き（向きと背後、ADR-169）と車体の向き（ADR-205）。規則がないときは入れない（今までの記録の形のまま）。
+      // 車体の向きだけがある記録は、砲の向きの所を null で埋める
+      ...(m.head !== undefined
+        ? [m.face !== undefined ? round3(m.face) : null, round3(m.head)]
+        : m.face !== undefined
+          ? [round3(m.face)]
+          : []),
     ];
     const fr: FrameRecord = {
       a: snap(M[0]),

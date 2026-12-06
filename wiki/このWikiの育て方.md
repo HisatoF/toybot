@@ -3,7 +3,7 @@
 | 目的 | この Wiki を、古くならず役に立つ状態に保つための決まりと仕組みを伝える |
 | 読む人 | Wiki を直す人（人も AI も） |
 | 元になるファイル | `scripts/wiki-*.mjs`、`.github/workflows/wiki.yml`、`CLAUDE.md` |
-| 最後に確かめた日 | 2026-12-02 |
+| 最後に確かめた日 | 2026-12-06 |
 
 ## なぜ決まりが要るか
 
@@ -44,7 +44,7 @@ wiki/ を直す → npm run wiki:gen（一覧）→ npm run check:wiki → PR �
 | --- | --- |
 | Wiki はリポジトリの `wiki/` そのもの。GitHub の Wiki 機能は使わない | Wiki 機能は非公開のリポジトリでは有料（ADR-157）。リポジトリの画面なら Markdown のまま読め、コードと同じ PR で直せる |
 | 入口は `wiki/README.md`（フォルダーを開くと GitHub が表示する）。目次もここに置く | 1 か所から全部のページに行ける |
-| 「一覧-」のページは手で直さない | `npm run wiki:gen` が作り直す。直したいときは、元のデータか、作る道具（`scripts/wiki-pages.mjs`・`scripts/wiki-gen.mjs`）を直す |
+| 「一覧-」のページは手で直さない | `npm run wiki:gen` が作り直す。直したいときは、元のデータか、作る道具（`scripts/wiki-pages.mjs`・`scripts/wiki-gen.mjs`。挙動のタグの一覧は `scripts/wiki-traits.mjs`）を直す |
 
 ## ページの形
 

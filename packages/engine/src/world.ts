@@ -87,6 +87,8 @@ export interface World {
   edge: number;
   /** 向きと背後（rules.facing、ADR-169）。無しなら向きはない */
   facing: import('@toybot/types').FacingRule | null;
+  /** 車体の向きとバック（rules.drive、ADR-205）。無しなら車体の向きはない */
+  drive: import('@toybot/types').DriveRule | null;
   /** 押し込みと壁ばさみ（rules.push、ADR-171）。無しなら重なりは半分ずつ解く */
   push: import('@toybot/types').PushRule | null;
   /** 押し出しの道具（rules.ringOut）。無しなら今までどおり */

@@ -20,6 +20,55 @@
   font-weight: 800;
   color: var(--muted);
 }
+/* ---------- パーツの特徴（積んでいるパーツの挙動のタグ、ADR-206）。押すと、タグごとの手がかりが開く ---------- */
+.tactraits {
+  margin-top: var(--sp-2);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+}
+.tactraits > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--sp-3);
+  min-height: 36px;
+  padding: 6px 12px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--r-md);
+}
+.tactraits > summary::-webkit-details-marker {
+  display: none;
+}
+.tactraits > summary::after {
+  content: '▸';
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.tactraits[open] > summary::after {
+  content: '▾';
+}
+.tactraits > summary:hover {
+  background: var(--fill-2);
+}
+.tactraits .tacpart {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.tactraits .tacpart > small {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tactraits > .traitlist {
+  padding: var(--sp-2) 12px var(--sp-3);
+  border-top: 1px solid var(--edge);
+}
 .tacpill {
   font: inherit;
   color: var(--fg);

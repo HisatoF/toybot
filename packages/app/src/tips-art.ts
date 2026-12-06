@@ -163,6 +163,17 @@ const ART: Record<TipId, Art> = {
     `<rect class="tbar0" x="124" y="90" width="100" height="16" rx="5"/>` +
     `<rect class="tbar b" x="124" y="90" width="38" height="16" rx="5"/>` +
     `<path class="tcrown" d="M196 42l4-14 8 8 6-10 6 10 8-8 4 14z"/>`,
+  // 車体の向き（右）へは前進の速さ、後ろへはバックの速さ（矢印の長さが速さ）
+  back: (f) => {
+    const b = R().drive!.back;
+    return (
+      mach(120, 80, 0, 18, 'a') +
+      arrow(150, 80, 222, 80, 'tarr glow') +
+      arrow(96, 80, 96 - 72 * b, 80) +
+      txt(186, 62, f.mul(1), 'tt dim') +
+      txt(72, 62, f.mul(b), 'tt big side')
+    );
+  },
   // 机のはし: 端の向こうへ押し出す
   ring: () =>
     `<rect class="tdesk" x="0" y="0" width="168" height="${H}"/>` +

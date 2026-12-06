@@ -66,6 +66,8 @@ export const GAME_DATA: GameData = {
   props: props as Record<string, StageProp>,
 };
 
+export { buildTraits, traitFits, traitsOf, TRAITS } from './traits';
+
 export const NPCS: readonly Build[] = npcs as Build[];
 export const PRESETS: readonly Preset[] = presets as Preset[];
 /** 見本の作戦の中身（直に書いた物か、元の NPC の作戦）。見つからなければ undefined */

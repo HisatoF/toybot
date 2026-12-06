@@ -188,7 +188,8 @@ export class BattleView {
       const o = first[foeOf(first, k)];
       return headings(F, k, Math.atan2(o.y - s.y, o.x - s.x));
     });
-    this.roll = first.map((_, k) => rolls(F, k));
+    // 車体の向きがエンジンの記録にあるときは、バックの間だけ車輪を逆に転がす（ADR-205）
+    this.roll = first.map((s, k) => rolls(F, k, s.head !== null ? this.head[k] : undefined));
     this.pose = first.map((_, k) => poses(F, k, this.head[k], evs, first.length));
     this.evAt = F.map(() => []);
     for (const e of evs) if (e.f >= 0 && e.f < F.length) this.evAt[e.f].push(e);

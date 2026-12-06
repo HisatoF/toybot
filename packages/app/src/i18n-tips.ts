@@ -25,6 +25,11 @@ export const TIPS = {
     ja: '相手より {ratio} 以上重いマシンは、詰めるとき押し続ける。|壁や障害物に挟まれている間は、毎秒 {dps} の傷が入る。',
     en: 'A machine at least {ratio} heavier keeps shoving when it closes in.|While pinned against a wall or obstacle, you take {dps} damage per second.',
   },
+  tipBackT: { ja: 'バックは遅い', en: 'Reversing is slow' },
+  tipBackB: {
+    ja: 'マシンは進む向きへ車体を向けて、前進で走る。後ろへ動くときは、向きを変え終わるまでバックになり、速さは前進の {back}。|追い詰められてから下がると、出だしが遅れる。早めに距離をとるか、回避・構えで受ける。',
+    en: 'Machines turn their body toward where they are going and drive forward. Moving backward means reversing until the body has turned, at {back} forward speed.|Backing off late costs you the first step. Make room early, or dodge and guard.',
+  },
   tipTurnT: { ja: '大きいほど向き直りが遅い', en: 'Big machines turn slowly' },
   tipTurnB: {
     ja: '半回転にかかる時間は S {s}・M {m}・L {l}。|遅いと、回り込まれて背後を取られやすい。',

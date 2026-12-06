@@ -249,6 +249,53 @@
   color: var(--b-fg);
 }
 
+/*
+ * 挙動のタグ（ADR-206）: パーツがどう振る舞うか（溜め・連射・追尾 など）。青の地に細い縁
+ * （「S 向き」の灰・黄、癖の緑、値札の黄と別の色・別の形にして、見分けやすくする）。
+ * 一覧の札・店の札・作戦タブの「パーツの特徴」で同じ形
+ */
+.ptag.trait {
+  margin-left: 0;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  background: var(--trait-fill);
+  color: var(--trait-fg);
+  box-shadow: inset 0 0 0 1px var(--trait-edge);
+}
+/* タグと、作戦を組むときの手がかりの表（詳しくの札の「特徴」・作戦タブの「パーツの特徴」を開いた中） */
+.traitlist {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: baseline;
+  gap: 6px var(--sp-3);
+  margin: 0;
+}
+.traitlist dt {
+  display: flex;
+}
+.traitlist dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+/* 詳しくの札の「特徴」の欄 */
+.straits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  background: var(--fill-1);
+  border-radius: var(--r-md);
+}
+.straits .strhead {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
+}
+
 /* 数値の升: 何の数値かの印と太い数字、その下の棒（一覧で一番良い値が満タン） */
 .pcell {
   display: flex;

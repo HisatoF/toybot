@@ -78,6 +78,11 @@ export interface Machine {
   pinT?: number;
   /** 砲の向き（ラジアン、atan2(dy, dx)）。rules.facing があるときだけ持つ（ADR-169） */
   face?: number;
+  /** 車体の向き（ラジアン、atan2(dy, dx)）。rules.drive があるときだけ持つ（ADR-205） */
+  head?: number;
+  /** 車体の後ろへ行きたい向きが続いている秒数（バックの長さ）と、車体を回し始めたときの回る向き */
+  backT?: number;
+  backSide?: number;
   /** ノックバックの滑り。位置を飛ばさず、この速さで押されて減っていく（ADR-115） */
   kbx: number;
   kby: number;

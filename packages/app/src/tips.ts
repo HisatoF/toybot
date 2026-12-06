@@ -27,7 +27,7 @@ export const CAT_LABEL: Record<TipCat, UiKey> = {
 };
 /** 分類の中の並び（よく効く物・基本を先に） */
 export const TIP_ORDER: Record<TipCat, TipId[]> = {
-  battle: ['facing', 'read', 'arc', 'pin', 'crit', 'time'],
+  battle: ['facing', 'read', 'arc', 'pin', 'crit', 'back', 'time'],
   stats: ['size', 'turn', 'armor', 'load'],
   stage: ['shrink', 'ring', 'cover'],
   tactics: ['order', 'readChip', 'charge'],
@@ -44,6 +44,7 @@ export type TipId =
   | 'crit'
   | 'armor'
   | 'shrink'
+  | 'back'
   | 'time'
   | 'ring'
   | 'cover'
@@ -211,6 +212,16 @@ export const TIPS_LIST: Tip[] = [
     key: 't',
     on: () => !!shrinkOf(),
     see: ['time'],
+  },
+  {
+    id: 'back',
+    cat: 'battle',
+    title: 'tipBackT',
+    body: 'tipBackB',
+    vals: (f) => ({ back: f.mul(R().drive!.back) }),
+    key: 'back',
+    on: () => !!R().drive,
+    see: ['turn', 'facing'],
   },
   {
     id: 'time',

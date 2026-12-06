@@ -63,6 +63,8 @@ const UI = {
   acts: { ja: '使える行動', en: 'Actions' },
   none: { ja: 'なし', en: 'None' },
   fit: { ja: '向き', en: ' fit' },
+  traits: { ja: '特徴', en: 'Traits' },
+  traitsEquipped: { ja: 'パーツの特徴', en: 'Part traits' },
   overW: { ja: '重量オーバー: このままでは出られません', en: 'Overweight: cannot enter' },
   overO: { ja: '出力オーバー: {0}', en: 'Over power limit: {0}' },
   powSpd: { ja: '速さ', en: 'speed' },
