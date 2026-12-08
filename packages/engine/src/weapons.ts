@@ -3,7 +3,7 @@ import { hurt, launchUp, spawn } from './combat';
 import { lobSalvo } from './devices';
 import { clamp } from './geometry';
 import { aimPoint, bankAim, losOK } from './queries';
-import { facingOK, turnFace } from './facing';
+import { facingOK, partArc, turnFace } from './facing';
 import { qmul } from './quirks';
 import { foe } from './team';
 import type { World } from './world';
@@ -29,11 +29,14 @@ export function fireWeapons(ctx: World): void {
     // 山なりの砲撃（主武器の radius）は、落ちるまでの時間のぶんだけ先を狙う
     const tgM = aimPoint(ctx, me, en, w.range, w.sh?.spd, w.radius ? w.delay : 0),
       tgS = aimPoint(ctx, me, en, sb.range || 0, sb.sh?.spd);
-    // 向きと背後（ADR-169）: 砲は狙う所へ旋回の速さでしか向き直れず、主武器は向いているときだけ撃てる
+    // 向きと背後（ADR-169、発射角の統一はADR-211）: 砲は狙う所へ旋回の速さでしか向き直れず、
+    // 撃つ物（主・サブの射撃）は、そのパーツの arc の内に狙いがあるときだけ撃てる
     // 溜めている間は溜め始めの狙いへ向いたまま（溜め終わりの一発はその向きへ出る）
-    if (me.windT > 0 && me.windAct === 'fire') turnFace(ctx, me, me.aimX, me.aimY);
+    if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile'))
+      turnFace(ctx, me, me.aimX, me.aimY);
     else turnFace(ctx, me, tgM.x, tgM.y);
-    const aimed = facingOK(ctx, me, tgM.x, tgM.y);
+    const aimed = facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w));
+    const subAimed = facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb));
     // 近接：当たり判定はそのまま（踏み込みで届く）
     const melee = () => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
@@ -121,7 +124,8 @@ export function fireWeapons(ctx: World): void {
     };
     if (me.burstLeft > 0) {
       me.burstT -= dt;
-      if (me.burstT <= 0 && !me.guard && me.dodgeT <= 0) {
+      // 連射の残弾も発射角を通る（ADR-211）。向きが合うまで残弾は保持する
+      if (me.burstT <= 0 && !me.guard && me.dodgeT <= 0 && aimed) {
         spawn(ctx, me, tgM.x, tgM.y, w, w.dmg, 'main', false, me.x, me.y);
         me.burstLeft--;
         me.burstT = w.sh.bgap!;
@@ -132,16 +136,27 @@ export function fireWeapons(ctx: World): void {
       me.pendingShot = null;
       me.evAtk = ctx.t;
       if (ps === 'fire') {
-        if (d <= reach * 1.1 && (w.beam || w.radius || losOK(ctx, me, en))) shoot(true);
+        // 溜め終わりの一発も発射角を通る（ADR-211）。溜め中は狙いへ向き直るので、通常は合っている
+        if (
+          d <= reach * 1.1 &&
+          facingOK(ctx, me, me.aimX, me.aimY, partArc(ctx, w)) &&
+          (w.beam || w.radius || losOK(ctx, me, en))
+        )
+          shoot(true);
         else me.cd = w.cd * 0.5;
       } else {
-        if (d <= sb.range * 1.1 && losOK(ctx, me, en)) fireSub(true);
+        if (
+          d <= sb.range * 1.1 &&
+          facingOK(ctx, me, me.aimX, me.aimY, partArc(ctx, sb)) &&
+          losOK(ctx, me, en)
+        )
+          fireSub(true);
         else me.scd = sb.cd * 0.5;
       }
     }
     const free = !busy && !(me.dodgeT > 0 || me.lungeT > 0) && !(me.burstLeft > 0);
     const bank = w.bounce && !w.melee && me.cd <= 0 && !losOK(ctx, me, en) ? bankAim(ctx, me, en, w.range * 1.6) : null;
-    if (free && bank && me.cd <= 0) {
+    if (free && bank && me.cd <= 0 && facingOK(ctx, me, bank[0], bank[1], partArc(ctx, w))) {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
       spawn(ctx, me, bank[0], bank[1], w, w.dmg, 'main', false, me.x, me.y);
       if (rec) E.push({ f: ctx.fi, from: i, bank: true });
@@ -166,7 +181,17 @@ export function fireWeapons(ctx: World): void {
       me.subCharge = Math.min(ctx.subCharge.max, (me.subCharge ?? 0) + ctx.subCharge.perSec * dt);
     // サブ武器: ふだんは射程に入ると自動で撃つ。使いどころを作戦で決める構成（行動 sub のチップがある）は、そのチップが選ばれたときだけ撃つ
     const subGo = !me.subHold || me.act.at === 'sub';
-    if (sb.range && !sb.noAuto && subGo && free && me.windT <= 0 && me.scd <= 0 && d <= sb.range) {
+    // サブの射撃も発射角を通る（ADR-211）。置く・落とす型（radius）は向きの決まりの外
+    if (
+      sb.range &&
+      !sb.noAuto &&
+      subGo &&
+      free &&
+      me.windT <= 0 &&
+      me.scd <= 0 &&
+      d <= sb.range &&
+      (sb.radius || subAimed)
+    ) {
       if (sb.radius) {
         me.scd = sb.cd;
         me.shots++;
