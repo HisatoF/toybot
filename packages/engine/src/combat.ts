@@ -1,6 +1,6 @@
 // 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
 import { clamp } from './geometry';
-import { faceMul } from './facing';
+import { closeMul, faceMul } from './facing';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
 import { ignite, viaOf } from './fire';
@@ -163,6 +163,8 @@ export function hurt(
   // 向きと背後（ADR-169）: 横・背後から入った傷は増える（from = 傷が来た所。なければ撃った側の位置）
   const [fk, side] = burn ? [1, 0 as const] : faceMul(ctx, tgt, from ? from[0] : src.x, from ? from[1] : src.y);
   dmg *= fk;
+  // 近距離の報酬（ADR-211）: 近くで入った主武器・締めの一発は傷が増える
+  if (!burn) dmg *= closeMul(ctx, src, tgt, kind);
   let blk = 0;
   // 盾を貫く一撃（pierce）は、構えていても減らず、読み勝ちにもならない
   const pierce = kind === 'main' && !!src.s.p.main.pierce;

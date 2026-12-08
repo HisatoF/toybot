@@ -5,11 +5,14 @@
 import { getLang, t, type Lang, type UiKey } from './i18n';
 import { focusEl } from './pad';
 import { saveSettings, settings, VOLUME_STEPS, type Settings } from './settings';
+import { manualUnlocked } from './guide';
 import { SOUND_CREDITS } from './audio/credits';
 import { ICON_CREDITS } from '@toybot/render';
 
 interface Row<V> {
   label: UiKey;
+  /** 選択不可（「自分で動かす」の未解放時、ADR-210） */
+  disabled?: boolean;
   /** 説明（1行） */
   note?: UiKey;
   /** 値と、その表示（描くたびに今の言語で作る） */
@@ -126,7 +129,8 @@ export class SettingsPanel {
       },
       {
         label: 'setManual',
-        note: 'setManualNote',
+        note: manualUnlocked() ? 'setManualNote' : 'setManualLocked',
+        disabled: !manualUnlocked(),
         options: [
           [true, t('optOn')],
           [false, t('optOff')],
@@ -204,6 +208,7 @@ export class SettingsPanel {
         btn.setAttribute('role', 'radio');
         btn.setAttribute('aria-checked', String(v === cur));
         if (v === cur) btn.className = 'on';
+        btn.disabled = !!r.disabled;
         btn.onclick = () => {
           r.set(v);
           this.render();
