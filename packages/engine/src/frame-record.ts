@@ -7,6 +7,16 @@ const round3 = (v: number) => Math.round(v * 1000) / 1000;
 /** 山なりに飛ぶ弾の姿: 0 = 砲弾、1 = 火を残す壺、2 = クラスター爆弾、3 = その子爆弾（ADR-208・209） */
 const lobLook = (x: Bomb) => (x.sb.burn ? 1 : x.child ? 3 : x.sb.bomblets ? 2 : 0);
 
+/**
+ * 光線の予測線の先。狙いが相手を追う規則（beamLock）では、砲の向きへ狙い先までの長さだけ伸ばし、
+ * 3つ目に「狙いが止まった（もうすぐ撃つ）」の 1/0 を入れる。規則がなければ狙った所（〜0.53.0 の形）
+ */
+function aimLine(ctx: World, m: Machine): number[] {
+  if (ctx.beamLock === null || m.face === undefined) return [m.aimX, m.aimY];
+  const L = Math.hypot(m.aimX - m.x, m.aimY - m.y);
+  return [round3(m.x + Math.cos(m.face) * L), round3(m.y + Math.sin(m.face) * L), m.windT <= ctx.beamLock ? 1 : 0];
+}
+
 /** 記録ありのとき、このフレームの状態を記録に足す */
 export function recordFrame(ctx: World): void {
   const { M, rec, F } = ctx;
@@ -40,7 +50,7 @@ export function recordFrame(ctx: World): void {
       m.airT > 0 ? Math.sin(Math.PI * (1 - m.airT / (m.airMax || 1))) : 0,
       m.pullT > 0 ? 1 : 0,
       ctx.t - m.lastHit <= 1.5 && m.chainN >= 2 ? m.chainN : 0,
-      m.windAct === 'fire' && m.s.p.main.beam ? [m.aimX, m.aimY] : null,
+      m.windAct === 'fire' && m.s.p.main.beam ? aimLine(ctx, m) : null,
       // 砲の向き（向きと背後、ADR-169）と車体の向き（ADR-205）。規則がないときは入れない（今までの記録の形のまま）。
       // 車体の向きだけがある記録は、砲の向きの所を null で埋める
       ...(m.head !== undefined

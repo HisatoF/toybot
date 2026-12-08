@@ -449,17 +449,21 @@ export class Props {
     this.span(c, from, ex, ey, eh, 1.8 * (1 - age) + 0.3);
     (c.material as THREE.MeshBasicMaterial).opacity = 1 - age;
   }
-  /** 照準のレーザー（砲口から狙い先へ） */
-  aim(from: THREE.Vector3, ex: number, ey: number, eh: number, color: string): void {
+  /** 照準のレーザー（砲口から狙い先へ）。w は太さ、a は濃さ（狙いが止まると太く濃く） */
+  aim(from: THREE.Vector3, ex: number, ey: number, eh: number, color: string, w = 0.8, a = 0.7): void {
     const b = this.lines.take() as THREE.Mesh;
-    this.span(b, from, ex, ey, eh, 0.8);
-    (b.material as THREE.MeshBasicMaterial).color.copy(hue(color));
+    this.span(b, from, ex, ey, eh, w);
+    const m = b.material as THREE.MeshBasicMaterial;
+    m.color.copy(hue(color));
+    m.opacity = a;
   }
   /** 網の綱など、床と平行な線 */
   line(sx: number, sy: number, ex: number, ey: number, color: string): void {
     const b = this.lines.take() as THREE.Mesh;
     this.span(b, tmpA.set(sx - 300, 10, sy - 300), ex, ey, 10, 0.8);
-    (b.material as THREE.MeshBasicMaterial).color.copy(hue(color));
+    const m = b.material as THREE.MeshBasicMaterial;
+    m.color.copy(hue(color));
+    m.opacity = 0.7;
   }
   /** 箱を from から (ex, ey, eh) まで伸ばす（高さの違う2点も結べる） */
   private span(m: THREE.Mesh, from: THREE.Vector3, ex: number, ey: number, eh: number, w: number): void {

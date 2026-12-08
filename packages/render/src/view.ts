@@ -20,6 +20,7 @@ import { Props } from './props';
 import { headings, lerpAngle, rolls } from './track';
 import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
+import { MAIN_LOOKS } from './vehicle-arms';
 
 /** 再生に渡すもの */
 export interface Match {
@@ -327,8 +328,12 @@ export class BattleView {
       // 撃った反動・被弾の光り
       let recoil = 0,
         flash = 0;
+      // 近接の武器（見た目の表の strike）は、振った瞬間に砲身ごと前へ突き出す（杭が打ち込まれて見える）
+      const strike = !!MAIN_LOOKS[this.match!.builds[k].main]?.strike;
       this.recent(i, 6, (e, age) => {
         if (e.from === k && e.fire && (e.kind === 'main' || !e.kind)) recoil = Math.max(recoil, 1 - age);
+        if (strike && e.from === k && e.kind === 'main' && !e.fire && !e.boom)
+          recoil = Math.min(recoil, -(1 - age) * 1.6);
         if (e.hit && hitOf(e, N) === k) flash = Math.max(flash, 1 - age);
       });
       rig.barrel.position.x = -recoil * R * 0.3;
@@ -382,8 +387,17 @@ export class BattleView {
       const s = snaps[k],
         fo = foeOf(snaps, k),
         o = snaps[fo];
+      // 予測線は砲の向きに付いて動き、狙いが止まる（もうすぐ撃つ）と太く濃くなって点滅する
       if (s.aim)
-        P.aim(muzzleAt(this.rigs[k], 0, this.tmp), s.aim[0], s.aim[1], bodyHeight(this.rigs[fo], o), '#FF5A5A');
+        P.aim(
+          muzzleAt(this.rigs[k], 0, this.tmp),
+          s.aim[0],
+          s.aim[1],
+          bodyHeight(this.rigs[fo], o),
+          s.aimLocked ? '#FF3A3A' : '#FF7A7A',
+          s.aimLocked ? 1.8 + Math.sin(t * 40) * 0.5 : 1.1,
+          s.aimLocked ? 0.95 : 0.75,
+        );
       if (s.pulled) P.line(o.x, o.y, s.x, s.y, '#F3F1EA');
     }
     this.recent(i, 8, (e, age) => {

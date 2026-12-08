@@ -220,6 +220,7 @@ export function createBattle(
     lead: data.rules.lead ?? 0,
     slowNoDodge: !!data.rules.slowNoDodge,
     readThreat: data.rules.readThreat ?? null,
+    beamLock: data.rules.beamLock ?? null,
     counter: data.rules.counter ?? null,
     pace: data.rules.pace ?? null,
     situ: { ...SITU_DEFAULT, ...data.rules.situ },
