@@ -111,8 +111,8 @@ describe('全パーツ接続: 装備→発動→効果', () => {
       // 既定の距離200は、射程180のばらまきショットには射程外で、撃てないのが仕様通り。
       // 「射程内で撃つ」前提に合わせ、非近接は相手を射程内（距離は最大200）へ置き直す。
       if (!melee) at(M[1], 200 + Math.min(200, (P.main[k].range ?? 200) - 20), 300);
-      // 接近する構成は手で止めない（B だけ止める）
-      for (let i = 0; i < 30 * 8; i++) stepBattle(b, melee ? [null, [0, 0]] : HOLD);
+      // 接近する構成は手で止めない（B だけ止める）。撃てたらそこで十分なので打ち切る
+      for (let i = 0; i < 30 * 8 && M[0].shots === 0; i++) stepBattle(b, melee ? [null, [0, 0]] : HOLD);
       if (M[0].shots === 0) silent.push(k);
     }
     expect(silent).toEqual([]);
