@@ -75,9 +75,8 @@ describe('データ整合: 定義とコード側の表記の漏れ', () => {
     expect(bad).toEqual([]);
   });
 
-  // 既知の欠陥: actions.place の need が装置4種のみで、おとり・ばね床・どっかん地雷・ロケット砲台が漏れている。
-  // 修正 PR で need を全装置に直したら、it.fails を外すこと。
-  it.fails('行動「設置物を置く」の need が全装置を指している', () => {
+  // #65で need を全装置に是正済み。
+  it('行動「設置物を置く」の need が全装置を指している', () => {
     const need = GAME_DATA.actions.place.need ?? '';
     const missing = Object.entries(P.device)
       .filter(([k]) => k !== 'none')
@@ -88,12 +87,12 @@ describe('データ整合: 定義とコード側の表記の漏れ', () => {
 
   it('装置の説明に、設置チップが要ることが書いてある', () => {
     // 装備だけでは発動しない接続欠落の再発防止。説明文側の明示を固定する。
-    // 現行の説明文には無いので、まずは「書かれていない装置の一覧」を既知として固定し、増えたら落ちる。
+    // 全装置の説明に明記済み（#65・#68）。明記が消えたら落ちる。
     const silent = Object.entries(P.device)
       .filter(([k, p]) => k !== 'none' && !/チップ|設置物/.test(p.d ?? ''))
       .map(([k]) => k)
       .sort();
-    expect(silent).toEqual(['bigmine', 'chaff', 'decoy', 'magnet', 'mine', 'rocketpod', 'spring', 'turret']);
+    expect(silent).toEqual([]);
   });
 });
 
@@ -191,8 +190,8 @@ describe('発射角制約: 全発射経路', () => {
     expect(M[0].shots).toBe(0);
   });
 
-  // 既知の迂回経路。発射角統一の修正が入ったら it.fails を外すこと。
-  it.fails('サブ武器も、砲の向きの外では撃たない', () => {
+  // #64で発射角統一済み。全経路が制約を通ることを固定する。
+  it('サブ武器も、砲の向きの外では撃たない', () => {
     const { b, M } = duel(build({ main: 'hammer', sub: 'missile' }));
     M[0].face = Math.PI;
     M[0].scd = 0;
@@ -200,7 +199,7 @@ describe('発射角制約: 全発射経路', () => {
     expect(M[0].shots).toBe(0);
   });
 
-  it.fails('連射の残弾も、砲の向きの外では出ない', () => {
+  it('連射の残弾も、砲の向きの外では出ない', () => {
     const { b, M } = duel(build());
     M[0].face = Math.PI;
     M[0].burstLeft = 2;
@@ -209,7 +208,7 @@ describe('発射角制約: 全発射経路', () => {
     expect(M[0].shots).toBe(0);
   });
 
-  it.fails('溜め終わりの一発も、砲の向きの外では出ない', () => {
+  it('溜め終わりの一発も、砲の向きの外では出ない', () => {
     const { b, M } = duel(build({ main: 'rifle' }));
     M[0].face = Math.PI;
     M[0].pendingShot = 'fire';
@@ -228,7 +227,7 @@ describe('発射角制約: 全発射経路', () => {
     expect(M[0].shots).toBe(0);
   });
 
-  it.fails('締めの一発も、砲の向きの外では出ない', () => {
+  it('締めの一発も、砲の向きの外では出ない', () => {
     const { b, M } = duel(
       build({
         main: 'hammer',
