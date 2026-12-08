@@ -21,7 +21,7 @@ import { lastUse } from './review';
 import type { ShopAccess } from './shop-access';
 import { specialPanel, specialShelf, specialSlot } from './special-ui';
 import { clearSpot, keepOwnChips, ownChips } from './tactics-memo';
-import { lackingActs, needName } from './tactics-needs';
+import { deviceWithoutPlaceChip, lackingActs, needName } from './tactics-needs';
 import { traitStrip } from './trait-ui';
 import { unlockTag } from './unlock-tag';
 
@@ -213,6 +213,24 @@ export function renderChips(
     };
     const what = `${condName(readKey, D.conditions[readKey].name)} → ${actionName(act, D.actions[act]?.name ?? act)}`;
     tip.append(h('span', '', t('readTry')), h('b', '', what), add);
+    out.push(tip);
+  }
+
+  // 装置を付けたのに置くチップがないときの一押し: 一番上に入れる
+  // （攻撃チップは上から1枚だけ選ばれるので、常時成り立つチップの下では置かれない。ADR-212）
+  if (deviceWithoutPlaceChip(D, b.device, b.chips)) {
+    const tip = h('div', 'readtry');
+    const what = `${condName('always', D.conditions.always.name)} → ${actionName('place', D.actions.place.name)}`;
+    tip.append(h('span', '', t('deviceChipTry')), h('b', '', what));
+    if (n < max) {
+      const add = h('button', 'buy', t('deviceChipAdd')) as HTMLButtonElement;
+      add.onclick = () => {
+        const c = copy(b.chips);
+        c.at.unshift({ if: 'always', do: 'place' });
+        onChips(c);
+      };
+      tip.append(add);
+    }
     out.push(tip);
   }
 

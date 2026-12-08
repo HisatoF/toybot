@@ -14,7 +14,16 @@ import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
-import { ACTIONS_EN, AIMS_EN, CHASSIS_EN, CONDS_EN, PARTS_EN } from './i18n-en';
+import {
+  ACTIONS_EN,
+  AIMS_EN,
+  CHASSIS_DESC_EN,
+  CHASSIS_EN,
+  CONDS_EN,
+  PARTS_EN,
+  PART_BONUS_EN,
+  PART_DESC_EN,
+} from './i18n-en';
 
 export type Lang = 'ja' | 'en';
 
@@ -248,14 +257,22 @@ const UI = {
   setMotion: { ja: '動きを減らす', en: 'Reduce motion' },
   setMotionNote: { ja: 'スロー・止め・光る演出を控える', en: 'Tones down slow-mo, hit-stop and flashes' },
   setShake: { ja: '画面の揺れ', en: 'Screen shake' },
-  setManual: { ja: '自分で動かす', en: 'Drive it yourself' },
+  setManual: { ja: '自分で動かす（補助）', en: 'Drive it yourself (assist)' },
   setManualNote: {
-    ja: '動かしている間だけ自分で動かす。手を離すと作戦どおり',
-    en: 'Steer while you hold; let go and tactics drive',
+    ja: '補助操作。動かしている間だけ移動を自分で動かす。手を離すと作戦どおり。攻撃・防御は常に作戦',
+    en: 'Assist only: steer movement while you hold; let go and tactics drive. Attacks and defense always follow tactics.',
+  },
+  setManualLocked: {
+    ja: '1試合終えると開きます。まずは作戦で戦ってみましょう',
+    en: 'Unlocks after your first match. Fight on tactics first.',
   },
   liveHint: {
-    ja: '自分でも動かせます: WASD・矢印 / 左スティック / 画面をなぞる',
-    en: 'You can drive: WASD / arrows · left stick · drag',
+    ja: '作戦で戦っています（補助: WASD・矢印 / 左スティック / 画面をなぞると移動だけ自分で）',
+    en: 'Fighting on tactics (assist: WASD / arrows · left stick · drag to steer movement only)',
+  },
+  autoHint: {
+    ja: '作戦どおりに戦っています。足元の矢印と、結果の振り返りで作戦の働きが見えます',
+    en: 'Fighting on your tactics. Watch the arrows at its feet and the post-match review to see the plan work.',
   },
   liveOn: { ja: '自分で動かしています（手を離すと作戦どおり）', en: 'You are driving (let go for tactics)' },
   setIntent: { ja: '動きの向きの矢印', en: 'Movement arrows' },
@@ -410,7 +427,15 @@ export function itemName(key: string): string {
 }
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 export const emblemName = (key: string): string => (EMBLEMS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
-/** 日本語だけの説明文（データの d）。英語では出さない（データ側の多言語化は段階3） */
+/** パーツの説明文（データの d）。英語は i18n-en の PART_DESC_EN */
+export const partDesc = (key: string, ja: string | undefined): string =>
+  lang === 'en' ? (PART_DESC_EN[key] ?? '') : (ja ?? '');
+/** 車体の説明文（データの d）。英語は i18n-en の CHASSIS_DESC_EN */
+export const chassisDesc = (key: string, ja: string | undefined): string =>
+  lang === 'en' ? (CHASSIS_DESC_EN[key] ?? '') : (ja ?? '');
+/** 向きが合うときの利点（データの bt）。英語は i18n-en の PART_BONUS_EN */
+export const bonusText = (ja: string): string => (lang === 'en' ? (PART_BONUS_EN[ja] ?? '') : ja);
+/** 旧来の説明文（鍵が分からない所用）。パーツ・車体は partDesc / chassisDesc を使う */
 export const descText = (ja: string | undefined): string => (lang === 'en' ? '' : (ja ?? ''));
 const LEAGUES_EN: Record<string, string> = {
   tin: 'Tin League',
