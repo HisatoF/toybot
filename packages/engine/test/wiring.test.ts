@@ -219,7 +219,8 @@ describe('発射角制約: 全発射経路', () => {
     expect(M[0].shots).toBe(0);
   });
 
-  it.fails('跳弾も、砲の向きの外では出ない', () => {
+  // 跳弾は主武器の通常発射そのものなので、現行でも発射角制約を通る（CIで確認済み）。
+  it('跳弾も、砲の向きの外では出ない', () => {
     const { b, M } = duel(build({ main: 'bounce' }), build({ main: 'hammer' }), 'blocks');
     M[0].face = Math.PI;
     M[0].cd = 0;
