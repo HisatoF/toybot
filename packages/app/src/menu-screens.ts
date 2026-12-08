@@ -12,7 +12,7 @@ import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
-import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
+import { GUIDE, guideManualShown, guideOff, guideScouted, manualUnlocked, nextStep } from './guide';
 import { scoutCard } from './scout';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
@@ -35,7 +35,7 @@ export interface MenuHooks {
   /** 品の値段（店の札の値札） */
   price: (key: string) => number;
   freePrize: () => number;
-  go: (d: Dest | 'home') => void;
+  go: (d: Dest | 'home' | 'settings') => void;
   fight: (kind: 'league' | 'free') => void;
   /** 勝敗予想の窓（オフラインなら null、ADR-123） */
   predict: (() => void) | null;
@@ -176,7 +176,10 @@ export class MenuScreens {
     if (step) {
       const g = h('div', 'hguide');
       const go = h('button', 'buy', t(GUIDE[step].go)) as HTMLButtonElement;
-      go.onclick = () => this.hk.go(GUIDE[step].to);
+      go.onclick = () => {
+        if (step === 'manual') guideManualShown();
+        this.hk.go(GUIDE[step].to);
+      };
       const off = h('button', 'ghost', '×') as HTMLButtonElement;
       off.title = off.ariaLabel = t('gdOff');
       off.onclick = () => {
@@ -204,21 +207,35 @@ export class MenuScreens {
     const pair = rivals(n);
     // チーム戦: 出せるマシンが 2 台そろうまで遊べない（ADR-203）。札には理由を出し、押すと足し方の案内へ
     const team = this.hk.team();
+    // 勝ち抜き戦・チーム戦は動かすのが前提。未解放（初試合前）は開始不可（ADR-210）
+    const unlocked = manualUnlocked(n.beaten > 0 || !n.league || LEAGUES.findIndex((l) => l.key === n.league!.key) > 0);
     const teamTile = this.tile(
       'team',
       art('', ...(team ?? [me]).map((b) => portrait(b, 0, 'hpic', 320))),
-      [h('span', '', t(team ? 'teamSub' : 'teamLock'))],
+      [h('span', '', t(!unlocked ? 'setManualLocked' : team ? 'teamSub' : 'teamLock'))],
       t('teamBadge'),
     );
-    if (!team) {
+    if (!team || !unlocked) {
       teamTile.classList.add('locked');
       teamTile.querySelector('.hsub')?.classList.add('why');
+      if (!unlocked) teamTile.disabled = true;
+    }
+    const runTile = this.tile(
+      'run',
+      art('', portrait(me, 0, 'hpic', 320)),
+      [h('span', '', t(unlocked ? 'runSub' : 'setManualLocked'))],
+      t('runBadge'),
+    );
+    if (!unlocked) {
+      runTile.classList.add('locked');
+      runTile.querySelector('.hsub')?.classList.add('why');
+      runTile.disabled = true;
     }
     $('playBody').replaceChildren(
       this.tile('versus', duel(me, n.opp), this.progress(n)),
       this.freeTile(),
       // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）
-      this.tile('run', art('', portrait(me, 0, 'hpic', 320)), [h('span', '', t('runSub'))], t('runBadge')),
+      runTile,
       teamTile,
       this.tile(
         'watch',

@@ -37,6 +37,8 @@ export function bankAim(ctx: World, me: Machine, en: Machine, maxLen: number): [
 }
 /** 攻撃の判断に使う見通し: 動かせる障害物（消しゴムなど）は無いものとして見る（ADR-181） */
 export const losOK = (ctx: World, a: Machine, b: Machine) => !segBlocked(a.x, a.y, b.x, b.y, ctx.solid);
+/** en の味方のおとり人形（あれば）。追尾・タレット・追う爆弾の目当てにも使う（ADR-212） */
+export const decoyOf = (ctx: World, en: Machine) => ctx.decoys.find((dc) => sameTeam(dc.o, en.i));
 /**
  * 狙う先：相手のおとり人形が届く所にあればそちら、なければ相手（癖パーツ）。
  * 弾速 spd を渡すと、相手の動きを rules.lead の分だけ先読みした所を狙う（横に回り続けるだけで避けられないように）。

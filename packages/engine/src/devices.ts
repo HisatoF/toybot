@@ -7,7 +7,8 @@ import { blastProps } from './loose';
 import { blastBreak } from './breakable';
 import { fireOn, ignite } from './fire';
 import type { Bomb, Machine } from './state';
-import { foe } from './team';
+import { decoyOf } from './queries';
+import { foe, sameTeam } from './team';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
 
@@ -115,19 +116,21 @@ export function updateDevices(ctx: World): void {
   ctx.bombs = ctx.bombs.filter((bo) => {
     const tg0 = foe(ctx, bo.o);
     if (bo.follow > 0) {
+      // 追う爆弾の目当ては、おとり人形があればそちら（ADR-212）
+      const tgF = decoyOf(ctx, tg0) ?? tg0;
       bo.follow -= dt;
       // 追う速さがある弾（ねばねばボム）は、その速さでしか追えない（速い相手は振り切れる）。ないものは真上に付いて回る
       const ch = bo.sb.chase;
       if (ch) {
-        const dx = tg0.x - bo.x,
-          dy = tg0.y - bo.y,
+        const dx = tgF.x - bo.x,
+          dy = tgF.y - bo.y,
           d = Math.hypot(dx, dy),
           k = d > 0 ? Math.min(1, (ch * dt) / d) : 0;
         bo.x += dx * k;
         bo.y += dy * k;
       } else {
-        bo.x = tg0.x;
-        bo.y = tg0.y;
+        bo.x = tgF.x;
+        bo.y = tgF.y;
       }
       return true;
     }
@@ -224,14 +227,24 @@ export function updateDevices(ctx: World): void {
     if (tu.life <= 0) return false;
     tu.cd -= dt;
     // 射程と見通しの中にいる敵を撃つ
-    const tg =
+    // タレットの狙いは、おとり人形が射程と見通しの中にあればそちら（ADR-212）
+    const dc =
       tu.cd <= 0 &&
-      ctx.foes[tu.o].find(
-        (t) =>
-          !(ctx.team && t.hp <= 0) &&
-          Math.hypot(t.x - tu.x, t.y - tu.y) <= tu.dv.range &&
-          !segBlocked(tu.x, tu.y, t.x, t.y, ctx.solid),
+      ctx.decoys.find(
+        (o) =>
+          ctx.foes[tu.o].some((t) => sameTeam(o.o, t.i)) &&
+          Math.hypot(o.x - tu.x, o.y - tu.y) <= tu.dv.range &&
+          !segBlocked(tu.x, tu.y, o.x, o.y, ctx.solid),
       );
+    const tg =
+      dc ||
+      (tu.cd <= 0 &&
+        ctx.foes[tu.o].find(
+          (t) =>
+            !(ctx.team && t.hp <= 0) &&
+            Math.hypot(t.x - tu.x, t.y - tu.y) <= tu.dv.range &&
+            !segBlocked(tu.x, tu.y, t.x, t.y, ctx.solid),
+        ));
     if (tg) {
       tu.cd = tu.dv.rate;
       spawn(ctx, M[tu.o], tg.x, tg.y, tu.dv, tu.dv.dmg, 'turret', false, tu.x, tu.y);
