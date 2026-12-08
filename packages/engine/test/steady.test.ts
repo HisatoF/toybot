@@ -48,12 +48,15 @@ function wobble(data: GameData, a: Build, b: Build, seeds: number[]) {
 }
 
 describe('動きを落ち着かせる（ADR-188）', () => {
-  it('近づかれたら下がって回る相手（ピョンタ）の切り返しが、半分以下に減る', () => {
+  it('近づかれたら下がって回る相手（ピョンタ）の切り返しが、ほぼ半分に減る', () => {
     const seeds = [1, 2, 3, 4, 5, 6];
     const on = wobble(GAME_DATA, npc('ピョンタ'), DEFAULT_BUILD, seeds),
       off = wobble(OFF, npc('ピョンタ'), DEFAULT_BUILD, seeds);
-    expect(off.rev).toBeGreaterThan(0.3);
-    expect(on.rev).toBeLessThan(off.rev * 0.5);
+    // 砲の旋回を遅くしてから（ADR-213）、回る向きの元になる相手の砲の向きがゆっくり動くので、
+    // 仕組みを外したときの切り返しも 0.43→0.29 回/秒に減った。仕組みありの値（約 0.145）は変わらない
+    expect(off.rev).toBeGreaterThan(0.25);
+    expect(on.rev).toBeLessThan(0.16);
+    expect(on.rev).toBeLessThan(off.rev * 0.55);
   });
   it('移動のチップは、切り替わってから mvHold 秒は切り替わらない', () => {
     const hold = GAME_DATA.rules.motion.steady!.mvHold;
