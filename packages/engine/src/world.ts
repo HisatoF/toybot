@@ -65,6 +65,8 @@ export interface World {
   slowNoDodge: boolean;
   /** 読みの時機（rules.readThreat、ADR-172）。無しなら「敵が溜め中」は溜めている間だけ */
   readThreat: { dodgeAt: number } | null;
+  /** 光線の狙いが止まる、発射の何秒前か（rules.beamLock）。それまでは狙いが相手を追う。無しなら溜め始めで止まる */
+  beamLock: number | null;
   /** 読み勝ちの後の反撃の隙（rules.counter）。無しなら何も起きない */
   counter: CounterRule | null;
   /** 動きの緩急（rules.pace、ADR-175）。無しなら今までどおり */

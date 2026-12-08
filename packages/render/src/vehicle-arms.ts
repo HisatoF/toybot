@@ -26,6 +26,8 @@ interface Kit {
  */
 export interface MainLook {
   muzzle: { x: number; z?: number[] };
+  /** 近接の武器の、振った・打ち込んだ瞬間の演出の形（fx-melee.ts）。弾の出ない武器だけ */
+  strike?: 'pile' | 'hammer' | 'drill' | 'jab';
   build: (k: Kit) => void;
 }
 
@@ -138,6 +140,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
   },
   // ここから近接（弾は撃たない。砲口は先端の位置）
   upper: {
+    strike: 'jab',
     muzzle: { x: 1.5 },
     build: ({ R, ink, steel, add, tube }) => {
       add(rbox(0.9 * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), 0.6 * R);
@@ -149,6 +152,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     },
   },
   hammer: {
+    strike: 'hammer',
     muzzle: { x: 1.47 },
     build: ({ R, ink, steel, add }) => {
       add(rbox(1.1 * R, 0.18 * R, 0.18 * R, ink, 0.04 * R), 0.65 * R);
@@ -172,6 +176,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     },
   },
   drill: {
+    strike: 'drill',
     muzzle: { x: 1.6 },
     build: ({ R, ink, steel, add }) => {
       add(rbox(0.7 * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), 0.5 * R);
@@ -232,6 +237,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
   },
   // 近接（くいうちバンカー）: 四角い筒から長い杭が突き出る。筒の輪は打ち込む仕掛け
   pile: {
+    strike: 'pile',
     muzzle: { x: 1.75 },
     build: ({ R, ink, steel, add, tube }) => {
       add(rbox(0.95 * R, 0.34 * R, 0.34 * R, ink, 0.05 * R), 0.75 * R);

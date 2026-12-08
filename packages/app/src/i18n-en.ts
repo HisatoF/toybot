@@ -141,7 +141,8 @@ export const PART_DESC_EN: Record<string, string> = {
   rifle: 'Thin needle shot, very fast, range 380. Aims for 0.3s before firing.',
   cannon: 'Big, slow shell that explodes on impact (radius 50). Long 0.6s aim before firing.',
   bounce: 'Bounces off walls and cover up to 2 times. Bank shots can hit foes hiding behind cover.',
-  laser: 'Aims for 0.9s, then fires a piercing beam through cover. Misses if the foe moves while aiming.',
+  laser:
+    'Aims for 0.9s, then fires a piercing beam through cover. The aim tracks the foe until 0.35s before firing; moving after it locks makes it miss.',
   upper:
     'Melee. Scoops the foe up for 0.9s and launches them — lighter foes fly farther, even over guard rails. Airborne foes cannot move, and ground-level shots miss them.',
   hammer: 'Melee, 40 damage. Knocks the foe back on hit.',

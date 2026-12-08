@@ -32,6 +32,11 @@ export function fireWeapons(ctx: World): void {
     // 向きと背後（ADR-169、発射角の統一はADR-211）: 砲は狙う所へ旋回の速さでしか向き直れず、
     // 撃つ物（主・サブの射撃）は、そのパーツの arc の内に狙いがあるときだけ撃てる
     // 溜めている間は溜め始めの狙いへ向いたまま（溜め終わりの一発はその向きへ出る）
+    // 光線（rules.beamLock）: 発射の beamLock 秒前までは狙いが相手を追い、そこで止まる（予測線は砲の向きに付いて動く）
+    if (me.windT > 0 && me.windAct === 'fire' && w.beam && ctx.beamLock !== null && me.windT > ctx.beamLock) {
+      me.aimX = tgM.x;
+      me.aimY = tgM.y;
+    }
     if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile')) turnFace(ctx, me, me.aimX, me.aimY);
     else turnFace(ctx, me, tgM.x, tgM.y);
     const aimed = facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w));
@@ -53,8 +58,10 @@ export function fireWeapons(ctx: World): void {
     const shoot = (tele: boolean) => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
       if (w.beam) {
-        const ax = me.aimX - me.x,
-          ay = me.aimY - me.y,
+        // 狙いが相手を追う規則（beamLock）では、光線は予測線と同じく砲の向きへ出る
+        const byFace = ctx.beamLock !== null && me.face !== undefined,
+          ax = byFace ? Math.cos(me.face!) : me.aimX - me.x,
+          ay = byFace ? Math.sin(me.face!) : me.aimY - me.y,
           al = Math.hypot(ax, ay) || 1,
           ex = me.x + (ax / al) * w.range,
           ey = me.y + (ay / al) * w.range;

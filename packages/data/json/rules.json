@@ -67,6 +67,7 @@
     "margin": 14
   },
   "slowNoDodge": true,
+  "beamLock": 0.35,
   "readThreat": {
     "dodgeAt": 0.3
   },

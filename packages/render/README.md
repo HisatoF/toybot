@@ -32,7 +32,7 @@
 | 何を           | データ（data）          | 見た目の表                         | 書くこと                                  |
 | -------------- | ----------------------- | ---------------------------------- | ----------------------------------------- |
 | 車体の大きさ   | `frames`                | `vehicle.ts` の `BODY`             | 長さ・幅・高さ・床からの高さ              |
-| 主武器         | `parts.main`            | `vehicle-arms.ts` の `MAIN_LOOKS`  | 形（`build`）と砲口（`muzzle`）を並べて   |
+| 主武器         | `parts.main`            | `vehicle-arms.ts` の `MAIN_LOOKS`  | 形（`build`）と砲口（`muzzle`）を並べて。近接は振った瞬間の演出の形（`strike`、`fx-melee.ts`）も |
 | サブ武器・装置 | `parts.sub`・`parts.device` | `vehicle-packs.ts` の `PACK_LOOKS` | 形の一言（`shape`）と組み立て（`build`） |
 | 足回り         | `parts.legs`            | `vehicle-legs.ts` の `LEG_LOOKS`   | 土台（車輪・履帯・ホバー）と飾り（`trim`: 噴射口・尾びれ・瞬間移動の輪・左右のロケット） |
 | 防御           | `parts.defense`         | `vehicle-arms.ts` の `DEFENSE_LOOKS` | 仲間（なし・構える板・追加装甲・厚い鉄板） |

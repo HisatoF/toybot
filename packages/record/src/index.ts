@@ -141,8 +141,10 @@ export interface MachineSnapshot {
   pulled: boolean;
   /** 連続ヒット数（2以上のときだけ） */
   chain: number;
-  /** 照準レーザーの狙い先 */
+  /** 照準レーザーの予測線の先（0.54.0 からは砲の向きに沿う） */
   aim: [number, number] | null;
+  /** 照準レーザーの狙いが止まった（もうすぐ撃つ）。0.54.0 からの記録だけ。古い記録は false */
+  aimLocked: boolean;
   /** 砲の向き（ラジアン、atan2(dy, dx)）。向きの規則（ADR-169）がある記録だけ。なければ null（砲は相手を向く） */
   face: number | null;
   /** 車体の向き（ラジアン、atan2(dy, dx)）。車体の向きの規則（ADR-205）がある記録だけ。なければ null（描画が位置の変化から作る） */
@@ -170,7 +172,8 @@ export function readMachine(t: readonly unknown[]): MachineSnapshot {
     height: t[15] as number,
     pulled: t[16] === 1,
     chain: t[17] as number,
-    aim: (t[18] as [number, number] | null) ?? null,
+    aim: t[18] ? [(t[18] as number[])[0], (t[18] as number[])[1]] : null,
+    aimLocked: !!t[18] && (t[18] as number[])[2] === 1,
     face: typeof t[19] === 'number' ? (t[19] as number) : null,
     head: typeof t[20] === 'number' ? (t[20] as number) : null,
   };
