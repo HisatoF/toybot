@@ -36,6 +36,8 @@ export interface ResultInfo {
   back?: string;
   /** 自分の試合の振り返り（何に削られたか・作戦の働き）。なければ出さない */
   review?: ReviewView;
+  /** 振り返りを最初から開く（初試合、ADR-210） */
+  reviewOpen?: boolean;
   /** リーグ前半で負けたときの一言と直すボタン（ADR-178）。なければ出さない */
   coach?: CoachView;
 }
@@ -111,7 +113,7 @@ export function renderResult(
   if (r.coach) card.append(coachBox(r.coach));
   // 「戻る」がガレージへ行く試合（ふつうの自分の試合）では、振り返りのチップを押すと作戦タブのその札へ行ける
   const toChip = r.mine && !r.back ? (role: Role, n: number) => (spotChip(role, n), onNext()) : undefined;
-  if (r.review) card.append(reviewBox(r.review, outcome !== 'win' && !r.coach, toChip));
+  if (r.review) card.append(reviewBox(r.review, r.reviewOpen || (outcome !== 'win' && !r.coach), toChip));
 
   const btns = h('div', 'rbtns');
   const replay = h('button', 'rreplay', t('replay')) as HTMLButtonElement;

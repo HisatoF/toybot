@@ -2,8 +2,17 @@
  * 試合前の VS の札（名前・ステージ）。試合の画面（battle.ts）から呼ぶ。
  */
 import { GAME_DATA } from '@toybot/data';
+import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
-import { stageName, t } from './i18n';
+import { npcName, stageName, t } from './i18n';
+
+/** 左右の名前（表示用）。チーム戦は「自分 ＆ 相棒」の形で 1 行にする。mine = A が自分、mateMine = A の相棒も自分 */
+export function namesOf(rec: BattleRecord, mine: boolean, mateMine: boolean): [string, string] {
+  const { a, b, mates } = rec.input;
+  const mate = (k: 0 | 1) => (k === 0 && mateMine ? mates![0].name : npcName(mates![k].name));
+  const nm = (x: Build, k: 0 | 1) => (mine && k === 0 ? x.name : npcName(x.name)) + (mates ? ` ＆ ${mate(k)}` : '');
+  return [nm(a, 0), nm(b, 1)];
+}
 
 /**
  * el の中身を、この試合の VS の札に書き換える。names = 左右の名前（表示用）、mood = 机の上の時間帯。
