@@ -5,22 +5,22 @@
  * 見せ方の流れ（演出は再生の側だけで、試合の結果は変えない）:
  * 試合前の寄り（VS） → 再生 → 決着の直前はスロー → 勝ち負けの動き → 結果カード
  */
-import type { BattleEvent, Build, StageKey, Winner } from '@toybot/types';
+import type { BattleEvent, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { ENGINE_VERSION, sim, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS, type Match } from '@toybot/render';
 import { PlaybackPace } from './playback-pace';
-import { fillIntro } from './battle-intro';
+import { fillIntro, namesOf } from './battle-intro';
 import { HandInput } from './hand-input';
 import { LiveBattle, recordOf, type MatchInput } from './live-battle';
 import { Hud } from './hud';
-import { getLang, npcName, t, type Lang, type UiKey } from './i18n';
+import { getLang, t, type Lang, type UiKey } from './i18n';
 import { renderResult, type SideStats } from './result';
 import { keepReview, reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced, settings } from './settings';
-import { guidePlayedCount, manualUnlocked } from './guide';
+import { guidePlayedCount, liveHintText, manualUnlocked } from './guide';
 import { BattleAudio } from './audio/battle-audio';
 import { sound } from './audio/player';
 import type { MusicKey } from './audio/sounds';
@@ -149,18 +149,11 @@ export class BattleScreen {
     window.addEventListener('pagehide', () => this.live && this.endLive());
   }
 
-  /** 下の帯の一言: 自分で動かしている間と、手を離している間（作戦どおり）で言い分ける */
+  /** 下の帯の一言: 自分で動かしている間と、手を離している間（作戦どおり）で言い分ける（guide.ts） */
   private liveHint(driving: boolean, force = false): void {
     if (driving === this.drove && !force) return;
     this.drove = driving;
-    // 未解放の自分の試合は作戦の働きを見る案内。観戦・再生では出さない
-    $('liveHint').textContent = driving
-      ? t('liveOn')
-      : this.live
-        ? t('liveHint')
-        : this.mine && !this.replaying && !manualUnlocked()
-          ? t('autoHint')
-          : '';
+    $('liveHint').textContent = liveHintText(driving, !!this.live, this.mine, this.replaying);
   }
 
   /** 試合の画面を出る。手で動かす試合の途中なら、残りを作戦どおりに計算して結果にしてから出る */
@@ -347,18 +340,9 @@ export class BattleScreen {
     this.labels();
   }
 
-  /** 左右の名前（表示用）。チーム戦は「自分 ＆ 相棒」の形で 1 行にする */
-  private names(): [string, string] {
-    const { a, b, mates } = this.rec!.input;
-    const mate = (k: 0 | 1) => (k === 0 && this.mateMine ? mates![0].name : npcName(mates![k].name));
-    const nm = (x: Build, k: 0 | 1) =>
-      (this.mine && k === 0 ? x.name : npcName(x.name)) + (mates ? ` ＆ ${mate(k)}` : '');
-    return [nm(a, 0), nm(b, 1)];
-  }
-
   /** 試合前の VS の札（battle-intro.ts）。寄りを飛ばす設定のときは出さない */
   private renderIntro(): void {
-    fillIntro(this.introEl, this.rec!, this.names(), this.mood);
+    fillIntro(this.introEl, this.rec!, namesOf(this.rec!, this.mine, this.mateMine), this.mood);
     this.introEl.hidden = this.intro <= 0;
     this.hud.setVisible(this.intro <= 0);
   }
@@ -385,7 +369,7 @@ export class BattleScreen {
         out: rec.events?.some((e) => (e as { out?: boolean }).out),
         mine: this.mine,
         team: !!rec.input.mates,
-        names: this.names(),
+        names: namesOf(rec, this.mine, this.mateMine),
         stats: this.stats,
         note: this.note,
         promo: this.promo,

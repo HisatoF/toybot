@@ -96,6 +96,12 @@ export function saveSettings(s: Settings): void {
 
 export const settings = (): Settings => current;
 
+/** 起動時の移行（ADR-210）: 変わったときだけ保存し直す。played・started の意味は migrateManual と同じ */
+export function applyManualMigration(played: number, started: boolean): void {
+  const migrated = migrateManual(settings(), played, started);
+  if (migrated !== settings()) saveSettings(migrated);
+}
+
 /** 動きを減らすか（設定が auto なら端末の設定に従う） */
 export function motionReduced(): boolean {
   if (current.motion !== 'auto') return current.motion === 'on';

@@ -6,7 +6,7 @@
 import { GAME_DATA } from '@toybot/data';
 import type { Build } from '@toybot/types';
 import { ROLES } from '@toybot/types';
-import type { UiKey } from './i18n';
+import { t, type UiKey } from './i18n';
 import { settings } from './settings';
 
 const KEY = 'toybot.guide.v1';
@@ -39,6 +39,17 @@ export const guidePlayedCount = (): number => load().played ?? 0;
 /** 「自分で動かす」が開いているか: 自分の試合を1試合終えた、リーグが進んでいる、または自分で設定を選んだ（ADR-210） */
 export const manualUnlocked = (started = false): boolean =>
   guidePlayedCount() >= 1 || started || settings().manualPicked;
+
+/**
+ * 試合の下帯の一言（ADR-210）: 自分で動かしている間と、手を離している間（作戦どおり）で言い分ける。
+ * 未解放の自分の試合は作戦の働きを見る案内。観戦・再生では出さない
+ */
+export function liveHintText(driving: boolean, live: boolean, mine: boolean, replaying: boolean): string {
+  if (driving) return t('liveOn');
+  if (live) return t('liveHint');
+  return mine && !replaying && !manualUnlocked() ? t('autoHint') : '';
+}
+
 /** 解放の案内を出した（もう出さない） */
 export const guideManualShown = (): void => save({ ...load(), manualShown: true });
 /** 相手の下見の札を開いた */
