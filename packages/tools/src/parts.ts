@@ -49,4 +49,5 @@ for (const [key, me] of variants()) {
       }
   rows.push(`| ${key} | ${Math.round((w / n) * 100)}% | ${Math.round(dealt / n)} | ${hits}/${shots} |`);
 }
+console.log('装置の数字は、攻撃チップ「いつでも → 設置物を置く」を入れた前提（ADR-212）');
 console.log(rows.join('\n'));
