@@ -14,7 +14,16 @@ import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
-import { ACTIONS_EN, AIMS_EN, CHASSIS_DESC_EN, CHASSIS_EN, CONDS_EN, PARTS_EN, PART_BONUS_EN, PART_DESC_EN } from './i18n-en';
+import {
+  ACTIONS_EN,
+  AIMS_EN,
+  CHASSIS_DESC_EN,
+  CHASSIS_EN,
+  CONDS_EN,
+  PARTS_EN,
+  PART_BONUS_EN,
+  PART_DESC_EN,
+} from './i18n-en';
 
 export type Lang = 'ja' | 'en';
 

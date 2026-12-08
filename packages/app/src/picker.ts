@@ -24,7 +24,18 @@ import { shopTiles } from './shop-tiles';
 import { traitRoom, traitTags } from './trait-ui';
 import { unlockTag } from './unlock-tag';
 import { armNums, cell, chassisNums, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
-import { actionName, chassisName, comboName, chassisDesc, partDesc, frameName, partName, quirkText, t, type UiKey } from './i18n';
+import {
+  actionName,
+  chassisName,
+  comboName,
+  chassisDesc,
+  partDesc,
+  frameName,
+  partName,
+  quirkText,
+  t,
+  type UiKey,
+} from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);

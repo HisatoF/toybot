@@ -20,7 +20,15 @@ describe('英語名の表', () => {
     expect(Object.keys(PART_DESC_EN).sort()).toEqual(partKeys);
     for (const k of partKeys) expect(PART_DESC_EN[k].length, k).toBeGreaterThan(0);
     expect(Object.keys(CHASSIS_DESC_EN).sort()).toEqual(Object.keys(GAME_DATA.chassis).sort());
-    const bonusJa = [...new Set(Object.values(GAME_DATA.parts).flatMap((ps) => Object.values(ps).map((p) => p.bt).filter(Boolean)))];
+    const bonusJa = [
+      ...new Set(
+        Object.values(GAME_DATA.parts).flatMap((ps) =>
+          Object.values(ps)
+            .map((p) => p.bt)
+            .filter(Boolean),
+        ),
+      ),
+    ];
     for (const bt of bonusJa) expect(PART_BONUS_EN[bt as string]?.length, bt as string).toBeGreaterThan(0);
   });
   it('パーツの挙動のタグ（ADR-206）は、データの鍵と同じだけあり、名前と手がかりの文がある', () => {
