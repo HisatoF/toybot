@@ -9,6 +9,7 @@ import { blastProps } from './loose';
 import { losOK } from './queries';
 import { foe, hunterOf } from './team';
 import { drive, type DriveMode } from './drive';
+import { facingOK, partArc } from './facing';
 import { escapeWall, handAct, moveDir, steer } from './steer';
 import type { PaceRule } from '@toybot/types';
 import type { Machine } from './state';
@@ -130,7 +131,8 @@ export function thinkAndSteer(ctx: World): void {
           me.focusCd = 6;
           me.uses++;
         }
-        if (ata === 'finish') {
+        // 締めの一発も発射角を通る（ADR-211）。向きが合っていない間は撃たず、連鎖も再使用待ちも消費しない
+        if (ata === 'finish' && facingOK(ctx, me, en.x, en.y, partArc(ctx, me.s.p.sub))) {
           const sb = me.s.p.sub,
             ch = ctx.t - me.lastHit <= 1.5 ? Math.min(me.chainN, sb.maxChain) : 0;
           me.scd = sb.cd;

@@ -127,6 +127,8 @@ export interface Part {
   dmg?: number;
   cd?: number;
   aim?: number;
+  /** 撃てる向きの広さ（度、砲の向きからの許容半角。ADR-211）。未指定は rules.facing.arc。近接主武器の未指定はその2倍 */
+  arc?: number;
   bounce?: number;
   beam?: boolean;
   melee?: boolean;
