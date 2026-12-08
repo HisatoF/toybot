@@ -6,7 +6,7 @@
  */
 import { GAME_DATA } from '@toybot/data';
 import type { FrameSize, Part } from '@toybot/types';
-import { partName, t, type UiKey } from './i18n';
+import { bonusText, partName, t, type UiKey } from './i18n';
 
 /** レーダーチャートの軸1本: 見出し・値（0〜1）・今付けている物の値 */
 export interface Axis {
@@ -80,7 +80,7 @@ export function armRows(part: Part, p: Part): [string, string][] {
     ['spMax', p.max ? String(p.max) : null],
   ];
   const out = rows.filter((r): r is [UiKey, string] => r[1] !== null).map(([k, v]): [string, string] => [t(k), v]);
-  if (part.fit && part.bt) out.push([`${part.fit}${t('spFit')}`, part.bt]);
+  if (part.fit && part.bt) out.push([`${part.fit}${t('spFit')}`, bonusText(part.bt)]);
   return out;
 }
 

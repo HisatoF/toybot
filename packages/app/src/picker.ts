@@ -24,7 +24,18 @@ import { shopTiles } from './shop-tiles';
 import { traitRoom, traitTags } from './trait-ui';
 import { unlockTag } from './unlock-tag';
 import { armNums, cell, chassisNums, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
-import { actionName, chassisName, comboName, descText, frameName, partName, quirkText, t, type UiKey } from './i18n';
+import {
+  actionName,
+  chassisName,
+  comboName,
+  chassisDesc,
+  partDesc,
+  frameName,
+  partName,
+  quirkText,
+  t,
+  type UiKey,
+} from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -123,7 +134,7 @@ export class PartPicker {
           nums: compare(chassisNums(s), baseNums),
           cost: [],
           lines: [
-            descText(c.d),
+            chassisDesc(k, c.d),
             acts.length ? `${t('acts')}: ${acts.join('・')}` : '',
             s.armor > 0 ? t('armorHelp') : '',
           ],
@@ -167,7 +178,7 @@ export class PartPicker {
       const on = worn && b[slot] === k;
       const patch = equipPlain(b, slot, k);
       const s = on ? cur : stats(GAME_DATA, { ...b, ...patch });
-      const lines = [descText(part.d)];
+      const lines = [partDesc(k, part.d)];
       if (part.act) lines.push(`${t('acts')}: ${actionName(part.act, GAME_DATA.actions[part.act]?.name ?? part.act)}`);
       items.push(
         this.shopEntry(`${slot}.${k}`, {
@@ -319,7 +330,7 @@ export class PartPicker {
         { k: 'weight', txt: String(part.w), v: part.w },
         { k: 'output', txt: String(out), v: out },
       ],
-      lines: [descText(part.d)],
+      lines: [partDesc(l.part, part.d)],
       traits: traitsOf(slot, part),
       arm: true,
       tags,
