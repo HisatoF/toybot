@@ -7,12 +7,15 @@ import { GAME_DATA } from '@toybot/data';
 import type { Build } from '@toybot/types';
 import { ROLES } from '@toybot/types';
 import type { UiKey } from './i18n';
+import { settings } from './settings';
 
 const KEY = 'toybot.guide.v1';
 interface Saved {
   played?: number;
   scouted?: boolean;
   off?: boolean;
+  /** 「自分で動かす」が開いた案内を出したか（ADR-210） */
+  manualShown?: boolean;
 }
 function load(): Saved {
   try {
@@ -31,6 +34,13 @@ function save(x: Saved): void {
 
 /** 自分の試合を1つ終えた */
 export const guidePlayed = (): void => save({ ...load(), played: (load().played ?? 0) + 1 });
+/** 自分の試合を終えた数 */
+export const guidePlayedCount = (): number => load().played ?? 0;
+/** 「自分で動かす」が開いているか: 自分の試合を1試合終えた、リーグが進んでいる、または自分で設定を選んだ（ADR-210） */
+export const manualUnlocked = (started = false): boolean =>
+  guidePlayedCount() >= 1 || started || settings().manualPicked;
+/** 解放の案内を出した（もう出さない） */
+export const guideManualShown = (): void => save({ ...load(), manualShown: true });
 /** 相手の下見の札を開いた */
 export const guideScouted = (): void => save({ ...load(), scouted: true });
 /** 案内を閉じた（もう出さない） */
@@ -40,10 +50,14 @@ export const guideOff = (): void => save({ ...load(), off: true });
 export const usesRead = (b: Build): boolean =>
   ROLES.some((r) => b.chips[r].some((c) => GAME_DATA.conditions[c.if]?.g === '読む'));
 
-export type GuideStep = 'fight' | 'scout' | 'read' | 'shop';
+export type GuideStep = 'fight' | 'manual' | 'scout' | 'read' | 'shop';
 /** 案内の1歩: 文と、押したときの行き先 */
-export const GUIDE: Record<GuideStep, { text: UiKey; go: UiKey; to: 'versus' | 'garage' | 'shop' }> = {
+export const GUIDE: Record<
+  GuideStep,
+  { text: UiKey; go: UiKey; to: 'versus' | 'garage' | 'shop' | 'settings' }
+> = {
   fight: { text: 'gdFight', go: 'gdToVersus', to: 'versus' },
+  manual: { text: 'gdManual', go: 'gdToSettings', to: 'settings' },
   scout: { text: 'gdScout', go: 'gdToVersus', to: 'versus' },
   read: { text: 'gdRead', go: 'gdToGarage', to: 'garage' },
   shop: { text: 'gdShop', go: 'gdToShop', to: 'shop' },
@@ -58,6 +72,8 @@ export function nextStep(b: Build, bought: boolean, started = false): GuideStep 
   if (s.off) return null;
   // started: リーグがもう進んでいる（案内を入れる前から遊んでいる人に「まず1試合」は出さない）
   if (!s.played && !started) return 'fight';
+  // 解放の案内は1回だけ。既存プレイヤー（リーグ進行あり・自分で設定を選んだ）には出さない
+  if (!s.manualShown && !started && !settings().manualPicked) return 'manual';
   if (!s.scouted) return 'scout';
   if (!usesRead(b)) return 'read';
   if (!bought) return 'shop';

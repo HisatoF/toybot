@@ -20,6 +20,7 @@ import { renderResult, type SideStats } from './result';
 import { keepReview, reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced, settings } from './settings';
+import { guidePlayedCount, manualUnlocked } from './guide';
 import { BattleAudio } from './audio/battle-audio';
 import { sound } from './audio/player';
 import type { MusicKey } from './audio/sounds';
@@ -61,6 +62,8 @@ export interface MatchSetup extends MatchInput {
   backLabel?: string;
   /** 流す BGM（ADR-173、audio/scene-music.ts）。なければ 1周目の対戦の曲 */
   music?: MusicKey;
+  /** 動かすのは自分が前提のモード（勝ち抜き戦・チーム戦）。解放済みなら設定によらず手で動かす */
+  manual?: boolean;
 }
 
 export class BattleScreen {
@@ -113,6 +116,8 @@ export class BattleScreen {
   private setup: MatchSetup | null = null;
   private shown: Match | null = null;
   private drove = false;
+  /** 自分の初試合か（結果の振り返りをコーチがあっても開く、ADR-210） */
+  private firstMatch = false;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ）。onAgain: 自分の試合の後の「次の試合」 */
   constructor(
@@ -148,7 +153,14 @@ export class BattleScreen {
   private liveHint(driving: boolean, force = false): void {
     if (driving === this.drove && !force) return;
     this.drove = driving;
-    $('liveHint').textContent = t(driving ? 'liveOn' : 'liveHint');
+    // 未解放の自分の試合は作戦の働きを見る案内。観戦・再生では出さない
+    $('liveHint').textContent = driving
+      ? t('liveOn')
+      : this.live
+        ? t('liveHint')
+        : this.mine && !this.replaying && !manualUnlocked()
+          ? t('autoHint')
+          : '';
   }
 
   /** 試合の画面を出る。手で動かす試合の途中なら、残りを作戦どおりに計算して結果にしてから出る */
@@ -223,7 +235,9 @@ export class BattleScreen {
     this.replaying = false;
     this.mood = m.mood ?? 0;
     this.setup = m;
-    this.live = m.mine && settings().manual ? new LiveBattle(m) : null;
+    this.firstMatch = !!m.mine && !m.mates && guidePlayedCount() === 0;
+    this.live =
+      m.mine && manualUnlocked() && (m.manual || settings().manual) ? new LiveBattle(m) : null;
     if (!this.live) return this.settle(sim(GAME_DATA, m.a, m.b, m.stage, m.seed, true, undefined, m.mates));
     // 手で動かす試合: 最初のフレームだけの記録で画面を用意する。結果は終わってから受け取る（endLive）
     const x = this.live.result();
@@ -379,6 +393,7 @@ export class BattleScreen {
         coach: this.coach,
         back: this.mine && this.replaying ? t(this.backKey) : this.setup?.backLabel,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
+        reviewOpen: this.firstMatch,
       },
       () => this.onNext(),
       () => this.replay(),

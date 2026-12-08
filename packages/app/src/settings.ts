@@ -12,15 +12,16 @@ export interface Settings {
   /** 試合中、足元にいまの動きの向き（詰める・保つ・回り込む・離れる）を出す（ADR-115） */
   intent: boolean;
   /**
-   * 自分の試合で、自分のマシンの移動を自分で動かせるようにする（最初から入）。
+   * 自分の試合で、自分のマシンの移動を自分で動かせる補助操作（既定は切。自分の試合を1試合終えると開く、ADR-210）。
    * 動かしている間だけ自分で動き、手を離すと作戦チップどおりに動く。動かせるのは移動だけで、攻撃・防御は作戦チップのまま。
-   * 切にすると、試合は先に全部計算して再生する（巻き戻し・早送りが最初から使える）。
+   * 切のとき、試合は先に全部計算して再生する（巻き戻し・早送りが最初から使える）。
    * hisato:「設定の有無で、バトル中自機を動かせるようにして。」「デフォルトは操作できるようにしておこう。」
+   * → 2026-12-08 の決定（核は「作戦を組んで勝つ」）で上書き。初試合は作戦のみ、手動は解放制の補助になった。
    */
   manual: boolean;
   /**
-   * 「自分で動かす」を、設定の窓で自分で選んだか。
-   * 最初の状態が「切」だった頃に保存された値は、自分で選んだ物とは限らないので使わない（最初の状態 = 入にする）
+   * 「自分で動かす」を、設定の窓で自分で選んだか。自分で選んだ値だけを尊重する
+   * （選んでいない保存値は既定の切。試合済みの既存プレイヤーは migrateManual で実効値を維持する）
    */
   manualPicked: boolean;
   /** 音量（0・25・50・75・100）。全体・BGM・効果音。実際の大きさは 全体×各項目 */
@@ -39,7 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   motion: 'auto',
   shake: true,
   intent: true,
-  manual: true,
+  manual: false,
   manualPicked: false,
   master: 100,
   bgm: 50,
@@ -60,6 +61,15 @@ export function sanitizeSettings(x: unknown): Settings {
     bgm: isStep(o.bgm) ? o.bgm : DEFAULT_SETTINGS.bgm,
     se: isStep(o.se) ? o.se : DEFAULT_SETTINGS.se,
   };
+}
+
+/**
+ * 既存プレイヤーの移行（ADR-210）: 試合済み（played >= 1）かリーグが進んでいて、まだ自分で選んでいない人は、
+ * 今までの実効値（入）を自分で選んだ値として保存し直し、体感を変えない。新規・未試合は既定の切のまま。
+ */
+export function migrateManual(s: Settings, played: number, started: boolean): Settings {
+  if (s.manualPicked || (played < 1 && !started)) return s;
+  return { ...s, manual: true, manualPicked: true };
 }
 
 let current: Settings = DEFAULT_SETTINGS;
