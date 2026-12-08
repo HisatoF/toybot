@@ -83,6 +83,21 @@ describe('向きと背後', () => {
     expect(closeMul(ctx, src, near, 'bomb')).toBe(1);
   });
 
+  it('近接主武器のDPSは射撃主武器より高い（ADR-211追補。詰める代償への報酬）', () => {
+    const dps = (k: string) => {
+      const p = GAME_DATA.parts.main[k];
+      return p.dmg! / p.cd!;
+    };
+    // ダメージ側で上げた値。再使用待ちは変えていない
+    expect(dps('upper')).toBeCloseTo(18.75);
+    expect(dps('hammer')).toBeCloseTo(40);
+    expect(dps('drill')).toBeCloseTo(50);
+    expect(dps('pile')).toBeCloseTo(100 / 3);
+    // 射撃の代表（全弾命中・溜め込みでもこの程度）より、近接は張り付いた分だけ高い
+    expect(dps('upper')).toBeGreaterThan(30 / (1.4 + 0.3)); // ロングライフル
+    expect(dps('hammer')).toBeGreaterThan((6.5 * 3) / (0.9 + 0.16)); // ポップブラスター
+  });
+
   it('向きの規則がなければ、記録に向きは入らず、横・背後の当たりも出ない', () => {
     const off: GameData = JSON.parse(JSON.stringify(GAME_DATA));
     delete off.rules.facing;
