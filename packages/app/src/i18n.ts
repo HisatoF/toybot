@@ -14,7 +14,7 @@ import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
-import { ACTIONS_EN, AIMS_EN, CHASSIS_EN, CONDS_EN, PARTS_EN } from './i18n-en';
+import { ACTIONS_EN, AIMS_EN, CHASSIS_DESC_EN, CHASSIS_EN, CONDS_EN, PARTS_EN, PART_BONUS_EN, PART_DESC_EN } from './i18n-en';
 
 export type Lang = 'ja' | 'en';
 
@@ -410,7 +410,15 @@ export function itemName(key: string): string {
 }
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 export const emblemName = (key: string): string => (EMBLEMS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
-/** 日本語だけの説明文（データの d）。英語では出さない（データ側の多言語化は段階3） */
+/** パーツの説明文（データの d）。英語は i18n-en の PART_DESC_EN */
+export const partDesc = (key: string, ja: string | undefined): string =>
+  lang === 'en' ? (PART_DESC_EN[key] ?? '') : (ja ?? '');
+/** 車体の説明文（データの d）。英語は i18n-en の CHASSIS_DESC_EN */
+export const chassisDesc = (key: string, ja: string | undefined): string =>
+  lang === 'en' ? (CHASSIS_DESC_EN[key] ?? '') : (ja ?? '');
+/** 向きが合うときの利点（データの bt）。英語は i18n-en の PART_BONUS_EN */
+export const bonusText = (ja: string): string => (lang === 'en' ? (PART_BONUS_EN[ja] ?? '') : ja);
+/** 旧来の説明文（鍵が分からない所用）。パーツ・車体は partDesc / chassisDesc を使う */
 export const descText = (ja: string | undefined): string => (lang === 'en' ? '' : (ja ?? ''));
 const LEAGUES_EN: Record<string, string> = {
   tin: 'Tin League',
