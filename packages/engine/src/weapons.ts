@@ -32,8 +32,7 @@ export function fireWeapons(ctx: World): void {
     // 向きと背後（ADR-169、発射角の統一はADR-211）: 砲は狙う所へ旋回の速さでしか向き直れず、
     // 撃つ物（主・サブの射撃）は、そのパーツの arc の内に狙いがあるときだけ撃てる
     // 溜めている間は溜め始めの狙いへ向いたまま（溜め終わりの一発はその向きへ出る）
-    if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile'))
-      turnFace(ctx, me, me.aimX, me.aimY);
+    if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile')) turnFace(ctx, me, me.aimX, me.aimY);
     else turnFace(ctx, me, tgM.x, tgM.y);
     const aimed = facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w));
     const subAimed = facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb));

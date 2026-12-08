@@ -31,17 +31,9 @@ export function partArc(ctx: World, part: { arc?: number; melee?: boolean }): nu
 }
 
 /** 狙う所が、そのパーツを撃てる向きの内にあるか（向きの規則がなければいつも撃てる） */
-export function facingOK(
-  ctx: World,
-  me: Machine,
-  tx: number,
-  ty: number,
-  arcDeg?: number,
-): boolean {
+export function facingOK(ctx: World, me: Machine, tx: number, ty: number, arcDeg?: number): boolean {
   if (!ctx.facing || me.face === undefined) return true;
-  return (
-    Math.abs(diff(Math.atan2(ty - me.y, tx - me.x), me.face)) <= (arcDeg ?? ctx.facing.arc) * DEG
-  );
+  return Math.abs(diff(Math.atan2(ty - me.y, tx - me.x), me.face)) <= (arcDeg ?? ctx.facing.arc) * DEG;
 }
 
 /** 近距離の報酬（ADR-211）: 近くで入った主武器・締めの一発の傷の倍率。それ以外は1 */
