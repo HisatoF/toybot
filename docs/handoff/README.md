@@ -7,9 +7,10 @@
 1. [decisions.md](decisions.md): 何を作っているか、決まっていることと、その考え方
 2. [working-agreements.md](working-agreements.md): hisato の好みと開発のルール（判断に迷ったらここ）
 3. [status.md](status.md): 今動いている作業と残っている宿題
-4. [docs/adr/](../adr/README.md): 決定（ADR）の一覧と本文。正本はここ
-5. [wiki/](../../wiki/README.md): 今の遊びの決まり・一覧・手順（データから作る一覧つき）
-6. リポジトリの [README.md](../../README.md)（パッケージ構成と使い方）と [CLAUDE.md](../../CLAUDE.md)（コードを直すときの決まり）
+4. [evaluation-2026-12-08.md](evaluation-2026-12-08.md): 第三者評価（62/100）と改善（P0/P1/P2）の実施状況
+5. [docs/adr/](../adr/README.md): 決定（ADR）の一覧と本文。正本はここ
+6. [wiki/](../../wiki/README.md): 今の遊びの決まり・一覧・手順（データから作る一覧つき）
+7. リポジトリの [README.md](../../README.md)（パッケージ構成と使い方）と [CLAUDE.md](../../CLAUDE.md)（コードを直すときの決まり）
 
 ## 一言でいうと
 
