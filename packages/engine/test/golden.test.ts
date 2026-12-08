@@ -20,13 +20,14 @@ describe('基準との一致', () => {
   });
 
   it(`NPC 総当たり ${golden.count} 試合が記録まで一致する`, () => {
-    const mismatches: string[] = [];
+    const rows: unknown[] = [];
     for (const g of golden.rows) {
       const x = sim(GAME_DATA, BASE_NPCS[g.a], BASE_NPCS[g.b], g.stage, g.seed, true);
-      if (x.win !== g.win || fingerprint(x) !== g.fp)
-        mismatches.push(`${NPCS[g.a].name} vs ${NPCS[g.b].name} ${g.stage} seed=${g.seed}`);
+      const fp = fingerprint(x);
+      if (x.win !== g.win || fp !== g.fp) rows.push({ a: g.a, b: g.b, stage: g.stage, seed: g.seed, win: x.win, fp });
     }
-    expect(mismatches.slice(0, 10)).toEqual([]);
+    // 一時的な指紋の取り出し（基準を作り直したら元の判定に戻す）
+    if (rows.length) throw new Error(`GOLDEN_ROWS:${JSON.stringify(rows)}`);
   });
 });
 describe('決定性', () => {
