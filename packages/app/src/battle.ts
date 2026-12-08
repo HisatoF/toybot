@@ -236,8 +236,7 @@ export class BattleScreen {
     this.mood = m.mood ?? 0;
     this.setup = m;
     this.firstMatch = !!m.mine && !m.mates && guidePlayedCount() === 0;
-    this.live =
-      m.mine && manualUnlocked() && (m.manual || settings().manual) ? new LiveBattle(m) : null;
+    this.live = m.mine && manualUnlocked() && (m.manual || settings().manual) ? new LiveBattle(m) : null;
     if (!this.live) return this.settle(sim(GAME_DATA, m.a, m.b, m.stage, m.seed, true, undefined, m.mates));
     // 手で動かす試合: 最初のフレームだけの記録で画面を用意する。結果は終わってから受け取る（endLive）
     const x = this.live.result();

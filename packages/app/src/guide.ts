@@ -52,10 +52,7 @@ export const usesRead = (b: Build): boolean =>
 
 export type GuideStep = 'fight' | 'manual' | 'scout' | 'read' | 'shop';
 /** 案内の1歩: 文と、押したときの行き先 */
-export const GUIDE: Record<
-  GuideStep,
-  { text: UiKey; go: UiKey; to: 'versus' | 'garage' | 'shop' | 'settings' }
-> = {
+export const GUIDE: Record<GuideStep, { text: UiKey; go: UiKey; to: 'versus' | 'garage' | 'shop' | 'settings' }> = {
   fight: { text: 'gdFight', go: 'gdToVersus', to: 'versus' },
   manual: { text: 'gdManual', go: 'gdToSettings', to: 'settings' },
   scout: { text: 'gdScout', go: 'gdToVersus', to: 'versus' },
