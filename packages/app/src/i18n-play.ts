@@ -22,9 +22,14 @@ export const PLAY = {
   // はじめての案内（ホームの上の「次の一歩」）
   gdTitle: { ja: 'つぎの一歩', en: 'Next step' },
   gdFight: {
-    ja: 'まずは1試合。マシンは作戦どおりに自分で動きます。挑戦して、動きを見てみましょう。',
-    en: 'Start with one match. Your machine acts on its own tactics. Challenge someone and watch.',
+    ja: 'まずは1試合。マシンは組んだ作戦どおりに、完全オートで戦います。挑戦して、作戦がどう働くか見てみましょう。',
+    en: 'Start with one match. Your machine fights fully automatically, exactly as your tactics say. Challenge someone and watch the plan work.',
   },
+  gdManual: {
+    ja: '『自分で動かす』が開きました。設定で入れると、移動だけ自分で動かせます。勝敗を決めるのは作戦のままです。',
+    en: 'Driving is unlocked. Turn it on in Settings to steer movement only — tactics still decide the match.',
+  },
+  gdToSettings: { ja: '設定へ', en: 'To Settings' },
   gdScout: {
     ja: '次の相手を下見しましょう。リーグ戦の画面の「相手を見る」で、得意な距離と装備が分かります。',
     en: 'Scout your next rival. "Scout" on the League screen shows their best range and loadout.',

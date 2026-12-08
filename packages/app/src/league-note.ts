@@ -29,3 +29,9 @@ export function leagueNote(
   if (win !== 0) return t('tryAgain');
   return `${t('toPromote')}${lg.npcs.length - now.beaten}${t('people')}`;
 }
+
+/** 結果の札の上に大きく出す昇格・制覇の見出し（なければ undefined） */
+export function promoLabel(o: Outcome | undefined): string | undefined {
+  if (o?.champion) return t('champion');
+  return o?.promotedTo ? leagueName(o.promotedTo.key, o.promotedTo.name) + t('promoted') : undefined;
+}
