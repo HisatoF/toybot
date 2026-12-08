@@ -144,11 +144,7 @@ export function fireWeapons(ctx: World): void {
           shoot(true);
         else me.cd = w.cd * 0.5;
       } else {
-        if (
-          d <= sb.range * 1.1 &&
-          facingOK(ctx, me, me.aimX, me.aimY, partArc(ctx, sb)) &&
-          losOK(ctx, me, en)
-        )
+        if (d <= sb.range * 1.1 && facingOK(ctx, me, me.aimX, me.aimY, partArc(ctx, sb)) && losOK(ctx, me, en))
           fireSub(true);
         else me.scd = sb.cd * 0.5;
       }
