@@ -40,10 +40,10 @@ export const TIPS = {
     ja: '半回転にかかる時間は S {s}・M {m}・L {l}。|遅いと、回り込まれて背後を取られやすい。',
     en: 'A half turn takes S {s}, M {m}, L {l}.|Slow turners get flanked and hit from behind.',
   },
-  tipArcT: { ja: '主武器は正面にしか撃てない', en: 'Main weapons fire forward' },
+  tipArcT: { ja: '武器は砲の正面にしか撃てない', en: 'Weapons fire forward' },
   tipArcB: {
-    ja: '主武器は、砲の向きから左右 {arc} の内にいる相手だけを撃つ。|サブ武器と置く物は、向きに関係なく使える。',
-    en: 'Main weapons only fire at rivals within {arc} either side of the gun.|Sub weapons and placed devices work in any direction.',
+    ja: '主武器とサブ武器は、砲の向きから左右 {arc} の内にいる相手だけを撃つ（近接は広め）。|砲はすぐには向き直れないので、回り込むと撃たれない時間ができる。置く物は向きに関係なく使える。',
+    en: 'Main and sub weapons only fire at rivals within {arc} either side of the gun (wider for melee).|Guns turn slowly, so circling a rival buys time when it cannot shoot. Placed devices work in any direction.',
   },
   tipReadT: { ja: '溜めを読んで避ける', en: 'Read the wind-up' },
   tipReadB: {

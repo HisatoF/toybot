@@ -70,6 +70,16 @@ describe('向きと背後', () => {
     expect(fr.M.turn!).toBeGreaterThan(fr.L.turn!);
   });
 
+  it('回り込まれると砲が置いていかれる（発射角が効く速さ、ADR-213）', () => {
+    const fr = GAME_DATA.frames;
+    // S が自分の速さで 100 の距離を回ると、方角は毎秒 spd/100 ラジアン動く。M・L の砲はそれより遅い
+    const orbit = ((fr.S.spd / 100) * 180) / Math.PI;
+    expect(fr.M.turn!).toBeLessThan(orbit);
+    expect(fr.L.turn!).toBeLessThan(orbit);
+    // 車体の回る速さは砲より速いまま（進む向きへ回る動きは鈍らせない）
+    expect(GAME_DATA.rules.drive!.turn).toBeGreaterThan(1);
+  });
+
   it('近距離の報酬: 近くで入った主武器・締めの一発だけ傷が増える（ADR-211）', () => {
     const src = mach(150);
     const near = { x: 300 + (F.closeRange! - 1), y: 300 } as unknown as Machine;

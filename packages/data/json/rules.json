@@ -145,7 +145,7 @@
     "backDeg": 120,
     "hold": 0.4,
     "nudge": 0.6,
-    "turn": 2
+    "turn": 5
   },
   "push": {
     "minRatio": 1.5,
