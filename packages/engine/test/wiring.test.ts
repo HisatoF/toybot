@@ -1,7 +1,7 @@
 // 機能接続テスト: 効果処理があるのに「装備→発動条件→効果適用」の接続・条件・範囲の欠陥で
 // 機能しない問題（発射角の迂回、装置が装備だけでは発動しない等）を CI で検出するための一式。
-// 仕様と実装が乖離している既知の欠陥は it.fails で固定する: 修正されるとこのテストが落ちるので、
-// そのとき it.fails を外して通常のテストにすること（黙って直る／黙って壊れる、の両方を防ぐ）。
+// 当初 it.fails で固定した既知の欠陥（発射角の迂回、装置の need 漏れ）は
+// #64・#65 で修正済みのため、現在はすべて通常のテストとして固定している。
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
 import type { Build, Slot } from '@toybot/types';
