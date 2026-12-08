@@ -14,6 +14,7 @@ import { fireFx } from './fx-fire';
 import { finaleFx, machineFx, paintsOf, specialFx } from './fx-machines';
 import { fxMotion } from './motion';
 import { quirkFx } from './fx-quirks';
+import { meleeFx } from './fx-melee';
 import type { FxEvent, FxOut, FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
@@ -312,6 +313,7 @@ export function drawEffects(S: FxScene): FxOut {
   }
 
   fireFx(S);
+  bump(meleeFx(S));
   machineFx(S);
   const fin = finaleFx(S);
   if (S.post > 0 && (S.win === 0 || S.win === 1)) cheer = Math.max(cheer, S.post < 4 ? 1 : 0.5);
