@@ -226,7 +226,7 @@
     "frame": "L",
     "main": "blaster",
     "sub": "superball",
-    "device": "turret",
+    "device": "rocketpod",
     "legs": "treads",
     "defense": "armor",
     "chips": {
@@ -250,6 +250,10 @@
           "do": "jump"
         },
         {
+          "if": "ewall",
+          "do": "sub"
+        },
+        {
           "if": "always",
           "do": "place"
         }
@@ -262,7 +266,7 @@
       "pat": "stripe",
       "em": "ring"
     },
-    "tip": "陣取って弾き出す型"
+    "tip": "ロケット砲台で陣取って弾き出す型"
   },
   {
     "name": "カクレンボ",
@@ -1243,7 +1247,7 @@
     "frame": "L",
     "main": "gatling",
     "sub": "superball",
-    "device": "mine",
+    "device": "rocketpod",
     "legs": "treads",
     "defense": "armor",
     "chips": {
@@ -1267,6 +1271,10 @@
           "do": "jump"
         },
         {
+          "if": "chain3",
+          "do": "sub"
+        },
+        {
           "if": "always",
           "do": "place"
         }
@@ -1279,7 +1287,7 @@
       "pat": "stripe",
       "em": "ring"
     },
-    "tip": "連射と地雷で陣取り、弾き出す"
+    "tip": "連射とロケット砲台で陣取り、弾き出す"
   },
   {
     "name": "カクレンボ改",
@@ -1354,7 +1362,7 @@
       ],
       "at": [
         {
-          "if": "ejustguard",
+          "if": "jread",
           "do": "focus"
         }
       ],
@@ -1369,7 +1377,7 @@
         }
       ]
     },
-    "tip": "構えが切れた隙も読む",
+    "tip": "読み勝った直後を撃つ",
     "paint": {
       "c1": "#F1EDE2",
       "c2": "#B45CD6",
@@ -1392,7 +1400,7 @@
           "do": "retreat"
         },
         {
-          "if": "hp30",
+          "if": "shrink",
           "do": "retreat"
         },
         {
@@ -1402,7 +1410,7 @@
       ],
       "at": [
         {
-          "if": "behind",
+          "if": "shrink",
           "do": "jump"
         },
         {
@@ -1716,6 +1724,10 @@
           "do": "jump"
         },
         {
+          "if": "ewall",
+          "do": "sub"
+        },
+        {
           "if": "near",
           "do": "place"
         }
@@ -1789,7 +1801,7 @@
     "chips": {
       "mv": [
         {
-          "if": "behind",
+          "if": "shrink",
           "do": "approach"
         },
         {
@@ -2020,7 +2032,7 @@
       ],
       "at": [
         {
-          "if": "always",
+          "if": "jread",
           "do": "focus"
         },
         {
@@ -2076,7 +2088,7 @@
           "do": "jump"
         },
         {
-          "if": "ejustdodge",
+          "if": "chain3",
           "do": "focus"
         }
       ],
@@ -2358,6 +2370,10 @@
     "chips": {
       "mv": [
         {
+          "if": "ewall",
+          "do": "hold"
+        },
+        {
           "if": "near",
           "do": "approach"
         },
@@ -2393,7 +2409,7 @@
   {
     "name": "ボウソウ改",
     "frame": "S",
-    "main": "scatter",
+    "main": "bow",
     "sub": "sticky",
     "device": "decoy",
     "legs": "roller",
@@ -2401,18 +2417,22 @@
     "chips": {
       "mv": [
         {
-          "if": "eguard",
-          "do": "strafe"
+          "if": "near",
+          "do": "retreat"
         },
         {
           "if": "always",
-          "do": "approach"
+          "do": "keep"
         }
       ],
       "at": [
         {
-          "if": "near",
+          "if": "jread",
           "do": "focus"
+        },
+        {
+          "if": "ejustdodge",
+          "do": "sub"
         },
         {
           "if": "ewind",
@@ -2421,7 +2441,7 @@
       ],
       "df": []
     },
-    "tip": "おとりで止めて突っ込む",
+    "tip": "おとりで止めて弓で射抜く",
     "paint": {
       "c1": "#FFC845",
       "c2": "#E04F4F",

@@ -11,7 +11,7 @@ import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
 import { UNDER_PLAY } from './nav';
 import { newCount, showcase } from './shop-screen';
-import { getLang, itemName, leagueName, lootLabel, platformLang, setLang, t, type Lang } from './i18n';
+import { getLang, itemName, lootLabel, platformLang, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
 import { npc } from './watch-build';
 import { keepMachine, MachineMenu } from './machine-menu';
@@ -38,7 +38,7 @@ import {
 import type { ShopAccess } from './shop-access';
 import { Pad } from './pad';
 import { renderPadHints, routePad, type PadContext } from './padnav';
-import { loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
+import { applyManualMigration, loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { applyZoom } from './fit-zoom';
 import { devStats } from './dev-stats';
@@ -46,9 +46,9 @@ import { extraModes } from './extra-modes';
 import { TipsPanel } from './tips-panel';
 import { sound } from './audio/player';
 import { leagueMusic, menuMusic } from './audio/scene-music';
-import { leagueNote } from './league-note';
+import { leagueNote, promoLabel } from './league-note';
 import { coachView } from './coach';
-import { guidePlayed } from './guide';
+import { guidePlayed, guidePlayedCount } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
@@ -77,6 +77,8 @@ const watching = q.has('a') || q.has('b');
 
 // リーグの進み（勝ち抜き、ADR-096・103）
 let progress = loadProgress();
+// 既存プレイヤーの移行（ADR-210）: 試合済み・未選択者は手動の実効値（入）を維持する
+applyManualMigration(guidePlayedCount(), progress.beaten > 0 || progress.league > 0);
 
 // お金と持ち物（ADR-097）
 const chassisOf = (b: Build) => chassisOfData(GAME_DATA, b);
@@ -196,12 +198,7 @@ function onResult(
   const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
   const note = x.outcome ? leagueNote(win, before.league, x.outcome, x.rewards, progress, itemName) : undefined;
   // 昇格・制覇は結果の札の上に大きく出す
-  const o = x.outcome;
-  const promo = o?.champion
-    ? t('champion')
-    : o?.promotedTo
-      ? leagueName(o.promotedTo.key, o.promotedTo.name) + t('promoted')
-      : undefined;
+  const promo = promoLabel(x.outcome);
   const coach =
     kind === 'league' ? coachView(rec.input.b.name, win === 0, garage.build, wallet.owned, coachGo) : undefined;
   return { note: [got, drop, note].filter(Boolean).join(' · ') || undefined, promo, coach };
@@ -290,7 +287,8 @@ const menus = new MenuScreens({
   price: (k) => shop.price(k),
   freePrize: () => shop.freePrize(),
   go: (d) => {
-    if (d === 'garage' || d === 'shop') {
+    if (d === 'settings') panel.open();
+    else if (d === 'garage' || d === 'shop') {
       garage.enter(d);
       show('garage');
     } else show(d);

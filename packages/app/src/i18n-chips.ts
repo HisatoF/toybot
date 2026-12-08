@@ -5,5 +5,10 @@ export const CHIPS_UI = {
   presetsMore: { ja: 'パーツが足りない見本', en: 'Presets that need a part' },
   chipIdle: { ja: '出番なし', en: 'unused' },
   chipUseHelp: { ja: '上の札ほど優先。％ は前の試合で動いていた時間', en: 'Top chip wins. % = time active last match' },
+  deviceChipTry: {
+    ja: '装置を付けていますが、置くチップがありません。このままでは置かれません: ',
+    en: 'A device is equipped but no chip places it. It will never be placed: ',
+  },
+  deviceChipAdd: { ja: '一番上に入れる', en: 'Add at top' },
   rvFix: { ja: 'この札を直しに行く', en: 'Edit this chip' },
 } as const;

@@ -19,3 +19,26 @@ describe('2周目のリーグ（ADR-118）', () => {
     expect(second.flatMap((l) => l.npcs).filter((n) => !names.has(n))).toEqual([]);
   });
 });
+
+describe('NPC の作戦幅（P1-2）', () => {
+  it('チーム専用を除く条件と、全ての行動を、NPC の誰かが使っている', () => {
+    const conds = new Set<string>();
+    const acts = new Set<string>();
+    for (const n of NPCS)
+      for (const list of Object.values(n.chips))
+        for (const c of list) {
+          conds.add(c.if);
+          acts.add(c.do);
+        }
+    const soloConds = Object.entries(GAME_DATA.conditions)
+      .filter(([, d]) => d.g !== 'チーム')
+      .map(([k]) => k);
+    expect(soloConds.filter((k) => !conds.has(k))).toEqual([]);
+    expect(Object.keys(GAME_DATA.actions).filter((k) => !acts.has(k))).toEqual([]);
+  });
+
+  it('ねらい撃ちボウとロケット砲台を使う NPC がいる', () => {
+    expect(NPCS.some((n) => n.main === 'bow')).toBe(true);
+    expect(NPCS.some((n) => n.device === 'rocketpod')).toBe(true);
+  });
+});

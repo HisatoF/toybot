@@ -6,6 +6,7 @@ import { hurtProp } from './breakable';
 import { qmul } from './quirks';
 import type { Machine } from './state';
 import { foe, nearestFoe, sameTeam } from './team';
+import { decoyOf } from './queries';
 import type { World } from './world';
 
 /** 入れ替えビーコン：撃った側と当たった側の位置を入れ替える */
@@ -98,7 +99,8 @@ export function updateShots(ctx: World): void {
         return false;
       }
     if (p.home) {
-      const want = Math.atan2(tg.y - p.y, tg.x - p.x),
+      const homeTg = decoyOf(ctx, tg) ?? tg; // 追尾弾の目当ては、おとり人形があればそちら（ADR-212）
+      const want = Math.atan2(homeTg.y - p.y, homeTg.x - p.x),
         cur = Math.atan2(p.vy, p.vx);
       let dd = want - cur;
       while (dd > Math.PI) dd -= 2 * Math.PI;

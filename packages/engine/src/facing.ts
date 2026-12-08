@@ -21,10 +21,26 @@ export function turnFace(ctx: World, me: Machine, tx: number, ty: number): void 
   me.face = Math.abs(d) <= step ? want : me.face + Math.sign(d) * step;
 }
 
-/** 狙う所が、主武器を撃てる向きの内にあるか（向きの規則がなければいつも撃てる） */
-export function facingOK(ctx: World, me: Machine, tx: number, ty: number): boolean {
+/**
+ * そのパーツで撃てる向きの広さ（度、ADR-211）。パーツの arc があればそれ、なければ rules.facing.arc。
+ * 近接主武器の未指定だけは2倍にする（回り込みながら振れるように。接近側自身が縛られる問題への手当て）
+ */
+export function partArc(ctx: World, part: { arc?: number; melee?: boolean }): number {
+  const base = ctx.facing?.arc ?? 180;
+  return part.arc ?? (part.melee ? base * 2 : base);
+}
+
+/** 狙う所が、そのパーツを撃てる向きの内にあるか（向きの規則がなければいつも撃てる） */
+export function facingOK(ctx: World, me: Machine, tx: number, ty: number, arcDeg?: number): boolean {
   if (!ctx.facing || me.face === undefined) return true;
-  return Math.abs(diff(Math.atan2(ty - me.y, tx - me.x), me.face)) <= ctx.facing.arc * DEG;
+  return Math.abs(diff(Math.atan2(ty - me.y, tx - me.x), me.face)) <= (arcDeg ?? ctx.facing.arc) * DEG;
+}
+
+/** 近距離の報酬（ADR-211）: 近くで入った主武器・締めの一発の傷の倍率。それ以外は1 */
+export function closeMul(ctx: World, src: Machine, tgt: Machine, kind: string): number {
+  const F = ctx.facing;
+  if (!F?.closeRange || !F.closeMul || (kind !== 'main' && kind !== 'finish')) return 1;
+  return Math.hypot(tgt.x - src.x, tgt.y - src.y) <= F.closeRange ? F.closeMul : 1;
 }
 
 /**

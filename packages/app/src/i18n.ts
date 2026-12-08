@@ -257,14 +257,22 @@ const UI = {
   setMotion: { ja: '動きを減らす', en: 'Reduce motion' },
   setMotionNote: { ja: 'スロー・止め・光る演出を控える', en: 'Tones down slow-mo, hit-stop and flashes' },
   setShake: { ja: '画面の揺れ', en: 'Screen shake' },
-  setManual: { ja: '自分で動かす', en: 'Drive it yourself' },
+  setManual: { ja: '自分で動かす（補助）', en: 'Drive it yourself (assist)' },
   setManualNote: {
-    ja: '動かしている間だけ自分で動かす。手を離すと作戦どおり',
-    en: 'Steer while you hold; let go and tactics drive',
+    ja: '補助操作。動かしている間だけ移動を自分で動かす。手を離すと作戦どおり。攻撃・防御は常に作戦',
+    en: 'Assist only: steer movement while you hold; let go and tactics drive. Attacks and defense always follow tactics.',
+  },
+  setManualLocked: {
+    ja: '1試合終えると開きます。まずは作戦で戦ってみましょう',
+    en: 'Unlocks after your first match. Fight on tactics first.',
   },
   liveHint: {
-    ja: '自分でも動かせます: WASD・矢印 / 左スティック / 画面をなぞる',
-    en: 'You can drive: WASD / arrows · left stick · drag',
+    ja: '作戦で戦っています（補助: WASD・矢印 / 左スティック / 画面をなぞると移動だけ自分で）',
+    en: 'Fighting on tactics (assist: WASD / arrows · left stick · drag to steer movement only)',
+  },
+  autoHint: {
+    ja: '作戦どおりに戦っています。足元の矢印と、結果の振り返りで作戦の働きが見えます',
+    en: 'Fighting on your tactics. Watch the arrows at its feet and the post-match review to see the plan work.',
   },
   liveOn: { ja: '自分で動かしています（手を離すと作戦どおり）', en: 'You are driving (let go for tactics)' },
   setIntent: { ja: '動きの向きの矢印', en: 'Movement arrows' },
