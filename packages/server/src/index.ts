@@ -11,6 +11,7 @@ export {
   rollSpecial,
   scrapLoot,
   tradeLockFor,
+  buyLookFor,
   MAX_TICKETS,
   submitSolo,
   type SubmitMeta,
@@ -19,12 +20,12 @@ export { dailyRows, logBattle, summarize } from './battle-log';
 export { ghostCard, registerGhost, type GhostCard } from './ghosts';
 export {
   matchView,
-  odds,
-  placeBet,
+  pointsIf,
+  votesOf,
+  placeVote,
   scheduleMatch,
   settleDue,
   settleMatch,
-  MAX_BET,
   NPC_OWNER,
   OWNER_REWARD,
 } from './matches';

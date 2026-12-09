@@ -1,0 +1,27 @@
+/** 塗りの模様とエンブレムの名前（render/livery.ts の表と同じ名前。揃っているかは looks.test.ts が見る） */
+export const PATTERNS: Record<string, [string, string]> = {
+  none: ['無地', 'Plain'],
+  stripe: ['ストライプ', 'Stripes'],
+  check: ['チェック', 'Checks'],
+  dots: ['ドット', 'Dots'],
+  flame: ['ほのお', 'Flames'],
+  twotone: ['ツートン', 'Two-tone'],
+  zigzag: ['ギザギザ', 'Zigzag'],
+  wave: ['なみ', 'Waves'],
+  blotch: ['まだら', 'Blotches'],
+  sparkle: ['きらきら', 'Sparkles'],
+};
+export const EMBLEMS: Record<string, [string, string]> = {
+  none: ['なし', 'None'],
+  star: ['星', 'Star'],
+  heart: ['ハート', 'Heart'],
+  bolt: ['いなずま', 'Bolt'],
+  ring: ['わっか', 'Ring'],
+  gear: ['歯車', 'Gear'],
+  crown: ['王冠', 'Crown'],
+  paw: ['肉球', 'Paw'],
+  rocket: ['ロケット', 'Rocket'],
+  trophy: ['トロフィー', 'Trophy'],
+  clover: ['よつば', 'Clover'],
+  initial: ['頭文字', 'Initial'],
+};

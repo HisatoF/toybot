@@ -9,6 +9,7 @@ import {
   missingItem,
   scrap,
   tradeLock,
+  buyLook,
   nextOpponent,
   canFight,
   factsOf,
@@ -164,6 +165,17 @@ export function scrapLoot(store: Store, account: string, lootId: number): SoloSt
   if (!acc) throw new ServerError(401, 'ログインしていない');
   const w = scrap(acc.save.wallet, SHOP, lootId);
   if (!w) throw new ServerError(409, '分解できない（拾い物がない）');
+  const save = { ...acc.save, wallet: w };
+  store.setSave(account, save);
+  return save;
+}
+
+/** 見た目の品を買う・予想ポイントと交換する（ADR-222・223）。手元と同じ計算 */
+export function buyLookFor(store: Store, account: string, key: string): SoloState {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const w = buyLook(acc.save.wallet, SHOP, key);
+  if (!w) throw new ServerError(409, '手に入らない（品がない・持っている・コインかポイントが足りない）');
   const save = { ...acc.save, wallet: w };
   store.setSave(account, save);
   return save;

@@ -383,5 +383,32 @@
     "shards": 2,
     "fullLocks": 1
   },
-  "rankCoinsPerDay": 3
+  "rankCoinsPerDay": 3,
+  "predict": {
+    "base": 10,
+    "max": 100
+  },
+  "looks": {
+    "pat.wave": {
+      "price": 400
+    },
+    "pat.blotch": {
+      "price": 400
+    },
+    "em.paw": {
+      "price": 300
+    },
+    "em.rocket": {
+      "price": 300
+    },
+    "pat.sparkle": {
+      "points": 200
+    },
+    "em.trophy": {
+      "points": 150
+    },
+    "em.clover": {
+      "points": 100
+    }
+  }
 }

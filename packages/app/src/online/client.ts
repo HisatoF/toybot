@@ -61,7 +61,9 @@ export async function sync(api: Api, o: OnlineState): Promise<SyncReport> {
             ? await api.call('POST', '/buy', { key: q!.key })
             : q!.type === 'lock'
               ? await api.call('POST', '/lock', {})
-              : await api.call('POST', '/scrap', { loot: q!.loot });
+              : q!.type === 'look'
+                ? await api.call('POST', '/look', { key: q!.key })
+                : await api.call('POST', '/scrap', { loot: q!.loot });
       if (r.status >= 500) return { state: s, online: true, rejected };
       if (r.status === 200) {
         const save = q!.type === 'match' ? (r.body as { save: SoloState }).save : (r.body as SoloState);

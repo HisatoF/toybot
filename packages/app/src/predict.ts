@@ -1,7 +1,8 @@
 /**
  * 勝敗予想の窓（ADR-017・100・123・128）。ガレージから開く。オンラインのときだけ。
  * 見せるのはマシンの姿・名前・戦績・配当だけ（パーツ名や作戦は出さない、ADR-128）。
- * 流れは「勝つと思う方の札を押す → 額を選ぶ → 大きなボタンで予想」（ADR-102: 1画面1目的、次の一手は大きなボタン1つ）。
+ * 流れは「勝つと思う方の札を押す → 大きなボタンで 1 票」（ADR-102: 1画面1目的、次の一手は大きなボタン1つ）。
+ * コインは賭けない。当たると、票の割合に応じた予想ポイント（ADR-222）。札には「当たればもらえるポイント」を出す。
  * 終わった試合は結果と配当を見て観戦でき、自分のマシンをゴーストとして出す口も下に置く。
  */
 import { GAME_DATA } from '@toybot/data';
@@ -11,8 +12,6 @@ import { npcName, stageName, t } from './i18n';
 import { focusEl } from './pad';
 import type { Online } from './online/online';
 import { isNpcOwner, type GhostCard, type MatchView, type Replay } from './online/predict-api';
-
-const AMOUNTS = [10, 50, 100, 200];
 
 export interface PredictHooks {
   /** 今のマシン（ゴーストに出す） */
@@ -43,7 +42,6 @@ export class PredictPanel {
   private back: HTMLElement | null = null;
   private list: MatchView[] | null = null;
   private ghost: GhostCard | null = null;
-  private amount = AMOUNTS[1]!;
   /** 選んだ方（試合 id ごと） */
   private pick: { id: string; side: 0 | 1 } | null = null;
   private msg = '';
@@ -134,6 +132,11 @@ export class PredictPanel {
   render(): void {
     const head = h('div', 'sethead');
     head.append(h('h2', '', t('predictTitle')));
+    // 持っている予想ポイント（ADR-222）
+    const pts = h('span', 'predpts');
+    pts.append(h('i', 'pt'), document.createTextNode(String(this.online.now()?.wallet.points ?? 0)));
+    pts.title = t('ptsHave');
+    head.append(pts);
     const x = h('button', 'ghost', t('close'));
     x.onclick = () => this.close();
     head.append(x);
@@ -147,6 +150,7 @@ export class PredictPanel {
         body.push(h('h3', 'predh', t('recent')));
         for (const r of done) body.push(this.renderDone(r));
       }
+      body.push(h('p', 'prednote', t('ptsShopNote')));
       body.push(this.renderGhost());
     }
     this.box.replaceChildren(head, ...body);
@@ -174,15 +178,12 @@ export class PredictPanel {
       if (isNpcOwner(c.owner)) name.append(h('small', 'predtag', t('npcTag')));
       b.append(name);
       b.append(h('span', 'predrec', `${c.wins}${t('winShort')} ${c.losses}${t('lossShort')}`));
-      // 両方に予想が集まるまでは配当は決まらない（片側だけなら全額返す）
-      const o = m.pools[0] && m.pools[1] ? m.odds[k] : null;
-      b.append(h('span', 'predodds', o ? `×${o.toFixed(2)}` : '—'));
-      const mine = (m.mine?.bets ?? []).filter((x) => x.side === side).reduce((n, x) => n + x.amount, 0);
-      if (mine) {
-        const tag = h('span', 'predmine');
-        tag.append(h('i', 'coin'), document.createTextNode(`${mine}`));
-        b.append(tag);
-      }
+      // 当たればもらえる予想ポイント（人気の薄い側ほど多い）
+      const pts = h('span', 'predodds');
+      pts.append(h('i', 'pt'), document.createTextNode(`+${m.points[k]}`));
+      pts.title = `${t('ptsIf')} +${m.points[k]} ${t('ptsHave')}`;
+      b.append(pts);
+      if ((m.mine?.bets ?? []).some((x) => x.side === side)) b.append(h('span', 'predmine', `✓ ${t('voted')}`));
       b.onclick = () => {
         this.pick = { id: m.id, side };
         this.msg = '';
@@ -203,26 +204,15 @@ export class PredictPanel {
     bar.title = `${t('pool')} ${m.pools[0]} / ${m.pools[1]}`;
 
     const bet = h('div', 'predbet');
-    const seg = h('div', 'seg');
-    for (const a of AMOUNTS) {
-      const b = h('button', a === this.amount ? 'on' : '');
-      b.append(h('i', 'coin'), document.createTextNode(`${a}`));
-      b.onclick = () => {
-        this.amount = a;
-        this.render();
-      };
-      seg.append(b);
-    }
+    const voted = !!m.mine?.bets.length;
     const go = h(
       'button',
       'primary predgo',
-      picked === null
-        ? t('pickSide')
-        : `${this.cardName(m.cards[picked])} · ${this.amount} ${t('coinsShort')}${t('betOn')}`,
+      voted ? t('voted') : picked === null ? t('pickSide') : `${this.cardName(m.cards[picked])}${t('betOn')}`,
     );
-    go.disabled = picked === null || this.busy;
+    go.disabled = voted || picked === null || this.busy;
     go.onclick = () => picked !== null && void this.place(m, picked);
-    bet.append(seg, go);
+    bet.append(go);
     wrap.append(top, cards, bar, bet);
     if (this.msg) wrap.append(h('p', 'prederr', this.msg));
     return wrap;
@@ -276,7 +266,7 @@ export class PredictPanel {
   private async place(m: MatchView, side: 0 | 1): Promise<void> {
     this.busy = true;
     this.render();
-    const r = await this.online.bet(m.id, side, this.amount);
+    const r = await this.online.vote(m.id, side);
     this.busy = false;
     this.msg = r.ok ? '' : r.error === 'offline' ? t('predictOffline') : r.error;
     if (r.ok && this.list) this.list = this.list.map((x) => (x.id === m.id ? r.match : x));
@@ -291,12 +281,7 @@ export class PredictPanel {
   /** 終わった試合での自分の結果（予想していなければ undefined） */
   private outcome(m: MatchView): string | undefined {
     if (!m.mine?.bets.length) return undefined;
-    const paid = m.mine.payout;
-    const staked = m.mine.bets.reduce((s, b) => s + b.amount, 0);
-    if (!paid) return t('missed');
-    // 引き分けや、片側にしか予想がなかった試合は全額返す（サーバーと同じ決まり）
-    const refund = m.result!.win === -1 || !m.pools[0] || !m.pools[1];
-    return `${refund && paid === staked ? t('refunded') : t('gotPayout')} +${paid}`;
+    return m.mine.payout ? `${t('gotPayout')} +${m.mine.payout}` : t('missed');
   }
 }
 

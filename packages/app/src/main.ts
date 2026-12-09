@@ -19,8 +19,6 @@ import {
   buy,
   enchant,
   scrap,
-  tradeLock,
-  lockCost,
   locksOf,
   slotsAt,
   chassisOf as chassisOfData,
@@ -49,6 +47,7 @@ import { sound } from './audio/player';
 import { leagueMusic, menuMusic } from './audio/scene-music';
 import { leagueNote, promoLabel } from './league-note';
 import { choose, markFresh, matchOf, nextName, starMatchOf } from './league-pick';
+import { rewardAccess } from './reward-access';
 import { coachView } from './coach';
 import { guidePlayed, guidePlayedCount } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
@@ -141,8 +140,7 @@ const shop: ShopAccess = {
   locks: () => locksOf(wallet),
   enchSlots: () => slotsAt(SHOP, progress.league),
   scrap: (id) => applyWallet(scrap(wallet, SHOP, id), () => online?.addScrap(id)),
-  lockCost: () => lockCost(SHOP),
-  tradeLock: () => applyWallet(tradeLock(wallet, SHOP), () => online?.addLock()),
+  ...rewardAccess(() => wallet, applyWallet, online),
   specialSub: (k) => specialSubOf(wallet, k),
   specialRollCost: () => specialRollCost(SHOP),
   // 特殊チップの副の抽選も、オンラインならサーバーが決める

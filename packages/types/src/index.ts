@@ -317,6 +317,10 @@ export interface Shop {
   starBonus?: StarBonus;
   /** ランクマッチで勝ってコインがもらえる、1 日の回数（ADR-221。額はフリー対戦と同じ）。なければ 0 */
   rankCoinsPerDay?: number;
+  /** 勝敗予想の予想ポイント（ADR-222）: 当てたときの最低 base と最高 max */
+  predict?: { base: number; max: number };
+  /** 見た目の品（ADR-222・223）。「pat.なみ」「em.肉球」の形の名前と、コインの値段 price か予想ポイント points。ここにない模様・エンブレムは最初から使える */
+  looks?: Record<string, { price?: number; points?: number }>;
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
   craft?: CraftRule;

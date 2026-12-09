@@ -2,10 +2,19 @@
 import { decodeRecord, lagOf, RecordFormatError, type BattleRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
 import { devLogin, ServerError } from './accounts';
-import { buyItem, enchantLoot, issueTickets, rollSpecial, scrapLoot, submitSolo, tradeLockFor } from './solo';
+import {
+  buyItem,
+  enchantLoot,
+  issueTickets,
+  rollSpecial,
+  scrapLoot,
+  submitSolo,
+  tradeLockFor,
+  buyLookFor,
+} from './solo';
 import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
-import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
+import { matchView, placeVote, scheduleMatch, settleDue } from './matches';
 import { playRanked, rankedHome } from './ranked';
 import { boutReplay, cupHome, enterCup, leaveCup, seenCup } from './cup';
 import { runCupRound } from './cup-round';
@@ -89,6 +98,7 @@ function route(env: ApiEnv, req: Req): unknown {
   if (key === 'POST /buy') return buyItem(store, me().id, String(body.key ?? ''));
   if (key === 'POST /scrap') return scrapLoot(store, me().id, Number(body.loot));
   if (key === 'POST /lock') return tradeLockFor(store, me().id);
+  if (key === 'POST /look') return buyLookFor(store, me().id, String(body.key ?? ''));
   if (key === 'POST /enchant')
     return enchantLoot(
       store,
@@ -128,7 +138,7 @@ function route(env: ApiEnv, req: Req): unknown {
   if (bet) {
     const side = body.side === 1 ? 1 : body.side === 0 ? 0 : -1;
     const id = me().id;
-    const match = placeBet(store, bet[1]!, id, side as 0 | 1, Number(body.amount), env.now());
+    const match = placeVote(store, bet[1]!, id, side as 0 | 1, env.now());
     return { match, save: store.accountById(id)!.save };
   }
   const rp = /^GET \/matches\/([\w-]+)\/replay$/.exec(key);

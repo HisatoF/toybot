@@ -81,6 +81,10 @@ export class Online {
   addBuy(key: string): void {
     this.push({ type: 'buy', key });
   }
+  /** 見た目の品の買い物・交換（ADR-222・223）を送り待ちに足す */
+  addLook(key: string): void {
+    this.push({ type: 'look', key });
+  }
   /** かけらと固定シールの交換（ADR-219）を送り待ちに足す */
   addLock(): void {
     this.push({ type: 'lock' });
@@ -154,14 +158,11 @@ export class Online {
     return this.get<MatchView[]>('GET', '/matches');
   }
   /** 予想する。コインはサーバーで引かれ、確定がそのまま返る。送り待ちを先に送ってから */
-  async bet(
-    id: string,
-    side: 0 | 1,
-    amount: number,
-  ): Promise<{ ok: true; match: MatchView } | { ok: false; error: string }> {
+  /** 予想の 1 票（無料、1 試合に 1 票。ADR-222） */
+  async vote(id: string, side: 0 | 1): Promise<{ ok: true; match: MatchView } | { ok: false; error: string }> {
     await this.flush();
     try {
-      const r = await this.api.call('POST', `/matches/${id}/bets`, { side, amount });
+      const r = await this.api.call('POST', `/matches/${id}/bets`, { side });
       if (r.status !== 200)
         return { ok: false, error: (r.body as { error?: string } | null)?.error ?? String(r.status) };
       const x = r.body as BetResult;

@@ -15,6 +15,8 @@ export interface Wallet {
   shards?: number;
   /** エンチャントで枠を固定する印（ADR-131、ランキングの報酬などで配る）。古い保存にはない */
   locks?: number;
+  /** 勝敗予想で集めた予想ポイント（ADR-222）。古い保存にはない */
+  points?: number;
   /** 持っている特殊チップ（主）ごとの、副の効き目（抽選で付く。special.ts）。古い保存にはない */
   spSubs?: Record<string, string>;
 }
@@ -82,7 +84,7 @@ export function prize(shop: Shop, league: number, win: Winner, kind: 'league' | 
 export function sanitizeWallet(x: unknown, shop: Shop, using: string[]): Wallet {
   const w = x as Partial<Wallet> | null;
   if (!w || typeof w.money !== 'number' || !Array.isArray(w.owned)) return startWallet(shop, using);
-  const owned = w.owned.filter((k): k is string => typeof k === 'string' && !!shop.items[k]);
+  const owned = w.owned.filter((k): k is string => typeof k === 'string' && (!!shop.items[k] || !!shop.looks?.[k]));
   for (const k of startWallet(shop, using).owned) if (!owned.includes(k)) owned.push(k);
   const count = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.floor(n) : 0);
   // 特殊チップの副: 持っている主に付いた物だけ残す（主と副はどちらも店の特殊チップの名前）
@@ -94,6 +96,7 @@ export function sanitizeWallet(x: unknown, shop: Shop, using: string[]): Wallet 
   const extra = {
     ...(count(w.shards) ? { shards: count(w.shards) } : {}),
     ...(count(w.locks) ? { locks: count(w.locks) } : {}),
+    ...(count(w.points) ? { points: count(w.points) } : {}),
     ...(Object.keys(subs).length ? { spSubs: subs } : {}),
   };
   return { money: Math.max(0, Math.floor(w.money)), owned, ...extra };

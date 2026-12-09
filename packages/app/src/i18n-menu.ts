@@ -47,8 +47,8 @@ export const MENU = {
   },
   predictCard: { ja: '勝敗予想', en: 'Predict' },
   predictNote: {
-    ja: '時刻ごとの試合で勝つ方を予想して、コインを増やします。',
-    en: 'Pick the winner of scheduled matches to grow your coins.',
+    ja: '時刻ごとの試合で勝つ方に 1 票。当たると予想ポイントが入り、専用の品と交換できます（コインは使いません）。',
+    en: 'Vote for the winner of scheduled matches. Correct picks earn points to trade for exclusive items (no coins used).',
   },
   predictOff: { ja: 'オンラインのときに遊べます', en: 'Available when online' },
   predictOpen: { ja: '予想する', en: 'Predict' },

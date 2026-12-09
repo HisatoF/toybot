@@ -13,3 +13,5 @@ export * from './craft';
 export * from './special';
 export * from './cup';
 export * from './rank-coins';
+export * from './predict';
+export * from './looks';

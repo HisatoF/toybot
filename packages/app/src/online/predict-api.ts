@@ -23,8 +23,9 @@ export interface MatchView {
   stage: StageKey;
   closesAt: number;
   cards: [GhostCard, GhostCard];
+  /** 票の数 [A, B] と、今の票でその側を当てたらもらえる予想ポイント（ADR-222） */
   pools: [number, number];
-  odds: [number | null, number | null];
+  points: [number, number];
   result?: { win: Winner; t: number; ko: boolean };
   mine?: { bets: { side: 0 | 1; amount: number }[]; payout: number };
 }

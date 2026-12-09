@@ -202,7 +202,7 @@ export class GarageScreen {
           (aims) => this.set({ aims: aims.length ? aims : undefined }),
         ),
       );
-    else this.list.replaceChildren(...paintPanel(b, (p) => this.set(p)));
+    else this.list.replaceChildren(...paintPanel(b, (p) => this.set(p), this.shop.looks));
   }
 
   /** 店の画面: 下の段は棚、一覧は並んでいる品とこれから並ぶ品 */

@@ -60,6 +60,7 @@ const shop: ShopAccess = {
   enchSlots: () => 2,
   locks: () => 1,
   scrap: () => false,
+  looks: { state: () => 'free', price: () => 0, money: () => 200, points: () => 0, buy: () => false },
   lockCost: () => 30,
   tradeLock: () => false,
   enchant: async () => null,

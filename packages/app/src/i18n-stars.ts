@@ -29,6 +29,18 @@ export const STARS = {
     ja: '今日のコインはもらい終わり（レートは動きます）',
     en: 'Coins done for today (rating still moves)',
   },
+  // 勝敗予想の予想ポイント（ADR-222）
+  ptsIf: { ja: '当たれば', en: 'If right: ' },
+  ptsHave: { ja: '予想ポイント', en: 'Points' },
+  voted: { ja: '1 票済み', en: 'Voted' },
+  ptsShopNote: {
+    ja: '予想ポイントは、ガレージの「塗り」で専用の模様・エンブレムと交換できます',
+    en: 'Trade points for exclusive patterns and emblems in the Garage Paint tab',
+  },
+  // 見た目の品（ADR-222・223）
+  lookBuy: { ja: '買う', en: 'Buy' },
+  lookTrade: { ja: '交換', en: 'Trade' },
+  lookShort: { ja: 'あと ', en: 'Need ' },
   // かけらと固定シールの交換（ADR-219）
   lockTrade: { ja: '交換', en: 'Trade' },
   lockTradeHint: { ja: 'かけらを固定シール 1 枚と交換する', en: 'Trade shards for 1 lock seal' },

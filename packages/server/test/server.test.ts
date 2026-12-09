@@ -1,5 +1,6 @@
 import { GAME_DATA, NPCS, SHOP } from '@toybot/data';
 import { ENGINE_VERSION, sim } from '@toybot/engine';
+import { votePoints } from '@toybot/economy';
 import { createRecord, encodeRecord } from '@toybot/record';
 import { describe, expect, it } from 'vitest';
 import { handle, MemoryStore, OWNER_REWARD, settleMatch, type ApiEnv } from '../src/index';
@@ -48,49 +49,39 @@ describe('server', () => {
     expect((call('POST', '/records', a.token, { record: old }).body as { ok: boolean }).ok).toBe(false);
   });
 
-  it('賭け試合: 締め切りまで予想でき、締め切り後にパリミュチュエルで配る', () => {
+  it('予想試合: 締め切りまで 1 票を無料で入れ、当てると票の割合に応じた予想ポイント（ADR-222）', () => {
     const { env, call, login, tick } = setup();
     const o1 = login('持ち主1'),
       o2 = login('持ち主2'),
       p = login('予想1'),
-      q = login('予想2');
+      q = login('予想2'),
+      r = login('予想3');
     call('POST', '/ghost', o1.token, { build: NPCS[0] });
     call('POST', '/ghost', o2.token, { build: NPCS[1] });
     const m = call('POST', '/dev/schedule', undefined, { seed: 7, closeIn: 60_000 }).body as { id: string };
-    expect(call('POST', `/matches/${m.id}/bets`, o1.token, { side: 0, amount: 10 }).status).toBe(403);
-    expect(call('POST', `/matches/${m.id}/bets`, p.token, { side: 0, amount: 50 }).status).toBe(200);
-    expect(call('POST', `/matches/${m.id}/bets`, q.token, { side: 1, amount: 150 }).status).toBe(200);
-    expect(call('POST', `/matches/${m.id}/bets`, q.token, { side: 1, amount: 99999 }).status).toBe(400);
-    expect(env.store.accountById(p.account.id)!.save.wallet.money).toBe(START_COINS - 50);
+    expect(call('POST', `/matches/${m.id}/bets`, o1.token, { side: 0 }).status).toBe(403);
+    expect(call('POST', `/matches/${m.id}/bets`, p.token, { side: 0 }).status).toBe(200);
+    expect(call('POST', `/matches/${m.id}/bets`, q.token, { side: 1 }).status).toBe(200);
+    expect(call('POST', `/matches/${m.id}/bets`, r.token, { side: 1 }).status).toBe(200);
+    // 1 試合に 1 票。コインは減らない
+    expect(call('POST', `/matches/${m.id}/bets`, q.token, { side: 0 }).status).toBe(409);
+    const acc = (id: string) => env.store.accountById(id)!.save.wallet;
+    expect(acc(p.account.id).money).toBe(START_COINS);
     tick(60_000);
-    expect(call('POST', `/matches/${m.id}/bets`, p.token, { side: 0, amount: 1 }).status).toBe(409);
+    expect(call('POST', `/matches/${m.id}/bets`, p.token, { side: 0 }).status).toBe(409);
     const done = settleMatch(env.store, m.id, env.now());
     const win = done.result!.win;
-    const pot = 200 * (1 - GAME_DATA.rules.betTake);
-    const coins = (id: string) => env.store.accountById(id)!.save.wallet.money;
-    if (win === 0) expect(coins(p.account.id)).toBe(START_COINS - 50 + Math.floor(pot));
-    if (win === 1) expect(coins(q.account.id)).toBe(START_COINS - 150 + Math.floor(pot));
-    if (win === -1) expect(coins(p.account.id)).toBe(START_COINS);
-    // 持ち主は勝ち負けに関係なく報酬（ADR-008）
-    expect(coins(o1.account.id)).toBe(START_COINS + OWNER_REWARD);
-    expect(coins(o2.account.id)).toBe(START_COINS + OWNER_REWARD);
+    // 1 票の側を当てると多く、2 票の側は少ない
+    if (win === 0) expect(acc(p.account.id).points).toBe(votePoints(SHOP, [1, 2], 0));
+    if (win === 1) expect(acc(q.account.id).points).toBe(votePoints(SHOP, [1, 2], 1));
+    if (win === -1) expect(acc(p.account.id).points).toBeUndefined();
+    expect(votePoints(SHOP, [1, 2], 0)).toBeGreaterThan(votePoints(SHOP, [1, 2], 1));
+    // 持ち主は勝ち負けに関係なくコインの報酬（ADR-008）
+    expect(acc(o1.account.id).money).toBe(START_COINS + OWNER_REWARD);
+    expect(acc(o2.account.id).money).toBe(START_COINS + OWNER_REWARD);
     // 2回片づけても二重に配らない
     settleMatch(env.store, m.id, env.now());
-    expect(coins(o1.account.id)).toBe(START_COINS + OWNER_REWARD);
-  });
-
-  it('片側にしか予想がない試合は全額返す', () => {
-    const { env, call, login, tick } = setup();
-    const o1 = login('a'),
-      o2 = login('b'),
-      p = login('c');
-    call('POST', '/ghost', o1.token, { build: NPCS[2] });
-    call('POST', '/ghost', o2.token, { build: NPCS[3] });
-    const m = call('POST', '/dev/schedule', undefined, { seed: 1 }).body as { id: string };
-    call('POST', `/matches/${m.id}/bets`, p.token, { side: 1, amount: 50 });
-    tick(120_000);
-    call('GET', '/matches');
-    expect(env.store.accountById(p.account.id)!.save.wallet.money).toBe(START_COINS);
+    expect(acc(o1.account.id).money).toBe(START_COINS + OWNER_REWARD);
   });
 
   it('ゴーストがそろう前は NPC で試合を組み、終わったら観戦の記録をチップ抜きで渡す', () => {
@@ -99,8 +90,8 @@ describe('server', () => {
     const m = call('POST', '/dev/schedule', undefined, { seed: 3 }).body as { id: string; cards: { owner: string }[] };
     expect(m.cards.every((c) => c.owner.startsWith('npc:'))).toBe(true);
     expect(call('GET', `/matches/${m.id}/replay`).status).toBe(409);
-    const r = call('POST', `/matches/${m.id}/bets`, p.token, { side: 0, amount: 20 });
-    expect((r.body as { save: { wallet: { money: number } } }).save.wallet.money).toBe(START_COINS - 20);
+    const r = call('POST', `/matches/${m.id}/bets`, p.token, { side: 0 });
+    expect((r.body as { save: { wallet: { money: number } } }).save.wallet.money).toBe(START_COINS);
     tick(120_000);
     const list = call('GET', '/matches', p.token).body as { id: string; mine: { bets: unknown[]; payout: number } }[];
     const mine = list.find((x) => x.id === m.id)!.mine;

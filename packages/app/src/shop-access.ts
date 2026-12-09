@@ -1,5 +1,5 @@
 // 店とお金への窓口の型。計算そのものは @toybot/economy（ADR-127）
-import type { ItemState, Loot } from '@toybot/economy';
+import type { ItemState, LookState, Loot } from '@toybot/economy';
 import type { Ench } from '@toybot/types';
 
 /** 店とお金への窓口（main.ts が持つ財布を読む・買う） */
@@ -29,6 +29,8 @@ export interface ShopAccess {
   lockCost(): number | null;
   /** かけらを固定シールと交換する。できたら true */
   tradeLock(): boolean;
+  /** 見た目の品（ADR-222・223） */
+  looks: LookAccess;
   /** 持っている特殊チップ（主）に付いている副（なければ undefined） */
   specialSub(key: string): string | undefined;
   /** 副を引く値段（まだ付いていなければ 0） */
@@ -37,4 +39,15 @@ export interface ShopAccess {
   rollSpecial(key: string): Promise<string | null>;
   /** エンチャントする（lock は固定する枠）。付いた中身、できなければ null（オンラインでは抽選をサーバーが決める） */
   enchant(loot: number, lock: number[]): Promise<Ench[] | null>;
+}
+
+/** 見た目の品（ADR-222・223）への窓口。ガレージの塗りのタブが使う（reward-access.ts が作る） */
+export interface LookAccess {
+  state(key: string): LookState;
+  /** 値段（コインか予想ポイント） */
+  price(key: string): number;
+  money(): number;
+  points(): number;
+  /** 買えたら（交換できたら）true */
+  buy(key: string): boolean;
 }

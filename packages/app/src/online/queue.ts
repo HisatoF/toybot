@@ -7,6 +7,7 @@
 import { GAME_DATA, LEAGUES, SHOP } from '@toybot/data';
 import {
   buy,
+  buyLook,
   scrap,
   settleSolo,
   tradeLock,
@@ -37,7 +38,8 @@ export type Queued =
     }
   | { type: 'buy'; key: string }
   | { type: 'scrap'; loot: number }
-  | { type: 'lock' };
+  | { type: 'lock' }
+  | { type: 'look'; key: string };
 
 export interface OnlineState {
   /** サーバーの確定（まだ一度もつながっていなければ null） */
@@ -52,6 +54,10 @@ export interface OnlineState {
 export function applyOne(s: SoloState, q: Queued): { state: SoloState; result?: SoloResult } {
   if (q.type === 'buy') {
     const w = buy(s.wallet, SHOP, q.key, s.progress.league);
+    return { state: w ? { ...s, wallet: w } : s };
+  }
+  if (q.type === 'look') {
+    const w = buyLook(s.wallet, SHOP, q.key);
     return { state: w ? { ...s, wallet: w } : s };
   }
   if (q.type === 'lock') {
