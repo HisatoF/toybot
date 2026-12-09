@@ -60,6 +60,10 @@ export interface Machine {
   pullV: number;
   pullBy: number;
   slowT: number;
+  /** ぬかるみの中にいる間の速さの倍率（ADR-224。外にいる間は無い） */
+  mudK?: number;
+  /** にらみ札で、次の溜めにのせる秒数（ADR-222。当てられたら入り、次の溜めで使い切る） */
+  glare?: number;
   chainN: number;
   maxChain?: number;
   lastHit: number;
@@ -196,6 +200,10 @@ export interface Shot extends Placed {
   kb?: number;
   /** 爆発した所を燃やす（ADR-208） */
   burn?: BurnSpec;
+  /** 回避の無敵の間も当たる霧（もくもくスプレー、ADR-218） */
+  mist?: boolean;
+  /** にらみ札（ADR-222）: 当てた相手の次の溜めがのびる秒数 */
+  glare?: number;
 }
 
 /** 燃える地面（ADR-208）。via = どの枠の武装が付けた火か（振り返りの集計に使う） */
@@ -214,6 +222,11 @@ export interface Mine extends Placed {
 export interface Chaff extends Placed {
   life: number;
   rad: number;
+}
+
+/** ぬかるみ（ADR-218・224）: 中にいる間の速さの倍率を大きさごとに持つ */
+export interface Mud extends Chaff {
+  sink: Record<'S' | 'M' | 'L', number>;
 }
 
 export interface Magnet extends Placed {

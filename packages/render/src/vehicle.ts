@@ -179,6 +179,24 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     for (const s of [-1, 1])
       add(rbox(L * 0.95, H * 0.85, 0.3 * R, plate, 0.08 * R), x0, y0 + H * 0.45, s * (W / 2 + 0.13 * R));
     add(rbox(0.3 * R, H * 0.8, W * 1.05, plate, 0.08 * R), x0 + L / 2 + 0.1 * R, y0 + H * 0.42, 0);
+  } else if (defense === 'sponge') {
+    // スポンジ装甲: 車体の左右と前に貼った、やわらかい黄緑のスポンジ（角の丸い厚い板に、黒い穴）
+    const foam = mat('#B5D67A', { rough: 0.9 });
+    for (const s of [-1, 1]) {
+      add(rbox(L * 0.8, H * 0.9, 0.34 * R, foam, 0.14 * R), x0, y0 + H * 0.5, s * (W / 2 + 0.15 * R));
+      for (const [fx, fy] of [
+        [-0.25, 0.35],
+        [0.05, 0.7],
+        [0.28, 0.4],
+      ])
+        add(
+          cyl(0.07 * R, 0.07 * R, 0.04 * R, 6, mat(INK)),
+          x0 + fx * L,
+          y0 + H * fy,
+          s * (W / 2 + 0.33 * R),
+        ).rotation.x = Math.PI / 2;
+    }
+    add(rbox(0.3 * R, H * 0.7, W * 0.9, foam, 0.12 * R), x0 + L / 2 + 0.12 * R, y0 + H * 0.4, 0);
   } else if (defense === 'armor')
     for (const s of [-1, 1]) {
       // 追加装甲: 大きな鋲を2段に打った明るい板。上の縁を車体より高くして、上から見ても左右の壁として読める

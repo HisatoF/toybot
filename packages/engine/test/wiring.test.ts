@@ -135,7 +135,12 @@ describe('全パーツ接続: 装備→発動→効果', () => {
 
   it('装置は全種、設置チップがあれば置ける。チップがなければ置けない（接続の前提を固定）', () => {
     const lists = (ctx: World) =>
-      ctx.mines.length + ctx.magnets.length + ctx.chaffs.length + ctx.turrets.length + ctx.decoys.length;
+      ctx.mines.length +
+      ctx.magnets.length +
+      ctx.chaffs.length +
+      ctx.turrets.length +
+      ctx.decoys.length +
+      ctx.muds.length;
     for (const k of Object.keys(P.device)) {
       if (k === 'none') continue;
       const withChip = duel(

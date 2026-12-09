@@ -23,8 +23,9 @@ export interface MatchView {
   stage: StageKey;
   closesAt: number;
   cards: [GhostCard, GhostCard];
+  /** 票の数 [A, B] と、今の票でその側を当てたらもらえる予想ポイント（ADR-222） */
   pools: [number, number];
-  odds: [number | null, number | null];
+  points: [number, number];
   result?: { win: Winner; t: number; ko: boolean };
   mine?: { bets: { side: 0 | 1; amount: number }[]; payout: number };
 }
@@ -39,6 +40,25 @@ export interface Replay {
   stats: [SideStats, SideStats];
   frames: FrameRecord[];
   events: BattleEvent[];
+}
+
+/** 週の予想ランキング（サーバーの PredictWeekView と同じ形、ADR-222） */
+export interface PredictLine {
+  rank: number;
+  name: string;
+  points: number;
+  hits: number;
+  votes: number;
+  title?: string;
+  me?: boolean;
+}
+export interface PredictWeekView {
+  week: number;
+  endsAt: number;
+  minVotes: number;
+  top: PredictLine[];
+  mine?: PredictLine;
+  myTitle?: string;
 }
 
 export interface BetResult {
@@ -62,7 +82,30 @@ export interface RankedHome {
   place: number | null;
   players: number;
   top: RankView[];
+  /** 今日あと何回、勝ってコインがもらえるか（ADR-221）と、その額。古いサーバーにはない */
+  coinsLeft?: number;
+  coinPrize?: number;
+  /** 季節と勲章（ADR-221）。古いサーバーにはない */
+  season?: SeasonInfo;
 }
+/** ランクマッチの季節（サーバーの SeasonView と同じ形） */
+export interface SeasonInfo {
+  id: number;
+  endsAt: number;
+  games: number;
+  minGames: number;
+  peak: number;
+  medal?: SeasonMedal;
+  /** 勲章の段（順位だけで決まる。top = 何位まで） */
+  tiers: { medal: SeasonMedal; top?: number; pct?: number }[];
+  /** 今の季節の順位と、今のままで付く飾り（ADR-221） */
+  place?: number;
+  ribbon?: string;
+  ranked: number;
+  places: { key: string; top?: number; pct?: number }[];
+  medals: { season: number; medal?: SeasonMedal; peak: number; place?: number; ribbon?: string }[];
+}
+export type SeasonMedal = 'gold' | 'silver' | 'bronze';
 export interface RankedResult {
   replay: Replay;
   opp: { card: GhostCard; rating: number; npc: boolean };
@@ -71,6 +114,10 @@ export interface RankedResult {
   after: number;
   me: RankView;
   place: number | null;
+  /** もらったコインと、今日あと何回もらえるか（ADR-221）。save は新しい確定。古いサーバーにはない */
+  coins?: number;
+  coinsLeft?: number;
+  save?: SoloState;
 }
 
 /** NPC のゴースト（遊ぶ人がそろうまでの相手） */

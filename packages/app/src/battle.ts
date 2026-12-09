@@ -52,11 +52,12 @@ export interface MatchSetup extends MatchInput {
   mood?: number;
   /**
    * 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す。
-   * promo は昇格・制覇の見出し（結果の札の上に大きく出す）
+   * promo は昇格・制覇の見出し（結果の札の上に大きく出す）。run はエンジンの結果（星の課題を見る、ADR-217）
    */
   onResult?: (
     win: Winner,
     rec: BattleRecord,
+    run: BattleResult,
   ) => string | { note?: string; promo?: string; coach?: CoachView } | undefined;
   /** 戻るボタンの言葉（勝ち抜き戦は「つぎへ」）。あれば、結果の札に「次の試合」は出さない */
   backLabel?: string;
@@ -251,7 +252,7 @@ export class BattleScreen {
     } else this.load(rec, maxHp, stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
     this.review = m.mine && !m.mates ? keepReview(reviewOf(r.F, r.E, m.a, 0)) : null;
-    const out = m.onResult?.(r.win, rec);
+    const out = m.onResult?.(r.win, rec, r);
     this.note = typeof out === 'string' ? out : out?.note;
     this.promo = typeof out === 'object' ? out.promo : undefined;
     this.coach = typeof out === 'object' ? out.coach : undefined;

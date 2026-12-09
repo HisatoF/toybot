@@ -89,6 +89,7 @@ export function recordFrame(ctx: World): void {
       fr.tg = M.map((m) => m.tg ?? m.i ^ 1);
     }
     // 燃える地面は、燃えている間だけ足す（ADR-208）
+    if (ctx.muds.length) fr.md = ctx.muds.map((g) => [g.x, g.y, g.o, round3(g.life), g.rad]);
     if (ctx.fires.length) fr.fr = ctx.fires.map((g) => [g.x, g.y, g.o, round3(g.life), g.rad]);
     // 癖パーツの置き物は、あるときだけ足す（今までの記録の形を変えない）
     if (ctx.decoys.length) fr.dc = ctx.decoys.map((g) => [g.x, g.y, g.o, g.life]);

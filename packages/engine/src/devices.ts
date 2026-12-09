@@ -9,21 +9,33 @@ import { fireOn, ignite } from './fire';
 import type { Bomb, Machine } from './state';
 import { decoyOf } from './queries';
 import { foe, sameTeam } from './team';
+import { mudStep, placeMud } from './kai';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
 
 /** 足元に置いて踏ませる型（地雷・ばね床） */
-export const isMine = (dv: ResolvedPart) => !!dv.max && !dv.rate && !dv.magnet && !dv.chaff && !dv.decoy;
+export const isMine = (dv: ResolvedPart) => !!dv.max && !dv.rate && !dv.magnet && !dv.chaff && !dv.decoy && !dv.mud;
 /** その装置を置いた物の一覧（置ける数の判定に使う） */
 export const devList = (ctx: World, dv: ResolvedPart) =>
-  isMine(dv) ? ctx.mines : dv.magnet ? ctx.magnets : dv.chaff ? ctx.chaffs : dv.decoy ? ctx.decoys : ctx.turrets;
+  isMine(dv)
+    ? ctx.mines
+    : dv.mud
+      ? ctx.muds
+      : dv.magnet
+        ? ctx.magnets
+        : dv.chaff
+          ? ctx.chaffs
+          : dv.decoy
+            ? ctx.decoys
+            : ctx.turrets;
 
-/** 置く溜めが終わったときに装置を置く。ux・uy は相手への向き、d は相手までの距離 */
-export function placeDevice(ctx: World, me: Machine, ux: number, uy: number, d: number): void {
+/** 置く溜めが終わったときに装置を置く。en は相手、ux・uy は相手への向き、d は相手までの距離 */
+export function placeDevice(ctx: World, me: Machine, en: Machine, ux: number, uy: number, d: number): void {
   const dv = me.s.p.device,
     i = me.i;
   me.placeCd = dv.cd;
   if (isMine(dv)) ctx.mines.push({ x: me.x, y: me.y, o: i, arm: 0.6 });
+  else if (dv.mud) placeMud(ctx, me, en);
   else if (dv.chaff) ctx.chaffs.push({ x: me.x, y: me.y, o: i, life: dv.dur, rad: dv.crad });
   else if (dv.magnet) {
     const L = Math.min(d * 0.5, 140);
@@ -111,6 +123,7 @@ const BOMBLET_GAP = 0.05;
 /** フェーズ5：ボム・地雷・タレット・おとり・燃える地面を進める */
 export function updateDevices(ctx: World): void {
   const { M, dt, rec, E, r } = ctx;
+  mudStep(ctx);
   // 爆発で生まれた子爆弾（一覧を回している間は足さず、回し終えてから足す）
   const born: Bomb[] = [];
   ctx.bombs = ctx.bombs.filter((bo) => {

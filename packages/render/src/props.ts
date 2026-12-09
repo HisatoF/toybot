@@ -6,35 +6,10 @@ import * as THREE from 'three';
 import { GLOW, INK, METAL, SIDE, bake, box, chrome, cyl, hue, mat, rbox } from './look';
 import type { ShotView } from './shots';
 import { reticleTex } from './tex';
+import { Pool } from './pool';
+import { MudPools } from './props-mud';
 
-/** 同じ形の物体を使い回す入れ物。begin → take を必要な数だけ → end で余りを隠す */
-export class Pool {
-  private items: THREE.Object3D[] = [];
-  private used = 0;
-  constructor(
-    private parent: THREE.Object3D,
-    private make: () => THREE.Object3D,
-  ) {}
-  begin(): void {
-    this.used = 0;
-  }
-  take(): THREE.Object3D {
-    let o = this.items[this.used];
-    if (!o) {
-      o = this.make();
-      // 名前の付いた部品への手がかりを覚えておく（毎フレーム名前でたどらない）
-      for (const c of o.children) if (c.name) o.userData[c.name] = c;
-      this.items.push(o);
-      this.parent.add(o);
-    }
-    o.visible = true;
-    this.used++;
-    return o;
-  }
-  end(): void {
-    for (let i = this.used; i < this.items.length; i++) this.items[i].visible = false;
-  }
-}
+export { Pool };
 
 const sideMats = SIDE.map((c) => mat(c, { emissive: c === SIDE[0] ? '#0C3A36' : '#4A1A14' }));
 const fade = (color: string, opacity: number) =>
@@ -91,6 +66,11 @@ const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
   curve: () => new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.3, 4, 8), mat('#C9A8FF', { emissive: '#4A2A80' })),
   beacon: () => new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mat('#7FE0B0', { emissive: '#1F6A48' })),
   hack: () => box(1.6, 1.6, 1.6, mat('#9CFF6B', { emissive: '#2F6A10' })),
+  // にらみ札（ADR-222）: 白い札。あなうめランチャー: 赤い重い玉
+  card: () => box(2.2, 0.3, 1.5, mat('#F1EDE2', { emissive: '#2A3A60' })),
+  underdog: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat('#E05A4F', { rough: 0.4 })),
+  // もくもくスプレーの霧（ADR-218）: 淡い水色の、透けた丸い粒
+  mist: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade('#BFE6F2', 0.55)),
   // 火の玉（ADR-208）: 橙に光る玉
   fireball: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat('#FF8A3D', { emissive: '#C8501A' })),
 };
@@ -118,6 +98,8 @@ export class Props {
   private decoys: Pool;
   private fireRings: Pool;
   private fireFloors: Pool;
+  /** ぬかるみの床（ADR-218） */
+  private muds: MudPools;
   private lobFloors: Pool;
   private lobs: Pool;
 
@@ -228,6 +210,7 @@ export class Props {
       m.rotation.x = -Math.PI / 2;
       return m;
     });
+    this.muds = new MudPools(g);
     this.fireFloors = new Pool(g, () => {
       const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32), fade('#E0621C', 0.3));
       m.rotation.x = -Math.PI / 2;
@@ -276,6 +259,7 @@ export class Props {
 
   beginFrame(): void {
     for (const p of this.shots.values()) p.begin();
+    this.muds.begin();
     for (const p of [
       this.mines,
       this.turrets,
@@ -297,6 +281,7 @@ export class Props {
   }
   endFrame(): void {
     for (const p of this.shots.values()) p.end();
+    this.muds.end();
     for (const p of [
       this.mines,
       this.turrets,
@@ -402,6 +387,9 @@ export class Props {
     const m = ring.material as THREE.MeshBasicMaterial;
     m.color.copy(hue(SIDE[(o as number) & 1]));
     m.opacity = 0.9 * k;
+  }
+  mud(q: Tuple, f: number): void {
+    this.muds.draw(q, f);
   }
   chaff([x, y, , life, rad]: Tuple, f: number): void {
     for (let k = 0; k < 5; k++) {

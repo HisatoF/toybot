@@ -33,11 +33,20 @@ describe('置く装置と設置チップ', () => {
     expect(stopped).toBeGreaterThan(0);
   });
 
-  it('装置8種すべて、行動 place の要るパーツとして説明に載っている', () => {
+  it('装置9種すべて、行動 place の要るパーツとして説明に載っている', () => {
     const devices = Object.values(GAME_DATA.parts.device).filter((p) => p.act === 'place');
-    expect(devices.length).toBe(8);
+    expect(devices.length).toBe(9);
     for (const p of devices) expect(p.d).toContain('設置物を置く');
-    for (const name of ['地雷', 'ばね床', '磁石ブイ', 'チャフ', 'タレット', 'ロケット砲台', 'おとり人形'])
+    for (const name of [
+      '地雷',
+      'ばね床',
+      '磁石ブイ',
+      'チャフ',
+      'タレット',
+      'ロケット砲台',
+      'おとり人形',
+      'ぬかるみパッド',
+    ])
       expect(GAME_DATA.actions.place.need).toContain(name);
   });
 });
