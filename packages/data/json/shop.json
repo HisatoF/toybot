@@ -354,6 +354,26 @@
     "special.adapt": {
       "price": 450,
       "league": 2
+    },
+    "device.mud": {
+      "price": 0,
+      "league": 4,
+      "reward": 4
+    },
+    "main.mist": {
+      "price": 0,
+      "league": 5,
+      "reward": 5
+    },
+    "chassis.spongecar": {
+      "price": 0,
+      "league": 6,
+      "reward": 6
+    },
+    "chassis.anchordozer": {
+      "price": 0,
+      "league": 7,
+      "reward": 7
     }
   },
   "craft": {

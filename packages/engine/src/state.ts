@@ -196,6 +196,8 @@ export interface Shot extends Placed {
   kb?: number;
   /** 爆発した所を燃やす（ADR-208） */
   burn?: BurnSpec;
+  /** 回避の無敵の間も当たる霧（もくもくスプレー、ADR-218） */
+  mist?: boolean;
 }
 
 /** 燃える地面（ADR-208）。via = どの枠の武装が付けた火か（振り返りの集計に使う） */

@@ -261,6 +261,7 @@ export function createBattle(
     extra: [],
     magnets: [],
     chaffs: [],
+    muds: [],
     decoys: [],
     fires: [],
   };

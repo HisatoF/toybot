@@ -7,6 +7,7 @@ import { blastBreak } from './breakable';
 import { ignite, viaOf } from './fire';
 import { qmul } from './quirks';
 import { foe } from './team';
+import { planted, spongeMul } from './kai';
 import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -60,6 +61,7 @@ export function spawn(
       hack: spec.hack || undefined,
       kb: spec.kb || undefined,
       burn: (sh.splash && spec.burn) || undefined,
+      mist: spec.mist || undefined,
     });
     src.shots++;
   }
@@ -91,7 +93,7 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
  * 押されない車体（履帯・厚手アーマーの相性）は動かない。ただし浮いている間（air）は踏ん張れないので動く
  */
 export function shove(ctx: World, m: Machine, ux: number, uy: number, dist: number, air = false): void {
-  if ((m.s.noKB && !air) || !(dist > 0)) return;
+  if ((m.s.noKB && !air) || !(dist > 0) || planted(m)) return;
   const v = (dist * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
   m.kbx += ux * v;
   m.kby += uy * v;
@@ -105,6 +107,8 @@ const SHOVE_SEC = 0.6;
  * byDevice = 置いた物（ばね床）で浮かせた（決まった重さの物として数え、反動はない）
  */
 export function launchUp(ctx: World, src: Machine, en: Machine, t: number, byDevice = false) {
+  // どっしりアンカーで止まっている間は浮かない（ADR-218）
+  if (planted(en)) return;
   const TH = ctx.ringOut?.throw;
   if (TH) {
     const from = byDevice ? (ctx.motion.knock?.refWeight ?? 45) : src.s.weight;
@@ -131,7 +135,7 @@ export function launchUp(ctx: World, src: Machine, en: Machine, t: number, byDev
 /** 回避の無敵でもかわせない弾か（rules.dodgeThrough、ADR-143） */
 export function piercesDodge(ctx: World, p: Shot): boolean {
   const D = ctx.dodgeThrough;
-  return (D.net && p.kind === 'net') || (D.hack && !!p.hack) || (D.splash && !!p.splash);
+  return (D.net && p.kind === 'net') || (D.hack && !!p.hack) || (D.splash && !!p.splash) || !!p.mist;
 }
 export function hurt(
   ctx: World,
@@ -210,6 +214,9 @@ export function hurt(
   }
   // 癖：与える傷・受ける傷の倍率と、「受けた直後」の時刻（ADR-120）
   if (src.q || tgt.q) dmg *= qmul(ctx, src, 'dmg') * qmul(ctx, tgt, 'armor');
+  // 改の癖パーツ（ADR-218）: スポンジ装甲は爆風を吸って直撃を多く通す・止まっているアンカーは傷が減って押されない
+  const anc = planted(tgt);
+  if (!burn) dmg *= spongeMul(tgt, kind, boom) * (anc ? tgt.s.p.legs.anchor.dmg : 1);
   // サイズの技チップ（ADR-216）: 砲撃態勢・適応の傷の倍率。砲撃態勢の間は押されない
   let still = false;
   if (!burn && (src.tech || tgt.tech)) {
@@ -243,7 +250,7 @@ export function hurt(
     if (KN.charge != null && !(tgt.airT > 0) && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
-  if (still) kb = 0;
+  if (still || anc) kb = 0;
   // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
   // クリティカルは装甲を無視する。押す力は装甲で変えない
   const raw = dmg;

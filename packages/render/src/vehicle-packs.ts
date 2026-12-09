@@ -319,6 +319,25 @@ export const PACK_LOOKS: Record<string, PackLook> = {
       }
     },
   },
+  mud: {
+    shape: '泥のパッドを重ねた平たい山',
+    build: (k) => {
+      const mud = c('#7A5536');
+      for (const [y, r] of [
+        [0.15, 0.24],
+        [0.25, 0.2],
+        [0.35, 0.15],
+      ]) {
+        const pad = k.put(k.tube(r, r, 0.08, 10, mud), 0, y);
+        pad.scale.z = 0.8;
+      }
+      for (const [x, z] of [
+        [0.08, 0.06],
+        [-0.06, -0.05],
+      ])
+        k.put(k.ball(0.04, c('#4E3522'), 0), x, 0.41, z);
+    },
+  },
   chaff: {
     shape: 'ふん霧の缶と舞う銀紙',
     build: (k) => {

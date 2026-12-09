@@ -108,6 +108,8 @@ export interface World {
   extra: Shot[];
   magnets: Magnet[];
   chaffs: Chaff[];
+  /** ぬかるみ（ぬかるみパッド、ADR-218）。形はチャフと同じ */
+  muds: Chaff[];
   decoys: Decoy[];
   /** 燃えている地面（ADR-208） */
   fires: Fire[];

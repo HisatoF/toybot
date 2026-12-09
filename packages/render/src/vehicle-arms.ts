@@ -113,6 +113,16 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(tube(0.24, 0.24, 0.02, 12, mat('#FF8A3D', { emissive: '#C8501A' })), 1.415 * R);
     },
   },
+  // もくもくスプレー: 水色の霧吹きのボトル。銀の首と、白い吹き口（短い）
+  mist: {
+    muzzle: { x: 1.22 },
+    build: ({ R, ink, steel, add, tube }) => {
+      add(tube(0.26, 0.26, 0.5, 10, mat('#7FC8E8', { rough: 0.3 })), 0.6 * R);
+      add(tube(0.12, 0.2, 0.14, 10, steel), 0.92 * R);
+      add(rbox(0.2 * R, 0.26 * R, 0.2 * R, ink, 0.04 * R), 1.08 * R);
+      add(tube(0.07, 0.12, 0.06, 10, mat('#F1EDE2')), 1.2 * R);
+    },
+  },
   bounce: {
     muzzle: { x: 1.72 },
     build: ({ R, ink, steel, add, tube }) => {
@@ -281,7 +291,7 @@ export function barrelFor(main: string, R: number): THREE.Group {
 }
 
 /** 防御の見た目の仲間: なし・構えで前に出す板（盾・反射板）・車体の左右に張る追加装甲 */
-export type DefenseFamily = 'none' | 'guard' | 'armor' | 'plate';
+export type DefenseFamily = 'none' | 'guard' | 'armor' | 'plate' | 'sponge';
 
 /**
  * 防御の見た目の表（data の parts.json の defense と同じ名前）。足すときはここに1行足す。
@@ -293,6 +303,7 @@ export const DEFENSE_LOOKS: Record<string, DefenseFamily> = {
   reflector: 'guard',
   armor: 'armor',
   plate: 'plate',
+  sponge: 'sponge',
 };
 
 /**

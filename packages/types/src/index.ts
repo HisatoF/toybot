@@ -34,6 +34,8 @@ export type { CounterRule } from './counter';
 export type { PaceRule } from './pace';
 export type { DriveRule } from './drive';
 import type { BurnRule, BurnSpec } from './burn';
+import type { KaiPartFields } from './kai';
+export type { KaiPartFields } from './kai';
 export type { BurnRule, BurnSpec } from './burn';
 import type { BombletSpec } from './bomblets';
 export type { BombletSpec } from './bomblets';
@@ -113,7 +115,7 @@ export interface ShotSpec {
  * パーツ1つ。差し込み口ごとに使う項目が違うので、項目はほぼすべて任意。
  * 共通: name / w（重量）/ o（出力）/ fit（相性の良い大きさ）/ bonus（相性ボーナスで上書きする値）
  */
-export interface Part {
+export interface Part extends KaiPartFields {
   name: string;
   w: number;
   o: number;

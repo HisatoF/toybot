@@ -1,0 +1,98 @@
+// 改の昇格戦でもらえる癖パーツ（ADR-218）の仕組みを固定する
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
+import type { Build } from '@toybot/types';
+import { createBattle } from '../src';
+import { hurt, launchUp, piercesDodge } from '../src/combat';
+import { mudStep, planted } from '../src/kai';
+import type { Shot } from '../src/state';
+
+const build = (over: Partial<Build> = {}): Build => ({
+  ...DEFAULT_BUILD,
+  name: 't',
+  frame: 'M',
+  main: 'blaster',
+  sub: 'none',
+  device: 'none',
+  legs: 'dash',
+  defense: 'none',
+  chips: { mv: [{ if: 'always', do: 'hold' }], at: [], df: [] },
+  ...over,
+});
+function pair(b: Build) {
+  const B = createBattle(GAME_DATA, build(), b, 'open', 5, false);
+  const [a, t] = B.ctx.M;
+  for (const m of B.ctx.M) m.vx = m.vy = m.kbx = m.kby = 0;
+  a.x = 200;
+  a.y = 300;
+  t.x = 300;
+  t.y = 300;
+  // クリティカルが出ないようにする（傷の倍率だけを比べる）
+  B.ctx.crit = null;
+  return { ctx: B.ctx, a, t };
+}
+/** 1 発ぶんの傷（向き・近さの倍率を同じにするため、同じ位置から測る） */
+function taken(b: Build, kind: string, boom = false, dmg = 40): number {
+  const { ctx, a, t } = pair(b);
+  const hp = t.hp;
+  hurt(ctx, a, t, dmg, kind, 0, false, false, undefined, boom);
+  return hp - t.hp;
+}
+
+describe('スポンジ装甲', () => {
+  it('爆風は半分、直撃は 1.2 倍', () => {
+    const plain = build(),
+      sponge = build({ defense: 'sponge' });
+    // 装甲で引く前の倍率を比べたいので、装甲のない S で測る
+    const S = { frame: 'S' as const };
+    expect(taken({ ...sponge, ...S }, 'missile', true)).toBeCloseTo(
+      taken({ ...plain, ...S }, 'missile', true) * 0.5,
+      5,
+    );
+    expect(taken({ ...sponge, ...S }, 'mine')).toBeCloseTo(taken({ ...plain, ...S }, 'mine') * 0.5, 5);
+    expect(taken({ ...sponge, ...S }, 'main')).toBeCloseTo(taken({ ...plain, ...S }, 'main') * 1.2, 5);
+  });
+});
+
+describe('どっしりアンカー', () => {
+  it('止まっている間は傷が 0.75 倍で、押されず、浮かされない', () => {
+    const S = { frame: 'S' as const };
+    const anchor = build({ ...S, legs: 'anchor' });
+    expect(taken(anchor, 'main')).toBeCloseTo(taken(build(S), 'main') * 0.75, 5);
+    const { ctx, a, t } = pair(anchor);
+    expect(planted(t)).toBe(true);
+    hurt(ctx, a, t, 40, 'main', 60);
+    expect(Math.hypot(t.kbx, t.kby)).toBe(0);
+    launchUp(ctx, a, t, 1);
+    expect(t.airT).toBe(0);
+  });
+  it('走っている間は効かない', () => {
+    const { ctx, a, t } = pair(build({ legs: 'anchor' }));
+    t.vx = 100;
+    expect(planted(t)).toBe(false);
+    hurt(ctx, a, t, 40, 'main', 60);
+    expect(Math.hypot(t.kbx, t.kby)).toBeGreaterThan(0);
+  });
+});
+
+describe('ぬかるみパッド', () => {
+  it('中にいる全員（置いた側も）が鈍る。ホバーは沈まない', () => {
+    const { ctx, a, t } = pair(build());
+    ctx.muds.push({ x: 250, y: 300, o: 0, life: 5, rad: 80 });
+    mudStep(ctx);
+    expect(a.slowT).toBeGreaterThan(0);
+    expect(t.slowT).toBeGreaterThan(0);
+    const h = pair(build({ legs: 'hover' }));
+    h.ctx.muds.push({ x: 300, y: 300, o: 0, life: 5, rad: 80 });
+    mudStep(h.ctx);
+    expect(h.t.slowT).toBe(0);
+  });
+});
+
+describe('もくもくスプレー', () => {
+  it('霧は回避の無敵の間も当たる', () => {
+    const { ctx } = pair(build());
+    expect(piercesDodge(ctx, { mist: true } as Shot)).toBe(true);
+    expect(piercesDodge(ctx, {} as Shot)).toBe(false);
+  });
+});

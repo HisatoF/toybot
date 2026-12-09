@@ -78,6 +78,8 @@ export const CHASSIS_EN: Record<string, string> = {
   spikedozer: 'Mirror Dozer',
   rocketbuggy: 'Rocket Buggy',
   ironfort: 'Iron Fortress',
+  spongecar: 'Sponge Armored Car',
+  anchordozer: 'Anchor Heavy',
 };
 export const PARTS_EN: Record<string, string> = {
   blaster: 'Pop Blaster',
@@ -131,6 +133,10 @@ export const PARTS_EN: Record<string, string> = {
   reflector: 'Reflector Plate',
   armor: 'Thick Armor',
   plate: 'Heavy Steel Plate',
+  sponge: 'Sponge Armor',
+  anchor: 'Sturdy Anchor',
+  mist: 'Puff Sprayer',
+  mud: 'Mud Pad',
   none: 'None',
 };
 
@@ -202,6 +208,11 @@ export const PART_DESC_EN: Record<string, string> = {
     'Guard to take 75% damage and reflect 40% of bullets back at the shooter. Melee, blasts and mines cannot be reflected.',
   armor: 'Armor +1: take 1 less damage from every hit.',
   plate: 'Armor +3: take 3 less damage from every hit, nearly halving small-bullet barrages. Very heavy, speed x0.8.',
+  sponge: 'Halves damage from explosions, mines and lobbed shells, but takes 1.2x from direct hits (bullets, melee).',
+  anchor:
+    'Speed x0.85. While standing still it cannot be knocked back or launched and takes 0.75x damage. Very slow to start moving.',
+  mist: 'Sprays a wide fan of 9 mist puffs (6 each) at very short range (115). Mist hits even during a dodge. Weak to armor.',
+  mud: 'Throws a mud pad at the foe’s feet. For 5s, everyone inside radius 80 — you too — moves at half speed and cannot dodge. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
 };
 
 /** 車体の英語説明（chassis.json の d に対応） */
@@ -219,6 +230,8 @@ export const CHASSIS_DESC_EN: Record<string, string> = {
   teleport: 'Teleports behind the foe instead of dodging. Read the moment and take their back.',
   rocketbuggy: 'All speed. Hard to turn or stop, so use tactics to rein in the overshoot.',
   ironfort: 'Small bullets barely scratch it, but it is very slow and weak to heavy hits and bombs.',
+  spongecar: 'A soft frame that soaks up blasts. Weak to bullets and melee hits.',
+  anchordozer: 'Stand still to shrug off knockback, launches and some damage. Very slow to get going.',
 };
 
 /** 向きが合うときの利点（parts.json の bt）の英語。日本語文を鍵にする（同じ文は同じ訳） */
@@ -258,4 +271,7 @@ export const PART_BONUS_EN: Record<string, string> = {
   構え直しが速い: 'Faster guard recovery',
   押し返されない: 'Cannot be knocked back',
   遅くなりにくい: 'Less speed loss',
+  '霧が少し遠くまで届く（135）': 'Mist reaches a bit farther (135)',
+  動き出しが少し速い: 'Starts moving a bit faster',
+  '爆風をもっと吸う（0.4倍）': 'Soaks more blast (0.4x)',
 };
