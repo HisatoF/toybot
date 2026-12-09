@@ -7,7 +7,7 @@ import { ROLES, type Build, type Role } from '@toybot/types';
 import { CupPanel } from './cup';
 import { pointShelf, predictWeekBoard } from './predict-week-ui';
 import { seasonStrip } from './ranked-season-ui';
-import type { GhostCard } from './online/predict-api';
+import type { GhostCard, SeasonInfo } from './online/predict-api';
 import type { CupHome } from './online/cup-api';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -97,35 +97,35 @@ $('dsPredWeek').replaceChildren(
 // 予想ポイントで交換する棚: 1 つは交換でき、1 つは足りない
 $('dsPredShop').replaceChildren(pointShelf(300, [], () => {}));
 
-// ランクマッチの季節（ADR-221）: 銀まで届いている途中。前の 2 季節の勲章を持っている
+// ランクマッチの季節（ADR-221）: 7 位（トップ10）・1 位（金）・まだ順位に載っていない、の 3 つ
+const SEASON: SeasonInfo = {
+  id: 3,
+  endsAt: NOW + 9 * DAY,
+  games: 12,
+  minGames: 10,
+  peak: 1184,
+  place: 7,
+  ribbon: 'top10',
+  ranked: 140,
+  places: [
+    { key: 'top5', top: 5 },
+    { key: 'top10', top: 10 },
+    { key: 'top50', top: 50 },
+    { key: 'top100', top: 100 },
+    { key: 'top500', top: 500 },
+  ],
+  tiers: [
+    { medal: 'gold', top: 1 },
+    { medal: 'silver', top: 2 },
+    { medal: 'bronze', top: 3 },
+  ],
+  medals: [
+    { season: 1, peak: 1080, place: 38, ribbon: 'top50' },
+    { season: 2, medal: 'gold', peak: 1312, place: 1 },
+  ],
+};
 $('dsRankSeason').replaceChildren(
-  seasonStrip(
-    {
-      id: 3,
-      endsAt: NOW + 9 * DAY,
-      games: 12,
-      minGames: 10,
-      peak: 1184,
-      place: 7,
-      ribbon: 'top10',
-      ranked: 140,
-      places: [
-        { key: 'top5', top: 5 },
-        { key: 'top10', top: 10 },
-        { key: 'top50', top: 50 },
-        { key: 'top100', top: 100 },
-        { key: 'top500', top: 500 },
-      ],
-      tiers: [
-        { medal: 'gold', top: 1 },
-        { medal: 'silver', top: 2 },
-        { medal: 'bronze', top: 3 },
-      ],
-      medals: [
-        { season: 1, peak: 1080, place: 38, ribbon: 'top50' },
-        { season: 2, medal: 'gold', peak: 1312, place: 1 },
-      ],
-    },
-    NOW,
-  ),
+  seasonStrip(SEASON, NOW),
+  seasonStrip({ ...SEASON, place: 1, ribbon: undefined, medal: 'gold', peak: 1342, games: 31 }, NOW),
+  seasonStrip({ ...SEASON, place: undefined, ribbon: undefined, peak: 1032, games: 4 }, NOW),
 );

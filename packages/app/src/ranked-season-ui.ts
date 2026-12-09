@@ -1,117 +1,128 @@
 /**
- * ランクマッチの季節の札（ADR-221）。文字より絵と数字（ADR-102）で、ゲームの表彰台として見せる:
- * - 上: 季節の旗と、締めまでの日数の時計
- * - 左: 積み木の階段 8 段（500・100・50・10・5 位までは旗、3・2・1 位は勲章）。右へ行くほど高い。
- *   今のままでもらえる段に「いま」の札が立ち、越えた段は明るく、まだ上の段は薄い
- * - 右: 今の順位を大きく、その下に最高レートと試合の数の棒（10 試合で順位に載る）
- * - 下: もらった物を棚に並べる（季節の番号つき）
+ * ランクマッチの季節のカード（ADR-221）。文字より絵と数字（ADR-102）、窓の幅（640px）に収まる大きさ:
+ * - 左: 今のままでもらえる報酬のエンブレムを大きく（勲章か順位の旗）。順位に載っていなければ鍵
+ * - 右: 季節の番号と締めまでの日数、今の順位を大きく、次の段まで「あと N 位」
+ * - その下に 8 段の報酬の道（500 位 → 1 位）。越えた段は色、今の段は輪、まだの段は影
+ * - いちばん下に最高レートと試合の数の棒、もらった物
  */
 import { t } from './i18n';
 import { h, medalIcon } from './online-ui';
 import type { SeasonInfo, SeasonMedal } from './online/predict-api';
 
 interface Step {
-  /** この段に入る順位の下限（N 位まで） */
+  /** この段に入る順位（N 位まで） */
   top: number;
   medal?: SeasonMedal;
   ribbon?: string;
 }
 
-/** 勲章と飾りを、下の段（順位の大きい方）から上の段へ並べる */
+/** 報酬の段を、下（順位の大きい方）から上へ */
 function stepsOf(s: SeasonInfo): Step[] {
-  const out: Step[] = [
+  return [
     ...s.places.map((p) => ({ top: p.top ?? 0, ribbon: p.key })),
     ...s.tiers.map((x) => ({ top: x.top ?? 0, medal: x.medal })),
-  ];
-  return out.sort((a, b) => b.top - a.top);
+  ].sort((a, b) => b.top - a.top);
 }
+
+const prize = (st: Step, size: number): HTMLElement =>
+  st.medal ? medalIcon(st.medal, size) : pennant(st.ribbon ?? '', size);
 
 export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
-  const box = h('div', 'rkseason');
-  box.append(banner(s, now));
-
-  const body = h('div', 'rksbody');
   const steps = stepsOf(s);
   const mine = steps.findIndex((st) => (st.medal ? st.medal === s.medal : st.ribbon === s.ribbon));
-  const stairs = h('div', 'rkstairs');
-  steps.forEach((st, i) => {
-    const on = i === mine;
-    const cls = on ? ' on' : mine >= 0 && i < mine ? ' passed' : '';
-    const c = h('div', `rkstep${cls}${st.medal ? ` m-${st.medal}` : ''}`);
-    c.style.setProperty('--step', String(i));
-    if (on) c.append(h('span', 'rksme', t('rsYou')));
-    c.append(st.medal ? medalIcon(st.medal, 34) : pennant(st.ribbon ?? '', 30));
-    const block = h('div', 'rksblock');
-    block.append(h('b', '', t('rsPlaceN').replace('{0}', String(st.top))));
-    c.append(block);
-    c.title = st.medal ? t('rsPlaceN').replace('{0}', String(st.top)) : t('rsTopN').replace('{0}', String(st.top));
-    stairs.append(c);
-  });
-  body.append(stairs, board(s));
-  box.append(body);
+  const cur = steps[mine];
+  const box = h('div', `rkseason${cur ? ` g-${cur.medal ?? cur.ribbon}` : ' g-none'}`);
 
-  if (s.medals.length) box.append(shelf(s));
-  return box;
-}
+  // 左: エンブレム
+  const emb = h('div', 'rksemb');
+  const plate = h('div', 'rksplate');
+  if (cur) plate.append(prize(cur, cur.medal ? 56 : 44));
+  else plate.innerHTML = LOCK;
+  emb.append(plate);
+  emb.append(h('b', 'rksembname', cur ? stepName(cur) : t('rsUnranked')));
+  box.append(emb);
 
-/** 季節の旗と締めまでの日数 */
-function banner(s: SeasonInfo, now: number): HTMLElement {
-  const b = h('div', 'rksbanner');
-  const flag = h('span', 'rksflag');
-  flag.append(h('small', '', t('rsSeason')), h('b', '', String(s.id)));
+  // 右: 順位と道
+  const main = h('div', 'rksmain');
+  const head = h('div', 'rkshead');
+  head.append(h('span', 'rksid', `${t('rsSeason')} ${s.id}`));
   const days = Math.max(0, Math.ceil((s.endsAt - now) / 86_400_000));
   const clock = h('span', 'rksclock');
   clock.innerHTML = CLOCK;
-  clock.append(h('b', '', String(days)), document.createTextNode(t('pwDays')));
+  clock.append(document.createTextNode(`${days}${t('pwDays')}`));
   clock.title = `${t('pwEnds')} ${days}${t('pwDays')}`;
-  b.append(flag, clock);
-  return b;
-}
+  head.append(clock);
+  main.append(head);
 
-/** 今の順位（大きく）・最高レート・試合の数の棒 */
-function board(s: SeasonInfo): HTMLElement {
-  const d = h('div', 'rksboard');
   const place = h('div', 'rksplace');
-  place.append(h('small', '', t('rsPlace')));
-  const big = h('div', 'rksbig');
-  big.append(h('b', '', s.place ? String(s.place) : '–'), h('span', '', `/ ${s.ranked}`));
-  place.append(big);
-  d.append(place);
+  if (s.place) {
+    place.append(
+      h('b', '', String(s.place)),
+      h('span', 'rksunit', t('rsPlaceUnit')),
+      h('span', 'rksof', `/ ${s.ranked}`),
+    );
+  } else {
+    place.append(h('b', 'none', '–'));
+  }
+  const next = nextGoal(s, steps, mine);
+  if (next) place.append(next);
+  main.append(place);
 
-  const peak = h('div', 'rksstat');
-  peak.append(h('span', '', t('rsPeak')), h('b', '', s.peak ? String(s.peak) : '–'));
-  d.append(peak);
+  const road = h('div', 'rksroad');
+  steps.forEach((st, i) => {
+    const c = h('span', `rksnode${i === mine ? ' on' : mine >= 0 && i < mine ? ' got' : ''}`);
+    c.append(prize(st, i === mine ? 26 : 18));
+    c.title = stepName(st);
+    road.append(c);
+  });
+  main.append(road);
 
+  const foot = h('div', 'rksfoot');
+  const peak = h('span', 'rksstat');
+  peak.append(document.createTextNode(t('rsPeak')), h('b', '', s.peak ? String(s.peak) : '–'));
   const ok = s.games >= s.minGames;
-  const games = h('div', `rksstat rksgames${ok ? ' ok' : ''}`);
-  games.append(h('span', '', t('rsGames')), h('b', '', `${s.games} / ${s.minGames}${ok ? ' ✓' : ''}`));
-  const bar = h('div', 'rksbar');
+  const games = h('span', `rksstat rksgames${ok ? ' ok' : ''}`);
+  const bar = h('i', 'rksbar');
   const fill = h('i', '');
   fill.style.width = `${Math.min(1, s.games / Math.max(1, s.minGames)) * 100}%`;
   bar.append(fill);
-  games.append(bar);
-  d.append(games);
-  return d;
-}
-
-/** もらった物の棚 */
-function shelf(s: SeasonInfo): HTMLElement {
-  const sh = h('div', 'rksshelf');
-  sh.append(h('span', 'rksshelfname', t('rsGot')));
-  const row = h('div', 'rksshelfrow');
-  for (const m of s.medals.slice(-8)) {
-    const g = h('span', 'rkstrophy');
-    if (m.medal) g.append(medalIcon(m.medal, 26));
-    else if (m.ribbon) g.append(pennant(m.ribbon, 24));
-    g.append(h('small', '', `S${m.season}`));
-    g.title = `${t('rsSeason')} ${m.season} · ${t('rsPeak')} ${m.peak}${m.place ? ` · ${t('rsPlaceN').replace('{0}', String(m.place))}` : ''}`;
-    row.append(g);
+  games.append(document.createTextNode(t('rsGames')), bar, h('b', '', `${s.games}/${s.minGames}`));
+  foot.append(peak, games);
+  if (s.medals.length) {
+    const got = h('span', 'rksgot');
+    got.title = t('rsGot');
+    for (const m of s.medals.slice(-5)) {
+      const g = h('span', 'rkstrophy');
+      if (m.medal) g.append(medalIcon(m.medal, 18));
+      else if (m.ribbon) g.append(pennant(m.ribbon, 16));
+      g.title = `${t('rsSeason')} ${m.season}${m.place ? ` · ${t('rsPlaceN').replace('{0}', String(m.place))}` : ''} · ${t('rsPeak')} ${m.peak}`;
+      got.append(g);
+    }
+    foot.append(got);
   }
-  sh.append(row);
-  return sh;
+  main.append(foot);
+  box.append(main);
+  return box;
 }
 
-/** 順位の飾りの旗（鍵は topN。段ごとに塗りが変わり、旗に N を書く） */
+/** 「あと N 位で [次の段]」。順位に載っていなければ「あと N 試合」 */
+function nextGoal(s: SeasonInfo, steps: Step[], mine: number): HTMLElement | undefined {
+  const e = h('span', 'rksnext');
+  if (!s.place) {
+    const n = Math.max(0, s.minGames - s.games);
+    e.append(document.createTextNode(t('rsNeedGames').replace('{0}', String(n))));
+    return e;
+  }
+  const up = steps[mine + 1] ?? (mine < 0 ? steps.find((st) => st.top < s.place!) : undefined);
+  if (!up) return undefined;
+  e.append(document.createTextNode(t('rsNextUp').replace('{0}', String(s.place - up.top))), prize(up, 18));
+  return e;
+}
+
+const stepName = (st: Step): string =>
+  st.medal ? t('rsPlaceN').replace('{0}', String(st.top)) : t('rsTopN').replace('{0}', String(st.top));
+
+/** 順位の飾りの旗（鍵は topN。段ごとに布の色が変わり、旗に N を書く） */
 function pennant(key: string, size: number): HTMLElement {
   const n = key.replace(/^top/, '');
   const e = h('span', `rkpennant rb-${key}`);
@@ -124,3 +135,5 @@ function pennant(key: string, size: number): HTMLElement {
 
 const CLOCK =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>';
+const LOCK =
+  '<svg class="rkslock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
