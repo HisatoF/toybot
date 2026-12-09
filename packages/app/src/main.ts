@@ -189,7 +189,7 @@ function onResult(
   const sm = kind === 'league' ? starMatchOf(progress, rec, run) : {};
   const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, rand, sm);
   markFresh(before, x.state.progress, sm.opp ?? null);
-  if (online && ticket) online.addMatch(ticket, kind, rec);
+  if (online && ticket) online.addMatch(ticket, kind, rec, sm);
   saveWallet((wallet = x.state.wallet));
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
   if (kind === 'league' && win === 0) menus.won();

@@ -5,7 +5,15 @@
  * 画面にも通信にも触らない純粋な計算だけを置く。
  */
 import { GAME_DATA, LEAGUES, SHOP } from '@toybot/data';
-import { buy, scrap, settleSolo, type MatchKind, type SoloResult, type SoloState } from '@toybot/economy';
+import {
+  buy,
+  scrap,
+  settleSolo,
+  type MatchKind,
+  type SoloResult,
+  type SoloState,
+  type StarMatch,
+} from '@toybot/economy';
 import { rngF } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 
@@ -17,7 +25,15 @@ export interface TicketView {
 }
 
 export type Queued =
-  | { type: 'match'; ticket: TicketView; kind: MatchKind; record: BattleRecord; playedAt?: number }
+  | {
+      type: 'match';
+      ticket: TicketView;
+      kind: MatchKind;
+      record: BattleRecord;
+      playedAt?: number;
+      /** 星のリーグの相手と課題を見る中身（ADR-217。サーバーは記録から同じものを作る） */
+      star?: StarMatch;
+    }
   | { type: 'buy'; key: string }
   | { type: 'scrap'; loot: number };
 
@@ -40,7 +56,8 @@ export function applyOne(s: SoloState, q: Queued): { state: SoloState; result?: 
     const w = scrap(s.wallet, SHOP, q.loot);
     return { state: w ? { ...s, wallet: w } : s };
   }
-  const result = settleSolo(s, GAME_DATA, SHOP, LEAGUES, q.record.result.win, q.kind, rngF(q.ticket.dropSeed));
+  const win = q.record.result.win;
+  const result = settleSolo(s, GAME_DATA, SHOP, LEAGUES, win, q.kind, rngF(q.ticket.dropSeed), q.star);
   return { state: result.state, result };
 }
 

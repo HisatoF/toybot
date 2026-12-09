@@ -2,7 +2,7 @@
  * オンラインの財布の窓口（ADR-125・126）。サーバーの URL があるときだけ使う（ないときは今まで通り手元だけ）。
  * 保存・ログイン・送信をまとめ、main.ts には「今の財布と進み」「確認待ちのコイン」「試合券」だけを見せる。
  */
-import type { MatchKind, SoloState } from '@toybot/economy';
+import type { MatchKind, SoloState, StarMatch } from '@toybot/economy';
 import type { Ench } from '@toybot/types';
 import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
@@ -73,10 +73,10 @@ export class Online {
     return x.ticket;
   }
   /** 遊んだ試合を送り待ちに足す（フレームは送らない） */
-  addMatch(ticket: TicketView, kind: MatchKind, rec: BattleRecord): void {
+  addMatch(ticket: TicketView, kind: MatchKind, rec: BattleRecord, star?: StarMatch): void {
     const record: BattleRecord = { format: rec.format, version: rec.version, input: rec.input, result: rec.result };
     // 遊んだ時刻は戦績の記録で「オフラインで遊んだか」を見分けるのに使う（ADR-133）
-    this.push({ type: 'match', ticket, kind, record, playedAt: Date.now() });
+    this.push({ type: 'match', ticket, kind, record, playedAt: Date.now(), ...(star?.facts ? { star } : {}) });
   }
   addBuy(key: string): void {
     this.push({ type: 'buy', key });
