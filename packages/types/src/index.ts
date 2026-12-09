@@ -22,6 +22,10 @@ export type StageKey = string;
 export type PartKey = string;
 export type ConditionKey = string;
 export type { ShrinkRule } from './shrink';
+export type { StarRule, StarTask, StarBonus } from './stars';
+import type { StarRule, StarBonus } from './stars';
+export type { CraftCost, CraftRule } from './craft';
+import type { CraftRule } from './craft';
 import type { FacingRule } from './facing';
 export type { FacingRule } from './facing';
 import type { PushRule } from './push';
@@ -290,6 +294,8 @@ export interface League {
    * hisato:「リーグに関しては、リーグごとにステージ固定で良いと思う。ランクマッチなどはランダム（または期間指定）」
    */
   stage: StageKey;
+  /** 星のリーグ（ADR-217、stars.ts）。なければ前から順の勝ち抜き（ADR-103） */
+  stars?: StarRule;
 }
 
 /** 店の品物1つ（ADR-097）。league のリーグに上がると店に並ぶ。値段 0 は最初から持っている */
@@ -306,35 +312,14 @@ export interface ShopItem {
  */
 export interface Shop {
   startMoney: number;
-  prize: { league: number[]; free: number[] };
+  /** star = 星のリーグで星 1 つのコイン（ADR-217） */
+  prize: { league: number[]; free: number[]; star?: number[] };
+  starBonus?: StarBonus;
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
   craft?: CraftRule;
   /** 特殊チップの副を引く値段（コイン。最初の 1 回も引き直しも同じ）。古いデータにはない */
   specialRoll?: number;
-}
-
-/** 払う額（コインとかけら） */
-export interface CraftCost {
-  coins: number;
-  shards: number;
-}
-
-/**
- * エンチャントの決まり（ADR-131）。拾い物を分解すると癖1つにつき scrapPerQuirk 個のかけら。
- * 枠の数は進みで開く: slotLeagues[i] のリーグに着いたら i+1 枠目が使える（どの拾い物も同じ。最初は0）。
- * cost は1回の値段で、かけるたびに固定していない枠を全部引き直す。
- * 枠を固定するには1枠につき「固定シール」を1つ使う（ランキングの報酬などで配る）。
- * weights は抽選の重み。能力の強化の割合は statMin〜statMax（引きの差が出る）。癖はエンチャント込みで maxQuirks まで
- */
-export interface CraftRule {
-  scrapPerQuirk: number;
-  slotLeagues: number[];
-  cost: CraftCost;
-  weights: { stat: number; quirk: number; plus: number };
-  statMin: number;
-  statMax: number;
-  maxQuirks: number;
 }
 
 export interface Rules {

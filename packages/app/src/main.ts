@@ -26,7 +26,6 @@ import {
   itemState,
   itemsOf,
   keepOwnedOpts,
-  nextOpponent,
   prize,
   rollSpecialSub,
   specialRollCost,
@@ -47,13 +46,14 @@ import { TipsPanel } from './tips-panel';
 import { sound } from './audio/player';
 import { leagueMusic, menuMusic } from './audio/scene-music';
 import { leagueNote, promoLabel } from './league-note';
+import { choose, markFresh, matchOf, nextName, starMatchOf } from './league-pick';
 import { coachView } from './coach';
 import { guidePlayed, guidePlayedCount } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
 import { onlinePanels } from './online-panels';
-import { rngF } from '@toybot/engine';
+import { rngF, type BattleResult } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 
 const q = new URLSearchParams(location.search);
@@ -167,12 +167,8 @@ const shop: ShopAccess = {
     return x.ench;
   },
 };
-function nextMatch(): NextMatch {
-  const name = nextOpponent(progress, LEAGUES);
-  const opp = (name && npc(name)) || pick(NPCS); // 全制覇の後はフリー対戦
-  const league = name ? LEAGUES[progress.league] : null;
-  return { opp, league, beaten: progress.beaten, retry: !!name && progress.lostTo === name };
-}
+// 次の試合（星のリーグでは選んだ相手、ADR-217。league-pick.ts）。全制覇の後はフリー対戦
+const nextMatch = (): NextMatch => matchOf(progress, () => pick(NPCS));
 /** practice は練習試合（賞金・進みなし。作戦をすぐ確かめる） */
 type Kind = 'league' | 'free' | 'practice';
 type Ticket = NonNullable<ReturnType<Online['take']>>;
@@ -182,6 +178,7 @@ function onResult(
   kind: Kind,
   ticket: Ticket | null,
   rec: BattleRecord,
+  run: BattleResult,
 ): ReturnType<NonNullable<MatchSetup['onResult']>> {
   guidePlayed();
   if (kind === 'practice') return t('practiceNote');
@@ -189,14 +186,16 @@ function onResult(
   if (online?.ready && !ticket) return t('noTicket');
   const before = progress;
   const rand = ticket ? rngF(ticket.dropSeed) : Math.random;
-  const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, rand);
+  const sm = kind === 'league' ? starMatchOf(progress, rec, run) : {};
+  const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, rand, sm);
+  markFresh(before, x.state.progress, sm.opp ?? null);
   if (online && ticket) online.addMatch(ticket, kind, rec);
   saveWallet((wallet = x.state.wallet));
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
   if (kind === 'league' && win === 0) menus.won();
   const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
   const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
-  const note = x.outcome ? leagueNote(win, before.league, x.outcome, x.rewards, progress, itemName) : undefined;
+  const note = x.outcome ? leagueNote(win, before.league, x, progress, itemName) : undefined;
   // 昇格・制覇は結果の札の上に大きく出す
   const promo = promoLabel(x.outcome);
   const coach =
@@ -227,8 +226,9 @@ const battle = new BattleScreen(
   () => {
     shownNext = null;
     garage.setNext(garageNext());
-    // リーグ戦は、トーナメントの表で勝ち上がりを見せてから次の試合へ（ADR-189）
+    // リーグ戦は、トーナメントの表で勝ち上がりを見せてから次の試合へ（ADR-189）。星のリーグは星の表で次の相手を選ぶ（ADR-217）
     if (lastKind === 'league' && menus.pending) show('versus');
+    if (lastKind === 'league' && menus.pending && garageNext().stars) return;
     menus.advance(() => startFight(garage.build, lastKind));
   },
 );
@@ -239,23 +239,22 @@ const coachGo = {
 };
 /** 自分の試合を始める。制覇後は大きいボタンもフリー対戦 */
 function startFight(me: Build, kind: Kind): void {
-  const k: Kind =
-    kind === 'practice' ? kind : kind === 'free' || nextOpponent(progress, LEAGUES) === null ? 'free' : 'league';
+  const k: Kind = kind === 'practice' ? kind : kind === 'free' || nextName(progress) === null ? 'free' : 'league';
   lastKind = kind;
   backTo = 'garage';
   // 練習試合は試合券を使わない（賞金も進みも変わらない）。相手は次の相手
   const ticket = k !== 'practice' && online?.ready ? online.take() : null;
   battle.start({
     a: me,
-    b: k === 'free' ? freeOpponent() : nextMatch().opp,
+    b: k === 'free' ? freeOpponent() : garageNext().opp,
     // リーグ戦（と、その練習）は、リーグごとに決まったステージ。フリー対戦はランダム
     stage: k === 'free' ? randomStage() : (LEAGUES[progress.league]?.stage ?? randomStage()),
     seed: ticket?.seed ?? randomSeed(),
     mine: true,
     mood: progress.league,
     // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
-    music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], progress.beaten),
-    onResult: (win, rec) => onResult(win, k, ticket, rec),
+    music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], garageNext().beaten),
+    onResult: (win, rec, run) => onResult(win, k, ticket, rec, run),
   });
   show('battle');
 }
@@ -294,6 +293,7 @@ const menus = new MenuScreens({
     } else show(d);
   },
   fight: (k) => startFight(garage.build, k),
+  choose: (name) => (choose(name), (shownNext = null), garage.setNext(garageNext()), menus.render('versus')),
   // 勝敗予想はオンラインのときだけ（ADR-123）
   predict: online ? () => void predict?.open() : null,
   ranked: online ? () => void rank?.open() : null,

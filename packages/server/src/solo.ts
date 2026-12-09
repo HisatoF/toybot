@@ -9,6 +9,9 @@ import {
   missingItem,
   scrap,
   nextOpponent,
+  canFight,
+  factsOf,
+  inStarLeague,
   settleSolo,
   type MatchKind,
   type SoloResult,
@@ -54,8 +57,16 @@ function sameBuild(a: Build, b: Build): boolean {
 
 const npc = (name: string) => NPCS.find((n) => n.name === name);
 
+/** 星のリーグ（ADR-217）で、記録の相手がリーグの誰か（名前）。戦える相手でなければ null */
+function starOpponent(s: SoloState, b: Build): string | null {
+  const lg = LEAGUES[s.progress.league];
+  const name = lg?.npcs.find((nm) => sameBuild(npc(nm)!, b));
+  return name && canFight(s.progress, LEAGUES, name) ? name : null;
+}
+
 /** 相手が、その試合で出てくるはずの NPC か */
 function rightOpponent(s: SoloState, kind: MatchKind, b: Build): boolean {
+  if (kind === 'league' && inStarLeague(s.progress, LEAGUES)) return starOpponent(s, b) !== null;
   const next = nextOpponent(s.progress, LEAGUES);
   if (kind === 'league' && next) return sameBuild(npc(next)!, b);
   // フリー対戦: 今のリーグの誰か（制覇後は全員から）
@@ -109,7 +120,13 @@ export function submitSolo(
   const lg = LEAGUES[acc.save.progress.league];
   if (kind === 'league' && lg && rec.input.stage !== lg.stage)
     throw new ServerError(400, `リーグ戦のステージが違う（${lg.name} は ${lg.stage}）`);
-  const x = settleSolo(acc.save, GAME_DATA, SHOP, LEAGUES, rec.result.win, kind, rngF(t.dropSeed));
+  // 星のリーグは、戦った相手と勝ち方（課題）も計算し直した結果から見る（ADR-217）
+  const rival =
+    kind === 'league' && inStarLeague(acc.save.progress, LEAGUES) ? starOpponent(acc.save, rec.input.b) : null;
+  const x = settleSolo(acc.save, GAME_DATA, SHOP, LEAGUES, rec.result.win, kind, rngF(t.dropSeed), {
+    opp: rival,
+    facts: factsOf(v.run, rec.input.a),
+  });
   store.setSave(account, x.state);
   const opp = NPCS.find((n) => sameBuild(n, rec.input.b));
   logBattle(store, {

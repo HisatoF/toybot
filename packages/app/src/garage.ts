@@ -23,6 +23,7 @@ import { PartPicker } from './picker';
 import { loadWarn } from './picker-num';
 import { guideScouted } from './guide';
 import { scoutCard } from './scout';
+import { starCount } from './star-board';
 import { keyLabel, statLabel, type StatIcon } from './stat-icons';
 import { actionHelp, actionName, leagueName, npcName, partName, t, type UiKey } from './i18n';
 
@@ -357,9 +358,10 @@ export class GarageScreen {
     const head = h('div', 'k');
     if (lg) {
       head.append(h('span', '', leagueName(lg.key, lg.name)));
+      // 星のリーグは星の数（ADR-217）、勝ち抜きのリーグは倒した数の点
       const dots = h('span', 'dots');
       lg.npcs.forEach((_, i) => dots.append(h('i', i < beaten ? 'done' : i === beaten ? 'now' : '')));
-      head.append(dots);
+      head.append(this.next.stars ? starCount(this.next.stars) : dots);
     } else head.textContent = t('allClear');
     this.oppEl.replaceChildren(head, h('b', '', npcName(o.name)), ...(lg ? [] : [h('span', 'sub', t('freeFight'))]));
     if (retry) this.oppEl.append(h('span', 'retry', t('lostLast')));

@@ -12,6 +12,8 @@ import { condShelf, renderChips } from './chips';
 import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
 import { bracket } from './bracket';
+import { starBoard, starCount, taskLines } from './star-board';
+import { starView } from './star-view';
 import { TipsPanel } from './tips-panel';
 import { GEAR_SVG } from './settings-ui';
 
@@ -147,6 +149,7 @@ function demoNav(): void {
     freePrize: () => 60,
     go: () => {},
     fight: () => {},
+    choose: () => {},
     predict: null,
     ranked: null,
     cup: null,
@@ -159,6 +162,16 @@ function demoNav(): void {
   // 人数が少ないリーグ: 回戦が減り、札が大きくなる（人数から大きさを計算、ADR-141）
   const small = { ...lg, npcs: lg.npcs.slice(0, 3) };
   $('dsBracketS').replaceChildren(bracket({ opp, league: small, beaten: 1, retry: false }, DEFAULT_BUILD));
+  // 星のリーグの表（ADR-217）: 見本の進み（何人かに星、2 人目を選んでいる、いま付いた星が光る）と、昇格戦に挑める形
+  const rc = LEAGUES.findIndex((l) => l.stars);
+  const names = LEAGUES[rc].npcs;
+  const stars = { [names[0]]: 7, [names[1]]: 3, [names[2]]: 1, [names[3]]: 5 };
+  const v = starView({ league: rc, beaten: 0, lostTo: null, stars }, names[1], { name: names[1], bits: 2 })!;
+  $('dsStars').replaceChildren(starBoard(v, () => {}, true));
+  const open = { ...stars, [names[4]]: 7, [names[5]]: 3 };
+  const v2 = starView({ league: rc, beaten: 0, lostTo: null, stars: open }, null)!;
+  $('dsStarsOpen').replaceChildren(starBoard(v2, () => {}));
+  $('dsStarBits').replaceChildren(starCount(v), starCount(v2), taskLines(v)!);
 }
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');

@@ -4,6 +4,7 @@
  */
 import type { Build, GameData, League, Shop, Winner } from '@toybot/types';
 import { afterMatch, nextOpponent, type Outcome, type Progress } from './league';
+import { leagueStars, maxStars, type WinFacts } from './stars';
 import { LOOT_MAX, rollDrop, wearing, type Loot } from './loot';
 import { grantRewards, itemsOf, prize, type Wallet } from './wallet';
 
@@ -22,6 +23,32 @@ export interface SoloResult {
   outcome?: Outcome;
   /** 勝ち抜きでもらった品物 */
   rewards: string[];
+  /** 星の節目でもらったかけらと固定シール（ADR-217・219） */
+  bonus?: { shards: number; locks: number };
+}
+
+/** 星のリーグの試合の、相手と課題を見る中身（なければ次の相手の既定・課題なし） */
+export interface StarMatch {
+  opp?: string | null;
+  facts?: WinFacts;
+}
+
+/** 試合の賞金（ADR-106・217）。星のリーグでは、新しい星 1 つにつき星の額。新しい星がなければフリー対戦の額 */
+function coinsOf(shop: Shop, p: Progress, win: Winner, kind: MatchKind, o: Outcome | undefined): number {
+  if (kind !== 'league' || !o?.stars) return prize(shop, p.league, win, kind);
+  const star = shop.prize.star?.[p.league] ?? 0;
+  return o.stars.length && star ? o.stars.length * star : prize(shop, p.league, win, 'free');
+}
+
+/** 星の節目の品: every 個ごとにかけら、リーグの星を全部そろえたら固定シール */
+function starBonus(shop: Shop, lg: League, before: Progress, after: Progress): { shards: number; locks: number } {
+  const b = shop.starBonus;
+  if (!b) return { shards: 0, locks: 0 };
+  const n0 = leagueStars(before.stars, lg),
+    n1 = leagueStars(after.stars, lg);
+  const shards = (Math.floor(n1 / b.every) - Math.floor(n0 / b.every)) * b.shards;
+  const locks = n1 >= maxStars(lg) && n0 < maxStars(lg) ? b.fullLocks : 0;
+  return { shards, locks };
 }
 
 /** 構成の足回り・防御・車体の組から、店の「車体」の名前を探す */
@@ -65,23 +92,35 @@ export function settleSolo(
   win: Winner,
   kind: MatchKind,
   r: () => number,
+  sm: StarMatch = {},
 ): SoloResult {
-  if (kind === 'league' && nextOpponent(s.progress, leagues) === null) kind = 'free';
-  const coins = prize(shop, s.progress.league, win, kind);
+  if (kind === 'league' && nextOpponent(s.progress, leagues, sm.opp) === null) kind = 'free';
+  let progress = s.progress;
+  let outcome: Outcome | undefined;
+  if (kind === 'league') outcome = afterMatch(progress, leagues, win, sm.opp, sm.facts);
+  const coins = coinsOf(shop, progress, win, kind, outcome);
   let wallet: Wallet = { ...s.wallet, money: s.wallet.money + coins };
   let drop: Loot | null = null;
   if (win === 0) {
     const list = wallet.loot ?? [];
     const id = list.reduce((m, l) => Math.max(m, l.id), 0) + 1;
-    drop = rollDrop(data, shop, s.progress.league, kind, r, id);
+    drop = rollDrop(data, shop, progress.league, kind, r, id);
     if (drop) wallet = { ...wallet, loot: [...list, drop].slice(-LOOT_MAX) };
   }
-  let progress = s.progress;
-  let outcome: Outcome | undefined;
   let rewards: string[] = [];
-  if (kind === 'league') {
+  let bonus: SoloResult['bonus'];
+  if (outcome) {
     const cleared = progress.league;
-    outcome = afterMatch(progress, leagues, win);
+    if (outcome.stars?.length) {
+      bonus = starBonus(shop, leagues[cleared], progress, outcome.progress);
+      if (bonus.shards || bonus.locks)
+        wallet = {
+          ...wallet,
+          ...(bonus.shards ? { shards: (wallet.shards ?? 0) + bonus.shards } : {}),
+          ...(bonus.locks ? { locks: (wallet.locks ?? 0) + bonus.locks } : {}),
+        };
+      else bonus = undefined;
+    }
     progress = outcome.progress;
     if (outcome.champion || outcome.promotedTo) {
       const g = grantRewards(wallet, shop, [cleared]);
@@ -89,5 +128,5 @@ export function settleSolo(
       rewards = g.got;
     }
   }
-  return { state: { wallet, progress }, coins, drop, outcome, rewards };
+  return { state: { wallet, progress }, coins, drop, outcome, rewards, ...(bonus ? { bonus } : {}) };
 }

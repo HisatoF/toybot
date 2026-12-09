@@ -16,6 +16,7 @@ import { GUIDE, guideManualShown, guideOff, guideScouted, manualUnlocked, nextSt
 import { scoutCard } from './scout';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
+import { starBoard, starCount, taskLines } from './star-board';
 import { modeShown } from './modes';
 import { leagueName, npcName, stageName, t } from './i18n';
 
@@ -38,6 +39,8 @@ export interface MenuHooks {
   freePrize: () => number;
   go: (d: Dest | 'home' | 'settings') => void;
   fight: (kind: 'league' | 'free') => void;
+  /** 星のリーグで次の相手を選ぶ（ADR-217） */
+  choose: (name: string) => void;
   /** 勝敗予想の窓（オフラインなら null、ADR-123） */
   predict: (() => void) | null;
   /** ランクマッチの窓（オフラインなら null） */
@@ -157,7 +160,11 @@ export class MenuScreens {
   private progress(n: NextMatch): HTMLElement[] {
     const lg = n.league;
     return lg
-      ? [h('b', '', leagueName(lg.key, lg.name)), dots(n), h('span', '', `${t('ladderNext')} ${npcName(n.opp.name)}`)]
+      ? [
+          h('b', '', leagueName(lg.key, lg.name)),
+          n.stars ? starCount(n.stars) : dots(n),
+          h('span', '', `${t('ladderNext')} ${npcName(n.opp.name)}`),
+        ]
       : [h('b', '', t('allClear'))];
   }
 
@@ -299,7 +306,9 @@ export class MenuScreens {
 
     const head = h('div', 'vshead');
     head.append(h('b', '', t(lg ? 'nextOpp' : 'freeFight')));
-    if (lg) head.append(dots(n));
+    // 星のリーグは倒した数の点の代わりに星の数（ADR-217）
+    if (n.stars) head.append(starCount(n.stars));
+    else if (lg) head.append(dots(n));
     // リーグ戦のステージはリーグごとに決まっている
     if (lg)
       head.append(
@@ -327,6 +336,8 @@ export class MenuScreens {
     const bar = h('div', 'vsbar');
     const info = h('div', 'vsinfo');
     info.append(head, stage);
+    const tasks = n.stars && taskLines(n.stars);
+    if (tasks) info.append(tasks);
     const right = h('div', 'vsright');
     right.append(act);
     if (!ok) right.append(h('span', 'why', t('overW')));
@@ -364,7 +375,8 @@ export class MenuScreens {
     // 画面を出すときは続けて 2 回描くことがあるので（描く・文言の書き直し）、印を消すのは少し後にする
     const anim = this.fresh;
     if (anim) setTimeout(() => (this.fresh = false));
-    $('versusBody').replaceChildren(top, bracket(n, me, anim), bar);
+    const board = n.stars ? starBoard(n.stars, (name) => this.hk.choose(name), anim) : bracket(n, me, anim);
+    $('versusBody').replaceChildren(top, board, bar);
   }
 
   private watch(): void {

@@ -20,6 +20,16 @@
       170,
       200,
       240
+    ],
+    "star": [
+      0,
+      0,
+      150,
+      200,
+      160,
+      180,
+      200,
+      240
     ]
   },
   "items": {
@@ -366,5 +376,10 @@
     "statMax": 0.15,
     "maxQuirks": 3
   },
-  "specialRoll": 120
+  "specialRoll": 120,
+  "starBonus": {
+    "every": 5,
+    "shards": 2,
+    "fullLocks": 1
+  }
 }

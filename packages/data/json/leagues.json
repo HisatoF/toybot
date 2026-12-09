@@ -40,7 +40,52 @@
       "クイウチ",
       "ヤマナリ"
     ],
-    "stage": "corridor"
+    "stage": "corridor",
+    "stars": {
+      "need": 12,
+      "tasks": {
+        "モクモク": [
+          "ko",
+          "newMain"
+        ],
+        "オトリン": [
+          "read",
+          "quick"
+        ],
+        "ツリアゲ": [
+          "loot",
+          "hp50"
+        ],
+        "イレカエ": [
+          "newMain",
+          "ko"
+        ],
+        "マガリ": [
+          "hp50",
+          "read"
+        ],
+        "ヨミスケ": [
+          "quick",
+          "loot"
+        ],
+        "カベウチ": [
+          "ko",
+          "newMain"
+        ],
+        "バネバネ": [
+          "read",
+          "quick"
+        ],
+        "マメデッポウ": [
+          "loot",
+          "hp50"
+        ],
+        "クイウチ": [
+          "newMain",
+          "ko"
+        ]
+      }
+    }
   },
   {
     "key": "champ",
@@ -55,7 +100,40 @@
       "テッペキ",
       "ボウソウ"
     ],
-    "stage": "desk"
+    "stage": "desk",
+    "stars": {
+      "need": 9,
+      "tasks": {
+        "ハッカー": [
+          "read",
+          "quick"
+        ],
+        "シメクク": [
+          "loot",
+          "hp50"
+        ],
+        "テレポン": [
+          "newMain",
+          "ko"
+        ],
+        "ゴロンゴ": [
+          "hp50",
+          "read"
+        ],
+        "ドスコイ": [
+          "quick",
+          "loot"
+        ],
+        "ジシャクヤ": [
+          "ko",
+          "newMain"
+        ],
+        "テッペキ": [
+          "read",
+          "quick"
+        ]
+      }
+    }
   },
   {
     "key": "tin2",
@@ -68,7 +146,28 @@
       "ガジェットくん改",
       "ドッカン改"
     ],
-    "stage": "factory"
+    "stage": "factory",
+    "stars": {
+      "need": 5,
+      "tasks": {
+        "バラバラ改": [
+          "loot",
+          "hp50"
+        ],
+        "ネライ改": [
+          "newMain",
+          "ko"
+        ],
+        "モチモチ号改": [
+          "hp50",
+          "read"
+        ],
+        "ガジェットくん改": [
+          "quick",
+          "loot"
+        ]
+      }
+    }
   },
   {
     "key": "windup2",
@@ -82,7 +181,32 @@
       "カタメ改",
       "アチチ改"
     ],
-    "stage": "blocks"
+    "stage": "blocks",
+    "stars": {
+      "need": 6,
+      "tasks": {
+        "カクレンボ改": [
+          "newMain",
+          "ko"
+        ],
+        "ピョンタ改": [
+          "hp50",
+          "read"
+        ],
+        "ハネカエシ改": [
+          "quick",
+          "loot"
+        ],
+        "ウチアゲ改": [
+          "ko",
+          "newMain"
+        ],
+        "カタメ改": [
+          "read",
+          "quick"
+        ]
+      }
+    }
   },
   {
     "key": "rc2",
@@ -101,7 +225,52 @@
       "クイウチ改",
       "ヤマナリ改"
     ],
-    "stage": "corridor"
+    "stage": "corridor",
+    "stars": {
+      "need": 12,
+      "tasks": {
+        "モクモク改": [
+          "hp50",
+          "read"
+        ],
+        "オトリン改": [
+          "quick",
+          "loot"
+        ],
+        "ツリアゲ改": [
+          "ko",
+          "newMain"
+        ],
+        "イレカエ改": [
+          "read",
+          "quick"
+        ],
+        "マガリ改": [
+          "loot",
+          "hp50"
+        ],
+        "ヨミスケ改": [
+          "newMain",
+          "ko"
+        ],
+        "カベウチ改": [
+          "hp50",
+          "read"
+        ],
+        "バネバネ改": [
+          "quick",
+          "loot"
+        ],
+        "マメデッポウ改": [
+          "ko",
+          "newMain"
+        ],
+        "クイウチ改": [
+          "read",
+          "quick"
+        ]
+      }
+    }
   },
   {
     "key": "champ2",
@@ -117,6 +286,39 @@
       "テッペキ改",
       "ボウソウ改"
     ],
-    "stage": "desk"
+    "stage": "desk",
+    "stars": {
+      "need": 9,
+      "tasks": {
+        "ハッカー改": [
+          "quick",
+          "loot"
+        ],
+        "シメクク改": [
+          "ko",
+          "newMain"
+        ],
+        "テレポン改": [
+          "read",
+          "quick"
+        ],
+        "ゴロンゴ改": [
+          "loot",
+          "hp50"
+        ],
+        "ドスコイ改": [
+          "newMain",
+          "ko"
+        ],
+        "ジシャクヤ改": [
+          "hp50",
+          "read"
+        ],
+        "テッペキ改": [
+          "quick",
+          "loot"
+        ]
+      }
+    }
   }
 ]

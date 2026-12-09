@@ -56,6 +56,7 @@
 | `packages/data/json/stages.json` | [一覧-ステージとリーグ](一覧-ステージとリーグ.md) |
 | `packages/data/json/traits.json` | [手引き-パーツを足す](手引き-パーツを足す.md)、[一覧-挙動のタグ](一覧-挙動のタグ.md) |
 | `packages/data/src/index.ts` | [手引き-ステージとリーグを足す](手引き-ステージとリーグを足す.md)、[手引き-チップを足す](手引き-チップを足す.md)、[手引き-パーツを足す](手引き-パーツを足す.md) |
+| `packages/economy/src/stars.ts` | [遊びの決まり](遊びの決まり.md) |
 | `packages/engine/src/drive.ts` | [遊びの決まり](遊びの決まり.md) |
 | `packages/engine/src/sim.ts` | [遊びの決まり](遊びの決まり.md) |
 | `packages/engine/src/stats.ts` | [遊びの決まり](遊びの決まり.md) |

@@ -204,6 +204,14 @@ export function validateData(data: GameData = GAME_DATA): string[] {
       if (seen.has(n)) errs.push(`リーグ ${l.key}: NPC ${n} が2つのリーグにいる`);
       seen.add(n);
     }
+    // 星のリーグ（ADR-217）: 最後の相手（昇格戦）のほかは全員に課題が 2 つ。要る星は集められる数まで
+    if (l.stars) {
+      const regs = l.npcs.slice(0, -1);
+      for (const n of regs) if (!l.stars.tasks[n]) errs.push(`リーグ ${l.key}: ${n} に星の課題がない`);
+      for (const n of Object.keys(l.stars.tasks))
+        if (!regs.includes(n)) errs.push(`リーグ ${l.key}: 課題の ${n} は星の相手でない`);
+      if (l.stars.need < 1 || l.stars.need > regs.length * 3) errs.push(`リーグ ${l.key}: 要る星 ${l.stars.need}`);
+    }
   }
   // 店: 車体と武装・装置はすべて店の品物になっている。品物は実在する
   const want = [

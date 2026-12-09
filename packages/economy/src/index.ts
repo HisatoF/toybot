@@ -6,6 +6,7 @@
 export * from './wallet';
 export * from './loot';
 export * from './league';
+export * from './stars';
 export * from './solo';
 export * from './ench';
 export * from './craft';
