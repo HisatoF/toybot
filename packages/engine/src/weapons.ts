@@ -1,4 +1,5 @@
 // フェーズ3：武器を撃つ
+import { techOn } from './tech-dmg';
 import { hurt, launchUp, spawn } from './combat';
 import { lobSalvo } from './devices';
 import { clamp } from './geometry';
@@ -39,8 +40,10 @@ export function fireWeapons(ctx: World): void {
     }
     if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile')) turnFace(ctx, me, me.aimX, me.aimY);
     else turnFace(ctx, me, tgM.x, tgM.y);
-    const aimed = facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w));
-    const subAimed = facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb));
+    // 砲撃態勢（ADR-216）の間は、向きに関係なく撃てる
+    const sieging = !!me.tech && techOn(me, 'siege');
+    const aimed = sieging || facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w));
+    const subAimed = sieging || facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb));
     // 近接：当たり判定はそのまま（踏み込みで届く）
     const melee = () => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);

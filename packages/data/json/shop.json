@@ -332,6 +332,18 @@
     "main.mortar": {
       "price": 450,
       "league": 2
+    },
+    "special.drift": {
+      "price": 450,
+      "league": 2
+    },
+    "special.siege": {
+      "price": 450,
+      "league": 2
+    },
+    "special.adapt": {
+      "price": 450,
+      "league": 2
     }
   },
   "craft": {

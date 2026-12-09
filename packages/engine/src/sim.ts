@@ -28,6 +28,7 @@ import { recordFrame } from './frame-record';
 import { moveProps } from './loose';
 import { moveMachines } from './motion';
 import { quirkList, specialOf, specialSubOf, tickSpecials } from './quirks';
+import { techOf } from './tech';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
@@ -184,6 +185,9 @@ export function createBattle(
         sub: sub && b.specialSub !== undefined ? { key: b.specialSub, q: sub } : undefined,
       };
     }
+    // サイズの技チップ（ADR-216）。ないときは何も足さない
+    const tc = techOf(data, b);
+    if (tc) m.tech = tc;
     // サブ武器の使いどころを作戦で決める構成（行動 sub のチップがある）は、自動では撃たない
     if (b.chips.at.some((c) => c.do === 'sub')) m.subHold = true;
     // 向きと背後（ADR-169）: 始めは相手の方（左の台は右、右の台は左）を向く

@@ -1,4 +1,5 @@
 // 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
+import { techDmg } from './tech-dmg';
 import { clamp } from './geometry';
 import { closeMul, faceMul } from './facing';
 import { blastProps } from './loose';
@@ -209,6 +210,13 @@ export function hurt(
   }
   // 癖：与える傷・受ける傷の倍率と、「受けた直後」の時刻（ADR-120）
   if (src.q || tgt.q) dmg *= qmul(ctx, src, 'dmg') * qmul(ctx, tgt, 'armor');
+  // サイズの技チップ（ADR-216）: 砲撃態勢・適応の傷の倍率。砲撃態勢の間は押されない
+  let still = false;
+  if (!burn && (src.tech || tgt.tech)) {
+    const [tk, st] = techDmg(src, tgt, dmg, kind, boom);
+    dmg *= tk;
+    still = st;
+  }
   if (tgt.q) {
     if (dmg > 0) tgt.evHurt = ctx.t;
     if (blk > 0) tgt.evGuarded = ctx.t;
@@ -235,6 +243,7 @@ export function hurt(
     if (KN.charge != null && !(tgt.airT > 0) && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
+  if (still) kb = 0;
   // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
   // クリティカルは装甲を無視する。押す力は装甲で変えない
   const raw = dmg;

@@ -1,5 +1,5 @@
 import type { ActionKey, BattleEvent, Build, FrameRecord, Obstacle, Role, StageKey, Winner } from '@toybot/types';
-import type { BurnSpec, ClusterSpec, Quirk } from '@toybot/types';
+import type { BurnSpec, ClusterSpec, Quirk, TechSpec } from '@toybot/types';
 import type { MachineStats, ResolvedPart } from './stats';
 
 /**
@@ -104,6 +104,13 @@ export interface Machine {
   /** 追加オプションの癖と、その「直後」条件の時刻（癖がないときは未定義、ADR-120） */
   q?: Quirk[];
   evHurt?: number;
+  /** サイズの技チップ（ADR-216）: 技の中身、出ている残り秒、次に出せるまでの秒、受けた傷の種類ごとの合計（適応） */
+  tech?: TechSpec & { key: string };
+  techT?: number;
+  techCd?: number;
+  recv?: Record<string, number>;
+  /** クイックドリフトの終わりに砲を向ける向き */
+  techTo?: number;
   evGuarded?: number;
   /** 特殊チップ（付けていなければ未定義）と、そのきっかけの時刻・効いているか */
   sp?: { key: string; q: Quirk; sub?: { key: string; q: Quirk } };

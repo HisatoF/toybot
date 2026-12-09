@@ -19,7 +19,8 @@ describe('特殊チップ', () => {
 
   it('付けていない構成は、今までと同じ結果（特殊チップの出来事も出ない）', () => {
     const r = run(undefined);
-    expect(r.E.some((e) => 'special' in e)).toBe(false);
+    // 相手（ドスコイ）はサイズの技を持つので、付けていない側（先手）の出来事だけを見る
+    expect(r.E.some((e) => 'special' in e && e.from === 0)).toBe(false);
     // 付けても、効き始めるまでは同じ試合になる（底力は耐久が3割を切るまで何もしない）
     const g = run('guts');
     const at = ev(g, 'guts')[0]?.f ?? g.F.length;
@@ -90,8 +91,8 @@ describe('特殊チップ', () => {
     }
   });
 
-  it('15 種類あり、主と副はどちらも同じ表から選ぶ。副は自分のきっかけで、弱く（rules.specialSub 倍）効く', () => {
-    const S = GAME_DATA.specials!,
+  it('15 種類（サイズの技を除く）あり、主と副はどちらも同じ表から選ぶ。副は自分のきっかけで、弱く（rules.specialSub 倍）効く', () => {
+    const S = Object.fromEntries(Object.entries(GAME_DATA.specials!).filter(([, sp]) => !sp.tech)),
       k = GAME_DATA.rules.specialSub!;
     expect(Object.keys(S).length).toBe(15);
     expect(k).toBeGreaterThan(0);

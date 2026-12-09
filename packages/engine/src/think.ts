@@ -11,6 +11,7 @@ import { foe, hunterOf } from './team';
 import { drive, type DriveMode } from './drive';
 import { facingOK, partArc } from './facing';
 import { escapeWall, handAct, moveDir, steer } from './steer';
+import { techMove, techOn, techTick, techTrigger } from './tech';
 import type { PaceRule } from '@toybot/types';
 import type { Machine } from './state';
 import type { World } from './world';
@@ -37,6 +38,7 @@ export function thinkAndSteer(ctx: World): void {
     me.placeCd -= dt;
     me.focusCd -= dt;
     me.turnCd -= dt;
+    if (me.tech) techTick(me, dt, ctx.fi, ctx.rec ? E : null);
     if (me.sideT) me.sideT = Math.max(0, me.sideT - dt);
     if (me.focusT > 0) {
       me.focusT -= dt;
@@ -75,7 +77,17 @@ export function thinkAndSteer(ctx: World): void {
       }
     }
     updateRangeConds(ctx, me, d);
-    const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0;
+    // サイズの技チップ（ADR-216）: ほかの一気の動きの最中でなければ、きっかけを見て出す。出たら盾は下ろす
+    if (me.tech && !(me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0)) {
+      techTrigger(ctx, me, en, d);
+      if (techOn(me, 'siege') || techOn(me, 'drift')) me.guard = false;
+    }
+    const locked =
+      me.dodgeT > 0 ||
+      me.lungeT > 0 ||
+      me.windT > 0 ||
+      me.airT > 0 ||
+      (!!me.tech && (techOn(me, 'siege') || techOn(me, 'drift')));
     if (!locked) {
       // 防御 → 攻撃 → 移動 の順に、それぞれの役割の中で上から1枚選ぶ（役割どうしは同時に効く）
       // チーム戦の守りは、狙っている相手のほかに、自分を狙っているもう 1 台の敵も見る（ADR-207）
@@ -173,7 +185,9 @@ export function thinkAndSteer(ctx: World): void {
     const mv = me.act.mv;
     // 車体の向きの扱い（ADR-205）: 一気の動きは遅くしない。打ち上げ・回避の間は車体を回さない
     let mode: DriveMode = 'go';
-    if (me.airT > 0) {
+    const tm = me.tech && me.airT <= 0 ? techMove(me, en, d, ux, uy) : null;
+    if (tm) [vx, vy, sp, mode] = tm;
+    else if (me.airT > 0) {
       mode = me.launched ? 'slip' : 'dash';
       vx = me.jx;
       vy = me.jy;
@@ -238,7 +252,13 @@ export function thinkAndSteer(ctx: World): void {
     // 車体の向きとバック（ADR-205）: 進む向きへ車体を回し、車体の後ろへ進む間は遅くなる
     sp *= drive(ctx, me, vx, vy, mode, ux, uy);
     // 慣性と脚の癖：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
-    steer(ctx, me, vx * sp, vy * sp, me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0);
+    steer(
+      ctx,
+      me,
+      vx * sp,
+      vy * sp,
+      me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0 || (!!me.tech && (techOn(me, 'drift') || techOn(me, 'siege'))),
+    );
   }
 }
 

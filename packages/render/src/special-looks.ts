@@ -99,6 +99,22 @@ export const SPECIAL_LOOKS: Record<string, SpecialLook> = {
     fx: 'shield',
     icon: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   },
+  // サイズの技（ADR-216）
+  // クイックドリフト（iteration-cw）
+  drift: {
+    fx: 'wind',
+    icon: '<path d="M4 10a8 8 0 1 1 8 8H4"/><path d="m8 22-4-4 4-4"/>',
+  },
+  // 砲撃態勢（castle）
+  siege: {
+    fx: 'flame',
+    icon: '<path d="M10 5V3"/><path d="M14 5V3"/><path d="M15 21v-3a3 3 0 0 0-6 0v3"/><path d="M18 3v8"/><path d="M18 5H6"/><path d="M22 11H2"/><path d="M22 9v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9"/><path d="M6 3v8"/>',
+  },
+  // 適応（dna）
+  adapt: {
+    fx: 'shield',
+    icon: '<path d="m10 16 1.5 1.5"/><path d="m14 8-1.5-1.5"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="m16.5 10.5 1 1"/><path d="m17 6-2.891-2.891"/><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="m20 9 .891.891"/><path d="M3.109 14.109 4 15"/><path d="m6.5 12.5 1 1"/><path d="m7 18 2.891 2.891"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/>',
+  },
 };
 
 /** 演出の種類ごとの色（陣営では分けない）。黄そのもの（溜めの合図）と紫（読みの合図）は使わない */
@@ -162,6 +178,10 @@ export const ICON_CREDITS = [
       'zap',
       // ヒント集の入口の絵（2026-12-02）
       'info',
+      // サイズの技の絵（2026-12-09、ADR-216）
+      'iteration-cw',
+      'castle',
+      'dna',
     ],
   },
   {

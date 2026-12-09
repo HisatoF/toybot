@@ -16,6 +16,48 @@ const WHITE = '#FFFFFF';
 const tmp = new THREE.Vector3();
 export const paintsOf = (b: Build): string[] => [b.paint?.c1 ?? '#3C7BD9', b.paint?.c2 ?? '#F1EDE2', '#3A3F55'];
 
+/** タイヤ痕が消えるまでのフレーム数 */
+const DRIFT_TRAIL = 45;
+/**
+ * クイックドリフト（サイズの技、ADR-216）: 回り込んだ道筋に左右のタイヤ痕が残って薄れ、後ろから白い煙が上がる。
+ * hisato:「ドリフトのエフェクトほしいね」
+ */
+function driftFx(S: FxScene, k: number, R: number): void {
+  const X = S.fx,
+    at = S.snapAt[k];
+  for (let j = S.i; j > Math.max(0, S.i - DRIFT_TRAIL); j--) {
+    if (specialsAtFrames(S.evAt, k, j).main !== 'drift') continue;
+    const m = at[j],
+      p = at[j - 1],
+      hd = S.head[k][j],
+      age = (S.pos - j) / DRIFT_TRAIL;
+    // 速く回るので、1 フレームの間を 3 つに分けて痕をつなげる
+    for (let u = 1; u <= 3; u++) {
+      const x = p.x + ((m.x - p.x) * u) / 3,
+        y = p.y + ((m.y - p.y) * u) / 3;
+      for (const side of [-1, 1])
+        X.scorchMark(
+          x - Math.sin(hd) * R * 0.55 * side,
+          y + Math.cos(hd) * R * 0.55 * side,
+          R * 0.2,
+          age,
+          j * 6 + u * 2 + side,
+        );
+    }
+    if (j % 2 === 0)
+      X.puff(
+        m.x - Math.cos(hd) * R,
+        m.y - Math.sin(hd) * R,
+        1.5,
+        R * 0.42,
+        (S.pos - j) / 20,
+        j * 5.3 + k,
+        '#F4F1EA',
+        16,
+      );
+  }
+}
+
 /**
  * 特殊チップが効いている間の演出。効き目とイメージが連動するよう、チップごとに種類を変える（special-looks.ts）。
  * hisato:「演出はオーラとかのVFXで見れると良い」
@@ -181,6 +223,7 @@ export function machineFx(S: FxScene): void {
       const now = specialsAtFrames(S.evAt, k, S.i);
       if (now.main) specialFx(S, k, s.x, s.y, s.height * R * 3, R, now.main, true);
       if (now.sub) specialFx(S, k, s.x, s.y, s.height * R * 3, R, now.sub, false);
+      driftFx(S, k, R);
     }
     const hd = S.head[k][S.i];
     // ホバー: 下から漏れる空気の光がゆらぎ、吹き出す風の輪が床を広がる。進むと風が後ろへ流れる
