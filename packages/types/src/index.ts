@@ -495,3 +495,4 @@ export * from './quirk';
 export * from './stage';
 export * from './cup';
 export * from './frames';
+export * from './tech';

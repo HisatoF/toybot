@@ -34,6 +34,28 @@ const NAME_EN: Record<string, string> = {
   skyhunt: 'Sky Hunter',
   trap: 'Trapper',
   windbreak: 'Seen It Coming',
+  drift: 'Quick Drift',
+  siege: 'Siege Stance',
+  adapt: 'Adapt',
+};
+
+/**
+ * サイズの技（ADR-216）の 1 文 [きっかけ, 数字の前, 数字, 数字の後ろ] の [日本語, 英語]。
+ * 技は倍率 1 つでは言えないので、癖の札の言い方（きっかけ＋強調する数字）に合わせて書き分ける
+ */
+const TECH_SAY: Record<string, [string[], string[]]> = {
+  drift: [
+    ['相手が溜めに入ったら、', '', '2', '倍の速さで背後へ回り込む'],
+    ['When the rival winds up, ', 'drift behind it at ', '2', 'x speed'],
+  ],
+  siege: [
+    ['押されてきたら5秒止まり、', 'どの向きへも撃てて与える傷が', '1.3', '倍・受ける傷は半分'],
+    ['When behind, plant for 5s: ', 'fire any direction for ', '1.3', 'x damage, take half'],
+  ],
+  adapt: [
+    ['押されてきたら6秒、', '一番多く受けている種類の傷が', '0.6', '倍・同じ種類の攻撃は1.15倍'],
+    ['When behind, for 6s ', 'take ', '0.6', 'x from the most-taken kind, deal 1.15x of it'],
+  ],
 };
 
 type Say = (d: number) => string;
@@ -143,11 +165,19 @@ export const effFamily = (fx: Fx): Family => EFF[fx.eff].fam;
  * 数字だけ強調し、「与える傷が 1.35 倍」の途中では折り返さないようにするため
  */
 export function fxParts(fx: Fx): [string, string, string, string] {
+  const tech = (fx as Partial<Special>).tech;
+  if (tech) {
+    const [ja, enSay] = TECH_SAY[tech.eff];
+    return (en() ? enSay : ja) as [string, string, string, string];
+  }
   const e = EFF[fx.eff];
   const [pre, post] = e.say[en() ? 1 : 0];
   const when = WHEN[fx.when]?.[en() ? 1 : 0](fx.dur ?? 0) ?? '';
   return [when, pre, num(e.pct ? fx.v * 100 : fx.v), post];
 }
+/** サイズの技（ADR-216）なら、付けられる車体の大きさ */
+export const specialFrame = (key: string) => GAME_DATA.specials?.[key]?.frame;
+
 /** 1 文の説明（読み上げ用） */
 export function specialDesc(key: string): string {
   const sp = GAME_DATA.specials?.[key];

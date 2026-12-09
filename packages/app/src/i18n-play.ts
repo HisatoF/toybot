@@ -71,6 +71,9 @@ export const PLAY = {
   // 特殊チップ（1枚だけ付ける切り札）
   spTitle: { ja: '特殊チップ', en: 'Special chip' },
   spSlotNone: { ja: '付けていない', en: 'None' },
+  // サイズの技（ADR-216）: その大きさの車体にだけ付けられる。{f} = S・M・L
+  spFrameOnly: { ja: '{f}専用', en: '{f} only' },
+  spFrameOff: { ja: 'この車体では効かない', en: 'No effect on this chassis' },
   spEmpty: { ja: '特殊チップを付けていません', en: 'No special chip equipped' },
   spEmptyHelp: {
     ja: '下の持ち物から 1 枚選ぶと、試合中にきっかけが来たとき効きます。',

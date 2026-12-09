@@ -21,7 +21,7 @@ import { motionReduced } from './settings';
 import type { ShopAccess } from './shop-access';
 import { statIcon } from './stat-icons';
 import { unlockTag } from './unlock-tag';
-import { effFamily, effIcon, fxParts, subFx, specialDesc, specialName, type Fx } from './special-text';
+import { effFamily, effIcon, fxParts, subFx, specialDesc, specialFrame, specialName, type Fx } from './special-text';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -75,6 +75,21 @@ function sentence(fx: Fx): HTMLElement {
   p.append(when, eff);
   return p;
 }
+
+/** サイズの技（ADR-216）の「S専用」の札。技でなければ null */
+function frameTag(key: string): HTMLElement | null {
+  const f = specialFrame(key);
+  return f ? h('span', 'ptag', t('spFrameOnly').replace('{f}', f)) : null;
+}
+/** 名前（サイズの技なら「S専用」を添える） */
+function nameLine(key: string, cls = ''): HTMLElement {
+  const b = h('b', cls, specialName(key));
+  const tag = frameTag(key);
+  if (tag) b.append(' ', tag);
+  return b;
+}
+/** サイズの技には副が付かない */
+const subOK = (key: string) => hasSub() && !GAME_DATA.specials?.[key]?.tech;
 
 /** どこで手に入るかの一言（持っていない物） */
 function whereTag(shop: ShopAccess, key: string): HTMLElement {
@@ -173,12 +188,14 @@ function hero(b: Build, onPick: OnPick, shop: ShopAccess, refresh: () => void): 
   const box = h('div', 'sphero');
   const main = h('div', 'sph-main');
   const tx = h('div', 'sph-tx');
-  tx.append(h('b', 'sph-name', specialName(key)), sentence(sp));
+  tx.append(nameLine(key, 'sph-name'), sentence(sp));
+  // 付けた後に車体の大きさを替えると、サイズの技は効かない
+  if (sp.frame && sp.frame !== b.frame) tx.append(h('small', 'why', t('spFrameOff')));
   const off = h('button', 'ghost sph-off', t('remove')) as HTMLButtonElement;
   off.onclick = () => onPick(undefined);
   main.append(medal(key, sp, 'lg'), tx, off);
   box.append(main);
-  if (hasSub()) box.append(subRow(key, onPick, shop, refresh));
+  if (subOK(key)) box.append(subRow(key, onPick, shop, refresh));
   return box;
 }
 
@@ -204,19 +221,22 @@ export function specialPanel(
   for (const k of owned) {
     const on = b.special === k;
     const sp = GAME_DATA.specials![k];
-    const sub = hasSub() ? shop.specialSub(k) : undefined;
-    const btn = h('button', 'opt spitem' + (on ? ' on' : '')) as HTMLButtonElement;
+    const sub = subOK(k) ? shop.specialSub(k) : undefined;
+    // サイズの技（ADR-216）は、大きさの合う車体にだけ付けられる
+    const fits = !sp.frame || sp.frame === b.frame;
+    const btn = h('button', 'opt spitem' + (on ? ' on' : '') + (fits ? '' : ' locked')) as HTMLButtonElement;
     btn.setAttribute('aria-pressed', String(on));
+    btn.disabled = !fits && !on;
     const tx = h('span', 'spi-tx');
-    tx.append(h('b', '', specialName(k)), sentence(sp));
+    tx.append(nameLine(k), sentence(sp));
     // 副は、小さい絵と名前を 1 行で添える（絵だけだと、パッド・タッチでは何か分からない）
-    if (hasSub()) {
+    if (subOK(k)) {
       const line = h('span', 'spi-sub' + (sub ? '' : ' none'));
       line.append(subMedal(sub), h('span', '', sub ? specialName(sub) : t('spSubNot')));
       tx.append(line);
     }
     btn.append(medal(k, sp), tx);
-    const more = !hasSub() ? '' : sub ? `、＋ ${specialName(sub)}` : `、${t('spSubNone')}`;
+    const more = !subOK(k) ? '' : sub ? `、＋ ${specialName(sub)}` : `、${t('spSubNone')}`;
     btn.setAttribute('aria-label', `${specialName(k)}、${specialDesc(k)}${more}`);
     btn.onclick = () => onPick(k, sub);
     out.push(btn);
@@ -235,7 +255,7 @@ export function specialPanel(
       const sp = GAME_DATA.specials![k];
       const row = h('div', 'opt spitem locked');
       const tx = h('span', 'spi-tx');
-      tx.append(h('b', '', specialName(k)), sentence(sp));
+      tx.append(nameLine(k), sentence(sp));
       row.append(medal(k, sp), tx, whereTag(shop, `special.${k}`));
       later.append(row);
     }
@@ -255,7 +275,7 @@ export function specialSlot(
     blank.setAttribute('aria-hidden', 'true');
     return { icon: blank, value: t('spSlotNone'), mark: null };
   }
-  const sub = hasSub() ? shop.specialSub(key) : undefined;
+  const sub = subOK(key) ? shop.specialSub(key) : undefined;
   return {
     icon: medal(key, GAME_DATA.specials![key]),
     value: specialName(key),
@@ -274,7 +294,7 @@ export function specialShelf(shop: ShopAccess, refresh: () => void, isNew: (key:
     const row = h('div', 'shelfrow sprow');
     const name = h('span', 'cname');
     const sp = GAME_DATA.specials![k];
-    name.append(h('b', '', specialName(k)), sentence(sp));
+    name.append(nameLine(k), sentence(sp));
     row.append(medal(k, sp), name);
     if (shop.state(key) === 'locked') row.append(whereTag(shop, key));
     else {

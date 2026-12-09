@@ -146,6 +146,11 @@ export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
     for (const q of list) if (!data.quirks?.[q]) errs.push(`${b.name}: 癖 ${q} がない`);
   }
   if (b.special !== undefined && !data.specials?.[b.special]) errs.push(`${b.name}: 特殊チップ ${b.special} がない`);
+  // サイズの技（ADR-216）は、その大きさの車体にだけ付けられる。副にはならない
+  const spf = b.special !== undefined ? data.specials?.[b.special]?.frame : undefined;
+  if (spf && spf !== b.frame) errs.push(`${b.name}: 特殊チップ ${b.special} は ${spf} の車体だけ`);
+  if (b.specialSub !== undefined && data.specials?.[b.specialSub]?.tech)
+    errs.push(`${b.name}: サイズの技 ${b.specialSub} は副にできない`);
   // 副の効き目は、主を付けているときだけ。主とは別の物
   if (b.specialSub !== undefined) {
     if (b.special === undefined || !data.specials?.[b.specialSub])

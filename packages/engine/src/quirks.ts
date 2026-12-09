@@ -56,7 +56,8 @@ export function quirkList(data: GameData, b: Build): Quirk[] {
 /** 構成に付いた特殊チップの主の効き目を、癖と同じ形で返す（付けていなければ undefined） */
 export function specialOf(data: GameData, b: Build): Quirk | undefined {
   const sp = b.special !== undefined ? data.specials?.[b.special] : undefined;
-  return sp && { ...sp, o: 0 };
+  // サイズの技（ADR-216）は癖の仕組みでは効かせない（tech.ts が受け持つ）
+  return sp && !sp.tech ? { ...sp, o: 0 } : undefined;
 }
 
 /**
@@ -67,6 +68,8 @@ export function specialSubOf(data: GameData, b: Pick<Build, 'special' | 'special
   const k = data.rules.specialSub ?? 0;
   if (b.special === undefined || b.specialSub === undefined || b.specialSub === b.special || !(k > 0)) return undefined;
   const sp = data.specials?.[b.specialSub];
+  // サイズの技は副にならず、副も付かない（ADR-216）
+  if (sp?.tech || data.specials?.[b.special]?.tech) return undefined;
   return sp && { ...sp, v: sp.eff === 'heal' ? sp.v * k : 1 + (sp.v - 1) * k, o: 0 };
 }
 
