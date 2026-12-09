@@ -1,0 +1,100 @@
+/* 週の予想ランキングと称号（ADR-222）。予想の窓の中の板 */
+.pweek {
+  margin-top: var(--sp-4);
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--fill-1);
+  border: 1px solid var(--edge);
+}
+.pwhead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.pwhead .predh {
+  margin: 0;
+}
+.pwleft {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.pwrow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  border: 2px solid transparent;
+}
+.pwrow + .pwrow {
+  margin-top: var(--sp-1);
+}
+.pwrow.me {
+  border-color: var(--pt);
+  background: var(--fill-2);
+}
+/* 順位の丸: 1〜3 位は金・銀・銅に近い塗り、ほかは薄い塗り */
+.pwrank {
+  display: inline-grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+  font-variant-numeric: tabular-nums;
+}
+.pwrank.r1 {
+  background: var(--star);
+  color: var(--ink);
+}
+.pwrank.r2 {
+  background: var(--paper);
+  color: var(--ink);
+}
+.pwrank.r3 {
+  background: var(--coin-deep);
+  color: var(--ink);
+}
+.pwname {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.pwhit {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.pwpts {
+  min-width: 3.5em;
+  text-align: right;
+  font-weight: 900;
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+/* 称号の札: 予想ポイントの桃色の縁。いちばん上の段は塗りつぶす */
+.pwtitle {
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  border: 2px solid var(--pt);
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  white-space: nowrap;
+}
+.pwtitle.pw-seer {
+  background: var(--pt);
+  color: var(--ink);
+}
+.pwtitle.pw-reader {
+  border-style: dashed;
+}
+.pwneed {
+  margin: var(--sp-2) 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}

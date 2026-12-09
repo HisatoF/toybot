@@ -15,3 +15,4 @@ export * from './cup';
 export * from './rank-coins';
 export * from './predict';
 export * from './looks';
+export * from './predict-week';

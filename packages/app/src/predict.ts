@@ -11,7 +11,8 @@ import type { Build } from '@toybot/types';
 import { npcName, stageName, t } from './i18n';
 import { focusEl } from './pad';
 import type { Online } from './online/online';
-import { isNpcOwner, type GhostCard, type MatchView, type Replay } from './online/predict-api';
+import { isNpcOwner, type GhostCard, type MatchView, type PredictWeekView, type Replay } from './online/predict-api';
+import { predictWeekBoard, titleBadge } from './predict-week-ui';
 
 export interface PredictHooks {
   /** 今のマシン（ゴーストに出す） */
@@ -42,6 +43,8 @@ export class PredictPanel {
   private back: HTMLElement | null = null;
   private list: MatchView[] | null = null;
   private ghost: GhostCard | null = null;
+  /** 週の予想ランキング（ADR-222） */
+  private week: PredictWeekView | null = null;
   /** 選んだ方（試合 id ごと） */
   private pick: { id: string; side: 0 | 1 } | null = null;
   private msg = '';
@@ -94,9 +97,14 @@ export class PredictPanel {
   }
 
   private async load(): Promise<void> {
-    const [list, ghost] = await Promise.all([this.online.matches(), this.online.myGhost()]);
+    const [list, ghost, week] = await Promise.all([
+      this.online.matches(),
+      this.online.myGhost(),
+      this.online.predictWeek(),
+    ]);
     this.list = list;
     this.ghost = ghost;
+    this.week = week;
     // 配当が入っているかもしれないので、コインの確定を取り直す
     if (list) void this.online.refresh();
     if (this.isOpen) this.render();
@@ -132,6 +140,7 @@ export class PredictPanel {
   render(): void {
     const head = h('div', 'sethead');
     head.append(h('h2', '', t('predictTitle')));
+    if (this.week?.myTitle) head.append(titleBadge(this.week.myTitle));
     // 持っている予想ポイント（ADR-222）
     const pts = h('span', 'predpts');
     pts.append(h('i', 'pt'), document.createTextNode(String(this.online.now()?.wallet.points ?? 0)));
@@ -150,6 +159,8 @@ export class PredictPanel {
         body.push(h('h3', 'predh', t('recent')));
         for (const r of done) body.push(this.renderDone(r));
       }
+      const wk = predictWeekBoard(this.week, Date.now());
+      if (wk) body.push(wk);
       body.push(h('p', 'prednote', t('ptsShopNote')));
       body.push(this.renderGhost());
     }

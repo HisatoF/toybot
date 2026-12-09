@@ -406,7 +406,22 @@
   "rankCoinsPerDay": 3,
   "predict": {
     "base": 10,
-    "max": 100
+    "max": 100,
+    "minVotes": 5,
+    "titles": [
+      {
+        "key": "seer",
+        "top": 1
+      },
+      {
+        "key": "sharp",
+        "pct": 10
+      },
+      {
+        "key": "reader",
+        "pct": 30
+      }
+    ]
   },
   "looks": {
     "pat.wave": {

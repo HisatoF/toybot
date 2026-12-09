@@ -7,7 +7,7 @@ import type { Ench } from '@toybot/types';
 import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
 import { httpApi, sync, type Api } from './client';
-import type { BetResult, GhostCard, MatchView, RankedHome, RankedResult, Replay } from './predict-api';
+import type { BetResult, GhostCard, MatchView, PredictWeekView, RankedHome, RankedResult, Replay } from './predict-api';
 import type { BoutReplay, CupHome } from './cup-api';
 import {
   current,
@@ -157,7 +157,10 @@ export class Online {
     await this.flush();
     return this.get<MatchView[]>('GET', '/matches');
   }
-  /** 予想する。コインはサーバーで引かれ、確定がそのまま返る。送り待ちを先に送ってから */
+  /** 週の予想ランキング（ADR-222）。つながらなければ null */
+  async predictWeek(): Promise<PredictWeekView | null> {
+    return this.get<PredictWeekView>('GET', '/predict/week');
+  }
   /** 予想の 1 票（無料、1 試合に 1 票。ADR-222） */
   async vote(id: string, side: 0 | 1): Promise<{ ok: true; match: MatchView } | { ok: false; error: string }> {
     await this.flush();

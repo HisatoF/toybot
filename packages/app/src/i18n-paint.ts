@@ -25,3 +25,10 @@ export const EMBLEMS: Record<string, [string, string]> = {
   clover: ['よつば', 'Clover'],
   initial: ['頭文字', 'Initial'],
 };
+
+/** 週の予想ランキングの称号（ADR-222。shop.json の predict.titles と同じ鍵） */
+export const TITLES: Record<string, [string, string]> = {
+  seer: ['予想王', 'Prediction King'],
+  sharp: ['目きき', 'Sharp Eye'],
+  reader: ['読み手', 'Reader'],
+};

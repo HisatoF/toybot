@@ -17,6 +17,8 @@ export interface Wallet {
   locks?: number;
   /** 勝敗予想で集めた予想ポイント（ADR-222）。古い保存にはない */
   points?: number;
+  /** 週の予想ランキングでもらった称号（ADR-222。鍵は shop.predict.titles、week は世界大会の回）。古い保存にはない */
+  titles?: { key: string; week: number }[];
   /** 持っている特殊チップ（主）ごとの、副の効き目（抽選で付く。special.ts）。古い保存にはない */
   spSubs?: Record<string, string>;
 }
@@ -93,11 +95,23 @@ export function sanitizeWallet(x: unknown, shop: Shop, using: string[]): Wallet 
       ([k, v]) => typeof v === 'string' && v !== k && owned.includes(`special.${k}`) && !!shop.items[`special.${v}`],
     ),
   ) as Record<string, string>;
+  // 称号: データにある鍵で、週ごとに 1 つまで
+  const keys = (shop.predict?.titles ?? []).map((t) => t.key);
+  const titles: { key: string; week: number }[] = [];
+  for (const t of (Array.isArray(w.titles) ? w.titles : []) as { key?: unknown; week?: unknown }[])
+    if (
+      typeof t?.key === 'string' &&
+      keys.includes(t.key) &&
+      typeof t.week === 'number' &&
+      !titles.some((x) => x.week === t.week)
+    )
+      titles.push({ key: t.key, week: t.week });
   const extra = {
     ...(count(w.shards) ? { shards: count(w.shards) } : {}),
     ...(count(w.locks) ? { locks: count(w.locks) } : {}),
     ...(count(w.points) ? { points: count(w.points) } : {}),
     ...(Object.keys(subs).length ? { spSubs: subs } : {}),
+    ...(titles.length ? { titles } : {}),
   };
   return { money: Math.max(0, Math.floor(w.money)), owned, ...extra };
 }

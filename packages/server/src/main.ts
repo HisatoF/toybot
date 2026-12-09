@@ -3,6 +3,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { startHttp } from './http';
 import { scheduleMatch, settleDue } from './matches';
+import { grantPredictTitles } from './predict-week';
 import { runCupRound } from './cup-round';
 import { CUP } from '@toybot/data';
 import { nextRoundAt } from '@toybot/economy';
@@ -28,6 +29,7 @@ startHttp(env, port);
 setInterval(() => {
   const now = Date.now();
   store.transaction(() => settleDue(store, now));
+  store.transaction(() => grantPredictTitles(store, now));
   try {
     store.transaction(() => scheduleMatch(store, `m${now.toString(36)}`, now >>> 0, now + every));
   } catch {

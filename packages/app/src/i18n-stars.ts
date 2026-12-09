@@ -37,6 +37,15 @@ export const STARS = {
     ja: '予想ポイントは、ガレージの「塗り」で専用の模様・エンブレムと交換できます',
     en: 'Trade points for exclusive patterns and emblems in the Garage Paint tab',
   },
+  // 週の予想ランキングと称号（ADR-222）
+  pwTitle: { ja: '今週の予想ランキング', en: 'Weekly prediction ranking' },
+  pwEnds: { ja: '締めまで', en: 'Ends in' },
+  pwDays: { ja: '日', en: 'd' },
+  pwHours: { ja: '時間', en: 'h' },
+  pwHits: { ja: '当てた数 / 票の数', en: 'Hits / votes' },
+  pwEmpty: { ja: 'まだ誰も載っていません', en: 'No one ranked yet' },
+  pwNeed: { ja: 'あと', en: 'Vote' },
+  pwNeed2: { ja: ' 票でランキングに載る', en: ' more times to get ranked' },
   // 見た目の品（ADR-222・223）
   lookBuy: { ja: '買う', en: 'Buy' },
   lookTrade: { ja: '交換', en: 'Trade' },

@@ -42,6 +42,25 @@ export interface Replay {
   events: BattleEvent[];
 }
 
+/** 週の予想ランキング（サーバーの PredictWeekView と同じ形、ADR-222） */
+export interface PredictLine {
+  rank: number;
+  name: string;
+  points: number;
+  hits: number;
+  votes: number;
+  title?: string;
+  me?: boolean;
+}
+export interface PredictWeekView {
+  week: number;
+  endsAt: number;
+  minVotes: number;
+  top: PredictLine[];
+  mine?: PredictLine;
+  myTitle?: string;
+}
+
 export interface BetResult {
   match: MatchView;
   save: SoloState;

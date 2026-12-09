@@ -5,6 +5,7 @@
 import { CUP, DEFAULT_BUILD, NPCS } from '@toybot/data';
 import { ROLES, type Build, type Role } from '@toybot/types';
 import { CupPanel } from './cup';
+import { predictWeekBoard } from './predict-week-ui';
 import type { GhostCard } from './online/predict-api';
 import type { CupHome } from './online/cup-api';
 
@@ -71,3 +72,24 @@ const cup: CupHome = {
 };
 
 new CupPanel(null, { build: () => DEFAULT_BUILD, watch: () => {} }, $('dsCup')).preview(cup);
+
+// 週の予想ランキング（ADR-222）: 自分が 7 位で、上位 5 人の下に出る
+$('dsPredWeek').replaceChildren(
+  predictWeekBoard(
+    {
+      week: 2,
+      endsAt: NOW + 2 * DAY + 3600_000,
+      minVotes: 5,
+      myTitle: 'sharp',
+      top: [
+        { rank: 1, name: 'ネジマキ', points: 820, hits: 31, votes: 40, title: 'seer' },
+        { rank: 2, name: 'カタカタ', points: 640, hits: 28, votes: 41, title: 'sharp' },
+        { rank: 3, name: 'ポンコ', points: 600, hits: 22, votes: 30, title: 'reader' },
+        { rank: 4, name: 'ゼンマイ屋', points: 410, hits: 20, votes: 35, title: 'reader' },
+        { rank: 5, name: 'ブリキ', points: 380, hits: 12, votes: 20 },
+      ],
+      mine: { rank: 7, name: 'あなた', points: 300, hits: 14, votes: 22, me: true },
+    },
+    NOW,
+  )!,
+);

@@ -7,7 +7,7 @@ import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
 import { ONLINE } from './i18n-online';
-import { EMBLEMS, PATTERNS } from './i18n-paint';
+import { EMBLEMS, PATTERNS, TITLES } from './i18n-paint';
 import { RUN } from './i18n-run';
 import { TEAM } from './i18n-team';
 import { MACHINES_UI } from './i18n-machines';
@@ -409,6 +409,7 @@ export function itemName(key: string): string {
 }
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 export const emblemName = (key: string): string => (EMBLEMS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
+export const titleName = (key: string): string => (TITLES[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 /** パーツの説明文（データの d）。英語は i18n-en の PART_DESC_EN */
 export const partDesc = (key: string, ja: string | undefined): string =>
   lang === 'en' ? (PART_DESC_EN[key] ?? '') : (ja ?? '');
