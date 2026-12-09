@@ -69,7 +69,6 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     const k = d > w.range * 0.6 ? MO.flank : 0;
     return [-uy * me.dir + ux * k, ux * me.dir + uy * k];
   }
-  if (mv === 'tail' || mv === 'shove' || mv === 'anchor' || mv === 'hitrun') return trial(ctx, me, en, d, ux, uy, mv);
   if (mv === 'approach') {
     // 押し込み（ADR-171）: 相手より十分重ければ、くっついても回らずに押し続ける
     const shove = !!ctx.push && me.s.weight >= en.s.weight * ctx.push.minRatio;
@@ -219,62 +218,4 @@ export function escapeWall(
     } else if (steady) me.slideX = undefined;
   } else if (steady) me.slideX = me.slideY = undefined;
   return [vx, vy];
-}
-
-/** 試し（サイズ専用チップの案）: 背後に張り付く・壁へ押し込む・壁を背にする・撃ったら離れる */
-function trial(ctx: World, me: Machine, en: Machine, d: number, ux: number, uy: number, mv: string): [number, number] {
-  const to = (px: number, py: number, stop = 6): [number, number] => {
-    const L = Math.hypot(px - me.x, py - me.y);
-    return L < stop ? [0, 0] : [(px - me.x) / L, (py - me.y) / L];
-  };
-  const rs = me.s.r + en.s.r;
-  if (mv === 'hitrun') {
-    const w = me.s.p.main;
-    if (me.cd > 0.25) return [-ux - uy * me.dir * 0.6, -uy + ux * me.dir * 0.6];
-    return d > (w.melee ? rs + 4 : w.range * 0.6) ? [ux, uy] : [-uy * me.dir, ux * me.dir];
-  }
-  if (mv === 'tail') {
-    const f = en.face ?? Math.atan2(-uy, -ux);
-    const px = en.x - Math.cos(f) * (rs + 24),
-      py = en.y - Math.sin(f) * (rs + 24);
-    let [vx, vy] = to(px, py, 8);
-    // 相手の体を突き抜けないよう、近いときは横へ逃がす
-    if (d < rs + 30) {
-      vx += -ux * 0.8 - uy * me.dir * 0.6;
-      vy += -uy * 0.8 + ux * me.dir * 0.6;
-    }
-    return [vx, vy];
-  }
-  const E = ctx.fall + ctx.edge;
-  // 相手にいちばん近い壁の外向き
-  const walls: [number, number, number][] = [
-    [en.x - E, -1, 0],
-    [600 - E - en.x, 1, 0],
-    [en.y - E, 0, -1],
-    [600 - E - en.y, 0, 1],
-  ];
-  if (mv === 'shove') {
-    walls.sort((a, b) => a[0] - b[0]);
-    const [, nx, ny] = walls[0];
-    if (ux * nx + uy * ny > 0.75) return [ux, uy];
-    const px = en.x - nx * (rs + 10),
-      py = en.y - ny * (rs + 10);
-    let [vx, vy] = to(px, py, 4);
-    if (d < rs + 20) {
-      vx += -uy * me.dir;
-      vy += ux * me.dir;
-    }
-    return [vx, vy];
-  }
-  // anchor: 自分にいちばん近い壁へ下がり、背を付ける
-  const mw: [number, number, number][] = [
-    [me.x - E, -1, 0],
-    [600 - E - me.x, 1, 0],
-    [me.y - E, 0, -1],
-    [600 - E - me.y, 0, 1],
-  ];
-  mw.sort((a, b) => a[0] - b[0]);
-  const [dist, nx, ny] = mw[0];
-  if (dist > me.s.r + 8) return [nx, ny];
-  return [-uy * me.dir * 0.3, ux * me.dir * 0.3];
 }

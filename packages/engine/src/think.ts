@@ -16,9 +16,6 @@ import type { Machine } from './state';
 import type { World } from './world';
 
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
-type TM = Machine & { qT?: number; qCd?: number; siegeT?: number; siegeCd?: number; bonusT?: number; parryT?: number; parryCd?: number; bank?: number };
-// 試し（サイズ専用の技チップ）
-export const TR = (): Record<string, number> => (globalThis as unknown as { TRIAL?: Record<string, number> }).TRIAL ?? {};
 export function thinkAndSteer(ctx: World): void {
   const { M, dt, rec, E, r, guardMax: GUARD_MAX, motion: MO } = ctx;
   for (let i = 0; i < M.length; i++) {
@@ -40,29 +37,6 @@ export function thinkAndSteer(ctx: World): void {
     me.placeCd -= dt;
     me.focusCd -= dt;
     me.turnCd -= dt;
-    {
-      const t = me as TM;
-      t.qCd = (t.qCd ?? 0) - dt;
-      t.siegeCd = (t.siegeCd ?? 0) - dt;
-      t.parryCd = (t.parryCd ?? 0) - dt;
-      const ta = t as TM & { adaptT?: number; adaptCd?: number };
-      ta.adaptCd = (ta.adaptCd ?? 0) - dt;
-      if (ta.adaptT) ta.adaptT = Math.max(0, ta.adaptT - dt);
-      if (t.bonusT) t.bonusT = Math.max(0, t.bonusT - dt);
-      if (t.parryT) t.parryT = Math.max(0, t.parryT - dt);
-      if (t.siegeT && t.siegeT > 0) {
-        t.siegeT -= dt;
-        if (t.siegeT <= 0) {
-          t.siegeT = 0;
-          if (!TR().siegeFire) {
-            me.cd = 0;
-            me.scd = 0;
-            t.bonusT = 0.6;
-          }
-          t.siegeCd = TR().siegeCd ?? 8;
-        }
-      }
-    }
     if (me.sideT) me.sideT = Math.max(0, me.sideT - dt);
     if (me.focusT > 0) {
       me.focusT -= dt;
@@ -101,7 +75,7 @@ export function thinkAndSteer(ctx: World): void {
       }
     }
     updateRangeConds(ctx, me, d);
-    const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0 || ((me as TM).qT ?? 0) > 0 || ((me as TM).siegeT ?? 0) > 0 || ((me as TM).parryT ?? 0) > 0;
+    const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0;
     if (!locked) {
       // 防御 → 攻撃 → 移動 の順に、それぞれの役割の中で上から1枚選ぶ（役割どうしは同時に効く）
       // チーム戦の守りは、狙っている相手のほかに、自分を狙っているもう 1 台の敵も見る（ADR-207）
@@ -118,25 +92,6 @@ export function thinkAndSteer(ctx: World): void {
         }
       } else me.guardT = 0;
       if (wasG && !me.guard) me.evGuard = ctx.t;
-      if (dfa === 'qturn') {
-        (me as TM).qT = TR().qT ?? 0.4;
-        (me as TM).qCd = TR().qCd ?? 3;
-        me.uses++;
-      }
-      if (dfa === 'adapt') {
-        (me as TM & { adaptT?: number; adaptCd?: number }).adaptT = TR().adaptT ?? 6;
-        (me as TM & { adaptT?: number; adaptCd?: number }).adaptCd = TR().adaptCd ?? 10;
-        me.uses++;
-      }
-      if (dfa === 'parry') {
-        (me as TM).parryT = TR().parryT ?? 0.6;
-        (me as TM).parryCd = TR().parryCd ?? 4;
-        me.uses++;
-      }
-      if (dfa === 'siege') {
-        (me as TM).siegeT = TR().siegeT ?? 5;
-        me.uses++;
-      }
       if (dfa === 'dodge') {
         me.dodgeT = 0.35;
         me.dodgeCd = me.s.p.legs.dodgeCd;
@@ -243,30 +198,6 @@ export function thinkAndSteer(ctx: World): void {
         if (rec)
           E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
       }
-    } else if (((me as TM).siegeT ?? 0) > 0) {
-      vx = 0;
-      vy = 0;
-    } else if (((me as TM).qT ?? 0) > 0) {
-      const t = me as TM,
-        f = en.face ?? Math.atan2(-uy, -ux),
-        rs = Math.max(me.s.r + en.s.r + 20, TR().qRange && !me.s.p.main.melee ? me.s.p.main.range * TR().qRange : 0),
-        px = en.x - Math.cos(f) * rs,
-        py = en.y - Math.sin(f) * rs,
-        L = Math.hypot(px - me.x, py - me.y) || 1;
-      mode = 'slip';
-      vx = (px - me.x) / L;
-      vy = (py - me.y) / L;
-      // 相手の体を突き抜けないよう横へ逃がす
-      if (d < rs) {
-        vx += -uy * me.dir;
-        vy += ux * me.dir;
-      }
-      sp = me.s.spd * (TR().qSpd ?? 2);
-      t.qT! -= dt;
-      if (t.qT! <= 0) {
-        t.qT = 0;
-        if (me.face !== undefined) me.face = Math.atan2(en.y - me.y, en.x - me.x);
-      }
     } else if (me.dodgeT > 0) {
       mode = 'slip';
       vx = me.dx;
@@ -307,7 +238,7 @@ export function thinkAndSteer(ctx: World): void {
     // 車体の向きとバック（ADR-205）: 進む向きへ車体を回し、車体の後ろへ進む間は遅くなる
     sp *= drive(ctx, me, vx, vy, mode, ux, uy);
     // 慣性と脚の癖：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
-    steer(ctx, me, vx * sp, vy * sp, me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0 || ((me as TM).qT ?? 0) > 0);
+    steer(ctx, me, vx * sp, vy * sp, me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0);
   }
 }
 

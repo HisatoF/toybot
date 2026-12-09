@@ -23,7 +23,7 @@ export function fireWeapons(ctx: World): void {
     me.scd -= dt * cdk;
     const w = p.main,
       reach = w.melee ? w.range + en.s.r : w.range,
-      busy = (((me as unknown as { siegeT?: number }).siegeT ?? 0) > 0 && !(globalThis as unknown as { TRIAL?: Record<string, number> }).TRIAL?.siegeFire) || ((me as unknown as { parryT?: number }).parryT ?? 0) > 0 || me.guard || me.dodgeT > 0 || me.windT > 0 || me.focusRec > 0 || me.launched;
+      busy = me.guard || me.dodgeT > 0 || me.windT > 0 || me.focusRec > 0 || me.launched;
     const sb = p.sub;
     // おとり人形があれば狙いがそちらへ向く（なければ相手そのもの）
     // 山なりの砲撃（主武器の radius）は、落ちるまでの時間のぶんだけ先を狙う
@@ -39,9 +39,8 @@ export function fireWeapons(ctx: World): void {
     }
     if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile')) turnFace(ctx, me, me.aimX, me.aimY);
     else turnFace(ctx, me, tgM.x, tgM.y);
-    const sieging = ((me as unknown as { siegeT?: number }).siegeT ?? 0) > 0;
-    const aimed = sieging || facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w));
-    const subAimed = sieging || facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb));
+    const aimed = facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w));
+    const subAimed = facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb));
     // 近接：当たり判定はそのまま（踏み込みで届く）
     const melee = () => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);

@@ -160,41 +160,6 @@ export function hurt(
     if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, hit: false, kind, sx: src.x, sy: src.y, tx: tgt.x, ty: tgt.y });
     return;
   }
-  {
-    const T = (globalThis as unknown as { TRIAL?: Record<string, number> }).TRIAL ?? {};
-    const st = src as unknown as { bonusT?: number; bank?: number },
-      tt = tgt as unknown as { siegeT?: number; parryT?: number; bank?: number };
-    if (!burn && st.bonusT && kind !== 'pin' && kind !== 'quake') dmg *= T.bonus ?? 1;
-    if (!burn && st.bank && kind === 'main') {
-      dmg += st.bank;
-      st.bank = 0;
-    }
-    if (!burn && ((st as { siegeT?: number }).siegeT ?? 0) > 0) dmg *= T.siegeDmg ?? 1;
-    const ta = tgt as unknown as { adaptT?: number; recv?: Record<string, number> };
-    const sa = src as unknown as { adaptT?: number; recv?: Record<string, number> };
-    if (!burn && T.adaptOut && (sa.adaptT ?? 0) > 0 && sa.recv) {
-      const myCat = boom ? 'blast' : kind === 'main' && src.s.p.main.melee ? 'melee' : 'shot';
-      const top = Object.entries(sa.recv).sort((x, y) => y[1] - x[1])[0]?.[0];
-      if (top === myCat) dmg *= T.adaptOut;
-    }
-    if (!burn && dmg > 0) {
-      const cat = boom ? 'blast' : kind === 'main' && src.s.p.main.melee ? 'melee' : 'shot';
-      ta.recv = ta.recv ?? {};
-      if ((ta.adaptT ?? 0) > 0) {
-        const top = Object.entries(ta.recv).sort((x, y) => y[1] - x[1])[0]?.[0];
-        if (top === cat) dmg *= T.adaptTake ?? 0.6;
-      }
-      ta.recv[cat] = (ta.recv[cat] ?? 0) + dmg;
-    }
-    if (!burn && (tt.siegeT ?? 0) > 0) {
-      dmg *= T.siegeTake ?? 0.5;
-      kb = 0;
-    }
-    if (!burn && (tt.parryT ?? 0) > 0) {
-      tt.bank = (tt.bank ?? 0) + dmg * (1 - (T.parryTake ?? 0.3)) * (T.parryBack ?? 1);
-      dmg *= T.parryTake ?? 0.3;
-    }
-  }
   // 向きと背後（ADR-169）: 横・背後から入った傷は増える（from = 傷が来た所。なければ撃った側の位置）
   const [fk, side] = burn ? [1, 0 as const] : faceMul(ctx, tgt, from ? from[0] : src.x, from ? from[1] : src.y);
   dmg *= fk;
@@ -270,7 +235,6 @@ export function hurt(
     if (KN.charge != null && !(tgt.airT > 0) && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
-  if (((tgt as unknown as { siegeT?: number }).siegeT ?? 0) > 0) kb = 0;
   // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
   // クリティカルは装甲を無視する。押す力は装甲で変えない
   const raw = dmg;

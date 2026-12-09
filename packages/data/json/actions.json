@@ -68,37 +68,5 @@
     "name": "回避ダッシュ",
     "role": "df",
     "need": "ブースター"
-  },
-  "tail": {
-    "name": "背後に張り付く",
-    "role": "mv"
-  },
-  "shove": {
-    "name": "壁へ押し込む",
-    "role": "mv"
-  },
-  "anchor": {
-    "name": "壁を背にする",
-    "role": "mv"
-  },
-  "hitrun": {
-    "name": "撃ったら離れる",
-    "role": "mv"
-  },
-  "qturn": {
-    "name": "クイックターン",
-    "role": "df"
-  },
-  "siege": {
-    "name": "砲撃態勢",
-    "role": "df"
-  },
-  "parry": {
-    "name": "受け返し",
-    "role": "df"
-  },
-  "adapt": {
-    "name": "適応",
-    "role": "df"
   }
 }

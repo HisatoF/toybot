@@ -22,7 +22,6 @@ import type { Build, GameData, Role } from '@toybot/types';
 import { flatReport, type Row } from './swing-flat';
 
 const SELF = fileURLToPath(import.meta.url);
-(globalThis as unknown as { TRIAL?: unknown }).TRIAL = JSON.parse(process.env.SWING_TRIAL ?? '{}');
 const LEAD = 0.1;
 
 function data(): GameData {
