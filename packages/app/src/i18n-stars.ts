@@ -46,6 +46,11 @@ export const STARS = {
   pwEmpty: { ja: 'まだ誰も載っていません', en: 'No one ranked yet' },
   getPoints: { ja: '勝敗予想のポイント {0} で交換', en: 'trade {0} prediction points' },
   pwOwned: { ja: '持っている', en: 'Owned' },
+  // ランクマッチの季節（ADR-221）
+  rsSeason: { ja: '季節', en: 'Season' },
+  rsPeak: { ja: '最高レート', en: 'Best rating' },
+  rsGames: { ja: '試合', en: 'Games' },
+  rsGot: { ja: 'もらった勲章', en: 'Medals' },
   pwShop: { ja: '予想ポイントで交換（予想専用の癖パーツ）', en: 'Trade points (prediction-only parts)' },
   pwNeed: { ja: 'あと', en: 'Vote' },
   pwNeed2: { ja: ' 票でランキングに載る', en: ' more times to get ranked' },

@@ -48,6 +48,8 @@ export interface Rank {
   away?: { wins: number; losses: number; delta: number };
   /** その日にコインをもらった回数（ADR-221） */
   coinDay?: { day: number; n: number };
+  /** 今の季節の成績（ADR-221）。季節が変わったら締めて勲章を渡す */
+  season?: import('@toybot/economy').SeasonStat;
 }
 
 /**

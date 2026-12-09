@@ -85,7 +85,21 @@ export interface RankedHome {
   /** 今日あと何回、勝ってコインがもらえるか（ADR-221）と、その額。古いサーバーにはない */
   coinsLeft?: number;
   coinPrize?: number;
+  /** 季節と勲章（ADR-221）。古いサーバーにはない */
+  season?: SeasonInfo;
 }
+/** ランクマッチの季節（サーバーの SeasonView と同じ形） */
+export interface SeasonInfo {
+  id: number;
+  endsAt: number;
+  games: number;
+  minGames: number;
+  peak: number;
+  medal?: SeasonMedal;
+  tiers: { medal: SeasonMedal; rating: number }[];
+  medals: { season: number; medal: SeasonMedal; peak: number }[];
+}
+export type SeasonMedal = 'gold' | 'silver' | 'bronze';
 export interface RankedResult {
   replay: Replay;
   opp: { card: GhostCard; rating: number; npc: boolean };

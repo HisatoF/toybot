@@ -36,6 +36,8 @@ export type { DriveRule } from './drive';
 import type { BurnRule, BurnSpec } from './burn';
 import type { KaiPartFields } from './kai';
 import type { PredictRule } from './predict';
+import type { RankSeasonRule } from './rank-season';
+export type { RankSeasonRule } from './rank-season';
 export type { PredictRule, PredictTitle } from './predict';
 export type { KaiPartFields } from './kai';
 export type { BurnRule, BurnSpec } from './burn';
@@ -325,6 +327,8 @@ export interface Shop {
   rankCoinsPerDay?: number;
   /** 勝敗予想の予想ポイント（ADR-222）: 当てたときの最低 base と最高 max */
   predict?: PredictRule;
+  /** ランクマッチの季節と勲章（ADR-221） */
+  rankSeason?: RankSeasonRule;
   /** 見た目の品（ADR-222・223）。「pat.なみ」「em.肉球」の形の名前と、コインの値段 price か予想ポイント points。ここにない模様・エンブレムは最初から使える */
   looks?: Record<string, { price?: number; points?: number }>;
   items: Record<string, ShopItem>;

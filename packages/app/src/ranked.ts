@@ -5,6 +5,7 @@
  * - 対戦はサーバーが計算する。ここでは成績を見せ、「対戦する」で1試合を頼み、返ってきた記録を再生する
  * - 流れは「成績を見る → 大きなボタンで対戦する → 試合を見る → 戻ると成績が動いている」（1画面1目的、ADR-102）
  */
+import { seasonStrip } from './ranked-season-ui';
 import { GAME_DATA } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import type { Build } from '@toybot/types';
@@ -221,6 +222,8 @@ export class RankPanel {
       );
       kids.push(c);
     }
+    // 季節の勲章（ADR-221）
+    if (home.season) kids.push(seasonStrip(home.season, Date.now()));
     const notes = h('ul', 'rknotes');
     for (const k of ['rkNote1', 'rkNote2', 'rkNote3'] as const) notes.append(h('li', '', t(k)));
     kids.push(notes);

@@ -19,6 +19,8 @@ export interface Wallet {
   points?: number;
   /** 週の予想ランキングでもらった称号（ADR-222。鍵は shop.predict.titles、week は世界大会の回）。古い保存にはない */
   titles?: { key: string; week: number }[];
+  /** ランクマッチの季節の勲章（ADR-221）。古い保存にはない */
+  rankMedals?: { season: number; medal: 'gold' | 'silver' | 'bronze'; peak: number }[];
   /** 持っている特殊チップ（主）ごとの、副の効き目（抽選で付く。special.ts）。古い保存にはない */
   spSubs?: Record<string, string>;
 }
@@ -106,12 +108,27 @@ export function sanitizeWallet(x: unknown, shop: Shop, using: string[]): Wallet 
       !titles.some((x) => x.week === t.week)
     )
       titles.push({ key: t.key, week: t.week });
+  // ランクマッチの季節の勲章: 季節ごとに 1 つまで
+  const medals: NonNullable<Wallet['rankMedals']> = [];
+  for (const m of (Array.isArray(w.rankMedals) ? w.rankMedals : []) as {
+    season?: unknown;
+    medal?: unknown;
+    peak?: unknown;
+  }[])
+    if (
+      typeof m?.season === 'number' &&
+      (m.medal === 'gold' || m.medal === 'silver' || m.medal === 'bronze') &&
+      typeof m.peak === 'number' &&
+      !medals.some((x) => x.season === m.season)
+    )
+      medals.push({ season: m.season, medal: m.medal, peak: m.peak });
   const extra = {
     ...(count(w.shards) ? { shards: count(w.shards) } : {}),
     ...(count(w.locks) ? { locks: count(w.locks) } : {}),
     ...(count(w.points) ? { points: count(w.points) } : {}),
     ...(Object.keys(subs).length ? { spSubs: subs } : {}),
     ...(titles.length ? { titles } : {}),
+    ...(medals.length ? { rankMedals: medals } : {}),
   };
   return { money: Math.max(0, Math.floor(w.money)), owned, ...extra };
 }

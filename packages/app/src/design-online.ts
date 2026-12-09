@@ -6,6 +6,7 @@ import { CUP, DEFAULT_BUILD, NPCS } from '@toybot/data';
 import { ROLES, type Build, type Role } from '@toybot/types';
 import { CupPanel } from './cup';
 import { pointShelf, predictWeekBoard } from './predict-week-ui';
+import { seasonStrip } from './ranked-season-ui';
 import type { GhostCard } from './online/predict-api';
 import type { CupHome } from './online/cup-api';
 
@@ -95,3 +96,27 @@ $('dsPredWeek').replaceChildren(
 );
 // 予想ポイントで交換する棚: 1 つは交換でき、1 つは足りない
 $('dsPredShop').replaceChildren(pointShelf(300, [], () => {}));
+
+// ランクマッチの季節（ADR-221）: 銀まで届いている途中。前の 2 季節の勲章を持っている
+$('dsRankSeason').replaceChildren(
+  seasonStrip(
+    {
+      id: 3,
+      endsAt: NOW + 9 * DAY,
+      games: 12,
+      minGames: 10,
+      peak: 1184,
+      medal: 'silver',
+      tiers: [
+        { medal: 'gold', rating: 1300 },
+        { medal: 'silver', rating: 1150 },
+        { medal: 'bronze', rating: 1050 },
+      ],
+      medals: [
+        { season: 1, medal: 'bronze', peak: 1080 },
+        { season: 2, medal: 'gold', peak: 1312 },
+      ],
+    },
+    NOW,
+  ),
+);

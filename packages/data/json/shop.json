@@ -455,5 +455,23 @@
     "em.clover": {
       "points": 100
     }
+  },
+  "rankSeason": {
+    "weeks": 4,
+    "minGames": 10,
+    "tiers": [
+      {
+        "medal": "gold",
+        "rating": 1300
+      },
+      {
+        "medal": "silver",
+        "rating": 1150
+      },
+      {
+        "medal": "bronze",
+        "rating": 1050
+      }
+    ]
   }
 }

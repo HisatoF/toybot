@@ -7,13 +7,14 @@
 // - 相手の作戦チップは見せない（ADR-049）
 // - 勝つとフリー対戦と同じコインが入るが、1 日の最初の数勝だけ（ADR-221。主な報酬はレートと勲章）
 import { CUP, GAME_DATA, LEAGUES, NPCS, SHOP, validateBuild } from '@toybot/data';
-import { dayOf, missingItem, prize, rankCoins, rankCoinsLeft } from '@toybot/economy';
+import { dayOf, missingItem, prize, rankCoins, rankCoinsLeft, seasonStep } from '@toybot/economy';
 import { ENGINE_VERSION, sim } from '@toybot/engine';
 import type { Build } from '@toybot/types';
 import { ServerError } from './accounts';
 import { logBattle } from './battle-log';
 import { ghostCard, registerGhost, type GhostCard } from './ghosts';
 import { NPC_OWNER } from './matches';
+import { seasonNow, seasonView, settleRankSeason } from './rank-season';
 import { runReplay, type Replay } from './replay';
 import type { Rank, SoloState, Store } from './store';
 
@@ -89,6 +90,7 @@ const view = (store: Store, r: Rank): RankView => ({
 
 /** ランクマッチの入口: 自分の成績・順位・上位の人 */
 export function rankedHome(store: Store, account: string, now = 0) {
+  settleRankSeason(store, account, now);
   const all = store
     .ranks()
     .filter((r) => r.wins + r.losses + r.draws > 0)
@@ -106,6 +108,8 @@ export function rankedHome(store: Store, account: string, now = 0) {
     /** 今日あと何回、勝ってコインがもらえるか（ADR-221）と、その額 */
     coinsLeft: rankCoinsLeft(SHOP, dayOf(CUP, now), mine.coinDay),
     coinPrize: prize(SHOP, store.accountById(account)?.save.progress.league ?? 0, 0, 'free'),
+    /** 季節と勲章（ADR-221） */
+    season: seasonView(store, account, now),
   };
 }
 
@@ -135,6 +139,8 @@ export function playRanked(
   now: number,
   makeId: () => string,
 ): RankedResult {
+  // 前の季節の勲章を先に渡す（財布が変わるので、そのあとで読む）
+  settleRankSeason(store, account, now);
   const acc = store.accountById(account);
   if (!acc) throw new ServerError(401, 'ログインしていない');
   const errs = validateBuild(build);
@@ -165,6 +171,7 @@ export function playRanked(
     losses: mine.losses + (replay.win === 1 ? 1 : 0),
     draws: mine.draws + (replay.win === -1 ? 1 : 0),
     last: foe.owner,
+    season: seasonStep(mine.season, seasonNow(now), after),
   };
   // 自分で対戦したので、留守のあいだの結果は見終わったことにする
   delete next.away;
