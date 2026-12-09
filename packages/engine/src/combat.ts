@@ -171,6 +171,12 @@ export function hurt(
     }
     if (!burn && ((st as { siegeT?: number }).siegeT ?? 0) > 0) dmg *= T.siegeDmg ?? 1;
     const ta = tgt as unknown as { adaptT?: number; recv?: Record<string, number> };
+    const sa = src as unknown as { adaptT?: number; recv?: Record<string, number> };
+    if (!burn && T.adaptOut && (sa.adaptT ?? 0) > 0 && sa.recv) {
+      const myCat = boom ? 'blast' : kind === 'main' && src.s.p.main.melee ? 'melee' : 'shot';
+      const top = Object.entries(sa.recv).sort((x, y) => y[1] - x[1])[0]?.[0];
+      if (top === myCat) dmg *= T.adaptOut;
+    }
     if (!burn && dmg > 0) {
       const cat = boom ? 'blast' : kind === 'main' && src.s.p.main.melee ? 'melee' : 'shot';
       ta.recv = ta.recv ?? {};
