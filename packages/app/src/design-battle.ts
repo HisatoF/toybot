@@ -3,8 +3,10 @@
  * 結果カードは本番の renderResult をそのまま呼ぶ。上の帯は本番と同じ部品の形（.plate・.timer・.over）を並べ、
  * 頭上ゲージの置き場所は本番と同じ belowBand で決める（時間の真下に来た台のゲージが帯の下に下がる様子）。
  */
-import { NPCS } from '@toybot/data';
-import { CLASH, Cutin, RELEASE } from './battle-cutin';
+import { GAME_DATA, NPCS } from '@toybot/data';
+import type { BattleRecord } from '@toybot/record';
+import { Cutin, CUTIN } from './battle-cutin';
+import { fillIntro } from './battle-intro';
 import { belowBand, READ_POPS } from './hud';
 import { t } from './i18n';
 import { COACH_HINTS } from './i18n-coach';
@@ -100,16 +102,31 @@ function readPops(): void {
   }
 }
 
-/** 戦闘開始のカットイン（本番の Cutin を、巻いている途中・離して走る・ぶつかってスタートの 3 つの時点で止めて描く） */
+/**
+ * 戦闘開始のカットイン（本番の VS の札 fillIntro と Cutin をそのまま呼び、繰り返し流す。音は鳴らさない）。
+ * 札が滑り込んでから 0.8 秒後にカットインが始まる
+ */
 function cutins(): void {
   const root = $('dsCutin');
-  root.replaceChildren();
-  for (const s of [0.55, RELEASE + 0.15, CLASH + 0.15]) {
-    const c = new Cutin();
-    c.reset(NPCS[0], NPCS[1]);
-    c.draw(s);
-    h('div', 'ds-cutin', '', root).append(c.el);
-  }
+  const card = h('div', '', '', h('div', 'ds-cutin', '', root));
+  card.id = 'intro';
+  const [a, b] = [NPCS[0], NPCS[1]];
+  const rec = { input: { a, b, stage: Object.keys(GAME_DATA.stages)[0] } } as unknown as BattleRecord;
+  const cut = new Cutin();
+  const LEAD = 0.8,
+    LOOP = LEAD + CUTIN + 0.8;
+  let t0 = -1;
+  const frame = (now: number) => {
+    if (!card.isConnected) return;
+    const s = (now - t0) / 1000 - LEAD;
+    if (t0 < 0 || s > LOOP - LEAD) {
+      t0 = now;
+      fillIntro(card, rec, [a.name, b.name], 0);
+      cut.attach(card, a, b);
+    } else cut.draw(s);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 
 band();

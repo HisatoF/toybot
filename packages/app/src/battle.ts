@@ -29,7 +29,7 @@ import type { CoachView } from './coach';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** 試合前の寄り（旋回カメラと VS の札）の秒。そのあと開始のカットイン（battle-cutin.ts）。クリック・スペースで飛ばせる */
+/** 試合前の寄り（旋回カメラと VS の札）の秒。そのあと VS の札が開始のカットインになる（battle-cutin.ts）。クリック・スペースで飛ばせる */
 const ORBIT = 1.85,
   INTRO = ORBIT + CUTIN;
 /**
@@ -131,7 +131,7 @@ export class BattleScreen {
     this.view = new BattleView(this.canvas, { pixelRatio });
     this.hud = new Hud($('hud'), $('pops'));
     this.introEl = introElement(() => this.skipIntro());
-    $('stage').append(this.introEl, this.cutin.el);
+    $('stage').append(this.introEl);
     this.flashEl = document.createElement('div');
     this.flashEl.id = 'flash';
     this.vignetteEl = document.createElement('div');
@@ -333,7 +333,6 @@ export class BattleScreen {
     this.playing = true;
     this.hideResult();
     this.intro = motionReduced() ? 0 : INTRO;
-    if (this.intro > 0) this.cutin.reset(a, b);
     // ランクマッチ（自分の試合の再生）は大一番の曲
     sound.music(this.setup?.music ?? (this.replaying && this.mine ? 'final' : 'battle'));
     sound.play(this.intro > 0 ? 'intro' : 'go');
@@ -344,6 +343,7 @@ export class BattleScreen {
   /** 試合前の VS の札（battle-intro.ts）。寄りを飛ばす設定のときは出さない */
   private renderIntro(): void {
     fillIntro(this.introEl, this.rec!, namesOf(this.rec!, this.mine, this.mateMine), this.mood);
+    this.cutin.attach(this.introEl, this.rec!.input.a, this.rec!.input.b);
     this.introEl.hidden = this.intro <= 0;
     this.hud.setVisible(this.intro <= 0);
   }
@@ -442,10 +442,8 @@ export class BattleScreen {
     if (!rec) return;
     if (this.intro > 0) {
       this.intro = Math.max(0, this.intro - dt);
-      // 旋回が終わったら VS の札を消し、カットインへ
+      // 旋回が終わったら、VS の札がそのまま開始のカットインになる
       const s = CUTIN - this.intro;
-      if (s >= 0 && !this.introEl.classList.contains('go')) this.cutin.anchor(this.introEl.querySelector('.ivs'));
-      this.introEl.classList.toggle('go', s >= 0);
       if (this.intro === 0) this.skipIntro();
       this.view.draw(0, 0, Math.min(1, Math.max(0, -s) / ORBIT), this.cutin.step(s));
       this.hud.update(this.view, rec.frames!, 0, 0);

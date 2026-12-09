@@ -276,11 +276,7 @@ body.ds {
   text-align: center;
 }
 
-/* 戦闘開始のカットインの見本（ADR-216）。本番の Cutin を 16:9 の枠に止めて描く */
-.ds-cutins {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-}
+/* 戦闘開始のカットインの見本（ADR-216）。本番の VS の札（#intro）とカットインを試合の画面の大きさの枠で流す */
 .ds-cutin {
   position: relative;
   aspect-ratio: 16 / 9;

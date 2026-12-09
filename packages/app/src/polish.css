@@ -167,18 +167,15 @@ strong {
   font-size: var(--fs-xs);
   opacity: 0.72;
 }
-#intro.go .iside,
-#intro.go .istage {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-/* VS の文字はカットイン（battle-cutin.ts）が同じ場所で引き継ぐので、すぐ消す */
-#intro.go .ivs {
-  visibility: hidden;
-}
-#intro.go {
+/* 開始のカットイン（battle-cutin.ts）が札を動かす間は、滑り込みの動きを外して地の色を消す */
+#intro.cut {
   background: transparent;
   transition: background 0.3s;
+}
+#intro.cut .iside,
+#intro.cut .ivs,
+#intro.cut .istage {
+  animation: none;
 }
 @keyframes slideL {
   from {
