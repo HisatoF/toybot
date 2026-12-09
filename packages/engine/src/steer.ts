@@ -101,7 +101,9 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     const side = MO.keepDrift * (1 - Math.abs(k));
     vx = ux * k - uy * me.dir * side;
     vy = uy * k + ux * me.dir * side;
-  } else if (mv === 'hide') {
+  } else if (mv === 'hide' && obs.length) {
+    // 隠れる物が全部壊れた後も、溜め・跳躍などの一気の動きの間は前の行動 hide が残る（作戦を選び直さない）。
+    // そのときは障害物を探さず、その場にとどまる（壊れる物のステージで落ちていた）
     let best: Obstacle | null = null,
       bd = 1e9;
     for (const o of obs) {
@@ -111,7 +113,6 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
         best = o;
       }
     }
-    // hide はステージに障害物があるときだけ選べる（usable）ので best は必ずある
     best = best!;
     const ex = best[0] - en.x,
       ey = best[1] - en.y,
