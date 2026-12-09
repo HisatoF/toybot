@@ -80,10 +80,10 @@ export const PLAY = {
     en: 'Pick one below. It kicks in when its trigger comes up in a match.',
   },
   spSubHint: {
-    ja: 'もう 1 つ、別の効き目が小さく付きます。',
-    en: 'One more effect can ride along, at reduced strength.',
+    ja: 'オプションで、もう 1 つ別の効き目が小さく付きます。',
+    en: 'An option adds one more effect, at reduced strength.',
   },
-  spSubNone: { ja: 'もう 1 つの効き目は、まだ引いていない', en: 'Second effect not drawn yet' },
+  spSubNone: { ja: 'オプションは、まだ引いていない', en: 'Option not drawn yet' },
   spSubNot: { ja: 'まだ引いていない', en: 'Not drawn yet' },
   spDraw: { ja: '引く', en: 'Draw' },
   spRedraw: { ja: '引き直す', en: 'Redraw' },

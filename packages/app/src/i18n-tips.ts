@@ -112,15 +112,15 @@ export const TIPS = {
     ja: 'パーツごとに合う大きさ（向き）があり、合う車体に付けると利点が付く。|パーツの詳しくで確かめられる。',
     en: 'Each part has a size it fits. Mount it on that chassis for a bonus.|Check it in the part details.',
   },
-  tipComboT: { ja: '癖が 2 つそろうと化ける', en: 'Quirk pairs combine' },
+  tipComboT: { ja: 'オプションが 2 つそろうと化ける', en: 'Option pairs combine' },
   tipComboB: {
-    ja: '拾ったパーツには癖が付いていることがある。|同じ枠に組になる癖がそろうと「化ける組」になり、効き目が大きくなる（{n} 組）。',
-    en: 'Looted parts can carry quirks.|Pair the right two quirks on one slot for a combo with a bigger effect ({n} combos).',
+    ja: '拾ったパーツにはオプションが付いていることがある。|同じ枠に組になるオプションがそろうと「化ける組」になり、効き目が大きくなる（{n} 組）。',
+    en: 'Looted parts can carry options.|Pair the right two options on one slot for a combo with a bigger effect ({n} combos).',
   },
   tipSpecialT: { ja: '特殊チップは切り札', en: 'Special chips are trump cards' },
   tipSpecialB: {
-    ja: '別の枠に 1 枚だけ付ける。きっかけが来ると、決まった秒数だけ効き目が強まる。|副の効き目も 1 つ付いて、自分のきっかけで弱く効く。',
-    en: 'Fit one in its own slot. When its trigger hits, it powers up for a set time.|It also carries a weaker secondary effect with its own trigger.',
+    ja: '別の枠に 1 枚だけ付ける。きっかけが来ると、決まった秒数だけ効き目が強まる。|オプションの効き目も 1 つ付いて、自分のきっかけで弱く効く。',
+    en: 'Fit one in its own slot. When its trigger hits, it powers up for a set time.|It also carries a weaker option effect with its own trigger.',
   },
 
   tipScoutT: { ja: '戦う前に相手を見る', en: 'Scout before you fight' },
