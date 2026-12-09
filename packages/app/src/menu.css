@@ -77,6 +77,10 @@
   grid-template-areas: 'v f r' 'v t w';
   gap: 12px 16px;
 }
+/* 勝ち抜き戦を隠しているとき（ADR-215）: フリー対戦を上の段いっぱいに、下にチーム戦と予想・観戦 */
+#playBody.no-run {
+  grid-template-areas: 'v f f' 'v t w';
+}
 .hguide {
   grid-area: n;
   display: flex;

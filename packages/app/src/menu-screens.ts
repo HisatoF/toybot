@@ -1,7 +1,7 @@
 /**
  * 入り口（ホーム）と、対戦（戦い方を選ぶ）・リーグ戦・予想と観戦の画面（ADR-137 を更新。形は ADR-204）。
  * - ホーム: 行き先は大きな札 3 枚（対戦・ガレージ・店）。対戦の札がいちばん大きい（よく使う道を先に、ADR-102 の 3）
- * - 対戦: 戦い方を選ぶ。左にリーグ戦の大きな札、右にフリー対戦・勝ち抜き戦（試作）・チーム戦（2 対 2）・予想と観戦
+ * - 対戦: 戦い方を選ぶ。左にリーグ戦の大きな札、右にフリー対戦・チーム戦（2 対 2）・予想と観戦（勝ち抜き戦（試作）は隠している、ADR-215）
  *   hisato:「メニュー画面は、対戦の中にリーグ戦(対戦)、フリー対戦、勝ち抜き戦、チーム戦を入れる形にしてはどうか。（予想・観戦も入れてもいいと思うが）」
  * - リーグ戦: 自分と次の相手を向かい合わせ、挑戦は大きなボタン1つ。上にリーグの表
  * - 予想・観戦: 勝敗予想と NPC どうしの観戦を、2台の絵の札で
@@ -16,6 +16,7 @@ import { GUIDE, guideManualShown, guideOff, guideScouted, manualUnlocked, nextSt
 import { scoutCard } from './scout';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
+import { modeShown } from './modes';
 import { leagueName, npcName, stageName, t } from './i18n';
 
 export type MenuPlace = 'home' | 'play' | 'versus' | 'watch';
@@ -199,7 +200,7 @@ export class MenuScreens {
     );
   }
 
-  /** 対戦: 戦い方を選ぶ（ADR-204）。左にリーグ戦の大きな札、右に 4 つ */
+  /** 対戦: 戦い方を選ぶ（ADR-204）。左にリーグ戦の大きな札、右に 3 つ（勝ち抜き戦を出すときは 4 つ、ADR-215） */
   private play(): void {
     renderHead($('playLeft'), 'play', () => this.hk.go('home'));
     const n = this.hk.next();
@@ -231,11 +232,13 @@ export class MenuScreens {
       runTile.querySelector('.hsub')?.classList.add('why');
       runTile.disabled = true;
     }
+    // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）。今はメニューに出さない（ADR-215、modes.ts）
+    const showRun = modeShown('run');
+    $('playBody').classList.toggle('no-run', !showRun);
     $('playBody').replaceChildren(
       this.tile('versus', duel(me, n.opp), this.progress(n)),
       this.freeTile(),
-      // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）
-      runTile,
+      ...(showRun ? [runTile] : []),
       teamTile,
       this.tile(
         'watch',
