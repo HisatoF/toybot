@@ -1576,5 +1576,172 @@
       "mul",
       "w"
     ]
+  },
+  "main.mist": {
+    "role": "ごく近くで広く吹きつける霧。回避で逃げる相手への返し手",
+    "strengths": [
+      "霧は回避の最中でもかわせない",
+      "扇が広く、近ければ速い相手にも当たる"
+    ],
+    "weaknesses": [
+      "射程140と短く、届く前に削られる",
+      "1粒6と小さく、装甲（M・L・アーマー）に弱い"
+    ],
+    "goodVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "badVs": [
+      "armor",
+      "frame.L",
+      "ranged"
+    ],
+    "synergy": [
+      "device.mud",
+      "device.magnet",
+      "sub.net"
+    ],
+    "knobs": [
+      "range",
+      "dmg",
+      "cd"
+    ]
+  },
+  "device.mud": {
+    "role": "相手の足もとをぬかるみにして、速さと回避を奪う。自分も沈むので、待ち構える組の道具",
+    "strengths": [
+      "中にいる間は速さ半分・回避できない",
+      "速い S や回避の組の足を止める"
+    ],
+    "weaknesses": [
+      "自分も沈む（自分から攻めこむ組には向かない）",
+      "浮いている相手・ホバーには効かない",
+      "設置チップがないと置かれない"
+    ],
+    "goodVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "badVs": [
+      "hover"
+    ],
+    "synergy": [
+      "main.cannon",
+      "main.mist",
+      "main.rifle"
+    ],
+    "knobs": [
+      "dur",
+      "cd"
+    ]
+  },
+  "legs.anchor": {
+    "role": "止まって受けると押されず浮かされず、傷も減る足。動き出しがとても遅い",
+    "strengths": [
+      "止まっている間は押されない・浮かされない",
+      "止まっている間の傷は0.7倍"
+    ],
+    "weaknesses": [
+      "動き出しがとても遅く、回り込まれる",
+      "回避がない"
+    ],
+    "goodVs": [
+      "melee",
+      "frame.L"
+    ],
+    "badVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "synergy": [
+      "main.cannon",
+      "main.mortar",
+      "device.turret"
+    ],
+    "knobs": [
+      "mul",
+      "acc"
+    ]
+  },
+  "defense.sponge": {
+    "role": "爆風を吸う、やわらかい守り。爆発の組への返し手で、直撃には弱い",
+    "strengths": [
+      "爆発・地雷・山なりの砲撃の傷が半分"
+    ],
+    "weaknesses": [
+      "弾・近接の直撃は1.2倍受ける",
+      "構えも装甲の上乗せもない"
+    ],
+    "goodVs": [
+      "device"
+    ],
+    "badVs": [
+      "melee",
+      "ranged"
+    ],
+    "synergy": [
+      "legs.dash"
+    ],
+    "knobs": [
+      "w"
+    ]
+  },
+  "main.underdog": {
+    "role": "負けているほど強くなる逆転の砲。勝っている間はかなり弱い（予想専用、強みと弱みを強めた品）",
+    "strengths": [
+      "耐久の割合が4割負けていると威力1.8倍",
+      "重い一発なので装甲にも通る"
+    ],
+    "weaknesses": [
+      "勝っている間は0.6倍で、押し切れない",
+      "先に削られないと強くならない"
+    ],
+    "goodVs": [
+      "armor",
+      "frame.L",
+      "guard"
+    ],
+    "badVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "synergy": [
+      "defense.armor",
+      "defense.plate",
+      "legs.treads"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "range"
+    ]
+  },
+  "sub.glare": {
+    "role": "当てた相手の次の溜めをのばして、読みやすくする札（予想専用、強みと弱みを強めた品）",
+    "strengths": [
+      "溜めが0.7秒のびるので、回避と構えが間に合う",
+      "狙い撃ち・踏み込み・跳躍・設置のどれにも効く"
+    ],
+    "weaknesses": [
+      "札の傷はほぼない",
+      "溜めのない相手（連射・ばらまき）には効かない",
+      "撃ち直しまで5秒"
+    ],
+    "goodVs": [
+      "melee",
+      "guard"
+    ],
+    "badVs": [
+      "ranged"
+    ],
+    "synergy": [
+      "defense.shield",
+      "legs.dash",
+      "legs.blink"
+    ],
+    "knobs": [
+      "cd",
+      "range"
+    ]
   }
 }

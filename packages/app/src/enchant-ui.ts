@@ -77,6 +77,23 @@ export function enchOutput(l: Loot): number {
   return (l.ench ?? []).reduce((n, e) => n + (e.k === 'quirk' ? (GAME_DATA.quirks?.[e.q]?.o ?? 0) : ro.o), 0);
 }
 
+/** かけらを固定シールと交換するボタン（ADR-219）: 「◆30 → 🔒+1」。足りなければ押せない */
+function lockTrade(g: EnchantHost, cost: number): HTMLButtonElement {
+  const b = h('button', 'ghost etrade') as HTMLButtonElement;
+  const c = h('span', 'cs' + (g.shop.shards() < cost ? ' bad' : ''));
+  c.append(h('i', '', SHARD), String(cost));
+  const e = h('span', 'ecost');
+  e.append(c, '→', h('span', 'cl', `${LOCK}+1`));
+  b.append(e);
+  b.title = t('lockTradeHint');
+  b.setAttribute('aria-label', t('lockTradeHint'));
+  b.disabled = g.shop.shards() < cost;
+  b.onclick = () => {
+    if (g.shop.tradeLock()) g.render();
+  };
+  return b;
+}
+
 /** 払う額の札（足りない方は赤） */
 function costTag(g: EnchantHost, locks: number): HTMLElement {
   const c = enchantCost(SHOP);
@@ -178,6 +195,8 @@ function panel(g: EnchantHost, l: Loot): HTMLElement {
   if (fresh?.id === l.id) fresh = null; // 光らせるのは引き直した直後の1回だけ
   const head = h('div', 'ehead');
   head.append(h('span', '', t('rerollHint')), lockBadge(g.shop.locks()));
+  const lc = g.shop.lockCost();
+  if (lc !== null) head.append(lockTrade(g, lc));
   box.append(slots, head);
 
   const foot = h('div', 'efoot');

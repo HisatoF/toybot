@@ -155,9 +155,10 @@ export const LEG_LOOKS: Record<string, LegLook> = {
   booster: { base: 'wheels', trim: 'booster' },
   blink: { base: 'wheels', trim: 'blink' },
   roller: { base: 'wheels', trim: 'rocket' },
+  anchor: { base: 'tracks', trim: 'anchor' },
 };
 /** 足回りの飾り: 大きな噴射口（ブースター）・赤い尾びれ（ダッシュ）・柱の上の輪（テレポ）・横のロケット（ローラー） */
-export type LegTrim = 'booster' | 'spoiler' | 'blink' | 'rocket';
+export type LegTrim = 'booster' | 'spoiler' | 'blink' | 'rocket' | 'anchor';
 export interface LegLook {
   base: LegBase;
   trim?: LegTrim;
@@ -247,6 +248,18 @@ function legTrim(
       x,
       y + 0.27,
     );
+  } else if (trim === 'anchor') {
+    // どっしりアンカー: 車体の左右に下ろした太い杭（銀の柱・地面に刺さる黒い爪・赤い頭）。止まって踏ん張る足
+    for (const s of [-1, 1]) {
+      const x = rearX + (heavy ? 0.45 : 0.3) * R;
+      const z = s * (hull.halfW + (heavy ? 0.5 : 0.42));
+      put(cyl(0.11 * R, 0.11 * R, (hull.top + 0.2) * R, 8, chrome(METAL, 0.35)), x, (hull.top + 0.2) / 2, z);
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.28 * R, 0.4 * R, 4), mat(INK, { rough: 0.6 }));
+      claw.rotation.x = Math.PI;
+      claw.castShadow = true;
+      put(claw, x, 0.2, z);
+      put(rbox(0.36 * R, 0.14 * R, 0.36 * R, mat('#E05A4F', { rough: 0.4 }), 0.03 * R), x, hull.top + 0.27, z);
+    }
   } else if (trim === 'rocket') {
     // ロケットローラー: 車体の左右に抱えた大きなロケット（白い胴・赤い先・後ろの大きな炎）。横からも前からも見える。
     // バギーは背負い物が車体の幅からはみ出すので、後ろの車輪の上へ外に出す

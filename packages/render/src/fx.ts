@@ -14,7 +14,7 @@ import { makeIcon, setIcon } from './fx-icons';
 import { fxMotion } from './motion';
 import { ToyBits } from './fx-toy';
 import { GLOW, flushInstances, hue } from './look';
-import { Pool } from './props';
+import { Pool } from './pool';
 import { glowTex, hash01, ringTex, sootTex } from './tex';
 
 export { hash01 } from './tex';

@@ -44,6 +44,16 @@ export function scrap(w: Wallet, shop: Shop, lootId: number): Wallet | null {
   return { ...w, shards: shardsOf(w) + scrapGain(shop, l), loot: list.filter((x) => x !== l) };
 }
 
+/** 固定シール 1 枚に要るかけら（ADR-219）。決まりがなければ null（交換できない） */
+export const lockCost = (shop: Shop): number | null => ruleOf(shop).lockShards ?? null;
+
+/** かけらを固定シールと交換する（ADR-219）。足りなければ null */
+export function tradeLock(w: Wallet, shop: Shop): Wallet | null {
+  const c = lockCost(shop);
+  if (c === null || shardsOf(w) < c) return null;
+  return { ...w, shards: shardsOf(w) - c, locks: (w.locks ?? 0) + 1 };
+}
+
 /** 1枠の抽選。taken はもう付いている枠（固定した枠と、先に引いた枠） */
 export function rollEnch(data: GameData, shop: Shop, l: Loot, taken: readonly Ench[], r: () => number): Ench | null {
   const rule = ruleOf(shop);

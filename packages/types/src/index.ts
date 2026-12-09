@@ -22,6 +22,10 @@ export type StageKey = string;
 export type PartKey = string;
 export type ConditionKey = string;
 export type { ShrinkRule } from './shrink';
+export type { StarRule, StarTask, StarBonus } from './stars';
+import type { StarRule, StarBonus } from './stars';
+export type { CraftCost, CraftRule } from './craft';
+import type { CraftRule } from './craft';
 import type { FacingRule } from './facing';
 export type { FacingRule } from './facing';
 import type { PushRule } from './push';
@@ -30,6 +34,12 @@ export type { CounterRule } from './counter';
 export type { PaceRule } from './pace';
 export type { DriveRule } from './drive';
 import type { BurnRule, BurnSpec } from './burn';
+import type { KaiPartFields } from './kai';
+import type { PredictRule } from './predict';
+import type { RankSeasonRule } from './rank-season';
+export type { RankSeasonRule } from './rank-season';
+export type { PredictRule, PredictTitle } from './predict';
+export type { KaiPartFields } from './kai';
 export type { BurnRule, BurnSpec } from './burn';
 import type { BombletSpec } from './bomblets';
 export type { BombletSpec } from './bomblets';
@@ -109,7 +119,7 @@ export interface ShotSpec {
  * パーツ1つ。差し込み口ごとに使う項目が違うので、項目はほぼすべて任意。
  * 共通: name / w（重量）/ o（出力）/ fit（相性の良い大きさ）/ bonus（相性ボーナスで上書きする値）
  */
-export interface Part {
+export interface Part extends KaiPartFields {
   name: string;
   w: number;
   o: number;
@@ -290,6 +300,8 @@ export interface League {
    * hisato:「リーグに関しては、リーグごとにステージ固定で良いと思う。ランクマッチなどはランダム（または期間指定）」
    */
   stage: StageKey;
+  /** 星のリーグ（ADR-217、stars.ts）。なければ前から順の勝ち抜き（ADR-103） */
+  stars?: StarRule;
 }
 
 /** 店の品物1つ（ADR-097）。league のリーグに上がると店に並ぶ。値段 0 は最初から持っている */
@@ -298,6 +310,8 @@ export interface ShopItem {
   league: number;
   /** 癖パーツ（ADR-109）: このリーグを勝ち抜くともらえる。店には並ばない */
   reward?: number;
+  /** 予想専用の癖パーツ（ADR-222）: 予想ポイントで交換する。店には並ばない */
+  points?: number;
 }
 
 /**
@@ -306,35 +320,22 @@ export interface ShopItem {
  */
 export interface Shop {
   startMoney: number;
-  prize: { league: number[]; free: number[] };
+  /** star = 星のリーグで星 1 つのコイン（ADR-217） */
+  prize: { league: number[]; free: number[]; star?: number[] };
+  starBonus?: StarBonus;
+  /** ランクマッチで勝ってコインがもらえる、1 日の回数（ADR-221。額はフリー対戦と同じ）。なければ 0 */
+  rankCoinsPerDay?: number;
+  /** 勝敗予想の予想ポイント（ADR-222）: 当てたときの最低 base と最高 max */
+  predict?: PredictRule;
+  /** ランクマッチの季節と勲章（ADR-221） */
+  rankSeason?: RankSeasonRule;
+  /** 見た目の品（ADR-222・223）。「pat.なみ」「em.肉球」の形の名前と、コインの値段 price か予想ポイント points。ここにない模様・エンブレムは最初から使える */
+  looks?: Record<string, { price?: number; points?: number }>;
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
   craft?: CraftRule;
   /** 特殊チップの副を引く値段（コイン。最初の 1 回も引き直しも同じ）。古いデータにはない */
   specialRoll?: number;
-}
-
-/** 払う額（コインとかけら） */
-export interface CraftCost {
-  coins: number;
-  shards: number;
-}
-
-/**
- * エンチャントの決まり（ADR-131）。拾い物を分解すると癖1つにつき scrapPerQuirk 個のかけら。
- * 枠の数は進みで開く: slotLeagues[i] のリーグに着いたら i+1 枠目が使える（どの拾い物も同じ。最初は0）。
- * cost は1回の値段で、かけるたびに固定していない枠を全部引き直す。
- * 枠を固定するには1枠につき「固定シール」を1つ使う（ランキングの報酬などで配る）。
- * weights は抽選の重み。能力の強化の割合は statMin〜statMax（引きの差が出る）。癖はエンチャント込みで maxQuirks まで
- */
-export interface CraftRule {
-  scrapPerQuirk: number;
-  slotLeagues: number[];
-  cost: CraftCost;
-  weights: { stat: number; quirk: number; plus: number };
-  statMin: number;
-  statMax: number;
-  maxQuirks: number;
 }
 
 export interface Rules {

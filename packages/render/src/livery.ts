@@ -132,6 +132,57 @@ export const PATTERNS: Record<string, PatternDraw> = {
     run(h / 2, h * 0.13, h * 0.15);
     if (m > 0) for (const y of [-m * 0.42, h + m * 0.42]) run(y, h * 0.07, h * 0.085);
   },
+  // なみ（店の品、ADR-223）: 鼻先から後ろへ流れる太い波の帯を 2 本、脇腹にも細い波
+  wave: (c, w, h, c2, m) => {
+    c.strokeStyle = c2;
+    c.lineCap = 'round';
+    const run = (y: number, amp: number, wid: number) => {
+      c.lineWidth = wid;
+      c.beginPath();
+      for (let x = -m; x <= w + m; x += h * 0.05) c.lineTo(x, y + Math.sin((x / h) * Math.PI * 2.2) * amp);
+      c.stroke();
+    };
+    for (const y of [h * 0.32, h * 0.68]) run(y, h * 0.07, h * 0.11);
+    if (m > 0) for (const y of [-m * 0.45, h + m * 0.45]) run(y, h * 0.05, h * 0.07);
+  },
+  // まだら（店の品、ADR-223）: 大小の丸いしみを決まった位置に散らす（おもちゃの迷彩）
+  blotch: (c, w, h, c2, m) => {
+    c.fillStyle = c2;
+    const spots = [
+      [0.1, 0.2, 0.16],
+      [0.34, 0.72, 0.2],
+      [0.58, 0.24, 0.14],
+      [0.8, 0.66, 0.18],
+      [0.22, 0.95, 0.1],
+      [0.7, -0.05, 0.12],
+      [0.95, 0.3, 0.1],
+    ];
+    for (let k = -1; k <= 1; k++)
+      for (const [x, y, r] of spots) {
+        c.beginPath();
+        c.ellipse(x * w + k * w, y * h, r * h * 1.2, r * h, 0.4, 0, Math.PI * 2);
+        c.fill();
+      }
+    if (m > 0) for (const [x, , r] of spots) c.fillRect(x * w - r * h, -m, r * h * 2, m * 0.6);
+  },
+  // きらきら（予想ポイントの品、ADR-222）: 四つ角の光の粒を散らす
+  sparkle: (c, w, h, c2, m) => {
+    c.fillStyle = c2;
+    const star = (x: number, y: number, r: number) => {
+      c.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2,
+          rr = k % 2 ? r * 0.28 : r;
+        c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      c.closePath();
+      c.fill();
+    };
+    const step = h * 0.34;
+    for (let i = Math.floor(-m / step) - 1; i * step < w + m + step; i++)
+      for (let j = Math.floor(-m / step) - 1; j * step < h + m + step; j++)
+        star(i * step + (j & 1 ? step / 2 : 0), j * step + step / 2, h * ((i + j) % 3 === 0 ? 0.13 : 0.08));
+  },
 };
 
 /** 模様を描く（地の色から）。m は折り返しの幅（上の説明）。ガレージの選ぶ札でも使う（m は 0） */
@@ -282,6 +333,63 @@ export const EMBLEMS: Record<string, EmblemPath> = {
       [0.95, -0.5],
       [0.95, 0.72],
     ]),
+  // 肉球（店の品、ADR-223）: 大きな手のひらと指 4 つ
+  paw: (c) => {
+    c.beginPath();
+    c.ellipse(0, 0.38, 0.5, 0.42, 0, 0, Math.PI * 2);
+    for (const [x, y] of [
+      [-0.72, -0.12],
+      [-0.28, -0.62],
+      [0.28, -0.62],
+      [0.72, -0.12],
+    ]) {
+      c.moveTo(x + 0.24, y);
+      c.ellipse(x, y, 0.24, 0.3, 0, 0, Math.PI * 2);
+    }
+  },
+  // ロケット（店の品、ADR-223）: とがった鼻と 2 枚の羽
+  rocket: (c) =>
+    poly(c, [
+      [0, -1],
+      [0.34, -0.45],
+      [0.34, 0.35],
+      [0.72, 0.85],
+      [0.2, 0.68],
+      [0, 0.95],
+      [-0.2, 0.68],
+      [-0.72, 0.85],
+      [-0.34, 0.35],
+      [-0.34, -0.45],
+    ]),
+  // トロフィー（予想ポイントの品、ADR-222）: 杯と台
+  trophy: (c) =>
+    poly(c, [
+      [-0.8, -0.9],
+      [0.8, -0.9],
+      [0.62, -0.2],
+      [0.16, 0.2],
+      [0.16, 0.55],
+      [0.55, 0.62],
+      [0.55, 0.95],
+      [-0.55, 0.95],
+      [-0.55, 0.62],
+      [-0.16, 0.55],
+      [-0.16, 0.2],
+      [-0.62, -0.2],
+    ]),
+  // よつば（予想ポイントの品、ADR-222）: 丸い葉 4 枚
+  clover: (c) => {
+    c.beginPath();
+    for (const [x, y] of [
+      [0, -0.45],
+      [0.45, 0],
+      [0, 0.45],
+      [-0.45, 0],
+    ]) {
+      c.moveTo(x + 0.46, y);
+      c.arc(x, y, 0.46, 0, Math.PI * 2);
+    }
+  },
   // 頭文字: 丸い地に名前の1文字（文字は drawEmblem が入れる）
   initial: (c) => {
     c.beginPath();

@@ -146,8 +146,8 @@ export const PLAY = {
     en: 'Playing enters your current machine as your stand-in, and others may face it. Its defenses also move your rating a little.',
   },
   rkNote3: {
-    ja: '相手の作戦は見えません。勝ち負けでレートが動きます（コインは増えも減りもしません）。',
-    en: "Rivals' tactics stay hidden. Wins and losses move your rating (coins are not affected).",
+    ja: '相手の作戦は見えません。勝ち負けでレートが動きます。勝つとコインも入りますが、1 日の最初の数勝だけです。',
+    en: "Rivals' tactics stay hidden. Wins and losses move your rating. Wins also pay coins, but only your first few each day.",
   },
   rkAway: { ja: '留守のあいだの守り', en: 'While you were away' },
   rkTop: { ja: '上位の人', en: 'Top players' },

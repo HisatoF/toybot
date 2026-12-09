@@ -10,6 +10,8 @@ export {
   issueTickets,
   rollSpecial,
   scrapLoot,
+  tradeLockFor,
+  buyLookFor,
   MAX_TICKETS,
   submitSolo,
   type SubmitMeta,
@@ -18,12 +20,12 @@ export { dailyRows, logBattle, summarize } from './battle-log';
 export { ghostCard, registerGhost, type GhostCard } from './ghosts';
 export {
   matchView,
-  odds,
-  placeBet,
+  pointsIf,
+  votesOf,
+  placeVote,
   scheduleMatch,
   settleDue,
   settleMatch,
-  MAX_BET,
   NPC_OWNER,
   OWNER_REWARD,
 } from './matches';
@@ -70,3 +72,12 @@ export {
   type CupView,
 } from './cup';
 export { runCupRound, settleCups, settleDays } from './cup-round';
+export {
+  grantPredictTitles,
+  predictWeek,
+  tradePointsFor,
+  weekRows,
+  type PredictWeekView,
+  type PredictLine,
+} from './predict-week';
+export { closeRankSeasons, seasonNow, seasonView, type SeasonView } from './rank-season';

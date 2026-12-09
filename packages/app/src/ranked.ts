@@ -5,6 +5,7 @@
  * - 対戦はサーバーが計算する。ここでは成績を見せ、「対戦する」で1試合を頼み、返ってきた記録を再生する
  * - 流れは「成績を見る → 大きなボタンで対戦する → 試合を見る → 戻ると成績が動いている」（1画面1目的、ADR-102）
  */
+import { seasonStrip } from './ranked-season-ui';
 import { GAME_DATA } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import type { Build } from '@toybot/types';
@@ -120,9 +121,16 @@ export class RankPanel {
     }
     const x = r.result;
     this.last = x;
-    this.home = this.home && { ...this.home, me: x.me, place: x.place, away: null };
+    this.home = this.home && {
+      ...this.home,
+      me: x.me,
+      place: x.place,
+      away: null,
+      ...(x.coinsLeft !== undefined ? { coinsLeft: x.coinsLeft } : {}),
+    };
     this.root.hidden = true;
-    this.hooks.watch(x, `${t('rkRating')} ${x.before} → ${x.after}（${signed(x.after - x.before)}）`);
+    const coins = x.coins ? ` · +${x.coins} ${t('coins')}` : '';
+    this.hooks.watch(x, `${t('rkRating')} ${x.before} → ${x.after}（${signed(x.after - x.before)}）${coins}`);
   }
 
   private badge(me: RankView): HTMLElement {
@@ -204,6 +212,18 @@ export class RankPanel {
       kids.push(res);
     }
 
+    // 今日のコイン（ADR-221）: 勝つともらえる額と残りの回数。絵と数字で
+    if (home.coinsLeft !== undefined) {
+      const c = h('div', 'rkcoins' + (home.coinsLeft ? '' : ' done'));
+      c.append(
+        h('i', 'coin'),
+        h('b', '', home.coinsLeft ? `+${home.coinPrize ?? 0}` : '0'),
+        h('span', '', home.coinsLeft ? `${t('rkCoinsLeft')} ${home.coinsLeft}${t('rkCoinsLeft2')}` : t('rkCoinsDone')),
+      );
+      kids.push(c);
+    }
+    // 季節の勲章（ADR-221）
+    if (home.season) kids.push(seasonStrip(home.season, Date.now()));
     const notes = h('ul', 'rknotes');
     for (const k of ['rkNote1', 'rkNote2', 'rkNote3'] as const) notes.append(h('li', '', t(k)));
     kids.push(notes);

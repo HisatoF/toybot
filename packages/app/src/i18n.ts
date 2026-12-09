@@ -7,6 +7,7 @@ import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
 import { ONLINE } from './i18n-online';
+import { EMBLEMS, PATTERNS, TITLES } from './i18n-paint';
 import { RUN } from './i18n-run';
 import { TEAM } from './i18n-team';
 import { MACHINES_UI } from './i18n-machines';
@@ -98,21 +99,21 @@ const UI = {
   predictNone: { ja: '次の試合を準備しています', en: 'The next match is being set up' },
   closesIn: { ja: '締め切りまで', en: 'Closes in' },
   closed: { ja: '締め切り', en: 'Closed' },
-  pool: { ja: '予想の合計', en: 'Pool' },
+  pool: { ja: '票', en: 'Votes' },
   pickSide: { ja: '勝つと思う方を選ぶ', en: 'Pick the winner' },
-  betOn: { ja: 'で予想する', en: ' — place prediction' },
+  betOn: { ja: 'に 1 票', en: ' — vote' },
   coinsShort: { ja: 'コイン', en: 'coins' },
   winShort: { ja: '勝', en: 'W' },
   lossShort: { ja: '敗', en: 'L' },
-  gotPayout: { ja: '配当', en: 'Paid' },
+  gotPayout: { ja: '予想ポイント', en: 'Points' },
   missed: { ja: 'はずれ', en: 'Missed' },
   refunded: { ja: '返金', en: 'Refunded' },
   recent: { ja: '終わった試合', en: 'Finished' },
   npcTag: { ja: 'NPC', en: 'NPC' },
   ghostTitle: { ja: 'あなたのゴースト', en: 'Your ghost' },
   ghostNote: {
-    ja: '今のマシンを賭け試合に出せます（作戦は見せず、出るたびに報酬）',
-    en: 'Enter your machine in prediction matches (tactics stay hidden, reward every match)',
+    ja: '今のマシンを予想試合に出せます（作戦は見せず、出るたびにコインの報酬）',
+    en: 'Enter your machine in prediction matches (tactics stay hidden, coins every match)',
   },
   ghostRegister: { ja: '今のマシンを登録', en: 'Enter current machine' },
   ghostUpdate: { ja: '今のマシンで登録し直す', en: 'Re-enter current machine' },
@@ -348,25 +349,6 @@ const NPCS_EN: Record<string, string> = {
   ヤマナリ: 'Lobber',
 };
 
-const PATTERNS: Record<string, [string, string]> = {
-  none: ['無地', 'Plain'],
-  stripe: ['ストライプ', 'Stripes'],
-  check: ['チェック', 'Checks'],
-  dots: ['ドット', 'Dots'],
-  flame: ['ほのお', 'Flames'],
-  twotone: ['ツートン', 'Two-tone'],
-  zigzag: ['ギザギザ', 'Zigzag'],
-};
-const EMBLEMS: Record<string, [string, string]> = {
-  none: ['なし', 'None'],
-  star: ['星', 'Star'],
-  heart: ['ハート', 'Heart'],
-  bolt: ['いなずま', 'Bolt'],
-  ring: ['わっか', 'Ring'],
-  gear: ['歯車', 'Gear'],
-  crown: ['王冠', 'Crown'],
-  initial: ['頭文字', 'Initial'],
-};
 export const PATTERN_KEYS = Object.keys(PATTERNS);
 export const EMBLEM_KEYS = Object.keys(EMBLEMS);
 
@@ -427,6 +409,7 @@ export function itemName(key: string): string {
 }
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 export const emblemName = (key: string): string => (EMBLEMS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
+export const titleName = (key: string): string => (TITLES[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 /** パーツの説明文（データの d）。英語は i18n-en の PART_DESC_EN */
 export const partDesc = (key: string, ja: string | undefined): string =>
   lang === 'en' ? (PART_DESC_EN[key] ?? '') : (ja ?? '');

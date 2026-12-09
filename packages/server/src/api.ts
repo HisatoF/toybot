@@ -2,10 +2,20 @@
 import { decodeRecord, lagOf, RecordFormatError, type BattleRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
 import { devLogin, ServerError } from './accounts';
-import { buyItem, enchantLoot, issueTickets, rollSpecial, scrapLoot, submitSolo } from './solo';
+import {
+  buyItem,
+  enchantLoot,
+  issueTickets,
+  rollSpecial,
+  scrapLoot,
+  submitSolo,
+  tradeLockFor,
+  buyLookFor,
+} from './solo';
 import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
-import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
+import { matchView, placeVote, scheduleMatch, settleDue } from './matches';
+import { predictWeek, tradePointsFor } from './predict-week';
 import { playRanked, rankedHome } from './ranked';
 import { boutReplay, cupHome, enterCup, leaveCup, seenCup } from './cup';
 import { runCupRound } from './cup-round';
@@ -88,6 +98,8 @@ function route(env: ApiEnv, req: Req): unknown {
   }
   if (key === 'POST /buy') return buyItem(store, me().id, String(body.key ?? ''));
   if (key === 'POST /scrap') return scrapLoot(store, me().id, Number(body.loot));
+  if (key === 'POST /lock') return tradeLockFor(store, me().id);
+  if (key === 'POST /look') return buyLookFor(store, me().id, String(body.key ?? ''));
   if (key === 'POST /enchant')
     return enchantLoot(
       store,
@@ -99,7 +111,7 @@ function route(env: ApiEnv, req: Req): unknown {
   if (key === 'POST /special-roll') return rollSpecial(store, me().id, String(body.key ?? ''), env.rand);
   if (key === 'POST /ghost') return ghostCard(registerGhost(store, me().id, body.build as Build));
   // ランクマッチ: 入口（成績と上位）と、1試合（相手・種はサーバーが決め、計算して返す）
-  if (key === 'GET /ranked') return rankedHome(store, me().id);
+  if (key === 'GET /ranked') return rankedHome(store, me().id, env.now());
   if (key === 'POST /ranked/play')
     return playRanked(store, me().id, body.build as Build, env.rand, env.now(), env.makeToken);
   // 世界大会（ADR-183）: 入口・エントリー・取り下げ・見た印・試合の再生。試合はサーバーが決まった間隔で組む
@@ -123,11 +135,13 @@ function route(env: ApiEnv, req: Req): unknown {
       .slice(0, 20)
       .map((m) => matchView(store, m, viewer()));
   }
+  if (key === 'POST /predict/trade') return tradePointsFor(store, me().id, String(body.key ?? ''));
+  if (key === 'GET /predict/week') return predictWeek(store, env.now(), viewer());
   const bet = /^POST \/matches\/([\w-]+)\/bets$/.exec(key);
   if (bet) {
     const side = body.side === 1 ? 1 : body.side === 0 ? 0 : -1;
     const id = me().id;
-    const match = placeBet(store, bet[1]!, id, side as 0 | 1, Number(body.amount), env.now());
+    const match = placeVote(store, bet[1]!, id, side as 0 | 1, env.now());
     return { match, save: store.accountById(id)!.save };
   }
   const rp = /^GET \/matches\/([\w-]+)\/replay$/.exec(key);

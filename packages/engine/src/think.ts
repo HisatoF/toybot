@@ -8,6 +8,7 @@ import { avoidFire } from './fire';
 import { blastProps } from './loose';
 import { losOK } from './queries';
 import { foe, hunterOf } from './team';
+import { takeGlare } from './kai';
 import { drive, type DriveMode } from './drive';
 import { facingOK, partArc } from './facing';
 import { escapeWall, handAct, moveDir, steer } from './steer';
@@ -70,7 +71,7 @@ export function thinkAndSteer(ctx: World): void {
           me.jy = dy / L;
           me.jv = Math.min(far ? d - en.s.r - me.s.r : d, J.dist * (far ? ctx.leap!.mul : 1)) / J.air;
         } else if (me.windAct === 'place') {
-          placeDevice(ctx, me, ux, uy, d);
+          placeDevice(ctx, me, en, ux, uy, d);
           me.evAtk = ctx.t;
         }
         me.windAct = null;
@@ -134,7 +135,8 @@ export function thinkAndSteer(ctx: World): void {
         const [ata, atk] = pick(ctx, me, en, d, 'at');
         setRule(ctx, me, 'at', atk, ata);
         if (ata === 'lunge' || ata === 'place' || ata === 'jump') {
-          me.windT = ata === 'lunge' ? me.s.p.main.lwind || 0.35 : ata === 'jump' ? me.s.jump!.wind : 0.3;
+          me.windT =
+            (ata === 'lunge' ? me.s.p.main.lwind || 0.35 : ata === 'jump' ? me.s.jump!.wind : 0.3) + takeGlare(me);
           me.windAct = ata;
           me.uses++;
         }
@@ -181,7 +183,7 @@ export function thinkAndSteer(ctx: World): void {
     if (me.slowT > 0) me.slowT -= dt;
     let vx = 0,
       vy = 0,
-      sp = me.s.spd * (me.guard ? 0.5 : 1) * (me.slowT > 0 ? 0.5 : 1);
+      sp = me.s.spd * (me.guard ? 0.5 : 1) * (me.mudK ?? (me.slowT > 0 ? 0.5 : 1));
     const mv = me.act.mv;
     // 車体の向きの扱い（ADR-205）: 一気の動きは遅くしない。打ち上げ・回避の間は車体を回さない
     let mode: DriveMode = 'go';

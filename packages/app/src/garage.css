@@ -337,6 +337,43 @@ button.pill.on {
 .ptile.pt-pat canvas {
   width: 88px;
 }
+/* 見た目の品（ADR-222・223）: まだ持っていない札は値段の札を重ね、絵を少し沈める。1 回目に押すと「買う」に変わる */
+.ptile {
+  position: relative;
+}
+.ptile.locked canvas {
+  opacity: 0.7;
+}
+.ptile.armed {
+  border-color: var(--glow-fg);
+}
+.ptile:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.ptile .lprice {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--fs-xs);
+  font-weight: 900;
+}
+.ptile .lprice.bad {
+  color: var(--b-fg);
+}
+.ptile .lprice .coin {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--glow-hi) 0 18%, var(--glow) 20% 62%, var(--coin-deep) 64%);
+}
 .ptile.pt-em canvas {
   width: 44px;
 }

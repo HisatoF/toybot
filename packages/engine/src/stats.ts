@@ -11,6 +11,8 @@ export type ResolvedPart = { [K in keyof Part]-?: Exclude<Part[K], undefined> };
 /** 構成から計算したマシンの性能 */
 export interface MachineStats {
   f: Frame;
+  /** 車体の大きさ */
+  size: FrameSize;
   /** 相性ボーナスと大きさの倍率を反映した、差し込み口ごとのパーツ */
   p: Record<Slot, ResolvedPart>;
   /** 相性の良い差し込み口 */
@@ -146,6 +148,7 @@ export function stats(data: GameData, b: Build): MachineStats {
       : null;
   return {
     f,
+    size: b.frame,
     p,
     fits,
     hp,

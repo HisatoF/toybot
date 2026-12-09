@@ -89,5 +89,19 @@
     "legs": "treads",
     "defense": "plate",
     "d": "小さい弾はほぼ効かないが、とても遅い。重い一撃と爆弾には弱い"
+  },
+  "spongecar": {
+    "name": "スポンジ装甲車",
+    "frame": "M",
+    "legs": "dash",
+    "defense": "sponge",
+    "d": "爆風をよく吸うやわらかい車体。弾や近接の直撃には弱い"
+  },
+  "anchordozer": {
+    "name": "アンカー重機",
+    "frame": "L",
+    "legs": "anchor",
+    "defense": "none",
+    "d": "止まって受けると押されず浮かされず、傷も減る。動き出しがとても遅い"
   }
 }

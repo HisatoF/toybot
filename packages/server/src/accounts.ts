@@ -14,6 +14,13 @@ export function addCoins(store: Store, id: string, n: number): boolean {
   return true;
 }
 
+/** 予想ポイントを足す（ADR-222） */
+export function addPoints(store: Store, id: string, n: number): void {
+  const a = store.accountById(id);
+  if (!a || n <= 0) return;
+  store.setSave(id, { ...a.save, wallet: { ...a.save.wallet, points: (a.save.wallet.points ?? 0) + n } });
+}
+
 export function devLogin(store: Store, name: string, makeToken: () => string): { token: string; account: Account } {
   const clean = name.trim().slice(0, 24);
   if (!clean) throw new ServerError(400, '名前が空');

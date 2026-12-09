@@ -57,7 +57,13 @@ export type PartKind =
   | 'mortar'
   | 'fireball'
   | 'firebomb'
-  | 'clusterbomb';
+  | 'clusterbomb'
+  | 'spray'
+  | 'anchor'
+  | 'sponge'
+  | 'mud'
+  | 'underdog'
+  | 'glare';
 
 type P = Part &
   Record<string, unknown> & {
@@ -71,6 +77,8 @@ type P = Part &
 export function partKind(slot: string, part: Part): PartKind {
   const p = part as P;
   if (!p.w && !p.o) return 'none';
+  if (slot === 'legs' && p.anchor) return 'anchor';
+  if (slot === 'defense' && p.sponge) return 'sponge';
   if (slot === 'legs')
     return (p.mul ?? 1) >= 1.4
       ? 'roller'
@@ -86,6 +94,7 @@ export function partKind(slot: string, part: Part): PartKind {
   if (slot === 'defense')
     return (p.armor ?? 0) >= 2 ? 'plate' : p.hp || p.armor ? 'armor' : p.reflect ? 'reflector' : 'shield';
   if (slot === 'device') {
+    if (p.mud) return 'mud';
     if (p.decoy) return 'decoy';
     if (p.spring) return 'spring';
     if (p.magnet) return 'magnet';
@@ -94,6 +103,9 @@ export function partKind(slot: string, part: Part): PartKind {
     return p.dmg ? (p.trig ? 'bigmine' : 'mine') : 'field';
   }
   if (p.melee) return p.pierce ? 'pile' : p.launch ? 'upper' : p.kb ? 'melee' : 'drill';
+  if (p.mist) return 'spray';
+  if (p.underdog) return 'underdog';
+  if (p.glare) return 'glare';
   if (p.swap) return 'beacon';
   if (p.hack) return 'hack';
   if (p.beam) return 'beam';
@@ -122,14 +134,25 @@ export function partKind(slot: string, part: Part): PartKind {
 
 /**
  * 絵の出どころ: 意味がそのまま合う絵は、フリーの一式の物をそのまま使う（stat-icons.ts と同じ決まり）。
- * - Lucide（v1.82.0、ISC License）: beam = laser、melee = hammer、drill = drill、rocket = rocket、bomb = bomb、net = grid-3x3、hook = fishing-hook、beacon = radio-tower、hack = square-terminal、field = circle-dot-dashed、decoy = person-standing、shield = shield、none = ban、fireball = flame
+ * - Lucide（v1.82.0、ISC License）: beam = laser、melee = hammer、drill = drill、rocket = rocket、bomb = bomb、net = grid-3x3、hook = fishing-hook、beacon = radio-tower、hack = square-terminal、field = circle-dot-dashed、decoy = person-standing、shield = shield、none = ban、fireball = flame、anchor = anchor
  * - Tabler Icons（v3.52.0、MIT License）: wheels = wheel、booster = jetpack
  * - 手描きのまま（合う絵がどちらの一式にもない）: gun・shotgun・rifle・cannon・upper・curve・mine・turret・spring・treads・hover・blink・armor、
  *   と ADR-182 で足した bouncer・gatling・aa・superball・bow・cluster・bazooka・rockets・lowmissile・sky・sticky・net2・
  *   bigmine・magnet・chaff・rocketpod・reflector、ピーキーなパーツで足した pea・pile・roller・plate、
- *   範囲系の武装（ADR-208・209）で足した mortar・firebomb・clusterbomb
+ *   範囲系の武装（ADR-208・209）で足した mortar・firebomb・clusterbomb、改の癖パーツ（ADR-218）で足した spray・sponge・mud、予想専用（ADR-222）の underdog・glare
  */
 const PATHS: Record<PartKind, string> = {
+  underdog:
+    '<path d="M3 15h9v-4H3z"/><path d="M12 13h3"/><circle cx="18.5" cy="13" r="2.5"/><path d="M6 8l2-3 2 3"/><path d="M8 5v6"/>',
+  glare:
+    '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.5 11c1.5-2 5.5-2 7 0-1.5 2-5.5 2-7 0z"/><circle cx="12" cy="11" r="1"/>',
+  spray:
+    '<rect x="3" y="9" width="7" height="12" rx="1"/><path d="M5 9V6h3v3"/><path d="M8 6h3"/><circle cx="15" cy="5" r="1"/><circle cx="18" cy="8" r="1"/><circle cx="15" cy="11" r="1"/><circle cx="20" cy="4" r="1"/><circle cx="20" cy="12" r="1"/>',
+  anchor:
+    '<path d="M12 6v16"/><path d="m19 13 2-1a9 9 0 0 1-18 0l2 1"/><path d="M9 11h6"/><circle cx="12" cy="4" r="2"/>',
+  sponge:
+    '<rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="8" cy="10" r="1.2"/><circle cx="14" cy="9" r="1"/><circle cx="16" cy="14" r="1.3"/><circle cx="10" cy="14.5" r="1"/>',
+  mud: '<path d="M4 16c-1-3 3-4 5-3 1-3 6-3 7 0 3-1 6 1 4 3-2 2-14 2-16 0z"/><circle cx="9" cy="8" r="1"/><circle cx="15" cy="6" r="1"/>',
   none: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
   drill:
     '<path d="M10 18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a3 3 0 0 1-3-3 1 1 0 0 1 1-1z"/><path d="M13 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1l-.81 3.242a1 1 0 0 1-.97.758H8"/><path d="M14 4h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3"/><path d="M18 6h4"/><path d="m5 10-2 8"/><path d="m7 18 2-8"/>',
