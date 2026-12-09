@@ -1685,5 +1685,63 @@
     "knobs": [
       "w"
     ]
+  },
+  "main.underdog": {
+    "role": "負けているほど強くなる逆転の砲。勝っている間はかなり弱い（予想専用、強みと弱みを強めた品）",
+    "strengths": [
+      "耐久の割合が4割負けていると威力1.8倍",
+      "重い一発なので装甲にも通る"
+    ],
+    "weaknesses": [
+      "勝っている間は0.6倍で、押し切れない",
+      "先に削られないと強くならない"
+    ],
+    "goodVs": [
+      "armor",
+      "frame.L",
+      "guard"
+    ],
+    "badVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "synergy": [
+      "defense.armor",
+      "defense.plate",
+      "legs.treads"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "range"
+    ]
+  },
+  "sub.glare": {
+    "role": "当てた相手の次の溜めをのばして、読みやすくする札（予想専用、強みと弱みを強めた品）",
+    "strengths": [
+      "溜めが0.7秒のびるので、回避と構えが間に合う",
+      "狙い撃ち・踏み込み・跳躍・設置のどれにも効く"
+    ],
+    "weaknesses": [
+      "札の傷はほぼない",
+      "溜めのない相手（連射・ばらまき）には効かない",
+      "撃ち直しまで5秒"
+    ],
+    "goodVs": [
+      "melee",
+      "guard"
+    ],
+    "badVs": [
+      "ranged"
+    ],
+    "synergy": [
+      "defense.shield",
+      "legs.dash",
+      "legs.blink"
+    ],
+    "knobs": [
+      "cd",
+      "range"
+    ]
   }
 }

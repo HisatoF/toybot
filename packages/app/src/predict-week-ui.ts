@@ -3,7 +3,11 @@
  * 文字より絵と数字（ADR-102）: 順位の丸・名前・称号の札・ポイントのひし形だけ。自分の行は縁で目立たせる。
  * 載っていない人には「あと N 票」で載る条件を数字で見せる。
  */
-import { t, titleName } from './i18n';
+import { GAME_DATA, SHOP } from '@toybot/data';
+import { pointItems } from '@toybot/economy';
+import type { Slot } from '@toybot/types';
+import { itemName, t, titleName } from './i18n';
+import { partIcon, partKind } from './part-icons';
 import type { PredictLine, PredictWeekView } from './online/predict-api';
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
@@ -61,4 +65,40 @@ export function predictWeekBoard(v: PredictWeekView | null, now: number): HTMLEl
 function days(ms: number): string {
   const hrs = Math.max(0, Math.ceil(ms / 3_600_000));
   return hrs >= 24 ? `${Math.ceil(hrs / 24)}${t('pwDays')}` : `${hrs}${t('pwHours')}`;
+}
+
+/**
+ * 予想ポイントで交換する予想専用の癖パーツの棚（ADR-222）。絵・名前・ポイントの値段・交換のボタン。
+ * 足りないときは「あと N」で押せない。持っている物は ✓
+ */
+export function pointShelf(points: number, owned: readonly string[], trade: (key: string) => void): HTMLElement {
+  const box = h('section', 'pwshop');
+  box.append(h('h3', 'predh', t('pwShop')));
+  const row = h('div', 'pwitems');
+  for (const key of pointItems(SHOP)) {
+    const [slot, k] = key.split('.') as [Slot, string];
+    const part = GAME_DATA.parts[slot]?.[k];
+    if (!part) continue;
+    const cost = SHOP.items[key]!.points!;
+    const has = owned.includes(key);
+    const it = h('div', `pwitem${has ? ' own' : ''}`);
+    const ic = h('span', 'pwic');
+    ic.innerHTML = partIcon(partKind(slot, part), 28);
+    it.append(ic, h('b', 'pwiname', itemName(key)));
+    it.title = part.d ?? '';
+    const price = h('span', 'pwpts');
+    price.append(h('i', 'pt'), document.createTextNode(String(cost)));
+    it.append(price);
+    const b = h('button', has ? 'ghost' : 'secondary', has ? `✓ ${t('pwOwned')}` : t('lookTrade'));
+    if (!has && points < cost) {
+      b.textContent = `${t('lookShort')}${cost - points}`;
+      b.disabled = true;
+    }
+    if (has) b.disabled = true;
+    b.onclick = () => trade(key);
+    it.append(b);
+    row.append(it);
+  }
+  box.append(row);
+  return box;
 }

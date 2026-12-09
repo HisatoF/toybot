@@ -308,6 +308,8 @@ export interface ShopItem {
   league: number;
   /** 癖パーツ（ADR-109）: このリーグを勝ち抜くともらえる。店には並ばない */
   reward?: number;
+  /** 予想専用の癖パーツ（ADR-222）: 予想ポイントで交換する。店には並ばない */
+  points?: number;
 }
 
 /**

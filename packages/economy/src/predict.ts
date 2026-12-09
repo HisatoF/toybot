@@ -24,3 +24,16 @@ export function votePoints(shop: Shop, votes: readonly [number, number], side: 0
 
 /** 持っている予想ポイント */
 export const pointsOf = (w: Wallet): number => w.points ?? 0;
+
+/** 予想ポイントで交換する予想専用の品（ADR-222）。交換できなければ null */
+export function tradePoints(w: Wallet, shop: Shop, key: string): Wallet | null {
+  const cost = shop.items[key]?.points;
+  if (cost == null || w.owned.includes(key) || pointsOf(w) < cost) return null;
+  return { ...w, points: pointsOf(w) - cost, owned: [...w.owned, key] };
+}
+
+/** 予想ポイントで交換する品の名前の一覧（データの並び順） */
+export const pointItems = (shop: Shop): string[] =>
+  Object.entries(shop.items)
+    .filter(([, it]) => it.points != null)
+    .map(([k]) => k);

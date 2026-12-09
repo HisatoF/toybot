@@ -123,6 +123,20 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(tube(0.07, 0.12, 0.06, 10, mat('#F1EDE2')), 1.2 * R);
     },
   },
+  // あなうめランチャー: 短く太い紺の筒に、上を向いた赤い矢印の羽（逆転の印）。口は金の輪
+  underdog: {
+    muzzle: { x: 1.36 },
+    build: ({ R, ink, add, tube }) => {
+      add(tube(0.22, 0.2, 0.8, 10, ink), 0.95 * R);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22 * R, 0.05 * R, 5, 12), mat('#E0B13C', { rough: 0.35 }));
+      ring.rotation.y = Math.PI / 2;
+      ring.castShadow = true;
+      add(ring, 1.35 * R);
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.16 * R, 0.3 * R, 3), mat('#E05A4F', { rough: 0.4 }));
+      fin.castShadow = true;
+      add(fin, 0.8 * R, 0.33 * R);
+    },
+  },
   bounce: {
     muzzle: { x: 1.72 },
     build: ({ R, ink, steel, add, tube }) => {

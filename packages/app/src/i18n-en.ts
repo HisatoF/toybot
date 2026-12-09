@@ -137,6 +137,8 @@ export const PARTS_EN: Record<string, string> = {
   anchor: 'Sturdy Anchor',
   mist: 'Puff Sprayer',
   mud: 'Mud Pad',
+  underdog: 'Comeback Launcher',
+  glare: 'Glare Card',
   none: 'None',
 };
 
@@ -212,6 +214,10 @@ export const PART_DESC_EN: Record<string, string> = {
   anchor:
     'Speed x0.85. While standing still it cannot be knocked back or launched and takes 0.7x damage. Very slow to start moving.',
   mist: 'Sprays a wide fan of 9 mist puffs (7 each) at short range (140). Mist hits even during a dodge. Weak to armor.',
+  underdog:
+    'Fires a heavy ball (range 250). The lower your HP share versus the foe, the harder it hits (1.8x at a 40% gap). While you lead on HP it drops to 0.6x.',
+  glare:
+    'Throws a card (range 300). The foe’s next wind-up (aimed shot, lunge, jump or deploy) takes 0.7s longer, making it easy to read. The card itself deals almost no damage (1). 5s reload.',
   mud: 'Throws a mud pad at the foe’s feet. For 6s, everyone inside radius 95 — you too — moves at half speed and cannot dodge. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
 };
 
@@ -274,4 +280,6 @@ export const PART_BONUS_EN: Record<string, string> = {
   '霧が少し遠くまで届く（160）': 'Mist reaches a bit farther (160)',
   動き出しが少し速い: 'Starts moving a bit faster',
   '爆風をもっと吸う（0.4倍）': 'Soaks more blast (0.4x)',
+  '負けているときもっと強い（最大2倍）': 'Even stronger when behind (up to 2x)',
+  'もっと長くにらむ（0.9秒）': 'Longer glare (0.9s)',
 };

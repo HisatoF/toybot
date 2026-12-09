@@ -7,6 +7,7 @@ import { aimPoint, bankAim, losOK } from './queries';
 import { facingOK, partArc, turnFace } from './facing';
 import { qmul } from './quirks';
 import { foe } from './team';
+import { takeGlare } from './kai';
 import type { World } from './world';
 
 /** 各マシンの武器（近接・射撃・副武器）を撃つ */
@@ -174,7 +175,7 @@ export function fireWeapons(ctx: World): void {
     ) {
       if (w.melee) melee();
       else if (w.aim) {
-        me.windT = w.aim;
+        me.windT = w.aim + takeGlare(me);
         me.windAct = 'fire';
         me.aimX = tgM.x;
         me.aimY = tgM.y;
@@ -213,7 +214,7 @@ export function fireWeapons(ctx: World): void {
         });
       } else if (losOK(ctx, me, en)) {
         if (sb.aim) {
-          me.windT = sb.aim;
+          me.windT = sb.aim + takeGlare(me);
           me.windAct = 'missile';
           me.aimX = tgS.x;
           me.aimY = tgS.y;

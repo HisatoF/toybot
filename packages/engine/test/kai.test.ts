@@ -96,3 +96,26 @@ describe('もくもくスプレー', () => {
     expect(piercesDodge(ctx, {} as Shot)).toBe(false);
   });
 });
+
+describe('予想専用の癖パーツ（ADR-222）', () => {
+  it('あなうめランチャー: 同じなら 1 倍、負けているほど増え、勝っている間は減る', async () => {
+    const { underdogMul } = await import('../src/kai');
+    const { a, t } = pair(build());
+    a.s = { ...a.s, p: { ...a.s.p, main: { ...a.s.p.main, underdog: { max: 1.8, low: 0.6, span: 0.4 } } } };
+    expect(underdogMul(a, t)).toBe(1);
+    a.hp = a.s.hp * 0.6;
+    expect(underdogMul(a, t)).toBeCloseTo(1.8, 5);
+    a.hp = a.s.hp * 0.8;
+    expect(underdogMul(a, t)).toBeCloseTo(1.4, 5);
+    a.hp = a.s.hp;
+    t.hp = t.s.hp * 0.9;
+    expect(underdogMul(a, t)).toBe(0.6);
+  });
+  it('にらみ札: 当てられた相手の次の溜めだけがのびる', async () => {
+    const { takeGlare } = await import('../src/kai');
+    const { t } = pair(build());
+    t.glare = 0.7;
+    expect(takeGlare(t)).toBe(0.7);
+    expect(takeGlare(t)).toBe(0);
+  });
+});

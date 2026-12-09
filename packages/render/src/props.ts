@@ -66,6 +66,9 @@ const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
   curve: () => new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.3, 4, 8), mat('#C9A8FF', { emissive: '#4A2A80' })),
   beacon: () => new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mat('#7FE0B0', { emissive: '#1F6A48' })),
   hack: () => box(1.6, 1.6, 1.6, mat('#9CFF6B', { emissive: '#2F6A10' })),
+  // にらみ札（ADR-222）: 白い札。あなうめランチャー: 赤い重い玉
+  card: () => box(2.2, 0.3, 1.5, mat('#F1EDE2', { emissive: '#2A3A60' })),
+  underdog: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat('#E05A4F', { rough: 0.4 })),
   // もくもくスプレーの霧（ADR-218）: 淡い水色の、透けた丸い粒
   mist: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade('#BFE6F2', 0.55)),
   // 火の玉（ADR-208）: 橙に光る玉

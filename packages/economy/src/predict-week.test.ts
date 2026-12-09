@@ -32,3 +32,23 @@ describe('週の予想ランキング（ADR-222）', () => {
     expect(back.titles).toEqual(w.titles);
   });
 });
+
+describe('予想専用の品（ADR-222）', () => {
+  it('予想ポイントで交換し、店や最初の持ち物には入らない', async () => {
+    const { pointItems, tradePoints } = await import('./predict');
+    const { itemState } = await import('./wallet');
+    const keys = pointItems(SHOP);
+    expect(keys.length).toBeGreaterThan(0);
+    const k = keys[0]!;
+    const w = startWallet(SHOP, []);
+    expect(w.owned).not.toContain(k);
+    expect(itemState(w, SHOP, k, 99)).toBe('reward');
+    const cost = SHOP.items[k]!.points!;
+    expect(tradePoints({ ...w, points: cost - 1 }, SHOP, k)).toBeNull();
+    const got = tradePoints({ ...w, points: cost + 5 }, SHOP, k)!;
+    expect(got.owned).toContain(k);
+    expect(got.points).toBe(5);
+    expect(tradePoints(got, SHOP, k)).toBeNull();
+    expect(tradePoints({ ...w, points: 9999 }, SHOP, 'main.blaster')).toBeNull();
+  });
+});

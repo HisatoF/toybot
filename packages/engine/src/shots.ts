@@ -204,6 +204,7 @@ export function updateShots(ctx: World): void {
           );
           if (p.kind === 'net') tg.slowT = p.slow * (M[p.o].q ? qmul(ctx, M[p.o], 'slow') : 1);
           if (p.swap) swapPlaces(ctx, M[p.o], tg);
+          if (p.glare) tg.glare = p.glare;
           if (p.hack) {
             tg.hackT = p.hack;
             if (rec) E.push({ f: ctx.fi, from: p.o, hack: true, tx: tg.x, ty: tg.y, t: p.hack });

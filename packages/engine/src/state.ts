@@ -60,6 +60,8 @@ export interface Machine {
   pullV: number;
   pullBy: number;
   slowT: number;
+  /** にらみ札で、次の溜めにのせる秒数（ADR-222。当てられたら入り、次の溜めで使い切る） */
+  glare?: number;
   chainN: number;
   maxChain?: number;
   lastHit: number;
@@ -198,6 +200,8 @@ export interface Shot extends Placed {
   burn?: BurnSpec;
   /** 回避の無敵の間も当たる霧（もくもくスプレー、ADR-218） */
   mist?: boolean;
+  /** にらみ札（ADR-222）: 当てた相手の次の溜めがのびる秒数 */
+  glare?: number;
 }
 
 /** 燃える地面（ADR-208）。via = どの枠の武装が付けた火か（振り返りの集計に使う） */

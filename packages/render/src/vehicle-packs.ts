@@ -319,6 +319,22 @@ export const PACK_LOOKS: Record<string, PackLook> = {
       }
     },
   },
+  glare: {
+    shape: '立てた札の束と大きな目の札',
+    build: (k) => {
+      for (const [z, a] of [
+        [-0.08, -0.25],
+        [0, 0],
+        [0.08, 0.25],
+      ]) {
+        const card = k.put(k.blk(0.03, 0.34, 0.22, c('#F1EDE2'), 0.01), -0.04, 0.3, z);
+        card.rotation.x = a;
+      }
+      k.put(k.blk(0.035, 0.36, 0.24, c('#2F5FB8'), 0.01), 0.02, 0.32, 0);
+      k.put(k.ball(0.06, c('#F1EDE2'), 1), 0.05, 0.34, 0);
+      k.put(k.ball(0.03, k.ink, 0), 0.09, 0.34, 0);
+    },
+  },
   mud: {
     shape: '泥のパッドを重ねた平たい山',
     build: (k) => {

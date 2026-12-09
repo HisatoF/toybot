@@ -72,4 +72,11 @@ export {
   type CupView,
 } from './cup';
 export { runCupRound, settleCups, settleDays } from './cup-round';
-export { grantPredictTitles, predictWeek, weekRows, type PredictWeekView, type PredictLine } from './predict-week';
+export {
+  grantPredictTitles,
+  predictWeek,
+  tradePointsFor,
+  weekRows,
+  type PredictWeekView,
+  type PredictLine,
+} from './predict-week';

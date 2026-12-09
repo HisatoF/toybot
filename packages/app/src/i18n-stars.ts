@@ -44,6 +44,9 @@ export const STARS = {
   pwHours: { ja: '時間', en: 'h' },
   pwHits: { ja: '当てた数 / 票の数', en: 'Hits / votes' },
   pwEmpty: { ja: 'まだ誰も載っていません', en: 'No one ranked yet' },
+  getPoints: { ja: '勝敗予想のポイント {0} で交換', en: 'trade {0} prediction points' },
+  pwOwned: { ja: '持っている', en: 'Owned' },
+  pwShop: { ja: '予想ポイントで交換（予想専用の癖パーツ）', en: 'Trade points (prediction-only parts)' },
   pwNeed: { ja: 'あと', en: 'Vote' },
   pwNeed2: { ja: ' 票でランキングに載る', en: ' more times to get ranked' },
   // 見た目の品（ADR-222・223）

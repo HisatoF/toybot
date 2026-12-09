@@ -61,7 +61,9 @@ export type PartKind =
   | 'spray'
   | 'anchor'
   | 'sponge'
-  | 'mud';
+  | 'mud'
+  | 'underdog'
+  | 'glare';
 
 type P = Part &
   Record<string, unknown> & {
@@ -102,6 +104,8 @@ export function partKind(slot: string, part: Part): PartKind {
   }
   if (p.melee) return p.pierce ? 'pile' : p.launch ? 'upper' : p.kb ? 'melee' : 'drill';
   if (p.mist) return 'spray';
+  if (p.underdog) return 'underdog';
+  if (p.glare) return 'glare';
   if (p.swap) return 'beacon';
   if (p.hack) return 'hack';
   if (p.beam) return 'beam';
@@ -135,9 +139,13 @@ export function partKind(slot: string, part: Part): PartKind {
  * - 手描きのまま（合う絵がどちらの一式にもない）: gun・shotgun・rifle・cannon・upper・curve・mine・turret・spring・treads・hover・blink・armor、
  *   と ADR-182 で足した bouncer・gatling・aa・superball・bow・cluster・bazooka・rockets・lowmissile・sky・sticky・net2・
  *   bigmine・magnet・chaff・rocketpod・reflector、ピーキーなパーツで足した pea・pile・roller・plate、
- *   範囲系の武装（ADR-208・209）で足した mortar・firebomb・clusterbomb、改の癖パーツ（ADR-218）で足した spray・sponge・mud
+ *   範囲系の武装（ADR-208・209）で足した mortar・firebomb・clusterbomb、改の癖パーツ（ADR-218）で足した spray・sponge・mud、予想専用（ADR-222）の underdog・glare
  */
 const PATHS: Record<PartKind, string> = {
+  underdog:
+    '<path d="M3 15h9v-4H3z"/><path d="M12 13h3"/><circle cx="18.5" cy="13" r="2.5"/><path d="M6 8l2-3 2 3"/><path d="M8 5v6"/>',
+  glare:
+    '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M8.5 11c1.5-2 5.5-2 7 0-1.5 2-5.5 2-7 0z"/><circle cx="12" cy="11" r="1"/>',
   spray:
     '<rect x="3" y="9" width="7" height="12" rx="1"/><path d="M5 9V6h3v3"/><path d="M8 6h3"/><circle cx="15" cy="5" r="1"/><circle cx="18" cy="8" r="1"/><circle cx="15" cy="11" r="1"/><circle cx="20" cy="4" r="1"/><circle cx="20" cy="12" r="1"/>',
   anchor:

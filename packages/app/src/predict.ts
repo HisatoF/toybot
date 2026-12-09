@@ -12,7 +12,7 @@ import { npcName, stageName, t } from './i18n';
 import { focusEl } from './pad';
 import type { Online } from './online/online';
 import { isNpcOwner, type GhostCard, type MatchView, type PredictWeekView, type Replay } from './online/predict-api';
-import { predictWeekBoard, titleBadge } from './predict-week-ui';
+import { pointShelf, predictWeekBoard, titleBadge } from './predict-week-ui';
 
 export interface PredictHooks {
   /** 今のマシン（ゴーストに出す） */
@@ -161,6 +161,8 @@ export class PredictPanel {
       }
       const wk = predictWeekBoard(this.week, Date.now());
       if (wk) body.push(wk);
+      const me = this.online.now()?.wallet;
+      body.push(pointShelf(me?.points ?? 0, me?.owned ?? [], (key) => void this.trade(key)));
       body.push(h('p', 'prednote', t('ptsShopNote')));
       body.push(this.renderGhost());
     }
@@ -282,6 +284,16 @@ export class PredictPanel {
     this.msg = r.ok ? '' : r.error === 'offline' ? t('predictOffline') : r.error;
     if (r.ok && this.list) this.list = this.list.map((x) => (x.id === m.id ? r.match : x));
     if (r.ok) this.pick = null;
+    this.render();
+  }
+
+  /** 予想ポイントで予想専用の品と交換する（ADR-222） */
+  private async trade(key: string): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const ok = await this.online.tradePoints(key);
+    this.busy = false;
+    this.msg = ok ? '' : t('predictOffline');
     this.render();
   }
 

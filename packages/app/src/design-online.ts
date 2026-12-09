@@ -5,7 +5,7 @@
 import { CUP, DEFAULT_BUILD, NPCS } from '@toybot/data';
 import { ROLES, type Build, type Role } from '@toybot/types';
 import { CupPanel } from './cup';
-import { predictWeekBoard } from './predict-week-ui';
+import { pointShelf, predictWeekBoard } from './predict-week-ui';
 import type { GhostCard } from './online/predict-api';
 import type { CupHome } from './online/cup-api';
 
@@ -93,3 +93,5 @@ $('dsPredWeek').replaceChildren(
     NOW,
   )!,
 );
+// 予想ポイントで交換する棚: 1 つは交換でき、1 つは足りない
+$('dsPredShop').replaceChildren(pointShelf(300, [], () => {}));

@@ -7,7 +7,7 @@ import { blastBreak } from './breakable';
 import { ignite, viaOf } from './fire';
 import { qmul } from './quirks';
 import { foe } from './team';
-import { planted, spongeMul } from './kai';
+import { planted, spongeMul, underdogMul } from './kai';
 import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -62,6 +62,7 @@ export function spawn(
       kb: spec.kb || undefined,
       burn: (sh.splash && spec.burn) || undefined,
       mist: spec.mist || undefined,
+      glare: spec.glare || undefined,
     });
     src.shots++;
   }
@@ -217,6 +218,8 @@ export function hurt(
   // 改の癖パーツ（ADR-218）: スポンジ装甲は爆風を吸って直撃を多く通す・止まっているアンカーは傷が減って押されない
   const anc = planted(tgt);
   if (!burn) dmg *= spongeMul(tgt, kind, boom) * (anc ? tgt.s.p.legs.anchor.dmg : 1);
+  // あなうめランチャー（予想専用、ADR-222）: 負けているほど強く、勝っている間は弱い
+  if (kind === 'main' && src.s.p.main.underdog) dmg *= underdogMul(src, tgt);
   // サイズの技チップ（ADR-216）: 砲撃態勢・適応の傷の倍率。砲撃態勢の間は押されない
   let still = false;
   if (!burn && (src.tech || tgt.tech)) {

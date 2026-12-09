@@ -1,7 +1,18 @@
 // 週の予想ランキングと称号（ADR-222）。週は世界大会の回と同じ区切り。
 // 順位と称号の決まりは economy の predict-week.ts。ここは試合の記録から週の成績を集め、週が終わったら称号を配る
 import { CUP, SHOP } from '@toybot/data';
-import { bestTitle, cupOf, cupSpan, grantTitle, hasWeekTitle, predictRanks, type PredictRow } from '@toybot/economy';
+import {
+  bestTitle,
+  cupOf,
+  cupSpan,
+  grantTitle,
+  hasWeekTitle,
+  predictRanks,
+  tradePoints,
+  type PredictRow,
+  type SoloState,
+} from '@toybot/economy';
+import { ServerError } from './accounts';
 import type { Store } from './store';
 
 /** ランキングに出す人数 */
@@ -101,4 +112,15 @@ export function grantPredictTitles(store: Store, now: number): number {
     n++;
   }
   return n;
+}
+
+/** 予想ポイントで予想専用の品と交換する（ADR-222）。手元と同じ計算 */
+export function tradePointsFor(store: Store, account: string, key: string): SoloState {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const w = tradePoints(acc.save.wallet, SHOP, key);
+  if (!w) throw new ServerError(409, '交換できない（品がない・持っている・予想ポイントが足りない）');
+  const save = { ...acc.save, wallet: w };
+  store.setSave(account, save);
+  return save;
 }

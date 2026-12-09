@@ -374,6 +374,16 @@
       "price": 0,
       "league": 7,
       "reward": 7
+    },
+    "main.underdog": {
+      "price": 0,
+      "league": 0,
+      "points": 400
+    },
+    "sub.glare": {
+      "price": 0,
+      "league": 0,
+      "points": 250
     }
   },
   "craft": {

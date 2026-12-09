@@ -15,7 +15,7 @@ import {
 import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
 import { matchView, placeVote, scheduleMatch, settleDue } from './matches';
-import { predictWeek } from './predict-week';
+import { predictWeek, tradePointsFor } from './predict-week';
 import { playRanked, rankedHome } from './ranked';
 import { boutReplay, cupHome, enterCup, leaveCup, seenCup } from './cup';
 import { runCupRound } from './cup-round';
@@ -135,6 +135,7 @@ function route(env: ApiEnv, req: Req): unknown {
       .slice(0, 20)
       .map((m) => matchView(store, m, viewer()));
   }
+  if (key === 'POST /predict/trade') return tradePointsFor(store, me().id, String(body.key ?? ''));
   if (key === 'GET /predict/week') return predictWeek(store, env.now(), viewer());
   const bet = /^POST \/matches\/([\w-]+)\/bets$/.exec(key);
   if (bet) {

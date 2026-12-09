@@ -38,20 +38,20 @@ export function itemsOf(b: Build, chassisKey: string | undefined): string[] {
 /** 最初の財布: 値段 0 の品物と、今の構成で使っている品物（前の版の保存を引き継ぐため）を持つ */
 export function startWallet(shop: Shop, using: string[]): Wallet {
   const owned = Object.entries(shop.items)
-    .filter(([, it]) => it.price === 0 && it.reward == null)
+    .filter(([, it]) => it.price === 0 && it.reward == null && it.points == null)
     .map(([k]) => k);
   for (const k of using) if (shop.items[k] && !owned.includes(k)) owned.push(k);
   return { money: shop.startMoney, owned };
 }
 
-/** reward = 勝ち抜きでもらえる癖パーツで、まだ持っていない（店には並ばない、ADR-109） */
+/** reward = 勝ち抜きでもらえる癖パーツか、予想ポイントで交換する品で、まだ持っていない（店には並ばない、ADR-109・222） */
 export type ItemState = 'owned' | 'buy' | 'locked' | 'reward';
 
 /** 品物の状態。league は今いるリーグ（制覇後はリーグの数） */
 export function itemState(w: Wallet, shop: Shop, key: string, league: number): ItemState {
   const it = shop.items[key];
   if (!it || w.owned.includes(key)) return 'owned';
-  if (it.reward != null) return 'reward';
+  if (it.reward != null || it.points != null) return 'reward';
   return it.league <= league ? 'buy' : 'locked';
 }
 

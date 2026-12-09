@@ -8,6 +8,7 @@ import { avoidFire } from './fire';
 import { blastProps } from './loose';
 import { losOK } from './queries';
 import { foe, hunterOf } from './team';
+import { takeGlare } from './kai';
 import { drive, type DriveMode } from './drive';
 import { facingOK, partArc } from './facing';
 import { escapeWall, handAct, moveDir, steer } from './steer';
@@ -134,7 +135,8 @@ export function thinkAndSteer(ctx: World): void {
         const [ata, atk] = pick(ctx, me, en, d, 'at');
         setRule(ctx, me, 'at', atk, ata);
         if (ata === 'lunge' || ata === 'place' || ata === 'jump') {
-          me.windT = ata === 'lunge' ? me.s.p.main.lwind || 0.35 : ata === 'jump' ? me.s.jump!.wind : 0.3;
+          me.windT =
+            (ata === 'lunge' ? me.s.p.main.lwind || 0.35 : ata === 'jump' ? me.s.jump!.wind : 0.3) + takeGlare(me);
           me.windAct = ata;
           me.uses++;
         }

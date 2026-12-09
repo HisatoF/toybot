@@ -1,4 +1,5 @@
 // 改の昇格戦でもらえる癖パーツの仕組み（ADR-218）: スポンジ装甲・どっしりアンカー・ぬかるみパッド。
+// 予想専用の癖パーツ（ADR-222）: あなうめランチャー・にらみ札。
 // もくもくスプレー（回避の間も当たる霧）は、弾の印 mist を combat.ts の piercesDodge が見る
 import { clamp } from './geometry';
 import type { Machine } from './state';
@@ -48,4 +49,19 @@ export function mudStep(ctx: World): void {
       }
   }
   ctx.muds = ctx.muds.filter((g) => (g.life -= ctx.dt) > 0);
+}
+
+/** あなうめランチャー: 耐久の割合が相手より低いほど傷が増え（span の差で max 倍）、相手より多い間は low 倍。同じなら 1 倍 */
+export function underdogMul(src: Machine, tgt: Machine): number {
+  const u = src.s.p.main.underdog;
+  const diff = tgt.hp / tgt.s.hp - src.hp / src.s.hp;
+  if (diff > 0) return 1 + (u.max - 1) * Math.min(1, diff / u.span);
+  return diff < 0 ? u.low : 1;
+}
+
+/** にらみ札で、次の溜めにのせる秒数を取り出す（取り出したら 0） */
+export function takeGlare(m: Machine): number {
+  const g = m.glare ?? 0;
+  if (g) m.glare = 0;
+  return g;
 }

@@ -114,6 +114,23 @@ export class Online {
     }
   }
 
+  /** 予想ポイントで予想専用の品と交換する（ADR-222）。サーバーが確かめる。できたら true */
+  async tradePoints(key: string): Promise<boolean> {
+    await this.flush();
+    if (!this.connected || this.saved.state.queue.length) return false;
+    try {
+      const r = await this.api.call('POST', '/predict/trade', { key });
+      if (r.status !== 200) return false;
+      this.saved.state = { ...this.saved.state, confirmed: r.body as SoloState };
+      this.save();
+      this.onChange();
+      return true;
+    } catch {
+      this.connected = false;
+      return false;
+    }
+  }
+
   /** 特殊チップの副を引く。抽選はサーバーが決める。送り待ち（買い物など）を先に送ってから頼む。できなければ null */
   async rollSpecial(key: string): Promise<string | null> {
     await this.flush();
