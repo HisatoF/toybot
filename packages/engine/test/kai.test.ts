@@ -55,10 +55,10 @@ describe('スポンジ装甲', () => {
 });
 
 describe('どっしりアンカー', () => {
-  it('止まっている間は傷が 0.75 倍で、押されず、浮かされない', () => {
+  it('止まっている間は傷が 0.7 倍で、押されず、浮かされない', () => {
     const S = { frame: 'S' as const };
     const anchor = build({ ...S, legs: 'anchor' });
-    expect(taken(anchor, 'main')).toBeCloseTo(taken(build(S), 'main') * 0.75, 5);
+    expect(taken(anchor, 'main')).toBeCloseTo(taken(build(S), 'main') * 0.7, 5);
     const { ctx, a, t } = pair(anchor);
     expect(planted(t)).toBe(true);
     hurt(ctx, a, t, 40, 'main', 60);

@@ -210,9 +210,9 @@ export const PART_DESC_EN: Record<string, string> = {
   plate: 'Armor +3: take 3 less damage from every hit, nearly halving small-bullet barrages. Very heavy, speed x0.8.',
   sponge: 'Halves damage from explosions, mines and lobbed shells, but takes 1.2x from direct hits (bullets, melee).',
   anchor:
-    'Speed x0.85. While standing still it cannot be knocked back or launched and takes 0.75x damage. Very slow to start moving.',
-  mist: 'Sprays a wide fan of 9 mist puffs (6 each) at very short range (115). Mist hits even during a dodge. Weak to armor.',
-  mud: 'Throws a mud pad at the foe’s feet. For 5s, everyone inside radius 80 — you too — moves at half speed and cannot dodge. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
+    'Speed x0.85. While standing still it cannot be knocked back or launched and takes 0.7x damage. Very slow to start moving.',
+  mist: 'Sprays a wide fan of 9 mist puffs (7 each) at short range (140). Mist hits even during a dodge. Weak to armor.',
+  mud: 'Throws a mud pad at the foe’s feet. For 6s, everyone inside radius 95 — you too — moves at half speed and cannot dodge. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
 };
 
 /** 車体の英語説明（chassis.json の d に対応） */
@@ -271,7 +271,7 @@ export const PART_BONUS_EN: Record<string, string> = {
   構え直しが速い: 'Faster guard recovery',
   押し返されない: 'Cannot be knocked back',
   遅くなりにくい: 'Less speed loss',
-  '霧が少し遠くまで届く（135）': 'Mist reaches a bit farther (135)',
+  '霧が少し遠くまで届く（160）': 'Mist reaches a bit farther (160)',
   動き出しが少し速い: 'Starts moving a bit faster',
   '爆風をもっと吸う（0.4倍）': 'Soaks more blast (0.4x)',
 };
