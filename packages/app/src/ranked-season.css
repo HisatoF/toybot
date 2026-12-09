@@ -1,0 +1,313 @@
+/*
+ * ランクマッチの季節の札（ADR-221）。積み木の表彰台:
+ * 8 段の積み木（右へ行くほど高い）に旗・勲章が載り、今もらえる段に「いま」の札が立つ。
+ * 右に今の順位を大きく、下に木の棚でもらった物を並べる。
+ */
+.rkseason {
+  position: relative;
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--mat-bg), var(--bg);
+  box-shadow: var(--shadow-card);
+  color: var(--paper);
+  overflow: hidden;
+}
+/* 季節の旗と時計 */
+.rksbanner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.rksflag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-4) 2px var(--sp-3);
+  background: var(--b);
+  color: var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
+  box-shadow: inset 0 -3px 0 var(--drop);
+}
+.rksflag small {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+.rksflag b {
+  font-size: var(--fs-3xl);
+  font-weight: 900;
+  line-height: 1.1;
+}
+.rksclock {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--card-edge);
+}
+.rksclock svg {
+  width: 16px;
+  height: 16px;
+}
+.rksclock b {
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+/* 階段と順位の板 */
+.rksbody {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--sp-4);
+  margin-top: var(--sp-2);
+}
+.rkstairs {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding-top: 26px;
+}
+.rkstep {
+  --step: 0;
+  position: relative;
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.rksblock {
+  width: 100%;
+  height: calc(20px + var(--step) * 11px);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
+  background: var(--wood);
+  color: var(--ink);
+  box-shadow:
+    inset 0 -5px 0 var(--wood-deep),
+    inset 0 2px 0 var(--sheen);
+}
+.rksblock b {
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rkstep.m-bronze .rksblock {
+  background: var(--medal-bronze);
+}
+.rkstep.m-silver .rksblock {
+  background: var(--medal-silver);
+}
+.rkstep.m-gold .rksblock {
+  background: var(--glow);
+  box-shadow:
+    inset 0 -5px 0 var(--glow-deep),
+    inset 0 2px 0 var(--sheen-2);
+}
+/* まだ届かない段: 枠だけの積み木（目標として見せる） */
+.rkstep:not(.on, .passed) .rksblock {
+  opacity: 0.8;
+  background: transparent;
+  box-shadow: none;
+  border: 2px dashed var(--wood);
+  border-bottom: 0;
+  color: var(--paper);
+}
+.rkstep.m-bronze:not(.on, .passed) .rksblock {
+  border-color: var(--medal-bronze);
+}
+.rkstep.m-silver:not(.on, .passed) .rksblock {
+  border-color: var(--medal-silver);
+}
+.rkstep.m-gold:not(.on, .passed) .rksblock {
+  border-color: var(--glow);
+}
+.rkstep .olmedal,
+.rkstep .rkpennant {
+  opacity: 0.55;
+}
+/* 越えた段: 明るく */
+.rkstep.passed .olmedal,
+.rkstep.passed .rkpennant {
+  opacity: 0.9;
+}
+/* 今もらえる段: 光って跳ねる */
+.rkstep.on .olmedal,
+.rkstep.on .rkpennant {
+  opacity: 1;
+}
+.rkstep.on .rksblock {
+  outline: 3px solid var(--a);
+  outline-offset: -1px;
+}
+.rkstep.on .olmedal,
+.rkstep.on .rkpennant {
+  filter: drop-shadow(0 0 8px var(--glow));
+  animation: rksbob 1.4s ease-in-out infinite;
+}
+.rksme {
+  position: absolute;
+  top: -24px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--a);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  white-space: nowrap;
+}
+.rksme::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--a);
+}
+@keyframes rksbob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+html.reduce-motion .rkstep.on .olmedal,
+html.reduce-motion .rkstep.on .rkpennant {
+  animation: none;
+}
+/* 順位の旗（飾り）: 段ごとに布の色が変わる */
+.rkpennant {
+  display: inline-block;
+}
+.rkpennant svg {
+  width: 100%;
+  height: 100%;
+}
+.rkpennant .pole {
+  stroke: var(--wood-deep);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.rkpennant .cloth {
+  fill: var(--tape);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.rkpennant text {
+  fill: var(--ink);
+  font-size: 7.5px;
+  font-weight: 900;
+}
+.rkpennant.rb-top100 .cloth {
+  fill: var(--trait);
+}
+.rkpennant.rb-top50 .cloth {
+  fill: var(--medal-bronze);
+}
+.rkpennant.rb-top10 .cloth {
+  fill: var(--medal-silver);
+}
+.rkpennant.rb-top5 .cloth {
+  fill: var(--glow);
+}
+/* 今の順位の板（紙の札） */
+.rksboard {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 136px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--card-edge);
+}
+.rksplace small {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  opacity: 0.7;
+}
+.rksbig {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  line-height: 1;
+}
+.rksbig b {
+  font-size: var(--fs-6xl);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.rksbig span {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  opacity: 0.6;
+}
+.rksstat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+.rksstat b {
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+.rksgames {
+  flex-wrap: wrap;
+}
+.rksbar {
+  flex-basis: 100%;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--card-sunk);
+  overflow: hidden;
+}
+.rksbar i {
+  display: block;
+  height: 100%;
+  background: var(--glow);
+}
+.rksgames.ok .rksbar i {
+  background: var(--a);
+}
+/* もらった物の棚 */
+.rksshelf {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.rksshelfname {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  opacity: 0.75;
+  padding-bottom: 6px;
+}
+.rksshelfrow {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2);
+  border-bottom: 6px solid var(--wood);
+  box-shadow: 0 3px 0 var(--wood-deep);
+}
+.rkstrophy {
+  display: grid;
+  justify-items: center;
+  filter: drop-shadow(0 3px 2px var(--drop));
+}
+.rkstrophy small {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
