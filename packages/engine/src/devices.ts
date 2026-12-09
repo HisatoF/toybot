@@ -29,13 +29,13 @@ export const devList = (ctx: World, dv: ResolvedPart) =>
             ? ctx.decoys
             : ctx.turrets;
 
-/** 置く溜めが終わったときに装置を置く。ux・uy は相手への向き、d は相手までの距離 */
-export function placeDevice(ctx: World, me: Machine, ux: number, uy: number, d: number): void {
+/** 置く溜めが終わったときに装置を置く。en は相手、ux・uy は相手への向き、d は相手までの距離 */
+export function placeDevice(ctx: World, me: Machine, en: Machine, ux: number, uy: number, d: number): void {
   const dv = me.s.p.device,
     i = me.i;
   me.placeCd = dv.cd;
   if (isMine(dv)) ctx.mines.push({ x: me.x, y: me.y, o: i, arm: 0.6 });
-  else if (dv.mud) placeMud(ctx, me, ux, uy, d);
+  else if (dv.mud) placeMud(ctx, me, en);
   else if (dv.chaff) ctx.chaffs.push({ x: me.x, y: me.y, o: i, life: dv.dur, rad: dv.crad });
   else if (dv.magnet) {
     const L = Math.min(d * 0.5, 140);

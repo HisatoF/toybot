@@ -212,13 +212,13 @@ export const PART_DESC_EN: Record<string, string> = {
   plate: 'Armor +3: take 3 less damage from every hit, nearly halving small-bullet barrages. Very heavy, speed x0.8.',
   sponge: 'Halves damage from explosions, mines and lobbed shells, but takes 1.2x from direct hits (bullets, melee).',
   anchor:
-    'Speed x0.85. While standing still it cannot be knocked back or launched and takes 0.7x damage. Very slow to start moving.',
-  mist: 'Sprays a wide fan of 9 mist puffs (7 each) at short range (140). Mist hits even during a dodge. Weak to armor.',
+    'Speed x0.85. While standing still it cannot be knocked back or launched and takes 0.7x damage; melee hits bounce their push back onto the attacker. Very slow to start moving.',
+  mist: 'Sprays a wide fan of 9 mist puffs (7 each) at short range (140) that drift slightly toward the foe. Mist hits even during a dodge, and unarmored foes it touches are slowed for 0.6s. Weak to armor.',
   underdog:
     'Fires a heavy ball (range 250). The lower your HP share versus the foe, the harder it hits (1.8x at a 40% gap). While you lead on HP it drops to 0.6x.',
   glare:
     'Throws a card (range 300). The foe’s next wind-up (aimed shot, lunge, jump or deploy) takes 0.7s longer, making it easy to read. The card itself deals almost no damage (1). 5s reload.',
-  mud: 'Throws a mud pad at the foe’s feet. For 6s, everyone inside radius 95 — you too — moves at half speed and cannot dodge. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
+  mud: 'Throws a mud pad at the foe’s feet. For 6s, everyone inside radius 95 — you too — is slowed and cannot dodge. Smaller machines sink deeper (speed S x0.2, M x0.5, L x0.65) and stay slowed for 0.8s after leaving. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
 };
 
 /** 車体の英語説明（chassis.json の d に対応） */

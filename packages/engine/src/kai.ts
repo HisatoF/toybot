@@ -21,30 +21,40 @@ export function planted(m: Machine): boolean {
   return !!an && !(m.airT > 0) && !(m.lungeT > 0) && Math.hypot(m.vx, m.vy) < an.v;
 }
 
-/** ぬかるみの中にいる間、鈍っている時間をこの長さに保つ（出ればすぐ戻る） */
-const MUD_HOLD = 0.15;
+/** ぬかるみの中にいる間、鈍っている時間をこの長さに保つ（出ても足に泥が残り、この長さだけ鈍る） */
+const MUD_HOLD = 0.8;
 
-/** ぬかるみパッドを置く: 相手の足もとへ向けて投げる（自分との間、相手寄り） */
-export function placeMud(ctx: World, me: Machine, ux: number, uy: number, d: number): void {
+/** ぬかるみパッドを投げて届く遠さ */
+const MUD_REACH = 260;
+
+/** ぬかるみパッドを置く: 相手の足もとへ投げる（届く遠さまで） */
+export function placeMud(ctx: World, me: Machine, en: Machine): void {
   const dv = me.s.p.device,
-    L = Math.min(d * 0.8, 170);
+    dx = en.x - me.x,
+    dy = en.y - me.y,
+    D = Math.hypot(dx, dy) || 1,
+    L = Math.min(D, MUD_REACH);
   ctx.muds.push({
-    x: clamp(me.x + ux * L, 20, 580),
-    y: clamp(me.y + uy * L, 20, 580),
+    x: clamp(me.x + (dx / D) * L, 20, 580),
+    y: clamp(me.y + (dy / D) * L, 20, 580),
     o: me.i,
     life: dv.dur,
     rad: dv.mud.rad,
+    sink: dv.mud.sink,
   });
 }
 
-/** ぬかるみ: 中にいる地上のマシンは、置いた側も含めて全員が鈍る。浮いている間・ホバーは沈まない */
+/** ぬかるみ: 中にいる地上のマシンは、置いた側も含めて全員が鈍る（小さいほど深く）。浮いている間・ホバーは沈まない */
 export function mudStep(ctx: World): void {
+  for (const m of ctx.M) m.mudK = undefined;
   if (!ctx.muds.length) return;
   for (const m of ctx.M) {
     if (m.hp <= 0 || m.airT > 0 || m.s.p.legs.hover) continue;
     for (const g of ctx.muds)
       if (Math.hypot(m.x - g.x, m.y - g.y) <= g.rad + m.s.r * 0.5) {
         m.slowT = Math.max(m.slowT, MUD_HOLD);
+        // 中にいる間の沈み方は大きさで変わる（小さい足ほど泥に取られる）
+        m.mudK = g.sink[m.s.size];
         break;
       }
   }

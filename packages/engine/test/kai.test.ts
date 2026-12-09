@@ -4,8 +4,10 @@ import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
 import type { Build } from '@toybot/types';
 import { createBattle } from '../src';
 import { hurt, launchUp, piercesDodge } from '../src/combat';
-import { mudStep, planted } from '../src/kai';
+import { mudStep, placeMud, planted } from '../src/kai';
 import type { Shot } from '../src/state';
+
+const SINK = { S: 0.3, M: 0.5, L: 0.65 };
 
 const build = (over: Partial<Build> = {}): Build => ({
   ...DEFAULT_BUILD,
@@ -66,6 +68,17 @@ describe('どっしりアンカー', () => {
     launchUp(ctx, a, t, 1);
     expect(t.airT).toBe(0);
   });
+  it('止まっている間に近接で叩かれると、押しが叩いた側へはね返る（ADR-224）', () => {
+    const B = createBattle(GAME_DATA, build({ main: 'hammer' }), build({ legs: 'anchor' }), 'open', 5, false);
+    const [a, t] = B.ctx.M;
+    for (const m of B.ctx.M) m.vx = m.vy = m.kbx = m.kby = 0;
+    a.x = 260;
+    a.y = t.y = 300;
+    t.x = 300;
+    hurt(B.ctx, a, t, 40, 'main', 60);
+    expect(Math.hypot(t.kbx, t.kby)).toBe(0);
+    expect(a.kbx).toBeLessThan(0);
+  });
   it('走っている間は効かない', () => {
     const { ctx, a, t } = pair(build({ legs: 'anchor' }));
     t.vx = 100;
@@ -78,14 +91,33 @@ describe('どっしりアンカー', () => {
 describe('ぬかるみパッド', () => {
   it('中にいる全員（置いた側も）が鈍る。ホバーは沈まない', () => {
     const { ctx, a, t } = pair(build());
-    ctx.muds.push({ x: 250, y: 300, o: 0, life: 5, rad: 80 });
+    ctx.muds.push({ x: 250, y: 300, o: 0, life: 5, rad: 80, sink: SINK });
     mudStep(ctx);
     expect(a.slowT).toBeGreaterThan(0);
     expect(t.slowT).toBeGreaterThan(0);
     const h = pair(build({ legs: 'hover' }));
-    h.ctx.muds.push({ x: 300, y: 300, o: 0, life: 5, rad: 80 });
+    h.ctx.muds.push({ x: 300, y: 300, o: 0, life: 5, rad: 80, sink: SINK });
     mudStep(h.ctx);
     expect(h.t.slowT).toBe(0);
+  });
+  it('小さいほど深く沈み、出ても少しの間は鈍ったまま（ADR-224）', () => {
+    const s = pair(build({ frame: 'S' }));
+    const l = pair(build({ frame: 'L' }));
+    for (const p of [s, l]) p.ctx.muds.push({ x: 300, y: 300, o: 0, life: 5, rad: 30, sink: SINK });
+    mudStep(s.ctx);
+    mudStep(l.ctx);
+    expect(s.t.mudK).toBe(0.3);
+    expect(l.t.mudK).toBe(0.65);
+    s.t.x = 500;
+    mudStep(s.ctx);
+    expect(s.t.mudK).toBeUndefined();
+    expect(s.t.slowT).toBeGreaterThan(0.5);
+  });
+  it('相手の足もとへ投げる（届く遠さまで）', () => {
+    const { ctx, a, t } = pair(build({ device: 'mud' }));
+    placeMud(ctx, t, a);
+    expect(ctx.muds[0].x).toBeCloseTo(a.x, 5);
+    expect(ctx.muds[0].y).toBeCloseTo(a.y, 5);
   });
 });
 

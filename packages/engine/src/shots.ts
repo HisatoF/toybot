@@ -203,6 +203,8 @@ export function updateShots(ctx: World): void {
             [p.x - p.vx, p.y - p.vy],
           );
           if (p.kind === 'net') tg.slowT = p.slow * (M[p.o].q ? qmul(ctx, M[p.o], 'slow') : 1);
+          // もくもくスプレー: 装甲のない相手は霧を浴びると足がもつれて少しの間鈍る（装甲があれば霧ははじかれる、ADR-224）
+          else if (p.mist && p.slow && !(tg.s.armor > 0)) tg.slowT = Math.max(tg.slowT, p.slow);
           if (p.swap) swapPlaces(ctx, M[p.o], tg);
           if (p.glare) tg.glare = p.glare;
           if (p.hack) {

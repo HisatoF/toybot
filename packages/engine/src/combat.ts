@@ -253,6 +253,8 @@ export function hurt(
     if (KN.charge != null && !(tgt.airT > 0) && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
+  // 止まっているアンカーが近接で叩かれた押しは、履帯と同じく叩いた側へはね返す（ADR-224）
+  const ancKb = anc ? kb : 0;
   if (still || anc) kb = 0;
   // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
   // クリティカルは装甲を無視する。押す力は装甲で変えない
@@ -274,12 +276,13 @@ export function hurt(
     src.lastHit = ctx.t;
     src.maxChain = Math.max(src.maxChain || 0, src.chainN);
   }
-  // 押されない相手（履帯）を近接で叩いたときは、押す力が叩いた側へはね返る（ADR-143）
-  if (kb && tgt.s.noKB && KN?.recoil && kind === 'main' && src.s.p.main.melee) {
+  // 押されない相手（履帯・止まっているアンカー）を近接で叩いたときは、押す力が叩いた側へはね返る（ADR-143）
+  const rk = tgt.s.noKB ? kb : ancKb;
+  if (rk && KN?.recoil && kind === 'main' && src.s.p.main.melee) {
     const ddx = src.x - tgt.x,
       ddy = src.y - tgt.y,
       d = Math.hypot(ddx, ddy) || 1,
-      v = (kb * KN.recoil * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
+      v = (rk * KN.recoil * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
     src.kbx += (ddx / d) * v;
     src.kby += (ddy / d) * v;
   }

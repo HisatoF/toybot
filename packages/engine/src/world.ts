@@ -11,7 +11,7 @@ import type {
   Obstacle,
   Role,
 } from '@toybot/types';
-import type { Bomb, Breakable, Chaff, Decoy, Fire, Loose, Machine, Magnet, Mine, Shot, Turret } from './state';
+import type { Bomb, Breakable, Chaff, Decoy, Fire, Loose, Machine, Magnet, Mine, Mud, Shot, Turret } from './state';
 
 /**
  * 1試合の計算中に共有する状態。sim がフレームごとに各フェーズへ渡す。
@@ -109,7 +109,7 @@ export interface World {
   magnets: Magnet[];
   chaffs: Chaff[];
   /** ぬかるみ（ぬかるみパッド、ADR-218）。形はチャフと同じ */
-  muds: Chaff[];
+  muds: Mud[];
   decoys: Decoy[];
   /** 燃えている地面（ADR-208） */
   fires: Fire[];
