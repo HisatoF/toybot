@@ -3,6 +3,7 @@ import type { ActionKey, ConditionKey, Role } from '@toybot/types';
 import { devList } from './devices';
 import { losOK } from './queries';
 import { qadd } from './quirks';
+import { faceMul, facingOK, partArc } from './facing';
 import { foe, teamCond } from './team';
 import type { Machine } from './state';
 import type { World } from './world';
@@ -13,6 +14,11 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
   if (act === 'dodge') return !!p.legs.dodgeCd && me.dodgeCd <= 0 && !(ctx.slowNoDodge && me.slowT > 0);
   if (act === 'lunge') return !!p.main.melee && me.lungeCd <= 0 && d < 200;
   if (act === 'focus') return me.focusCd <= 0;
+  const t = me as Machine & { qCd?: number; siegeCd?: number; parryCd?: number; siegeT?: number };
+  if (act === 'qturn') return (t.qCd ?? 0) <= 0;
+  if (act === 'siege') return (t.siegeCd ?? 0) <= 0 && !(t.siegeT! > 0);
+  if (act === 'parry') return (t.parryCd ?? 0) <= 0;
+  if (act === 'adapt') return ((t as { adaptCd?: number }).adaptCd ?? 0) <= 0;
   if (act === 'place') {
     const dv = p.device;
     if (!dv.act) return false;
@@ -100,6 +106,21 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return me.farSince !== undefined && ctx.t - me.farSince >= ctx.situ.reach;
     case 'late':
       return ctx.t >= ctx.situ.late;
+    // 試し（サイズ専用チップの案）
+    case 'eaimed':
+      return facingOK(ctx, en, me.x, me.y, partArc(ctx, en.s.p.main)) && en.cd <= 0.4 && d <= (en.s.p.main.range || 0) + 40;
+    case 'eback':
+      return faceMul(ctx, en, me.x, me.y)[1] >= 1;
+    case 'flanked':
+      return faceMul(ctx, me, en.x, en.y)[1] >= 1;
+    case 'epinzone':
+      return nearWall(ctx, en, 40) && !!ctx.push && me.s.weight >= en.s.weight * ctx.push.minRatio;
+    case 'esmall':
+      return en.s.r < me.s.r;
+    case 'ebig':
+      return en.s.r > me.s.r;
+    case 'eswitch':
+      return ctx.t - ((en as Machine & { evSwitch?: number }).evSwitch ?? -99) <= ctx.justWindow;
   }
   // チーム向けの条件（分類「チーム」、ADR-201）。1 対 1 ではどれも成り立たない
   return teamCond(ctx, c, me);
@@ -165,6 +186,7 @@ export function pick(
 }
 export function setRule(ctx: World, me: Machine, role: Role, k: number, act: ActionKey | null) {
   if (k !== me.rule[role] && k >= 0) me.fired[role][k]++;
+  if (role === 'mv' && act !== me.act.mv) (me as Machine & { evSwitch?: number }).evSwitch = ctx.t;
   me.rule[role] = k;
   me.act[role] = act;
 }
