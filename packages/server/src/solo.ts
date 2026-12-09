@@ -8,6 +8,7 @@ import {
   enchant,
   missingItem,
   scrap,
+  tradeLock,
   nextOpponent,
   canFight,
   factsOf,
@@ -163,6 +164,17 @@ export function scrapLoot(store: Store, account: string, lootId: number): SoloSt
   if (!acc) throw new ServerError(401, 'ログインしていない');
   const w = scrap(acc.save.wallet, SHOP, lootId);
   if (!w) throw new ServerError(409, '分解できない（拾い物がない）');
+  const save = { ...acc.save, wallet: w };
+  store.setSave(account, save);
+  return save;
+}
+
+/** かけらを固定シールと交換する（ADR-219）。手元と同じ計算 */
+export function tradeLockFor(store: Store, account: string): SoloState {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const w = tradeLock(acc.save.wallet, SHOP);
+  if (!w) throw new ServerError(409, '交換できない（かけらが足りない）');
   const save = { ...acc.save, wallet: w };
   store.setSave(account, save);
   return save;

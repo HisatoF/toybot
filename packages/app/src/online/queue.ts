@@ -9,6 +9,7 @@ import {
   buy,
   scrap,
   settleSolo,
+  tradeLock,
   type MatchKind,
   type SoloResult,
   type SoloState,
@@ -35,7 +36,8 @@ export type Queued =
       star?: StarMatch;
     }
   | { type: 'buy'; key: string }
-  | { type: 'scrap'; loot: number };
+  | { type: 'scrap'; loot: number }
+  | { type: 'lock' };
 
 export interface OnlineState {
   /** サーバーの確定（まだ一度もつながっていなければ null） */
@@ -50,6 +52,10 @@ export interface OnlineState {
 export function applyOne(s: SoloState, q: Queued): { state: SoloState; result?: SoloResult } {
   if (q.type === 'buy') {
     const w = buy(s.wallet, SHOP, q.key, s.progress.league);
+    return { state: w ? { ...s, wallet: w } : s };
+  }
+  if (q.type === 'lock') {
+    const w = tradeLock(s.wallet, SHOP);
     return { state: w ? { ...s, wallet: w } : s };
   }
   if (q.type === 'scrap') {

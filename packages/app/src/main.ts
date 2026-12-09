@@ -19,6 +19,8 @@ import {
   buy,
   enchant,
   scrap,
+  tradeLock,
+  lockCost,
   locksOf,
   slotsAt,
   chassisOf as chassisOfData,
@@ -111,6 +113,13 @@ const firstBuild = keepOwnedOpts(saved, wallet.loot ?? []);
   const g = grantRewards(wallet, SHOP, [...Array(progress.league).keys()]);
   if (g.got.length) saveWallet((wallet = g.wallet));
 }
+/** 手元で決まる財布の操作（分解・固定シールの交換）を当てて保存し、オンラインなら送り待ちに足す */
+function applyWallet(w: typeof wallet | null, send: () => void): boolean {
+  if (!w) return false;
+  saveWallet((wallet = w));
+  if (online?.ready) send();
+  return true;
+}
 const shop: ShopAccess = {
   money: () => wallet.money,
   state: (k) => itemState(wallet, SHOP, k, progress.league),
@@ -131,13 +140,9 @@ const shop: ShopAccess = {
   shards: () => shardsOf(wallet),
   locks: () => locksOf(wallet),
   enchSlots: () => slotsAt(SHOP, progress.league),
-  scrap: (id) => {
-    const w = scrap(wallet, SHOP, id);
-    if (!w) return false;
-    saveWallet((wallet = w));
-    if (online?.ready) online.addScrap(id);
-    return true;
-  },
+  scrap: (id) => applyWallet(scrap(wallet, SHOP, id), () => online?.addScrap(id)),
+  lockCost: () => lockCost(SHOP),
+  tradeLock: () => applyWallet(tradeLock(wallet, SHOP), () => online?.addLock()),
   specialSub: (k) => specialSubOf(wallet, k),
   specialRollCost: () => specialRollCost(SHOP),
   // 特殊チップの副の抽選も、オンラインならサーバーが決める

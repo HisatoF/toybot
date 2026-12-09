@@ -13,6 +13,7 @@ import {
   buyItem,
   enchantLoot,
   scrapLoot,
+  tradeLockFor,
   verifyRecord,
   type Ticket,
 } from '../src/index';
@@ -229,5 +230,15 @@ describe('星のリーグの確かめ（ADR-217）', () => {
     // 昇格戦（最後の相手）は、星が足りないうちは断る
     const boss = lg.npcs[lg.npcs.length - 1]!;
     expect(status(() => submitSolo(store, me, tickets[1]!.id, on(boss, tickets[1]!), 'league'))).toBe(400);
+  });
+});
+
+describe('固定シールの交換（ADR-219）', () => {
+  it('かけらが足りれば 1 枚、足りなければ断る', () => {
+    const { store, me } = setup();
+    const acc = store.accountById(me)!;
+    expect(status(() => tradeLockFor(store, me))).toBe(409);
+    store.setSave(me, { ...acc.save, wallet: { ...acc.save.wallet, shards: 30 } });
+    expect(tradeLockFor(store, me).wallet).toMatchObject({ shards: 0, locks: 1 });
   });
 });

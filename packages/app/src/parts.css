@@ -355,6 +355,14 @@ details.later > .prow {
   font-weight: 800;
   opacity: 0.75;
 }
+.ehead .etrade {
+  padding: 2px var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.ehead .etrade .ecost {
+  margin-left: 0;
+  gap: var(--sp-1);
+}
 .efoot {
   display: flex;
   align-items: center;

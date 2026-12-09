@@ -2,7 +2,7 @@
 import { decodeRecord, lagOf, RecordFormatError, type BattleRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
 import { devLogin, ServerError } from './accounts';
-import { buyItem, enchantLoot, issueTickets, rollSpecial, scrapLoot, submitSolo } from './solo';
+import { buyItem, enchantLoot, issueTickets, rollSpecial, scrapLoot, submitSolo, tradeLockFor } from './solo';
 import { replayOf } from './replay';
 import { ghostCard, registerGhost } from './ghosts';
 import { matchView, placeBet, scheduleMatch, settleDue } from './matches';
@@ -88,6 +88,7 @@ function route(env: ApiEnv, req: Req): unknown {
   }
   if (key === 'POST /buy') return buyItem(store, me().id, String(body.key ?? ''));
   if (key === 'POST /scrap') return scrapLoot(store, me().id, Number(body.loot));
+  if (key === 'POST /lock') return tradeLockFor(store, me().id);
   if (key === 'POST /enchant')
     return enchantLoot(
       store,

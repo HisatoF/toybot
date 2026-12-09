@@ -269,7 +269,7 @@
     },
     "special.keen": {
       "price": 450,
-      "league": 3
+      "league": 5
     },
     "special.steady": {
       "price": 350,
@@ -281,11 +281,11 @@
     },
     "special.late": {
       "price": 450,
-      "league": 2
+      "league": 4
     },
     "special.grit": {
       "price": 450,
-      "league": 3
+      "league": 5
     },
     "special.counter": {
       "price": 350,
@@ -297,19 +297,19 @@
     },
     "special.rage": {
       "price": 400,
-      "league": 2
+      "league": 4
     },
     "special.windbreak": {
       "price": 400,
-      "league": 2
+      "league": 4
     },
     "special.skyhunt": {
       "price": 450,
-      "league": 3
+      "league": 6
     },
     "special.trap": {
       "price": 450,
-      "league": 3
+      "league": 6
     },
     "main.peagun": {
       "price": 350,
@@ -325,7 +325,7 @@
     },
     "chassis.ironfort": {
       "price": 600,
-      "league": 3
+      "league": 7
     },
     "main.fireball": {
       "price": 350,
@@ -374,7 +374,8 @@
     },
     "statMin": 0.05,
     "statMax": 0.15,
-    "maxQuirks": 3
+    "maxQuirks": 3,
+    "lockShards": 30
   },
   "specialRoll": 120,
   "starBonus": {

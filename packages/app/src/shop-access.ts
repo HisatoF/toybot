@@ -25,6 +25,10 @@ export interface ShopAccess {
   locks(): number;
   /** 拾い物を分解する。できたら true */
   scrap(loot: number): boolean;
+  /** 固定シール 1 枚に要るかけら（ADR-219。交換できなければ null） */
+  lockCost(): number | null;
+  /** かけらを固定シールと交換する。できたら true */
+  tradeLock(): boolean;
   /** 持っている特殊チップ（主）に付いている副（なければ undefined） */
   specialSub(key: string): string | undefined;
   /** 副を引く値段（まだ付いていなければ 0） */

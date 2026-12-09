@@ -19,4 +19,6 @@ export interface CraftRule {
   statMin: number;
   statMax: number;
   maxQuirks: number;
+  /** 固定シール 1 枚と交換するかけらの数（ADR-219。とても高くする）。古いデータにはない（交換できない） */
+  lockShards?: number;
 }

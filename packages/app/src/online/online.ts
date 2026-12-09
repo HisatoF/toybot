@@ -81,6 +81,10 @@ export class Online {
   addBuy(key: string): void {
     this.push({ type: 'buy', key });
   }
+  /** かけらと固定シールの交換（ADR-219）を送り待ちに足す */
+  addLock(): void {
+    this.push({ type: 'lock' });
+  }
   /** 分解（ADR-131）を送り待ちに足す */
   addScrap(loot: number): void {
     this.push({ type: 'scrap', loot });

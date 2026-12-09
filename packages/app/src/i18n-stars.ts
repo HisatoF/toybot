@@ -1,5 +1,5 @@
 /**
- * 星のリーグ（ADR-217）の文言。i18n.ts の表に混ぜて使う。
+ * 星のリーグ（ADR-217）と、報酬まわり（ADR-219〜223）の文言。i18n.ts の表に混ぜて使う。
  * 課題の文は短い 1 文、数字は economy の TASK_RULE と合わせる（変えたら両方）。
  */
 export const STARS = {
@@ -22,4 +22,7 @@ export const STARS = {
   stShards: { ja: 'かけら +', en: 'Shards +' },
   stLocks: { ja: '固定シール +', en: 'Lock seals +' },
   stAll: { ja: '全部そろった！', en: 'All stars!' },
+  // かけらと固定シールの交換（ADR-219）
+  lockTrade: { ja: '交換', en: 'Trade' },
+  lockTradeHint: { ja: 'かけらを固定シール 1 枚と交換する', en: 'Trade shards for 1 lock seal' },
 } as const;

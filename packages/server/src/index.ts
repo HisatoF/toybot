@@ -10,6 +10,7 @@ export {
   issueTickets,
   rollSpecial,
   scrapLoot,
+  tradeLockFor,
   MAX_TICKETS,
   submitSolo,
   type SubmitMeta,
