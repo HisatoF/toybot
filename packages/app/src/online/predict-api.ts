@@ -96,7 +96,8 @@ export interface SeasonInfo {
   minGames: number;
   peak: number;
   medal?: SeasonMedal;
-  tiers: { medal: SeasonMedal; rating: number }[];
+  /** 勲章の段（順位だけで決まる。pct = 上位何 % まで） */
+  tiers: { medal: SeasonMedal; top?: number; pct?: number }[];
   /** 今の季節の順位と、今のままで付く飾り（ADR-221） */
   place?: number;
   ribbon?: string;

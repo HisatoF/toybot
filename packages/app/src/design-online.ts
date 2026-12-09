@@ -106,19 +106,18 @@ $('dsRankSeason').replaceChildren(
       games: 12,
       minGames: 10,
       peak: 1184,
-      medal: 'silver',
+      medal: 'gold',
       place: 7,
       ribbon: 'top10',
       ranked: 140,
       places: [
         { key: 'champ', top: 1 },
         { key: 'top10', top: 10 },
-        { key: 'top10p', pct: 10 },
       ],
       tiers: [
-        { medal: 'gold', rating: 1300 },
-        { medal: 'silver', rating: 1150 },
-        { medal: 'bronze', rating: 1050 },
+        { medal: 'gold', pct: 10 },
+        { medal: 'silver', pct: 30 },
+        { medal: 'bronze', pct: 60 },
       ],
       medals: [
         { season: 1, medal: 'bronze', peak: 1080 },

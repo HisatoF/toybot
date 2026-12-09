@@ -203,7 +203,7 @@
   align-items: center;
   gap: 2px;
 }
-/* 順位の飾り（ADR-221）: 1 位は金の塗り、トップ 10 は銀の縁、上位 10% は点線。今のままで付く物は光る */
+/* 順位の飾り（ADR-221）: 1 位は金の塗り、トップ 10 は銀の縁。今のままで付く物は光る */
 .rksplaces {
   margin-top: var(--sp-2);
 }
@@ -227,9 +227,6 @@
   background: var(--star);
   border-color: var(--star-edge);
   color: var(--ink);
-}
-.rkribbon.rb-top10p {
-  border-style: dashed;
 }
 .rkribbon.sm {
   padding: 0 var(--sp-1);

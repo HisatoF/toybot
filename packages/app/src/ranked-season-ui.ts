@@ -1,7 +1,8 @@
 /**
  * ランクマッチの季節の札（ADR-221）。文字より絵と数字（ADR-102）:
- * 勲章 3 つ（銅・銀・金）と、それぞれに要る最高レート。今のままで届く勲章を光らせ、届かない物は薄く。
- * 試合の数は「N / 10」、足りれば ✓。下の段は順位の飾り（1 位・トップ 10・上位 10%）と今の順位。
+ * 勲章 3 つ（銅・銀・金）と、それぞれに要る順位（上位 N%）。勲章も飾りも季節の順位だけで決まる（レートのしきい値はない）。
+ * 今のままでもらえる勲章を光らせ、届かない物は薄く。試合の数は「N / 10」、足りれば ✓。
+ * 下の段は順位の飾り（1 位・トップ 10）と今の順位。
  * もらった勲章と飾りは小さく並べる（季節の番号つき）。
  */
 import { t } from './i18n';
@@ -19,11 +20,10 @@ export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
   const row = h('div', 'rksrow');
   // 下の段から並べる（銅 → 銀 → 金）
   for (const tier of [...s.tiers].reverse()) {
-    const on = s.medal === tier.medal;
-    const reached = s.peak >= tier.rating;
-    const c = h('div', `rkstier${on ? ' on' : reached ? ' hit' : ''}`);
-    c.append(medalIcon(tier.medal, 30), h('b', '', String(tier.rating)));
-    c.title = `${t('rsPeak')} ${tier.rating}`;
+    const c = h('div', `rkstier${s.medal === tier.medal ? ' on' : ''}`);
+    const need = tier.pct != null ? t('rsTopPct').replace('{0}', String(tier.pct)) : `${tier.top}${t('rsPlaceSuffix')}`;
+    c.append(medalIcon(tier.medal, 30), h('b', '', need));
+    c.title = `${t('rsPlace')} ${need}`;
     row.append(c);
   }
   const nums = h('div', 'rksnums');
@@ -36,7 +36,7 @@ export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
   row.append(nums);
   box.append(row);
 
-  // 順位の飾り（季節の最高レートの順位。試合が足りれば載る）
+  // 順位の飾りと今の順位（季節の最高レートで並べた順位。試合が足りれば載る）
   const pr = h('div', 'rksrow rksplaces');
   for (const p of s.places) {
     const c = ribbonChip(p.key);
@@ -68,10 +68,9 @@ export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
 
 /** 順位の飾りの札（鍵ごとに塗りが変わる。名前は i18n） */
 function ribbonChip(key: string, small = false): HTMLElement {
-  return h('span', `rkribbon rb-${key}${small ? ' sm' : ''}`, t(RIBBON[key] ?? 'rsTop10p'));
+  return h('span', `rkribbon rb-${key}${small ? ' sm' : ''}`, t(RIBBON[key] ?? 'rsTop10'));
 }
-const RIBBON: Record<string, 'rsChamp' | 'rsTop10' | 'rsTop10p'> = {
+const RIBBON: Record<string, 'rsChamp' | 'rsTop10'> = {
   champ: 'rsChamp',
   top10: 'rsTop10',
-  top10p: 'rsTop10p',
 };

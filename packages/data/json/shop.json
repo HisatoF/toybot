@@ -462,15 +462,15 @@
     "tiers": [
       {
         "medal": "gold",
-        "rating": 1300
+        "pct": 10
       },
       {
         "medal": "silver",
-        "rating": 1150
+        "pct": 30
       },
       {
         "medal": "bronze",
-        "rating": 1050
+        "pct": 60
       }
     ],
     "places": [
@@ -481,10 +481,6 @@
       {
         "key": "top10",
         "top": 10
-      },
-      {
-        "key": "top10p",
-        "pct": 10
       }
     ]
   }

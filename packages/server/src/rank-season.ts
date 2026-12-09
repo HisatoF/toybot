@@ -1,11 +1,10 @@
 // ランクマッチの季節と勲章（ADR-221）。計算は economy の rank-season.ts。
-// 季節が変わったら、その季節に遊んだ全員をまとめて締め、季節の最高レートの段で勲章、順位で飾りを渡す
+// 季節が変わったら、その季節に遊んだ全員をまとめて締め、順位だけで勲章と飾りを渡す
 import { CUP, SHOP } from '@toybot/data';
 import {
   closeSeason,
   cupOf,
   cupSpan,
-  seasonMedal,
   seasonOf,
   seasonRule,
   seasonWeeks,
@@ -39,7 +38,7 @@ export function closeRankSeasons(store: Store, now: number): number {
       delete next.season;
       store.putRank(next);
       if (!acc) continue;
-      const x = closeSeason(acc.save.wallet, rule, r.season, cur, places.get(r.account));
+      const x = closeSeason(acc.save.wallet, r.season, cur, places.get(r.account));
       if (x.wallet !== acc.save.wallet) store.setSave(r.account, { ...acc.save, wallet: x.wallet });
     }
   }
@@ -52,9 +51,9 @@ export interface SeasonView {
   games: number;
   minGames: number;
   peak: number;
-  /** 今のままで季節が終わったらもらえる勲章 */
+  /** 今のままで季節が終わったらもらえる勲章（今の順位で決まる） */
   medal?: SeasonMedal;
-  tiers: { medal: SeasonMedal; rating: number }[];
+  tiers: NonNullable<ReturnType<typeof seasonRule>['tiers']>;
   /** 今の季節の順位（試合が足りなければない）と、今のままで付く飾り・順位に載っている人数 */
   place?: number;
   ribbon?: string;
@@ -69,7 +68,6 @@ export function seasonView(store: Store, account: string, now: number): SeasonVi
   const id = seasonNow(now);
   const s = store.rank(account)?.season;
   const stat = s?.id === id ? s : undefined;
-  const medal = seasonMedal(rule, stat);
   const rows = store
     .ranks()
     .filter((r) => r.season?.id === id)
@@ -82,7 +80,7 @@ export function seasonView(store: Store, account: string, now: number): SeasonVi
     games: stat?.games ?? 0,
     minGames: rule.minGames,
     peak: stat?.peak ?? 0,
-    ...(medal ? { medal } : {}),
+    ...(me?.medal ? { medal: me.medal } : {}),
     tiers: rule.tiers,
     ...(me ? { place: me.place, ...(me.ribbon ? { ribbon: me.ribbon } : {}) } : {}),
     ranked: pl.size,

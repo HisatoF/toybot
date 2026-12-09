@@ -55,7 +55,7 @@ export const STARS = {
   rsPlaceSuffix: { ja: '位', en: '' },
   rsChamp: { ja: '1位', en: '#1' },
   rsTop10: { ja: 'トップ10', en: 'Top 10' },
-  rsTop10p: { ja: '上位10%', en: 'Top 10%' },
+  rsTopPct: { ja: '上位{0}%', en: 'Top {0}%' },
   pwShop: { ja: '予想ポイントで交換（予想専用の癖パーツ）', en: 'Trade points (prediction-only parts)' },
   pwNeed: { ja: 'あと', en: 'Vote' },
   pwNeed2: { ja: ' 票でランキングに載る', en: ' more times to get ranked' },

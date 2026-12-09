@@ -1,6 +1,7 @@
 /**
  * ランクマッチの季節と勲章（ADR-221）。季節は世界大会の週（cup.ts の cupOf）を weeks 週ずつまとめた番号。
- * 季節の間に自分で遊んだ試合の数と最高レートを数え、季節が変わったときに勲章を 1 度だけ渡す（見た目だけ。強さには関わらない）。
+ * 季節の間に自分で遊んだ試合の数と最高レートを数え、季節が変わったときに、その順位で勲章と飾りを 1 度だけ渡す
+ * （順位だけで決める。レートのしきい値は使わない。見た目だけで強さには関わらない）。
  * 時刻は引数で受け取る（ここでは時計を読まない）。
  */
 import type { RankSeasonRule, Shop } from '@toybot/types';
@@ -20,9 +21,9 @@ const DEFAULT: RankSeasonRule = {
   weeks: 4,
   minGames: 10,
   tiers: [
-    { medal: 'gold', rating: 1300 },
-    { medal: 'silver', rating: 1150 },
-    { medal: 'bronze', rating: 1050 },
+    { medal: 'gold', pct: 10 },
+    { medal: 'silver', pct: 30 },
+    { medal: 'bronze', pct: 60 },
   ],
 };
 export const seasonRule = (shop: Shop): RankSeasonRule => shop.rankSeason ?? DEFAULT;
@@ -41,41 +42,49 @@ export function seasonStep(prev: SeasonStat | undefined, id: number, rating: num
   return { id, games: s.games + 1, peak: Math.max(s.peak, rating) };
 }
 
-/** その成績でもらえる勲章（試合が足りない・レートが届かないなら undefined） */
-export function seasonMedal(rule: RankSeasonRule, s: SeasonStat | undefined): SeasonMedal | undefined {
-  if (!s || s.games < rule.minGames) return undefined;
-  return rule.tiers.find((t) => s.peak >= t.rating)?.medal;
+/** 季節の順位 place（1 から）と、順位に載っている人数 n でもらえる勲章（届かなければ undefined） */
+export function seasonMedal(rule: RankSeasonRule, place: number, n: number): SeasonMedal | undefined {
+  return titleOf(
+    rule.tiers.map((t) => ({ ...t, key: t.medal })),
+    place,
+    n,
+  ) as SeasonMedal | undefined;
 }
 
-/** 季節の順位（1 から）と飾り。minGames 試合以上した人を、最高レート → 試合の多さ → 名前の順で並べる */
+/** 季節の順位（1 から）・勲章・飾り。minGames 試合以上した人を、最高レート → 試合の多さ → 名前の順で並べる */
+export interface SeasonStanding {
+  place: number;
+  medal?: SeasonMedal;
+  ribbon?: string;
+}
 export function seasonPlaces(
   rule: RankSeasonRule,
   rows: readonly { account: string; stat: SeasonStat }[],
-): Map<string, { place: number; ribbon?: string }> {
+): Map<string, SeasonStanding> {
   const list = rows
     .filter((r) => r.stat.games >= rule.minGames)
     .sort((a, b) => b.stat.peak - a.stat.peak || b.stat.games - a.stat.games || (a.account < b.account ? -1 : 1));
-  const out = new Map<string, { place: number; ribbon?: string }>();
+  const out = new Map<string, SeasonStanding>();
   list.forEach((r, i) => {
+    const medal = seasonMedal(rule, i + 1, list.length);
     const ribbon = titleOf(rule.places ?? [], i + 1, list.length);
-    out.set(r.account, { place: i + 1, ...(ribbon ? { ribbon } : {}) });
+    out.set(r.account, { place: i + 1, ...(medal ? { medal } : {}), ...(ribbon ? { ribbon } : {}) });
   });
   return out;
 }
 
 /**
- * 終わった季節の勲章を財布に入れる。now の季節より前の成績だけを締める（同じ季節に 2 度は入れない）。
+ * 終わった季節の勲章と飾り（seasonPlaces で決めた standing）を財布に入れる。now の季節より前の成績だけを締める（同じ季節に 2 度は入れない）。
  * stat は締めたら undefined を返す（次の試合から新しい季節を数える）
  */
 export function closeSeason(
   w: Wallet,
-  rule: RankSeasonRule,
   stat: SeasonStat | undefined,
   now: number,
-  standing?: { place: number; ribbon?: string },
+  standing?: SeasonStanding,
 ): { wallet: Wallet; stat: SeasonStat | undefined; medal?: SeasonMedal } {
   if (!stat || stat.id >= now) return { wallet: w, stat };
-  const medal = seasonMedal(rule, stat);
+  const medal = standing?.medal;
   const ribbon = standing?.ribbon;
   if ((!medal && !ribbon) || w.rankMedals?.some((m) => m.season === stat.id)) return { wallet: w, stat: undefined };
   const entry = {
