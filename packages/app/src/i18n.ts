@@ -117,7 +117,7 @@ const UI = {
   },
   ghostRegister: { ja: '今のマシンを登録', en: 'Enter current machine' },
   ghostUpdate: { ja: '今のマシンで登録し直す', en: 'Re-enter current machine' },
-  lootGroup: { ja: '拾ったパーツ（癖つき）', en: 'Found parts (with quirks)' },
+  lootGroup: { ja: '拾ったパーツ（オプションつき）', en: 'Found parts (with options)' },
   comboTag: { ja: '組: ', en: 'Combo: ' },
   comboEff: { ja: '組が揃って、両方の効き目が倍', en: 'Combo complete: both effects doubled' },
   enchant: { ja: '✦ エンチャント', en: '✦ Enchant' },
@@ -135,7 +135,7 @@ const UI = {
   },
   shortShards: { ja: 'かけらが足りません。あと ', en: 'Not enough shards. Need ' },
   shortLocks: { ja: '固定シールが足りません', en: 'Not enough lock seals' },
-  enchQuirk: { ja: '癖', en: 'Quirk' },
+  enchQuirk: { ja: 'オプション', en: 'Option' },
   slotOpens: { ja: 'で開く', en: 'unlocks this slot' },
   enchPlus: { ja: '強化', en: 'Boost' },
   buyEquip: { ja: 'で買って付ける', en: ': buy & equip' },
@@ -220,18 +220,18 @@ const UI = {
   capS: { ja: '上限', en: 'Max' },
   wcapS: { ja: '重量上限', en: 'Max wt' },
   ocapS: { ja: '出力上限', en: 'Max pw' },
-  catPlain: { ja: '癖なし', en: 'Standard' },
-  catQuirk: { ja: '癖あり', en: 'Quirky' },
+  catPlain: { ja: 'オプションなし', en: 'Standard' },
+  catQuirk: { ja: 'オプションあり', en: 'With options' },
   catShow: { ja: '押すと出す', en: 'Show' },
   catHide: { ja: '押すと隠す', en: 'Hide' },
   catNone: { ja: '上の札で、出す種類を選んでください', en: 'Pick which kinds to show above' },
   details: { ja: '詳しく', en: 'Details' },
   equip: { ja: '付ける', en: 'Equip' },
   equipped: { ja: '付けている', en: 'Equipped' },
-  qNoneHint: { ja: '癖は拾ったパーツに付きます', en: 'Found parts come with quirks' },
+  qNoneHint: { ja: 'オプションは拾ったパーツに付きます', en: 'Found parts come with options' },
   qComboX2: { ja: '組で2倍', en: 'Combo x2' },
   qAdded: { ja: '＋エンチャント', en: '+Enchant' },
-  // 癖の欄の短い文（{d} は秒、{v} は組・強化を入れた後の倍率）
+  // オプションの欄の短い文（{d} は秒、{v} は組・強化を入れた後の倍率）
   qwHurt: { ja: '傷を受けてから{d}秒、', en: 'For {d}s after a hit, ' },
   qwDodge: { ja: '避けてから{d}秒、', en: 'For {d}s after a dodge, ' },
   qwGuard: { ja: '構えで受けてから{d}秒、', en: 'For {d}s after a guard, ' },
@@ -464,7 +464,7 @@ const COMBOS_EN: Record<string, string> = {
   空中コンボ: 'Air Combo',
   我慢: 'Endure',
 };
-/** 癖の名前と説明（ADR-120） */
+/** パーツのオプション（コードでは quirk、ADR-120・226）の名前と説明 */
 export const quirkText = (key: string): [string, string] => {
   const q = GAME_DATA.quirks?.[key];
   if (lang === 'en') return QUIRKS_EN[key] ?? [key, ''];

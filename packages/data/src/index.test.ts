@@ -13,7 +13,7 @@ describe('データの整合性', () => {
     const bad = { ...NPCS[0], main: 'nope', chips: { mv: [{ if: 'always', do: 'guard' }], at: [], df: [] } };
     expect(validateBuild(bad).length).toBe(2);
   });
-  it('特殊チップと癖で、同じ名前を使っていない（画面に同じ型の札で並ぶので、中身が別だと取り違える）', () => {
+  it('特殊チップとパーツのオプションで、同じ名前を使っていない（画面に同じ型の札で並ぶので、中身が別だと取り違える）', () => {
     const names = [...Object.values(GAME_DATA.specials ?? {}), ...Object.values(GAME_DATA.quirks ?? {})].map(
       (x) => x.name,
     );

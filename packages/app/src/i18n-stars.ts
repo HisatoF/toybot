@@ -15,7 +15,7 @@ export const STARS = {
   stRead: { ja: '読み勝ちして勝つ', en: 'Win with at least one read' },
   stQuick: { ja: '15 秒より前に勝つ', en: 'Win in under 15 seconds' },
   stKo: { ja: 'ノックアウトで勝つ', en: 'Win by knockout' },
-  stLoot: { ja: '拾い物（癖つき）を付けて勝つ', en: 'Win wearing a found part (quirk)' },
+  stLoot: { ja: '拾い物（オプションつき）を付けて勝つ', en: 'Win wearing a found part (with options)' },
   stNewMain: { ja: '前と違う主武器で勝つ', en: 'Win with a different main weapon than before' },
   stGot: { ja: '星 +', en: 'Stars +' },
   stNone: { ja: '新しい星なし（フリー対戦の額）', en: 'No new star (free match prize)' },
@@ -58,7 +58,7 @@ export const STARS = {
   rsPlace: { ja: '季節の順位', en: 'Season place' },
   rsPlaceN: { ja: '{0}位', en: '#{0}' },
   rsTopN: { ja: 'トップ{0}', en: 'Top {0}' },
-  pwShop: { ja: '予想ポイントで交換（予想専用の癖パーツ）', en: 'Trade points (prediction-only parts)' },
+  pwShop: { ja: '予想ポイントで交換（予想専用パーツ）', en: 'Trade points (prediction-only parts)' },
   pwNeed: { ja: 'あと', en: 'Vote' },
   pwNeed2: { ja: ' 票でランキングに載る', en: ' more times to get ranked' },
   // 見た目の品（ADR-222・223）
