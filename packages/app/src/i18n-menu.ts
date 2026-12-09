@@ -6,8 +6,8 @@ export const MENU = {
   // 対戦（戦い方を選ぶ画面、ADR-204）
   navPlay: { ja: '対戦', en: 'Battle' },
   playSub: {
-    ja: 'リーグ戦、フリー対戦、勝ち抜き戦、チーム戦、予想・観戦',
-    en: 'League, free match, gauntlet, team battle, watch',
+    ja: 'リーグ戦、フリー対戦、チーム戦、予想・観戦',
+    en: 'League, free match, team battle, watch',
   },
   shopSub: { ja: '車体・武装・特殊チップを買う', en: 'Buy chassis, weapons and special chips' },
   readHelp: {
