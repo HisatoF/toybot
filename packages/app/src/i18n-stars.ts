@@ -22,6 +22,13 @@ export const STARS = {
   stShards: { ja: 'かけら +', en: 'Shards +' },
   stLocks: { ja: '固定シール +', en: 'Lock seals +' },
   stAll: { ja: '全部そろった！', en: 'All stars!' },
+  // ランクマッチのコイン（ADR-221）
+  rkCoinsLeft: { ja: '勝つとコイン（今日あと', en: 'Win for coins (left today: ' },
+  rkCoinsLeft2: { ja: '回）', en: ')' },
+  rkCoinsDone: {
+    ja: '今日のコインはもらい終わり（レートは動きます）',
+    en: 'Coins done for today (rating still moves)',
+  },
   // かけらと固定シールの交換（ADR-219）
   lockTrade: { ja: '交換', en: 'Trade' },
   lockTradeHint: { ja: 'かけらを固定シール 1 枚と交換する', en: 'Trade shards for 1 lock seal' },

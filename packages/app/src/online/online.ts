@@ -190,7 +190,14 @@ export class Online {
       this.connected = true;
       if (r.status !== 200)
         return { ok: false, error: (r.body as { error?: string } | null)?.error ?? String(r.status) };
-      return { ok: true, result: r.body as RankedResult };
+      const x = r.body as RankedResult;
+      // 勝ってコインが入ったら、確定を差し替える（ADR-221）
+      if (x.save && !this.saved.state.queue.length) {
+        this.saved.state = { ...this.saved.state, confirmed: x.save };
+        this.save();
+        this.onChange();
+      }
+      return { ok: true, result: x };
     } catch {
       this.connected = false;
       return { ok: false, error: 'offline' };

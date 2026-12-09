@@ -120,9 +120,16 @@ export class RankPanel {
     }
     const x = r.result;
     this.last = x;
-    this.home = this.home && { ...this.home, me: x.me, place: x.place, away: null };
+    this.home = this.home && {
+      ...this.home,
+      me: x.me,
+      place: x.place,
+      away: null,
+      ...(x.coinsLeft !== undefined ? { coinsLeft: x.coinsLeft } : {}),
+    };
     this.root.hidden = true;
-    this.hooks.watch(x, `${t('rkRating')} ${x.before} → ${x.after}（${signed(x.after - x.before)}）`);
+    const coins = x.coins ? ` · +${x.coins} ${t('coins')}` : '';
+    this.hooks.watch(x, `${t('rkRating')} ${x.before} → ${x.after}（${signed(x.after - x.before)}）${coins}`);
   }
 
   private badge(me: RankView): HTMLElement {
@@ -204,6 +211,16 @@ export class RankPanel {
       kids.push(res);
     }
 
+    // 今日のコイン（ADR-221）: 勝つともらえる額と残りの回数。絵と数字で
+    if (home.coinsLeft !== undefined) {
+      const c = h('div', 'rkcoins' + (home.coinsLeft ? '' : ' done'));
+      c.append(
+        h('i', 'coin'),
+        h('b', '', home.coinsLeft ? `+${home.coinPrize ?? 0}` : '0'),
+        h('span', '', home.coinsLeft ? `${t('rkCoinsLeft')} ${home.coinsLeft}${t('rkCoinsLeft2')}` : t('rkCoinsDone')),
+      );
+      kids.push(c);
+    }
     const notes = h('ul', 'rknotes');
     for (const k of ['rkNote1', 'rkNote2', 'rkNote3'] as const) notes.append(h('li', '', t(k)));
     kids.push(notes);

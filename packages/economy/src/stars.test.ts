@@ -98,3 +98,21 @@ describe('星のリーグの報酬（実データ）', () => {
     expect(x.state.wallet.locks).toBe(SHOP.starBonus!.fullLocks);
   });
 });
+
+describe('ランクマッチのコイン（ADR-221）', () => {
+  it('1 日の最初の数勝だけフリー対戦の額。日が変わると戻る。負けは 0', async () => {
+    const { rankCoins, rankCoinsLeft } = await import('./rank-coins');
+    const per = SHOP.rankCoinsPerDay!;
+    let got: { day: number; n: number } | undefined;
+    let sum = 0;
+    for (let i = 0; i < per + 2; i++) {
+      const x = rankCoins(SHOP, 2, 0, 5, got);
+      sum += x.coins;
+      got = x.got;
+    }
+    expect(sum).toBe(per * SHOP.prize.free[2]!);
+    expect(rankCoinsLeft(SHOP, 5, got)).toBe(0);
+    expect(rankCoinsLeft(SHOP, 6, got)).toBe(per);
+    expect(rankCoins(SHOP, 2, 1, 6, got).coins).toBe(0);
+  });
+});

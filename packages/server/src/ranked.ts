@@ -4,9 +4,10 @@
 // - 勝ち負けでレートが動く（イロレーティング）。出した構成は自分のゴーストになり、ほかの人の相手として出る
 // - 守った側のレートも動く（hisato:「守った側のレートも動かして良いのではないか」）。自分で選んだ試合ではないので、動く大きさは半分
 // - 人がそろうまでは、リーグの NPC が相手に混ざる（リーグが上の NPC ほどレートが高い）
-// - 相手の作戦チップは見せない（ADR-049）。コインは動かさない（財布の設計には触らない）
-import { GAME_DATA, LEAGUES, NPCS, SHOP, validateBuild } from '@toybot/data';
-import { missingItem } from '@toybot/economy';
+// - 相手の作戦チップは見せない（ADR-049）
+// - 勝つとフリー対戦と同じコインが入るが、1 日の最初の数勝だけ（ADR-221。主な報酬はレートと勲章）
+import { CUP, GAME_DATA, LEAGUES, NPCS, SHOP, validateBuild } from '@toybot/data';
+import { dayOf, missingItem, prize, rankCoins, rankCoinsLeft } from '@toybot/economy';
 import { ENGINE_VERSION, sim } from '@toybot/engine';
 import type { Build } from '@toybot/types';
 import { ServerError } from './accounts';
@@ -14,7 +15,7 @@ import { logBattle } from './battle-log';
 import { ghostCard, registerGhost, type GhostCard } from './ghosts';
 import { NPC_OWNER } from './matches';
 import { runReplay, type Replay } from './replay';
-import type { Rank, Store } from './store';
+import type { Rank, SoloState, Store } from './store';
 
 /** 最初のレートと、1試合で動く大きさ */
 export const RANK_START = 1000;
@@ -87,7 +88,7 @@ const view = (store: Store, r: Rank): RankView => ({
 });
 
 /** ランクマッチの入口: 自分の成績・順位・上位の人 */
-export function rankedHome(store: Store, account: string) {
+export function rankedHome(store: Store, account: string, now = 0) {
   const all = store
     .ranks()
     .filter((r) => r.wins + r.losses + r.draws > 0)
@@ -102,6 +103,9 @@ export function rankedHome(store: Store, account: string) {
     place: at < 0 ? null : at + 1,
     players: all.length,
     top: all.slice(0, 10).map((r) => view(store, r)),
+    /** 今日あと何回、勝ってコインがもらえるか（ADR-221）と、その額 */
+    coinsLeft: rankCoinsLeft(SHOP, dayOf(CUP, now), mine.coinDay),
+    coinPrize: prize(SHOP, store.accountById(account)?.save.progress.league ?? 0, 0, 'free'),
   };
 }
 
@@ -113,6 +117,10 @@ export interface RankedResult {
   after: number;
   me: RankView;
   place: number | null;
+  /** もらったコインと、今日あと何回もらえるか（ADR-221）。コインが入ったら新しい財布 */
+  coins: number;
+  coinsLeft: number;
+  save: SoloState;
 }
 
 /**
@@ -160,7 +168,15 @@ export function playRanked(
   };
   // 自分で対戦したので、留守のあいだの結果は見終わったことにする
   delete next.away;
+  // コインは 1 日の最初の数勝だけ（ADR-221）
+  const today = dayOf(CUP, now);
+  const rc = rankCoins(SHOP, acc.save.progress.league, replay.win, today, mine.coinDay);
+  next.coinDay = rc.got;
   store.putRank(next);
+  const save = rc.coins
+    ? { ...acc.save, wallet: { ...acc.save.wallet, money: acc.save.wallet.money + rc.coins } }
+    : acc.save;
+  if (rc.coins) store.setSave(account, save);
   // 出した構成が自分のゴーストになる（ほかの人の相手として出る）
   registerGhost(store, account, build);
   // 守った側（人のゴースト）: 戦績を残し、レートも動かす（動く大きさは半分）。留守のあいだの結果として貯める
@@ -200,7 +216,7 @@ export function playRanked(
     losses: g?.losses ?? 0,
     engineVersion: ENGINE_VERSION,
   });
-  const home = rankedHome(store, account);
+  const home = rankedHome(store, account, now);
   return {
     replay,
     opp: { card: { ...card, name: foe.name }, rating: foe.rating, npc: foe.owner.startsWith(NPC_OWNER) },
@@ -209,5 +225,8 @@ export function playRanked(
     after,
     me: home.me,
     place: home.place,
+    coins: rc.coins,
+    coinsLeft: home.coinsLeft,
+    save,
   };
 }

@@ -46,6 +46,8 @@ export interface Rank {
   draws: number;
   last?: string;
   away?: { wins: number; losses: number; delta: number };
+  /** その日にコインをもらった回数（ADR-221） */
+  coinDay?: { day: number; n: number };
 }
 
 /**

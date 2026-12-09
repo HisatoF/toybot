@@ -315,6 +315,8 @@ export interface Shop {
   /** star = 星のリーグで星 1 つのコイン（ADR-217） */
   prize: { league: number[]; free: number[]; star?: number[] };
   starBonus?: StarBonus;
+  /** ランクマッチで勝ってコインがもらえる、1 日の回数（ADR-221。額はフリー対戦と同じ）。なければ 0 */
+  rankCoinsPerDay?: number;
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
   craft?: CraftRule;

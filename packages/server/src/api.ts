@@ -100,7 +100,7 @@ function route(env: ApiEnv, req: Req): unknown {
   if (key === 'POST /special-roll') return rollSpecial(store, me().id, String(body.key ?? ''), env.rand);
   if (key === 'POST /ghost') return ghostCard(registerGhost(store, me().id, body.build as Build));
   // ランクマッチ: 入口（成績と上位）と、1試合（相手・種はサーバーが決め、計算して返す）
-  if (key === 'GET /ranked') return rankedHome(store, me().id);
+  if (key === 'GET /ranked') return rankedHome(store, me().id, env.now());
   if (key === 'POST /ranked/play')
     return playRanked(store, me().id, body.build as Build, env.rand, env.now(), env.makeToken);
   // 世界大会（ADR-183）: 入口・エントリー・取り下げ・見た印・試合の再生。試合はサーバーが決まった間隔で組む

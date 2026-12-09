@@ -12,3 +12,4 @@ export * from './ench';
 export * from './craft';
 export * from './special';
 export * from './cup';
+export * from './rank-coins';

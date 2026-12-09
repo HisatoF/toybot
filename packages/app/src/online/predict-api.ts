@@ -62,6 +62,9 @@ export interface RankedHome {
   place: number | null;
   players: number;
   top: RankView[];
+  /** 今日あと何回、勝ってコインがもらえるか（ADR-221）と、その額。古いサーバーにはない */
+  coinsLeft?: number;
+  coinPrize?: number;
 }
 export interface RankedResult {
   replay: Replay;
@@ -71,6 +74,10 @@ export interface RankedResult {
   after: number;
   me: RankView;
   place: number | null;
+  /** もらったコインと、今日あと何回もらえるか（ADR-221）。save は新しい確定。古いサーバーにはない */
+  coins?: number;
+  coinsLeft?: number;
+  save?: SoloState;
 }
 
 /** NPC のゴースト（遊ぶ人がそろうまでの相手） */
