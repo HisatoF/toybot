@@ -10,7 +10,7 @@ describe('ランクマッチの季節（ADR-221）', () => {
     const save = { wallet: startWallet(SHOP, []), progress: { league: 0 } } as unknown as SoloState;
     const t1 = cupSpan(CUP, 2).start;
     const s1 = seasonNow(t1);
-    // あ: 最高 1210（1位＝金）、い: 1000（2位＝2人の60%の1人に入らず勲章なし）、う: 9 試合（順位に載らない）
+    // あ: 最高 1210（1位＝金）、い: 1000（2位＝銀）、う: 9 試合（順位に載らない）
     const ids = (
       [
         ['あ', 1210, 12],
@@ -29,9 +29,9 @@ describe('ランクマッチの季節（ADR-221）', () => {
     // 次の季節: 窓を開いた 1 人のときに、全員まとめて締まる
     const t2 = cupSpan(CUP, 2 + 4).start;
     const home = rankedHome(store, b, t2);
-    expect(home.season.medals).toEqual([{ season: s1, peak: 1000, place: 2, ribbon: 'top10' }]);
+    expect(home.season.medals).toEqual([{ season: s1, medal: 'silver', peak: 1000, place: 2 }]);
     const w = (id: string) => store.accountById(id)!.save.wallet.rankMedals;
-    expect(w(a)).toEqual([{ season: s1, medal: 'gold', peak: 1210, place: 1, ribbon: 'champ' }]);
+    expect(w(a)).toEqual([{ season: s1, medal: 'gold', peak: 1210, place: 1 }]);
     // 9 試合は順位に載らず、勲章もない
     expect(w(c)).toBeUndefined();
     expect(closeRankSeasons(store, t2)).toBe(0);

@@ -462,25 +462,37 @@
     "tiers": [
       {
         "medal": "gold",
-        "pct": 10
+        "top": 1
       },
       {
         "medal": "silver",
-        "pct": 30
+        "top": 2
       },
       {
         "medal": "bronze",
-        "pct": 60
+        "top": 3
       }
     ],
     "places": [
       {
-        "key": "champ",
-        "top": 1
+        "key": "top5",
+        "top": 5
       },
       {
         "key": "top10",
         "top": 10
+      },
+      {
+        "key": "top50",
+        "top": 50
+      },
+      {
+        "key": "top100",
+        "top": 100
+      },
+      {
+        "key": "top500",
+        "top": 500
       }
     ]
   }

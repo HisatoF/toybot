@@ -21,9 +21,9 @@ const DEFAULT: RankSeasonRule = {
   weeks: 4,
   minGames: 10,
   tiers: [
-    { medal: 'gold', pct: 10 },
-    { medal: 'silver', pct: 30 },
-    { medal: 'bronze', pct: 60 },
+    { medal: 'gold', top: 1 },
+    { medal: 'silver', top: 2 },
+    { medal: 'bronze', top: 3 },
   ],
 };
 export const seasonRule = (shop: Shop): RankSeasonRule => shop.rankSeason ?? DEFAULT;
@@ -67,7 +67,8 @@ export function seasonPlaces(
   const out = new Map<string, SeasonStanding>();
   list.forEach((r, i) => {
     const medal = seasonMedal(rule, i + 1, list.length);
-    const ribbon = titleOf(rule.places ?? [], i + 1, list.length);
+    // 勲章のある順位には飾りを重ねない（報酬は 1 段に 1 つ）
+    const ribbon = medal ? undefined : titleOf(rule.places ?? [], i + 1, list.length);
     out.set(r.account, { place: i + 1, ...(medal ? { medal } : {}), ...(ribbon ? { ribbon } : {}) });
   });
   return out;

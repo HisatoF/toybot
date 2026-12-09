@@ -1,8 +1,8 @@
 /**
  * ランクマッチの季節の札（ADR-221）。文字より絵と数字（ADR-102）:
- * 勲章 3 つ（銅・銀・金）と、それぞれに要る順位（上位 N%）。勲章も飾りも季節の順位だけで決まる（レートのしきい値はない）。
- * 今のままでもらえる勲章を光らせ、届かない物は薄く。試合の数は「N / 10」、足りれば ✓。
- * 下の段は順位の飾り（1 位・トップ 10）と今の順位。
+ * 報酬は季節の順位だけで 8 段（1・2・3 位は勲章 金・銀・銅、5・10・50・100・500 位までは飾り）。
+ * 上の段は勲章 3 つ、下の段は飾り 5 つと今の順位。どちらも左から右へ上がっていく並び。
+ * 今のままでもらえる物を光らせ、ほかは薄く。試合の数は「N / 10」、足りれば ✓。
  * もらった勲章と飾りは小さく並べる（季節の番号つき）。
  */
 import { t } from './i18n';
@@ -21,7 +21,7 @@ export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
   // 下の段から並べる（銅 → 銀 → 金）
   for (const tier of [...s.tiers].reverse()) {
     const c = h('div', `rkstier${s.medal === tier.medal ? ' on' : ''}`);
-    const need = tier.pct != null ? t('rsTopPct').replace('{0}', String(tier.pct)) : `${tier.top}${t('rsPlaceSuffix')}`;
+    const need = t('rsPlaceN').replace('{0}', String(tier.top ?? tier.pct));
     c.append(medalIcon(tier.medal, 30), h('b', '', need));
     c.title = `${t('rsPlace')} ${need}`;
     row.append(c);
@@ -38,7 +38,7 @@ export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
 
   // 順位の飾りと今の順位（季節の最高レートで並べた順位。試合が足りれば載る）
   const pr = h('div', 'rksrow rksplaces');
-  for (const p of s.places) {
+  for (const p of [...s.places].reverse()) {
     const c = ribbonChip(p.key);
     if (s.ribbon === p.key) c.classList.add('on');
     pr.append(c);
@@ -58,7 +58,7 @@ export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
       if (m.medal) g.append(medalIcon(m.medal, 20));
       if (m.ribbon) g.append(ribbonChip(m.ribbon, true));
       g.append(document.createTextNode(`S${m.season}`));
-      g.title = `${t('rsSeason')} ${m.season} · ${t('rsPeak')} ${m.peak}${m.place ? ` · ${m.place}${t('rsPlaceSuffix')}` : ''}`;
+      g.title = `${t('rsSeason')} ${m.season} · ${t('rsPeak')} ${m.peak}${m.place ? ` · ${t('rsPlaceN').replace('{0}', String(m.place))}` : ''}`;
       got.append(g);
     }
     box.append(got);
@@ -66,11 +66,8 @@ export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
   return box;
 }
 
-/** 順位の飾りの札（鍵ごとに塗りが変わる。名前は i18n） */
+/** 順位の飾りの札（鍵は topN。段ごとに縁の色が変わる） */
 function ribbonChip(key: string, small = false): HTMLElement {
-  return h('span', `rkribbon rb-${key}${small ? ' sm' : ''}`, t(RIBBON[key] ?? 'rsTop10'));
+  const n = key.replace(/^top/, '');
+  return h('span', `rkribbon rb-${key}${small ? ' sm' : ''}`, t('rsTopN').replace('{0}', n));
 }
-const RIBBON: Record<string, 'rsChamp' | 'rsTop10'> = {
-  champ: 'rsChamp',
-  top10: 'rsTop10',
-};
