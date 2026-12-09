@@ -69,17 +69,35 @@
   stroke-width: 4;
 }
 .cutin .cflag {
-  fill: url(#cutinCheck);
   stroke: var(--ink);
   stroke-width: 5;
   stroke-linejoin: round;
 }
-.cutin .cflag-w {
-  fill: var(--white);
+.cutin .cflag.a {
+  fill: var(--a);
 }
-.cutin .cflag-k {
-  fill: var(--ink);
+.cutin .cflag.b {
+  fill: var(--b);
 }
 .cutin .cdust {
   fill: var(--card);
+}
+.cutin .cspark line {
+  stroke: var(--white);
+  stroke-linecap: round;
+}
+/* VS は旋回中の VS の札の文字（polish.css の #intro .ivs）と同じ色と形。帯の黄の上でも読めるよう縁を付ける */
+.cutin .cvs {
+  font-family: inherit;
+  font-size: var(--fs-cutin-vs);
+  font-weight: 800;
+  font-style: italic;
+  fill: var(--glow);
+  stroke: var(--ink);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.cutin .cvs.shade {
+  fill: var(--ink);
 }

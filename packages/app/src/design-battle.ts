@@ -4,7 +4,7 @@
  * 頭上ゲージの置き場所は本番と同じ belowBand で決める（時間の真下に来た台のゲージが帯の下に下がる様子）。
  */
 import { NPCS } from '@toybot/data';
-import { Cutin, RELEASE } from './battle-cutin';
+import { CLASH, Cutin, RELEASE } from './battle-cutin';
 import { belowBand, READ_POPS } from './hud';
 import { t } from './i18n';
 import { COACH_HINTS } from './i18n-coach';
@@ -100,13 +100,13 @@ function readPops(): void {
   }
 }
 
-/** 戦闘開始のカットイン（本番の Cutin を、巻いている途中・離して走る・スタートの 3 つの時点で止めて描く） */
+/** 戦闘開始のカットイン（本番の Cutin を、巻いている途中・離して走る・ぶつかってスタートの 3 つの時点で止めて描く） */
 function cutins(): void {
   const root = $('dsCutin');
   root.replaceChildren();
-  for (const s of [0.55, RELEASE + 0.12, RELEASE + 0.42]) {
+  for (const s of [0.55, RELEASE + 0.15, CLASH + 0.15]) {
     const c = new Cutin();
-    c.reset(NPCS[0]);
+    c.reset(NPCS[0], NPCS[1]);
     c.draw(s);
     h('div', 'ds-cutin', '', root).append(c.el);
   }

@@ -333,7 +333,7 @@ export class BattleScreen {
     this.playing = true;
     this.hideResult();
     this.intro = motionReduced() ? 0 : INTRO;
-    if (this.intro > 0) this.cutin.reset(rec.input.a);
+    if (this.intro > 0) this.cutin.reset(a, b);
     // ランクマッチ（自分の試合の再生）は大一番の曲
     sound.music(this.setup?.music ?? (this.replaying && this.mine ? 'final' : 'battle'));
     sound.play(this.intro > 0 ? 'intro' : 'go');
@@ -444,6 +444,7 @@ export class BattleScreen {
       this.intro = Math.max(0, this.intro - dt);
       // 旋回が終わったら VS の札を消し、カットインへ
       const s = CUTIN - this.intro;
+      if (s >= 0 && !this.introEl.classList.contains('go')) this.cutin.anchor(this.introEl.querySelector('.ivs'));
       this.introEl.classList.toggle('go', s >= 0);
       if (this.intro === 0) this.skipIntro();
       this.view.draw(0, 0, Math.min(1, Math.max(0, -s) / ORBIT), this.cutin.step(s));

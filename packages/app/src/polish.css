@@ -168,10 +168,13 @@ strong {
   opacity: 0.72;
 }
 #intro.go .iside,
-#intro.go .ivs,
 #intro.go .istage {
   opacity: 0;
   transition: opacity 0.2s;
+}
+/* VS の文字はカットイン（battle-cutin.ts）が同じ場所で引き継ぐので、すぐ消す */
+#intro.go .ivs {
+  visibility: hidden;
 }
 #intro.go {
   background: transparent;
