@@ -275,3 +275,16 @@ body.ds {
   font-size: var(--fs-xs);
   text-align: center;
 }
+
+/* 戦闘開始のカットインの見本（ADR-216）。本番の Cutin を 16:9 の枠に止めて描く */
+.ds-cutins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.ds-cutin {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: radial-gradient(circle at 50% 60%, var(--bg-lit), var(--bg));
+}

@@ -3,7 +3,7 @@
  * 流れは本番と同じ: 入力 → エンジンで計算 → 記録 → 描画（ADR-091）。
  *
  * 見せ方の流れ（演出は再生の側だけで、試合の結果は変えない）:
- * 試合前の寄り（VS） → 再生 → 決着の直前はスロー → 勝ち負けの動き → 結果カード
+ * 試合前の寄り（VS） → 開始のカットイン → 再生 → 決着の直前はスロー → 勝ち負けの動き → 結果カード
  */
 import type { BattleEvent, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
@@ -11,7 +11,8 @@ import { ENGINE_VERSION, sim, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS, type Match } from '@toybot/render';
 import { PlaybackPace } from './playback-pace';
-import { fillIntro, namesOf } from './battle-intro';
+import { fillIntro, introElement, namesOf } from './battle-intro';
+import { Cutin, CUTIN } from './battle-cutin';
 import { HandInput } from './hand-input';
 import { LiveBattle, recordOf, type MatchInput } from './live-battle';
 import { Hud } from './hud';
@@ -28,8 +29,9 @@ import type { CoachView } from './coach';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
-const INTRO = 2.6;
+/** 試合前の寄り（旋回カメラと VS の札）の秒。そのあと開始のカットイン（battle-cutin.ts）。クリック・スペースで飛ばせる */
+const ORBIT = 1.85,
+  INTRO = ORBIT + CUTIN;
 /**
  * 決着の直前をゆっくり見せる長さ（画面で見える秒数）と速さ。
  * 36 フレーム前から（見える長さ 3.4 秒）→ 18 フレーム前から（1.7 秒）でもまだ長いと hisato。
@@ -101,6 +103,7 @@ export class BattleScreen {
   /** 自分の試合の振り返り（結果の札に出す） */
   private review: Review | null = null;
   private introEl: HTMLElement;
+  private cutin = new Cutin();
   /** 画面全体の光（KO の白い閃光・読み勝ちの紫のふち） */
   private flashEl: HTMLElement;
   private vignetteEl: HTMLElement;
@@ -127,11 +130,8 @@ export class BattleScreen {
   ) {
     this.view = new BattleView(this.canvas, { pixelRatio });
     this.hud = new Hud($('hud'), $('pops'));
-    this.introEl = document.createElement('div');
-    this.introEl.id = 'intro';
-    this.introEl.hidden = true;
-    $('stage').appendChild(this.introEl);
-    this.introEl.onclick = () => this.skipIntro();
+    this.introEl = introElement(() => this.skipIntro());
+    $('stage').append(this.introEl, this.cutin.el);
     this.flashEl = document.createElement('div');
     this.flashEl.id = 'flash';
     this.vignetteEl = document.createElement('div');
@@ -203,7 +203,7 @@ export class BattleScreen {
 
   private skipIntro(): void {
     if (this.introEl.hidden) return;
-    sound.play('go');
+    this.cutin.finish();
     this.intro = 0;
     this.introEl.hidden = true;
     this.hud.setVisible(true);
@@ -333,6 +333,7 @@ export class BattleScreen {
     this.playing = true;
     this.hideResult();
     this.intro = motionReduced() ? 0 : INTRO;
+    if (this.intro > 0) this.cutin.reset(rec.input.a);
     // ランクマッチ（自分の試合の再生）は大一番の曲
     sound.music(this.setup?.music ?? (this.replaying && this.mine ? 'final' : 'battle'));
     sound.play(this.intro > 0 ? 'intro' : 'go');
@@ -441,9 +442,11 @@ export class BattleScreen {
     if (!rec) return;
     if (this.intro > 0) {
       this.intro = Math.max(0, this.intro - dt);
-      this.introEl.classList.toggle('go', this.intro < 0.75);
+      // 旋回が終わったら VS の札を消し、カットインへ
+      const s = CUTIN - this.intro;
+      this.introEl.classList.toggle('go', s >= 0);
       if (this.intro === 0) this.skipIntro();
-      this.view.draw(0, 0, Math.min(1, this.intro / (INTRO - 0.75)));
+      this.view.draw(0, 0, Math.min(1, Math.max(0, -s) / ORBIT), this.cutin.step(s));
       this.hud.update(this.view, rec.frames!, 0, 0);
       return;
     }

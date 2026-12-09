@@ -230,8 +230,9 @@ export class BattleView {
   /**
    * pos フレーム目を描く（小数可）。post は試合後の経過秒（勝ち負けの動き）。
    * intro は試合前の寄りの残り（1 で始まり 0 で通常の中継カメラ）。
+   * rattle は試合前のぜんまいを巻く揺れ（−1〜1、app の battle-cutin.ts）。車体をぶるっと傾けて弾ませる。
    */
-  draw(pos: number, post = 0, intro = 0): void {
+  draw(pos: number, post = 0, intro = 0, rattle = 0): void {
     const m = this.match;
     if (!m) {
       this.renderer.render(this.scene, this.camera);
@@ -302,6 +303,10 @@ export class BattleView {
       // 突進は前に傾け、回避は横に揺らす
       if (s.lunging) rig.body.rotation.z = pitch - 0.18;
       else if (s.dodging) rig.body.rotation.x = 0.3 * Math.sin(t * 20);
+      if (rattle) {
+        rig.body.rotation.x += rattle * 0.14 * (k % 2 ? 1 : -1);
+        rig.body.position.y += Math.abs(rattle) * R * 0.35;
+      }
       const rollV = this.roll[k][i] + (this.roll[k][j] - this.roll[k][i]) * u;
       for (const w of rig.wheels) w.rotation.y = -rollV / (R * 0.3);
       // ホバーの送風機: いつも回り、進むと速く回る（負けると止まる）

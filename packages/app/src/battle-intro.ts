@@ -1,5 +1,6 @@
 /**
  * 試合前の VS の札（名前・ステージ）。試合の画面（battle.ts）から呼ぶ。
+ * 始まりの合図は札のあとのカットイン（battle-cutin.ts）。
  */
 import { GAME_DATA } from '@toybot/data';
 import type { Build } from '@toybot/types';
@@ -12,6 +13,15 @@ export function namesOf(rec: BattleRecord, mine: boolean, mateMine: boolean): [s
   const mate = (k: 0 | 1) => (k === 0 && mateMine ? mates![0].name : npcName(mates![k].name));
   const nm = (x: Build, k: 0 | 1) => (mine && k === 0 ? x.name : npcName(x.name)) + (mates ? ` ＆ ${mate(k)}` : '');
   return [nm(a, 0), nm(b, 1)];
+}
+
+/** VS の札を入れる場所（最初は隠しておく）。押すと onSkip（寄りとカットインを飛ばす） */
+export function introElement(onSkip: () => void): HTMLElement {
+  const el = document.createElement('div');
+  el.id = 'intro';
+  el.hidden = true;
+  el.onclick = onSkip;
+  return el;
 }
 
 /**
@@ -43,12 +53,9 @@ export function fillIntro(el: HTMLElement, rec: BattleRecord, names: [string, st
   // 場外のあるステージは、決まりを一言添える
   const fall = GAME_DATA.stages[sk]?.fall ? ` · ${t('fallHint')}` : '';
   st.textContent = `${stageName(sk, GAME_DATA.stages[sk]?.name ?? sk)} · ${t(moodKey)}${fall}`;
-  const go = document.createElement('div');
-  go.className = 'igo';
-  go.textContent = t('start');
   const skip = document.createElement('div');
   skip.className = 'iskip';
   skip.textContent = t('skip');
-  el.replaceChildren(side('a', na), vs, side('b', nb), st, go, skip);
+  el.replaceChildren(side('a', na), vs, side('b', nb), st, skip);
   el.classList.remove('go');
 }

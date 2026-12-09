@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./src/style.css" />
     <link rel="stylesheet" href="./src/garage.css" />
     <link rel="stylesheet" href="./src/polish.css" />
+    <link rel="stylesheet" href="./src/cutin.css" />
     <link rel="stylesheet" href="./src/hud.css" />
     <link rel="stylesheet" href="./src/parts.css" />
     <link rel="stylesheet" href="./src/plist.css" />
@@ -302,6 +303,12 @@
           読みの流れの文字の合図（ADR-174）。読み勝ちは読み勝った台の上に大きく、撃ち返し（武器の待ちが消えた）はその一段下に小さく、続く命中は読みクリティカル。どれも読みの紫で、ほかの合図と色を分ける。
         </p>
         <div class="ds-panel" id="dsPops"></div>
+        <p class="lead">
+          戦闘開始のカットイン（ADR-216）。旋回カメラと VS
+          の札のあと、黄色い帯に自分の側のマシンが乗り、背中のぜんまいを3回巻く（丸が数字なしの
+          3・2・1）。離すと旗をはためかせて右へ走り抜け、そのあとにスタートの文字。左から、巻いている途中・離して走る・スタート。動きを減らす設定では出さない。
+        </p>
+        <div class="ds-panel ds-cutins" id="dsCutin"></div>
       </section>
 
       <section>
