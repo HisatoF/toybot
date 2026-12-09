@@ -117,7 +117,7 @@ function pennant(key: string, size: number): HTMLElement {
   const e = h('span', `rkpennant rb-${key}`);
   e.style.width = `${Math.round(size * 1.25)}px`;
   e.style.height = `${size}px`;
-  e.innerHTML = `<svg viewBox="0 0 30 24" aria-hidden="true"><path class="pole" d="M4 2v21"/><path class="cloth" d="M5 3h23l-4 5.5 4 5.5H5z"/><text x="14" y="11.3" text-anchor="middle">${n}</text></svg>`;
+  e.innerHTML = `<svg viewBox="0 0 30 24" aria-hidden="true"><path class="pole" d="M4 2v21"/><path class="cloth" d="M5 3h23l-4 5.5 4 5.5H5z"/><text x="14" y="11.3" font-size="7.5" text-anchor="middle">${n}</text></svg>`;
   e.setAttribute('aria-label', t('rsTopN').replace('{0}', n));
   return e;
 }

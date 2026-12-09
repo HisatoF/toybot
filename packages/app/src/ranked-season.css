@@ -203,7 +203,6 @@ html.reduce-motion .rkstep.on .rkpennant {
 }
 .rkpennant text {
   fill: var(--ink);
-  font-size: 7.5px;
   font-weight: 900;
 }
 .rkpennant.rb-top100 .cloth {
