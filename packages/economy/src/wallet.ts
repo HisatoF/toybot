@@ -20,7 +20,15 @@ export interface Wallet {
   /** 週の予想ランキングでもらった称号（ADR-222。鍵は shop.predict.titles、week は世界大会の回）。古い保存にはない */
   titles?: { key: string; week: number }[];
   /** ランクマッチの季節の勲章（ADR-221）。古い保存にはない */
-  rankMedals?: { season: number; medal: 'gold' | 'silver' | 'bronze'; peak: number }[];
+  rankMedals?: {
+    season: number;
+    /** レートの段の勲章（届かなければない） */
+    medal?: 'gold' | 'silver' | 'bronze';
+    peak: number;
+    /** 季節の順位と、順位の飾り（ADR-221） */
+    place?: number;
+    ribbon?: string;
+  }[];
   /** 持っている特殊チップ（主）ごとの、副の効き目（抽選で付く。special.ts）。古い保存にはない */
   spSubs?: Record<string, string>;
 }
@@ -110,18 +118,21 @@ export function sanitizeWallet(x: unknown, shop: Shop, using: string[]): Wallet 
       titles.push({ key: t.key, week: t.week });
   // ランクマッチの季節の勲章: 季節ごとに 1 つまで
   const medals: NonNullable<Wallet['rankMedals']> = [];
-  for (const m of (Array.isArray(w.rankMedals) ? w.rankMedals : []) as {
-    season?: unknown;
-    medal?: unknown;
-    peak?: unknown;
-  }[])
-    if (
-      typeof m?.season === 'number' &&
-      (m.medal === 'gold' || m.medal === 'silver' || m.medal === 'bronze') &&
-      typeof m.peak === 'number' &&
-      !medals.some((x) => x.season === m.season)
-    )
-      medals.push({ season: m.season, medal: m.medal, peak: m.peak });
+  const ribbons = (shop.rankSeason?.places ?? []).map((p) => p.key);
+  for (const m of (Array.isArray(w.rankMedals) ? w.rankMedals : []) as Record<string, unknown>[]) {
+    if (typeof m?.season !== 'number' || typeof m.peak !== 'number' || medals.some((x) => x.season === m.season))
+      continue;
+    const medal = m.medal === 'gold' || m.medal === 'silver' || m.medal === 'bronze' ? m.medal : undefined;
+    const ribbon = typeof m.ribbon === 'string' && ribbons.includes(m.ribbon) ? m.ribbon : undefined;
+    if (!medal && !ribbon) continue;
+    medals.push({
+      season: m.season,
+      peak: m.peak,
+      ...(medal ? { medal } : {}),
+      ...(typeof m.place === 'number' ? { place: m.place } : {}),
+      ...(ribbon ? { ribbon } : {}),
+    });
+  }
   const extra = {
     ...(count(w.shards) ? { shards: count(w.shards) } : {}),
     ...(count(w.locks) ? { locks: count(w.locks) } : {}),

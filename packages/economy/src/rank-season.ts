@@ -4,6 +4,7 @@
  * 時刻は引数で受け取る（ここでは時計を読まない）。
  */
 import type { RankSeasonRule, Shop } from '@toybot/types';
+import { titleOf } from './predict-week';
 import type { Wallet } from './wallet';
 
 /** 季節の成績（サーバーの Rank に持つ） */
@@ -46,6 +47,22 @@ export function seasonMedal(rule: RankSeasonRule, s: SeasonStat | undefined): Se
   return rule.tiers.find((t) => s.peak >= t.rating)?.medal;
 }
 
+/** 季節の順位（1 から）と飾り。minGames 試合以上した人を、最高レート → 試合の多さ → 名前の順で並べる */
+export function seasonPlaces(
+  rule: RankSeasonRule,
+  rows: readonly { account: string; stat: SeasonStat }[],
+): Map<string, { place: number; ribbon?: string }> {
+  const list = rows
+    .filter((r) => r.stat.games >= rule.minGames)
+    .sort((a, b) => b.stat.peak - a.stat.peak || b.stat.games - a.stat.games || (a.account < b.account ? -1 : 1));
+  const out = new Map<string, { place: number; ribbon?: string }>();
+  list.forEach((r, i) => {
+    const ribbon = titleOf(rule.places ?? [], i + 1, list.length);
+    out.set(r.account, { place: i + 1, ...(ribbon ? { ribbon } : {}) });
+  });
+  return out;
+}
+
 /**
  * 終わった季節の勲章を財布に入れる。now の季節より前の成績だけを締める（同じ季節に 2 度は入れない）。
  * stat は締めたら undefined を返す（次の試合から新しい季節を数える）
@@ -55,13 +72,22 @@ export function closeSeason(
   rule: RankSeasonRule,
   stat: SeasonStat | undefined,
   now: number,
+  standing?: { place: number; ribbon?: string },
 ): { wallet: Wallet; stat: SeasonStat | undefined; medal?: SeasonMedal } {
   if (!stat || stat.id >= now) return { wallet: w, stat };
   const medal = seasonMedal(rule, stat);
-  if (!medal || w.rankMedals?.some((m) => m.season === stat.id)) return { wallet: w, stat: undefined };
+  const ribbon = standing?.ribbon;
+  if ((!medal && !ribbon) || w.rankMedals?.some((m) => m.season === stat.id)) return { wallet: w, stat: undefined };
+  const entry = {
+    season: stat.id,
+    peak: stat.peak,
+    ...(medal ? { medal } : {}),
+    ...(standing ? { place: standing.place } : {}),
+    ...(ribbon ? { ribbon } : {}),
+  };
   return {
-    wallet: { ...w, rankMedals: [...(w.rankMedals ?? []), { season: stat.id, medal, peak: stat.peak }] },
+    wallet: { ...w, rankMedals: [...(w.rankMedals ?? []), entry] },
     stat: undefined,
-    medal,
+    ...(medal ? { medal } : {}),
   };
 }

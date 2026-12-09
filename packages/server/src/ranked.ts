@@ -14,7 +14,7 @@ import { ServerError } from './accounts';
 import { logBattle } from './battle-log';
 import { ghostCard, registerGhost, type GhostCard } from './ghosts';
 import { NPC_OWNER } from './matches';
-import { seasonNow, seasonView, settleRankSeason } from './rank-season';
+import { closeRankSeasons, seasonNow, seasonView } from './rank-season';
 import { runReplay, type Replay } from './replay';
 import type { Rank, SoloState, Store } from './store';
 
@@ -90,7 +90,7 @@ const view = (store: Store, r: Rank): RankView => ({
 
 /** ランクマッチの入口: 自分の成績・順位・上位の人 */
 export function rankedHome(store: Store, account: string, now = 0) {
-  settleRankSeason(store, account, now);
+  closeRankSeasons(store, now);
   const all = store
     .ranks()
     .filter((r) => r.wins + r.losses + r.draws > 0)
@@ -140,7 +140,7 @@ export function playRanked(
   makeId: () => string,
 ): RankedResult {
   // 前の季節の勲章を先に渡す（財布が変わるので、そのあとで読む）
-  settleRankSeason(store, account, now);
+  closeRankSeasons(store, now);
   const acc = store.accountById(account);
   if (!acc) throw new ServerError(401, 'ログインしていない');
   const errs = validateBuild(build);

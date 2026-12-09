@@ -1,7 +1,8 @@
 /**
  * ランクマッチの季節の札（ADR-221）。文字より絵と数字（ADR-102）:
  * 勲章 3 つ（銅・銀・金）と、それぞれに要る最高レート。今のままで届く勲章を光らせ、届かない物は薄く。
- * 試合の数は「N / 10」、足りれば ✓。もらった勲章は小さく並べる（季節の番号つき）。
+ * 試合の数は「N / 10」、足りれば ✓。下の段は順位の飾り（1 位・トップ 10・上位 10%）と今の順位。
+ * もらった勲章と飾りは小さく並べる（季節の番号つき）。
  */
 import { t } from './i18n';
 import { h, medalIcon } from './online-ui';
@@ -35,16 +36,42 @@ export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
   row.append(nums);
   box.append(row);
 
+  // 順位の飾り（季節の最高レートの順位。試合が足りれば載る）
+  const pr = h('div', 'rksrow rksplaces');
+  for (const p of s.places) {
+    const c = ribbonChip(p.key);
+    if (s.ribbon === p.key) c.classList.add('on');
+    pr.append(c);
+  }
+  const now2 = h('div', 'rksnums');
+  const at = h('span', '', `${t('rsPlace')} `);
+  at.append(h('b', '', s.place ? `${s.place}` : '–'), document.createTextNode(` / ${s.ranked}`));
+  now2.append(at);
+  pr.append(now2);
+  box.append(pr);
+
   if (s.medals.length) {
     const got = h('div', 'rksgot');
     got.append(h('span', '', t('rsGot')));
     for (const m of s.medals.slice(-6)) {
       const g = h('span', 'rksmedal');
-      g.append(medalIcon(m.medal, 20), document.createTextNode(`S${m.season}`));
-      g.title = `${t('rsSeason')} ${m.season} · ${t('rsPeak')} ${m.peak}`;
+      if (m.medal) g.append(medalIcon(m.medal, 20));
+      if (m.ribbon) g.append(ribbonChip(m.ribbon, true));
+      g.append(document.createTextNode(`S${m.season}`));
+      g.title = `${t('rsSeason')} ${m.season} · ${t('rsPeak')} ${m.peak}${m.place ? ` · ${m.place}${t('rsPlaceSuffix')}` : ''}`;
       got.append(g);
     }
     box.append(got);
   }
   return box;
 }
+
+/** 順位の飾りの札（鍵ごとに塗りが変わる。名前は i18n） */
+function ribbonChip(key: string, small = false): HTMLElement {
+  return h('span', `rkribbon rb-${key}${small ? ' sm' : ''}`, t(RIBBON[key] ?? 'rsTop10p'));
+}
+const RIBBON: Record<string, 'rsChamp' | 'rsTop10' | 'rsTop10p'> = {
+  champ: 'rsChamp',
+  top10: 'rsTop10',
+  top10p: 'rsTop10p',
+};

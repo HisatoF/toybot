@@ -6,4 +6,9 @@ export interface RankSeasonRule {
   weeks: number;
   minGames: number;
   tiers: { medal: 'gold' | 'silver' | 'bronze'; rating: number }[];
+  /**
+   * 季節の順位の飾り（ADR-221）。季節の最高レートで、minGames 試合以上した人を並べた順位。
+   * top = 何位まで、pct = 上位何 % まで（最低 1 人）。上から最初に当てはまる段
+   */
+  places?: { key: string; top?: number; pct?: number }[];
 }

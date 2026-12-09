@@ -97,7 +97,12 @@ export interface SeasonInfo {
   peak: number;
   medal?: SeasonMedal;
   tiers: { medal: SeasonMedal; rating: number }[];
-  medals: { season: number; medal: SeasonMedal; peak: number }[];
+  /** 今の季節の順位と、今のままで付く飾り（ADR-221） */
+  place?: number;
+  ribbon?: string;
+  ranked: number;
+  places: { key: string; top?: number; pct?: number }[];
+  medals: { season: number; medal?: SeasonMedal; peak: number; place?: number; ribbon?: string }[];
 }
 export type SeasonMedal = 'gold' | 'silver' | 'bronze';
 export interface RankedResult {

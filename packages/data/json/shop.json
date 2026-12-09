@@ -472,6 +472,20 @@
         "medal": "bronze",
         "rating": 1050
       }
+    ],
+    "places": [
+      {
+        "key": "champ",
+        "top": 1
+      },
+      {
+        "key": "top10",
+        "top": 10
+      },
+      {
+        "key": "top10p",
+        "pct": 10
+      }
     ]
   }
 }

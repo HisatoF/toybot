@@ -80,4 +80,4 @@ export {
   type PredictWeekView,
   type PredictLine,
 } from './predict-week';
-export { seasonNow, seasonView, settleRankSeason, type SeasonView } from './rank-season';
+export { closeRankSeasons, seasonNow, seasonView, type SeasonView } from './rank-season';
