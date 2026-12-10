@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="./src/hud.css" />
     <link rel="stylesheet" href="./src/parts.css" />
     <link rel="stylesheet" href="./src/plist.css" />
+    <link rel="stylesheet" href="./src/shop-look.css" />
     <link rel="stylesheet" href="./src/special.css" />
     <link rel="stylesheet" href="./src/tactics.css" />
     <link rel="stylesheet" href="./src/nav.css" />
@@ -278,7 +279,17 @@
           札を押すとモーダルの専用画面（左に品の大きな絵、右に詳しくの札、外側を押すか Esc
           で閉じる）が開き、そこで確かめて買って付ける（ADR-140）。「並んでいる品」と畳んだ「これから並ぶ品」に分ける。
         </p>
-        <div class="ds-panel on-paper" id="dsShop"></div>
+        <p class="lead">
+          店は配置をガレージと同じにしたまま、色と看板で見分ける（ADR-227、shop-look.css）。見出しの帯は木の看板で画面の名前は黄の札、棚の上に赤白しまの日よけ、展示台の下は木の床。
+          下は本番と同じ .shopping の規則で描いた見出しと棚。
+        </p>
+        <div class="ds-panel shopping ds-shoplook">
+          <header class="scrhead"><div id="dsShopHead" class="sleft"></div></header>
+          <div class="gpanel">
+            <div class="gsub"><div id="dsShopTabs" class="tabs"></div></div>
+            <div id="dsShop"></div>
+          </div>
+        </div>
         <p class="lead">
           まだ手に入らない品は、錠前の絵と「入手先:
           〔達成条件〕」の札を付ける（ADR-176、unlock-tag.ts）。条件は「〇〇リーグに上がる」（店に並ぶ）か「〇〇リーグを勝ち抜く」（もらえる）。
