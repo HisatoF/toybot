@@ -11,6 +11,7 @@ import { Effects } from './fx';
 import { drawEffects, type FxEvent, type FxScene } from './fx-director';
 import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
+import { AimGuide, type AimGuideSpec } from './aim-guide';
 import { BIG_HIT, RelayCam, koTarget } from './relay-cam';
 import { foeOf, hitOf, nearFoe } from './team';
 import { poses, type Pose } from './pose';
@@ -38,6 +39,8 @@ export interface Match {
   win: Winner;
   /** 終盤に場が縮む規則（ステージの shrink、ADR-167）。無ければ柵を描かない */
   shrink?: ShrinkRule;
+  /** 開発用の主武器の向きのガイドの形（builds と同じ並び、ADR-227）。無ければ出さない */
+  guides?: AimGuideSpec[];
 }
 
 export interface ViewOptions {
@@ -102,6 +105,9 @@ export class BattleView {
   shakeScale = 1;
   /** 足元に動きの向きの印を出すか（設定） */
   showIntent = true;
+  /** 開発用: 主武器が向いている方向のガイドを出すか（設定・?dev=1、ADR-227） */
+  showAimGuide = false;
+  private guides: (AimGuide | null)[] = [];
   private pose: Pose[][] = [];
   private marks: IntentMark[] = [];
   private rigs: VehicleRig[] = [];
@@ -169,6 +175,13 @@ export class BattleView {
       const mk = new IntentMark(SIDE[k & 1]);
       rig.root.add(mk.group);
       return mk;
+    });
+    this.guides = this.rigs.map((rig, k) => {
+      const sp = match.guides?.[k];
+      if (!sp) return null;
+      const g = new AimGuide(sp);
+      rig.root.add(g.group);
+      return g;
     });
     this.cam.snap = true;
     this.reindex();
@@ -325,6 +338,15 @@ export class BattleView {
         aimAng = s.face + Math.atan2(Math.sin(f1 - s.face), Math.cos(f1 - s.face)) * u;
       }
       rig.turret.rotation.y = yaw(aimAng) - yaw(head);
+      const fo = foeOf(snaps, k);
+      this.guides[k]?.set(
+        this.showAimGuide && !gone && post <= 0 && intro <= 0,
+        s.face !== null ? aimAng : null,
+        Math.atan2(o.y - y, o.x - x),
+        Math.hypot(o.x - x, o.y - y),
+        this.match!.radii[fo],
+        R,
+      );
       // 撃った反動・被弾の光り
       let recoil = 0,
         flash = 0;

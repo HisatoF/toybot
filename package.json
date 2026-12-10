@@ -26,6 +26,7 @@
     "golden": "tsx packages/tools/src/golden.ts",
     "motion": "tsx packages/tools/src/motion.ts",
     "drive": "tsx packages/tools/src/drive.ts",
+    "arms": "tsx packages/tools/src/arms.ts",
     "loops": "tsx packages/tools/src/loops.ts",
     "swing": "tsx packages/tools/src/swing.ts",
     "reads": "tsx packages/tools/src/reads.ts",

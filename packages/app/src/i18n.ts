@@ -281,6 +281,11 @@ const UI = {
     ja: '足元に、詰める・保つ・回り込む・離れるを出す',
     en: 'Shows approach, hold, circle or back off under each machine',
   },
+  setAimGuide: { ja: '主武器の向き（開発用）', en: 'Main weapon aim (dev)' },
+  setAimGuideNote: {
+    ja: '試合中、主武器が向いている方向と撃てる向きの扇を床に出す（相手が扇の内なら黄色）',
+    en: 'Draws where each main weapon points and its firing arc (yellow when the foe is inside)',
+  },
   setMaster: { ja: '音量（全体）', en: 'Volume' },
   setBgm: { ja: 'BGM', en: 'Music' },
   setSe: { ja: '効果音', en: 'Sound effects' },

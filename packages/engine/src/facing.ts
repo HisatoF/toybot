@@ -17,7 +17,10 @@ export function turnFace(ctx: World, me: Machine, tx: number, ty: number): void 
   if (!ctx.facing || me.face === undefined) return;
   const want = Math.atan2(ty - me.y, tx - me.x),
     d = diff(want, me.face),
-    step = (me.s.f.turn ?? 360) * DEG * ctx.dt;
+    // 近接主武器の踏み込み（溜めを含む）の間は、車体ごと相手へ向き直る速さで回る（ADR-227）
+    lunging = !!me.s.p?.main?.melee && (me.lungeT > 0 || (me.windT > 0 && me.windAct === 'lunge')),
+    mk = lunging ? (ctx.facing.lungeTurn ?? 1) : 1,
+    step = (me.s.f.turn ?? 360) * mk * DEG * ctx.dt;
   me.face = Math.abs(d) <= step ? want : me.face + Math.sign(d) * step;
 }
 

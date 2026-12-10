@@ -1,7 +1,7 @@
 /**
  * 画面の入口。タイトルからホーム（行き先を選ぶ画面、ADR-137）に入り、ガレージで組み（ADR-098）、対戦でリーグの次の相手へ挑む（ADR-096）。
  * URL で観戦もできる: ?a=ドスコイ&b=ピョンタ&stage=blocks&seed=42 （a・b を付けると NPC どうしの観戦）
- * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数と、場外のあるステージの「ふち」の帯を表示
+ * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数と、場外のあるステージの「ふち」の帯・主武器の向きのガイドを表示
  */
 import type { Build, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
@@ -383,6 +383,7 @@ function applySettings(s: Settings): void {
   title.view.renderer.setPixelRatio(Math.min(pr, 1));
   battle.view.shakeScale = title.view.shakeScale = s.shake ? 1 : 0;
   battle.view.showIntent = s.intent;
+  battle.view.showAimGuide = s.aimGuide || dev;
   fxMotion.calm = motionReduced();
   title.view.showIntent = false;
   sound.setVolumes(s);

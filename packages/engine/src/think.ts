@@ -128,6 +128,8 @@ export function thinkAndSteer(ctx: World): void {
           me.dodgeT = 0.15;
           me.dx = 0;
           me.dy = 0;
+          // 瞬間移動の先では、腕（砲の向き）も相手へ向き直っている（背後へ跳んだのに腕が逆を向いたまま、にしない。ADR-227）
+          if (ctx.facing?.blinkFace && me.face !== undefined) me.face = Math.atan2(en.y - me.y, en.x - me.x);
           if (rec) E.push({ f: ctx.fi, from: i, blink: true, sx, sy, tx: me.x, ty: me.y });
         }
       }

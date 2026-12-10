@@ -137,7 +137,10 @@
     "sideDeg": 60,
     "backDeg": 120,
     "closeRange": 120,
-    "closeMul": 1.15
+    "closeMul": 1.15,
+    "armWait": 20,
+    "blinkFace": true,
+    "lungeTurn": 5
   },
   "drive": {
     "back": 0.55,
