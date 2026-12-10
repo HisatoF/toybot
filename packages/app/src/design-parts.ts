@@ -101,12 +101,11 @@ function demoShop(): void {
   const picker = new PartPicker(host);
   picker.shopMode = true;
   const draw = () => {
-    const bar = document.createElement('div');
-    bar.className = 'tabs';
-    bar.append(...shopTabs('arms', () => {}));
-    $('dsShop').replaceChildren(bar, ...picker.arms());
+    $('dsShopTabs').replaceChildren(...shopTabs('arms', () => {}));
+    $('dsShop').replaceChildren(...picker.arms());
   };
   draw();
+  renderHead($('dsShopHead'), 'shop', () => {});
   // 「チップ」の棚（特殊チップ。読みチップは最初から全部持っているので並ばない、ADR-176）
   const shelf = () => $('dsShelf').replaceChildren(...condShelf(shop, shelf, () => false));
   shelf();
