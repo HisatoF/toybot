@@ -275,3 +275,15 @@ body.ds {
   font-size: var(--fs-xs);
   text-align: center;
 }
+
+/* 店の見た目の見本（ADR-227）: 見出しと棚を板の幅いっぱいに */
+.ds-shoplook {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.ds-shoplook .gpanel {
+  max-width: none;
+  border-left: 0;
+  box-shadow: none;
+}
