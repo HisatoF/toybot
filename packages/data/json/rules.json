@@ -139,8 +139,7 @@
     "closeRange": 120,
     "closeMul": 1.15,
     "armWait": 20,
-    "blinkFace": true,
-    "lungeTurn": 5
+    "carry": true
   },
   "drive": {
     "back": 0.55,
