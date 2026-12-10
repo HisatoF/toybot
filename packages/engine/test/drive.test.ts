@@ -148,7 +148,7 @@ describe('車体の向きとバック（試合の中で）', () => {
     expect((off.F[0].a as unknown[]).length).toBe(20);
   });
 
-  it('基本は前進: 総当たりの一部で、バックの時間は試合のごく一部（5% 未満）。向きを変えずに下がるのはさらに少ない', () => {
+  it('基本は前進: 総当たりの一部で、バックの時間は試合のごく一部（10% 未満）。向きを変えずに下がるのはさらに少ない', () => {
     let back = 0,
       rev = 0,
       secs = 0;
@@ -162,7 +162,8 @@ describe('車体の向きとバック（試合の中で）', () => {
           secs += r.t;
         }
       }
-    expect(back / secs).toBeLessThan(0.05);
+    // 車輪は旋回半径でしか向きを変えられない（ADR-229）ので、向きを変え終わるまでのバックが少し長い
+    expect(back / secs).toBeLessThan(0.1);
     expect(rev / secs).toBeLessThan(0.03);
     // 廃止ではない: 短い直しのバックは起きている
     expect(rev).toBeGreaterThan(0);

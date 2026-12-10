@@ -16,3 +16,17 @@ export function segBlocked(ax: number, ay: number, bx: number, by: number, obs: 
   }
   return false;
 }
+
+/**
+ * 爆風の陰（ADR-229）: 爆発の真ん中 (ax,ay) から (bx,by) までの間を、障害物がさえぎるか。
+ * 爆発が当たった障害物（真ん中がその縁の中・すぐ外）は数えない（その面から外へ広がる）
+ */
+export function blastShadow(ax: number, ay: number, bx: number, by: number, obs: readonly Obstacle[]): boolean {
+  return segBlocked(
+    ax,
+    ay,
+    bx,
+    by,
+    obs.filter(([cx, cy, r]) => Math.hypot(ax - cx, ay - cy) > r + 12),
+  );
+}

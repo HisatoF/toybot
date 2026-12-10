@@ -2,7 +2,7 @@
 // 種類の判定・置く・フェーズ5で動かす、のどれもこのファイルだけで済むようにする
 import type { Part } from '@toybot/types';
 import { hurt, launchUp, spawn } from './combat';
-import { clamp, segBlocked } from './geometry';
+import { blastShadow, clamp, segBlocked } from './geometry';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
 import { fireOn, ignite } from './fire';
@@ -72,7 +72,16 @@ export function placeDevice(ctx: World, me: Machine, en: Machine, ux: number, uy
       )
         [tx, ty] = [bx, by];
     }
-    ctx.turrets.push({ x: tx, y: ty, o: i, life: dv.dur, cd: 0.3, dv });
+    ctx.turrets.push({
+      x: tx,
+      y: ty,
+      o: i,
+      life: dv.dur,
+      cd: 0.3,
+      dv,
+      // 砲台は旋回の速さを持つ（ADR-229）。置いたときは相手の方を向く
+      ...(ctx.body?.turretTurn ? { face: Math.atan2(en.y - ty, en.x - tx) } : {}),
+    });
   }
 }
 
@@ -180,7 +189,11 @@ export function updateDevices(ctx: World): void {
           if (rec) E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
         }
       }
-      if (!(tg.airT > 0) && Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r)
+      if (
+        !(tg.airT > 0) &&
+        Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r &&
+        !(ctx.body && blastShadow(bo.x, bo.y, tg.x, tg.y, ctx.obs))
+      )
         hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), kind, 0, false, false, [bo.x, bo.y]);
     }
     if (ctx.loose.length) blastProps(ctx, bo.x, bo.y, bo.sb.radius);
@@ -210,6 +223,8 @@ export function updateDevices(ctx: World): void {
     const gap = Math.max(1, Math.round(ctx.burn!.every / dt));
     for (const m of M) {
       if (m.hp <= 0 || m.dodgeT > 0 || m.airT > 0 || ctx.fi < (m.burnAt ?? 0)) continue;
+      // 浮いているホバーは燃える地面の上を通れる（ぬかるみ・地雷と同じ。ADR-229）
+      if (ctx.body && m.s.p.legs.hover) continue;
       const f = fireOn(ctx, m);
       if (!f) continue;
       m.burnAt = ctx.fi + gap;
@@ -235,7 +250,7 @@ export function updateDevices(ctx: World): void {
       hurt(ctx, M[m.o], tg, dv.dmg, 'mine', 0, false, false, [m.x, m.y]);
       if (ctx.loose.length) blastProps(ctx, m.x, m.y, 30);
       // ばね床：踏んだ相手を浮かせる（癖パーツ）
-      if (dv.spring && tg.dodgeT <= 0) launchUp(ctx, M[m.o], tg, dv.spring, true);
+      if (dv.spring && tg.dodgeT <= 0) launchUp(ctx, M[m.o], tg, dv.spring, true, ctx.body ? [m.x, m.y] : undefined);
       if (rec)
         E.push({
           f: ctx.fi,
@@ -260,7 +275,7 @@ export function updateDevices(ctx: World): void {
     // 射程と見通しの中にいる敵を撃つ
     // タレットの狙いは、おとり人形が射程と見通しの中にあればそちら（ADR-212）
     const dc =
-      tu.cd <= 0 &&
+      (tu.cd <= 0 || tu.face !== undefined) &&
       ctx.decoys.find(
         (o) =>
           ctx.foes[tu.o].some((t) => sameTeam(o.o, t.i)) &&
@@ -269,14 +284,39 @@ export function updateDevices(ctx: World): void {
       );
     const tg =
       dc ||
-      (tu.cd <= 0 &&
+      ((tu.cd <= 0 || tu.face !== undefined) &&
         ctx.foes[tu.o].find(
           (t) =>
             !(ctx.team && t.hp <= 0) &&
             Math.hypot(t.x - tu.x, t.y - tu.y) <= tu.dv.range &&
             !segBlocked(tu.x, tu.y, t.x, t.y, ctx.solid),
         ));
-    if (tg) {
+    if (tg && tu.face !== undefined) {
+      // 旋回の速さで狙いへ回り、砲の線が相手に乗ってから、砲の向きへ撃つ（ADR-229）
+      const want = Math.atan2(tg.y - tu.y, tg.x - tu.x),
+        step = ctx.body!.turretTurn! * (Math.PI / 180) * dt;
+      let dd = want - tu.face;
+      dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+      tu.face = Math.abs(dd) <= step ? want : tu.face + Math.sign(dd) * step;
+      const off = Math.atan2(Math.sin(want - tu.face), Math.cos(want - tu.face)),
+        dist = Math.hypot(tg.x - tu.x, tg.y - tu.y),
+        r = 's' in tg ? tg.s.r : 12;
+      if (tu.cd <= 0 && Math.abs(Math.sin(off)) * dist <= r + (tu.dv.sh?.size ?? 0) && Math.cos(off) > 0) {
+        tu.cd = tu.dv.rate;
+        spawn(
+          ctx,
+          M[tu.o],
+          tu.x + Math.cos(tu.face) * dist,
+          tu.y + Math.sin(tu.face) * dist,
+          tu.dv,
+          tu.dv.dmg,
+          'turret',
+          false,
+          tu.x,
+          tu.y,
+        );
+      }
+    } else if (tg) {
       tu.cd = tu.dv.rate;
       spawn(ctx, M[tu.o], tg.x, tg.y, tu.dv, tu.dv.dmg, 'turret', false, tu.x, tu.y);
     }

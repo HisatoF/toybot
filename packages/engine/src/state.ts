@@ -245,6 +245,8 @@ export interface Turret extends Placed {
   life: number;
   cd: number;
   dv: ResolvedPart;
+  /** 砲の向き（rules.body.turretTurn があるときだけ。ADR-229） */
+  face?: number;
 }
 
 /** 時間差で落ちる・爆発するもの（ボム・上空攻撃） */

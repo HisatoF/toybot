@@ -111,7 +111,8 @@ export function moveMachines(ctx: World): void {
           uy = oy / od,
           into = me.vx * ux + me.vy * uy;
         // 衝撃で動く物（消しゴムなど）は、ぶつかってきた速さ（走り＋押され）のぶんだけ押される
-        if (ctx.loose.length) shoveProp(ctx, o, -ux, -uy, -(into + me.kbx * ux + me.kby * uy));
+        if (ctx.loose.length)
+          shoveProp(ctx, o, -ux, -uy, -(into + me.kbx * ux + me.kby * uy), ctx.body ? 1 / massMul(ctx, me) : 1);
         if (into < 0) {
           me.vx -= into * ux;
           me.vy -= into * uy;

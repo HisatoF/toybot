@@ -1,6 +1,6 @@
 // 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
 import { techDmg } from './tech-dmg';
-import { clamp } from './geometry';
+import { blastShadow, clamp } from './geometry';
 import { closeMul, faceMul, guardCovers } from './facing';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
@@ -80,7 +80,12 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
   const src = ctx.M[p.o];
   // 爆風は、届く所にいる敵の全員に当たる（味方には当たらない）
   for (const tg of ctx.foes[p.o])
-    if (!(ctx.team && tg.hp <= 0) && !(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
+    if (
+      !(ctx.team && tg.hp <= 0) &&
+      !(tg.airT > 0) &&
+      Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r &&
+      !(ctx.body && blastShadow(x, y, tg.x, tg.y, ctx.obs))
+    )
       hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y], true);
   if (ctx.loose.length) blastProps(ctx, x, y, p.splash);
   if (ctx.brk.length) blastBreak(ctx, x, y, p.splash, p.dmg, p.o);
@@ -105,9 +110,16 @@ const SHOVE_SEC = 0.6;
 /**
  * 相手を浮かせる（うちあげアーム・ばね床）。浮いている間は動けず、地上向きの弾が当たらない。
  * 重さの差で飛ぶ向きと距離が変わる（rules.ringOut.throw）: 軽い相手ほど遠くへ飛び、自分より重い相手はあまり動かず、打ち上げた側が反動で下がる。
- * byDevice = 置いた物（ばね床）で浮かせた（決まった重さの物として数え、反動はない）
+ * byDevice = 置いた物（ばね床）で浮かせた（決まった重さの物として数え、反動はない）。at = その置いた物の位置（飛ぶ向きはそこから離れる向き。ADR-229）
  */
-export function launchUp(ctx: World, src: Machine, en: Machine, t: number, byDevice = false) {
+export function launchUp(
+  ctx: World,
+  src: Machine,
+  en: Machine,
+  t: number,
+  byDevice = false,
+  at?: readonly [number, number],
+) {
   // どっしりアンカーで止まっている間は浮かない（ADR-218）
   if (planted(en)) return;
   const TH = ctx.ringOut?.throw;
@@ -115,8 +127,10 @@ export function launchUp(ctx: World, src: Machine, en: Machine, t: number, byDev
     const from = byDevice ? (ctx.motion.knock?.refWeight ?? 45) : src.s.weight;
     const ratio = from / Math.max(1, en.s.weight),
       k = clamp(ratio, TH.min, TH.max);
-    const dx = en.x - src.x,
-      dy = en.y - src.y,
+    // ばね床は、床から離れる向きへ飛ばす（真上に乗っていたら、置いた本人から離れる向き）
+    const [ox, oy] = at && Math.hypot(en.x - at[0], en.y - at[1]) > 2 ? at : [src.x, src.y],
+      dx = en.x - ox,
+      dy = en.y - oy,
       d = Math.hypot(dx, dy) || 1;
     shove(ctx, en, dx / d, dy / d, TH.base * k, true);
     if (!byDevice && ratio < 1) shove(ctx, src, -dx / d, -dy / d, TH.base * TH.recoil * (1 / k - 1));

@@ -116,8 +116,9 @@ describe('チーム戦の守り: 自分を狙っているもう 1 台の敵も�
 
   it('もう 1 台の敵に反応した回避は、その敵に対して横へ動く', () => {
     const { ctx, M } = setup([{ if: 'ewind', do: 'dodge' }]);
-    // 真下の 3 番が踏み込んでくる（届く直前）
+    // 真下の 3 番が踏み込んでくる（届く直前）。回避は車体の真横へ出る（ADR-229）ので、車体を 3 番へ向けておく
     M[3].lungeT = 0.1;
+    M[0].head = Math.PI / 2;
     thinkAndSteer(ctx);
     expect(M[0].dodgeT).toBeGreaterThan(0);
     // 3 番は真下にいるので、横 = 左右。1 番（右）に対して横なら上下になる

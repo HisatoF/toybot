@@ -1,7 +1,7 @@
 // フェーズ1：判断と移動の向き
 import { pick, setRule, updateRangeConds, usable } from './chips';
 import { hurt, spawn } from './combat';
-import { clamp } from './geometry';
+import { blastShadow, clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
 import { avoidFire } from './fire';
@@ -115,6 +115,14 @@ export function thinkAndSteer(ctx: World): void {
           [sx, sy] = dfBy === en ? [ux, uy] : [(dfBy.x - me.x) / bd, (dfBy.y - me.y) / bd];
         me.dx = hn > 0.05 ? hand![0] / hn : -sy * me.dir;
         me.dy = hn > 0.05 ? hand![1] / hn : sx * me.dir;
+        // 回避ダッシュは車体の横の噴射口で出る（ADR-229）: 車体の真横（左か右の、行きたい側）へ
+        if (ctx.body && me.head !== undefined && !me.s.p.legs.blink) {
+          const px = -Math.sin(me.head),
+            py = Math.cos(me.head),
+            sd = Math.sign(me.dx * px + me.dy * py) || me.dir;
+          me.dx = px * sd;
+          me.dy = py * sd;
+        }
         me.evDodge = ctx.t;
         me.uses++;
         if (me.s.p.legs.blink) {
@@ -211,6 +219,8 @@ export function thinkAndSteer(ctx: World): void {
         for (const tg of ctx.foes[i]) {
           if ((ctx.team && tg.hp <= 0) || !(Math.hypot(tg.x - me.x, tg.y - me.y) <= J.rad + tg.s.r && tg.airT <= 0))
             continue;
+          // 衝撃波も障害物の陰には届かない（ADR-229）
+          if (ctx.body && blastShadow(me.x, me.y, tg.x, tg.y, ctx.obs)) continue;
           const save = tg.s.noKB;
           tg.s.noKB = false;
           hurt(ctx, me, tg, J.dmg, 'quake', J.kb, true);
@@ -249,7 +259,8 @@ export function thinkAndSteer(ctx: World): void {
       if (ctx.body && me.guard) mode = 'brace';
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
       // 燃える地面（ADR-208）: 作戦で動くマシンは、敵の火を避けて通り、中にいたら出る
-      if (!hand && ctx.fires.length) [vx, vy] = avoidFire(ctx, me, en, vx, vy);
+      // 浮いているホバーには火が効かないので避けない（ADR-229）
+      if (!hand && ctx.fires.length && !(ctx.body && me.s.p.legs.hover)) [vx, vy] = avoidFire(ctx, me, en, vx, vy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
     [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
@@ -261,6 +272,17 @@ export function thinkAndSteer(ctx: World): void {
     // 車体の向きとバック（ADR-205）: 進む向きへ車体を回し、車体の後ろへ進む間は遅くなる
     const h0 = me.head;
     sp *= drive(ctx, me, vx, vy, mode, ux, uy);
+    // 車輪・履帯は横へは進めない（ADR-229）: 進むのは車体の前か後ろだけ。ホバーは浮いているのでどの向きへも滑れる。
+    // 走る間は車体の前へ進みながら向きを変え（曲がる）、バックの間は後ろへ。構えの間は前後の分だけ
+    if (ctx.body && (mode === 'go' || mode === 'brace') && !me.s.p.legs.hover && me.head !== undefined && (vx || vy)) {
+      const n2 = Math.hypot(vx, vy),
+        c = Math.cos(me.head),
+        s = Math.sin(me.head),
+        along = vx * c + vy * s,
+        k = mode === 'brace' ? along : (me.backT ?? 0) > 0 ? -n2 : n2;
+      vx = c * k;
+      vy = s * k;
+    }
     // 踏み込みは車体の前へ突っ込む（ADR-229）。車体は相手へ切りながら（drive の dash）、進むのはいつも車体の前
     if (ctx.body && me.lungeT > 0 && mode === 'dash' && me.head !== undefined && (vx || vy)) {
       const n2 = Math.hypot(vx, vy);

@@ -8,11 +8,14 @@ import type { World } from './world';
 export function bankAim(ctx: World, me: Machine, en: Machine, maxLen: number): [number, number] | null {
   let best: [number, number] | null = null,
     bl = 1e9;
+  // 跳ね返る壁は、縮む柵の内では寄った柵（ADR-229。弾と同じ）
+  const lo = ctx.body && !ctx.fall ? ctx.edge : 0,
+    hi = 600 - lo;
   const mirrors: [number, number, number | null, number | null][] = [
-    [-en.x, en.y, 0, null],
-    [1200 - en.x, en.y, 600, null],
-    [en.x, -en.y, null, 0],
-    [en.x, 1200 - en.y, null, 600],
+    [2 * lo - en.x, en.y, lo, null],
+    [2 * hi - en.x, en.y, hi, null],
+    [en.x, 2 * lo - en.y, null, lo],
+    [en.x, 2 * hi - en.y, null, hi],
   ];
   for (const [mx, my, wx, wy] of mirrors) {
     let px: number, py: number;

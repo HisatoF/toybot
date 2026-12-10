@@ -34,7 +34,9 @@ export function fireOn(ctx: World, m: Machine): Fire | null {
 export function avoidFire(ctx: World, me: Machine, en: Machine, vx: number, vy: number): [number, number] {
   const w = me.s.p.main,
     rush = !!w.melee && me.act.mv === 'approach',
-    B = ctx.burn!.margin,
+    // 横へ進めない車輪・履帯（ADR-229）は、曲がり切れるよう早めに避け始める（旋回半径＋体の大きさの分だけ遠くから）
+    WR = ctx.body?.wheelR?.[me.b.legs],
+    B = ctx.burn!.margin + (ctx.body && !me.s.p.legs.hover ? me.s.r * (1 + (WR && me.s.size !== 'L' ? WR : 0)) : 0),
     lim = me.s.r + ctx.fall + ctx.edge + 1;
   for (const f of ctx.fires) {
     if (sameTeam(f.o, me.i)) continue;

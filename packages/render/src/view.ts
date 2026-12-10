@@ -403,7 +403,7 @@ export class BattleView {
     for (const q of f.tu) {
       const tu = q as number[];
       const tgt = nearFoe(snaps, tu[2], tu[0], tu[1]);
-      P.turret(tu, Math.atan2(tgt.y - tu[1], tgt.x - tu[0]));
+      P.turret(tu, tu[3] ?? Math.atan2(tgt.y - tu[1], tgt.x - tu[0]));
     }
     for (const q of f.bo) P.bomb(q as unknown[], i);
     for (const q of f.cf) P.chaff(q as unknown[], i);
