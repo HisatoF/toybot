@@ -84,6 +84,8 @@ export interface Machine {
   face?: number;
   /** 車体の向き（ラジアン、atan2(dy, dx)）。rules.drive があるときだけ持つ（ADR-205） */
   head?: number;
+  /** 背負い物（サブ武器）の回転台の向き。rules.body.subTurret があるときだけ持つ（ADR-229） */
+  sface?: number;
   /** 車体の後ろへ行きたい向きが続いている秒数（バックの長さ）と、車体を回し始めたときの回る向き */
   backT?: number;
   backSide?: number;

@@ -149,6 +149,8 @@ export interface MachineSnapshot {
   face: number | null;
   /** 車体の向き（ラジアン、atan2(dy, dx)）。車体の向きの規則（ADR-205）がある記録だけ。なければ null（描画が位置の変化から作る） */
   head: number | null;
+  /** 背負い物（サブ武器）の回転台の向き（ADR-229）。回転台のある記録だけ。なければ null（背負い物は車体に固定） */
+  sface: number | null;
   /** チーム戦だけ: いま狙っている相手の番号（readMachines が入れる。1 対 1 にはない） */
   target?: number;
 }
@@ -176,6 +178,7 @@ export function readMachine(t: readonly unknown[]): MachineSnapshot {
     aimLocked: !!t[18] && (t[18] as number[])[2] === 1,
     face: typeof t[19] === 'number' ? (t[19] as number) : null,
     head: typeof t[20] === 'number' ? (t[20] as number) : null,
+    sface: typeof t[21] === 'number' ? (t[21] as number) : null,
   };
 }
 

@@ -338,6 +338,8 @@ export class BattleView {
         aimAng = s.face + Math.atan2(Math.sin(f1 - s.face), Math.cos(f1 - s.face)) * u;
       }
       rig.turret.rotation.y = yaw(aimAng) - yaw(head);
+      if (rig.subPack && s.sface !== null)
+        rig.subPack.rotation.y = yaw(lerpAngle(s.sface, n.sface ?? s.sface, u)) - yaw(head);
       const fo = foeOf(snaps, k);
       this.guides[k]?.set(
         this.showAimGuide && !gone && post <= 0 && intro <= 0,
@@ -350,12 +352,15 @@ export class BattleView {
       // 撃った反動・被弾の光り
       let recoil = 0,
         flash = 0;
-      // 近接の武器（見た目の表の strike）は、振った瞬間に砲身ごと前へ突き出す（杭が打ち込まれて見える）
-      const strike = !!MAIN_LOOKS[this.match!.builds[k].main]?.strike;
+      // 近接の武器（見た目の表の strike）は、振った瞬間に砲身ごと前へ突き出す。長さは腕の先が相手の体に届くまで（当たりは腕の先が触れたとき。ADR-229）
+      const look = MAIN_LOOKS[this.match!.builds[k].main],
+        strike = !!look?.strike,
+        reachOut =
+          Math.max(0.48, (Math.hypot(o.x - x, o.y - y) - this.match!.radii[fo]) / R - (look?.muzzle.x ?? 1.5)) / 0.3;
       this.recent(i, 6, (e, age) => {
         if (e.from === k && e.fire && (e.kind === 'main' || !e.kind)) recoil = Math.max(recoil, 1 - age);
         if (strike && e.from === k && e.kind === 'main' && !e.fire && !e.boom)
-          recoil = Math.min(recoil, -(1 - age) * 1.6);
+          recoil = Math.min(recoil, -(1 - age) * reachOut);
         if (e.hit && hitOf(e, N) === k) flash = Math.max(flash, 1 - age);
       });
       rig.barrel.position.x = -recoil * R * 0.3;

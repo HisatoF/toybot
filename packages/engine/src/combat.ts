@@ -1,7 +1,7 @@
 // 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
 import { techDmg } from './tech-dmg';
 import { clamp } from './geometry';
-import { closeMul, faceMul } from './facing';
+import { closeMul, faceMul, guardCovers } from './facing';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
 import { ignite, viaOf } from './fire';
@@ -174,7 +174,10 @@ export function hurt(
   let blk = 0;
   // 盾を貫く一撃（pierce）は、構えていても減らず、読み勝ちにもならない
   const pierce = kind === 'main' && !!src.s.p.main.pierce;
-  if (tgt.guard && kind !== 'mine' && !pierce && !burn) {
+  // 盾は車体の前だけ守る（ADR-229）。横・後ろから来た傷は構えていても通る
+  const fx = from ? from[0] : src.x,
+    fy = from ? from[1] : src.y;
+  if (tgt.guard && kind !== 'mine' && !pierce && !burn && guardCovers(ctx, tgt, fx, fy)) {
     blk = dmg * (1 - tgt.s.p.defense.guard);
     if (telegraphed) {
       tgt.reads++;
@@ -288,9 +291,14 @@ export function hurt(
   }
   // 押されない車体も、浮いている間は踏ん張れない
   if (kb && (!tgt.s.noKB || tgt.airT > 0)) {
-    const ddx = tgt.x - src.x,
-      ddy = tgt.y - src.y,
-      d = Math.hypot(ddx, ddy) || 1;
+    // 押される向きは傷が来た所から（ADR-229: 爆発の中心・弾の進む向き・地雷）。来た所が体の真ん中に近すぎるときは撃った側から
+    let ddx = tgt.x - src.x,
+      ddy = tgt.y - src.y;
+    if (ctx.body && from && Math.hypot(tgt.x - fx, tgt.y - fy) >= tgt.s.r * 0.25) {
+      ddx = tgt.x - fx;
+      ddy = tgt.y - fy;
+    }
+    const d = Math.hypot(ddx, ddy) || 1;
     // 位置を飛ばさず滑らせる。毎フレーム exp(-kbDecay·dt) 倍に減るとき、押される距離の合計が kb になる速さ
     const v = (kb * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
     tgt.kbx += (ddx / d) * v;

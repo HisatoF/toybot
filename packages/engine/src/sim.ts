@@ -194,6 +194,8 @@ export function createBattle(
     if (data.rules.facing) m.face = i & 1 ? Math.PI : 0;
     // 車体の向き（ADR-205）: 始めは相手の方を向く
     if (data.rules.drive) m.head = i & 1 ? Math.PI : 0;
+    // 背負い物の回転台（ADR-229）: 始めは相手の方を向く
+    if (data.rules.body?.subTurret && data.rules.facing) m.sface = i & 1 ? Math.PI : 0;
     return m;
   };
   const M = (mates ? [A, Bb, mates[0], mates[1]] : [A, Bb]).map(mk),
@@ -239,6 +241,7 @@ export function createBattle(
     shrink: stage.shrink ?? null,
     edge: 0,
     facing: data.rules.facing ?? null,
+    body: data.rules.body ?? null,
     drive: data.rules.drive ?? null,
     push: data.rules.push ?? null,
     rails: {

@@ -52,9 +52,10 @@ describe('サイズの技', () => {
 
   it('砲撃態勢: 押されてきたら止まり、受ける傷が減る', () => {
     let seen = 0;
-    // 押される相手が要る。腕が車体に乗ってから（ADR-228）ドスコイはバラバラにほぼ押されないので、カクレンボを相手にする
+    // 押される相手が要る。腕が車体に乗ってから（ADR-228）ドスコイはバラバラにほぼ押されず、
+    // 物としての本来の動き（ADR-229）からはカクレンボにも押されないので、ピョンタを相手にする
     for (let seed = 1; seed <= 30 && seen < 2; seed++) {
-      const r = sim(GAME_DATA, { ...L, special: 'siege' }, npc('カクレンボ'), 'open', seed, true);
+      const r = sim(GAME_DATA, { ...L, special: 'siege' }, npc('ピョンタ'), 'open', seed, true);
       const on = evs(r, 'siege', 0) as unknown as { f: number; dur: number }[];
       if (!on.length) continue;
       seen++;

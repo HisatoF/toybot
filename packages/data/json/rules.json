@@ -130,6 +130,10 @@
     "shot": 5,
     "max": 320
   },
+  "body": {
+    "guardDeg": 90,
+    "subTurret": true
+  },
   "facing": {
     "side": 1.25,
     "back": 1.45,

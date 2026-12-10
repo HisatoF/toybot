@@ -140,7 +140,8 @@ describe('車体の向きとバック（試合の中で）', () => {
   it('記録には車体の向きが入る（砲の向きの次）。規則がなければ入らない（今までの記録の形のまま）', () => {
     const on = sim(GAME_DATA, NPCS[0], NPCS[1], 'open', 3, true),
       off = sim(OFF, NPCS[0], NPCS[1], 'open', 3, true);
-    expect((on.F[0].a as unknown[]).length).toBe(21);
+    // 21 番目は背負い物の回転台の向き（ADR-229）
+    expect((on.F[0].a as unknown[]).length).toBe(22);
     // 始めは相手の方（左の台は右 = 0、右の台は左 = π）。最初のフレームで回るのは 1 フレーム分まで
     expect(Math.abs(on.F[0].a[20] as number)).toBeLessThan(0.4);
     expect(Math.PI - Math.abs(on.F[0].b[20] as number)).toBeLessThan(0.4);

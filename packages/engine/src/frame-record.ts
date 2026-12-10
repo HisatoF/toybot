@@ -54,7 +54,12 @@ export function recordFrame(ctx: World): void {
       // 砲の向き（向きと背後、ADR-169）と車体の向き（ADR-205）。規則がないときは入れない（今までの記録の形のまま）。
       // 車体の向きだけがある記録は、砲の向きの所を null で埋める
       ...(m.head !== undefined
-        ? [m.face !== undefined ? round3(m.face) : null, round3(m.head)]
+        ? [
+            m.face !== undefined ? round3(m.face) : null,
+            round3(m.head),
+            // 背負い物の回転台の向き（ADR-229）。回転台のない記録には入れない
+            ...(m.sface !== undefined ? [round3(m.sface)] : []),
+          ]
         : m.face !== undefined
           ? [round3(m.face)]
           : []),

@@ -55,7 +55,25 @@ export function placeDevice(ctx: World, me: Machine, en: Machine, ux: number, uy
       o: i,
       life: dv.dur,
     });
-  } else ctx.turrets.push({ x: me.x, y: me.y, o: i, life: dv.dur, cd: 0.3, dv });
+  } else {
+    // 砲台は車体の後ろへ降ろす（ADR-229。自分の体と重ねない）。場の外・障害物の中になるときは足元
+    let tx = me.x,
+      ty = me.y;
+    if (ctx.body && me.head !== undefined) {
+      const L = me.s.r + 10,
+        bx = me.x - Math.cos(me.head) * L,
+        by = me.y - Math.sin(me.head) * L;
+      if (
+        bx >= 20 &&
+        bx <= 580 &&
+        by >= 20 &&
+        by <= 580 &&
+        !ctx.obs.some(([cx, cy, cr]) => Math.hypot(bx - cx, by - cy) < cr + 6)
+      )
+        [tx, ty] = [bx, by];
+    }
+    ctx.turrets.push({ x: tx, y: ty, o: i, life: dv.dur, cd: 0.3, dv });
+  }
 }
 
 /**

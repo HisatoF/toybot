@@ -196,9 +196,9 @@ describe('発射角制約: 全発射経路', () => {
   });
 
   // #64で発射角統一済み。全経路が制約を通ることを固定する。
-  it('サブ武器も、砲の向きの外では撃たない', () => {
+  it('サブ武器（背負い物）は、背負い物の向きの外では撃たない（ADR-229）', () => {
     const { b, M } = duel(build({ main: 'hammer', sub: 'missile' }));
-    M[0].face = Math.PI;
+    M[0].head = M[0].sface = Math.PI;
     M[0].scd = 0;
     run(b, 1);
     expect(M[0].shots).toBe(0);
@@ -232,7 +232,7 @@ describe('発射角制約: 全発射経路', () => {
     expect(M[0].shots).toBe(0);
   });
 
-  it('締めの一発も、砲の向きの外では出ない', () => {
+  it('締めの一発も、背負い物の向きの外では出ない（ADR-229）', () => {
     const { b, M } = duel(
       build({
         main: 'hammer',
@@ -240,7 +240,7 @@ describe('発射角制約: 全発射経路', () => {
         chips: { mv: [{ if: 'always', do: 'hold' }], at: [{ if: 'always', do: 'finish' }], df: [] },
       }),
     );
-    M[0].face = Math.PI;
+    M[0].head = M[0].sface = Math.PI;
     M[0].scd = 0;
     stepBattle(b, HOLD);
     expect(M[0].shots).toBe(0);
