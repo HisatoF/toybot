@@ -13,6 +13,8 @@ import {
   buyItem,
   enchantLoot,
   scrapLoot,
+  tradeLockFor,
+  verifyRecord,
   type Ticket,
 } from '../src/index';
 import { ServerError } from '../src/accounts';
@@ -65,6 +67,23 @@ describe('一人遊びの確かめ（ADR-125・126）', () => {
     expect(status(() => submitSolo(store, me, tickets[1]!.id, on(LEAGUES[0]!.stage, tickets[1]!), 'league'))).toBe(200);
     // フリー対戦はステージを問わない
     expect(status(() => submitSolo(store, me, tickets[2]!.id, on(other, tickets[2]!), 'free'))).toBe(200);
+  });
+
+  it('チーム戦（2 対 2）の記録は、相棒ごと計算し直して確かめられる。ただし 1 対 1 の試合としては受け取らない（ADR-196）', () => {
+    const { store, me, tickets } = setup();
+    const t = tickets[0]!;
+    const opp = firstOpp(),
+      mates: [Build, Build] = [npc(LEAGUES[0]!.npcs[1]!), npc(LEAGUES[0]!.npcs[2]!)];
+    const input = { engineVersion: ENGINE_VERSION, a: DEFAULT_BUILD, b: opp, stage: 'open', seed: t.seed, mates };
+    const x = sim(GAME_DATA, DEFAULT_BUILD, opp, 'open', t.seed, false, undefined, mates);
+    const rec = createRecord(input, x);
+    expect(verifyRecord(rec)).toEqual({ ok: true });
+    // 結果を書き換えた記録・相棒の構成が壊れた記録は通らない
+    expect(verifyRecord({ ...rec, result: { ...rec.result, win: x.win === 0 ? 1 : 0 } }).ok).toBe(false);
+    const bad = { ...mates[0], main: 'ない武器' } as Build;
+    expect(verifyRecord({ ...rec, input: { ...input, mates: [bad, mates[1]] } }).ok).toBe(false);
+    // 賞金の出る試合としては送れない
+    expect(status(() => submitSolo(store, me, t.id, rec, 'free'))).toBe(400);
   });
 
   it('試合券は上限まで補われ、使うまで同じものが返る', () => {
@@ -190,5 +209,36 @@ describe('一人遊びの確かめ（ADR-125・126）', () => {
     const s2 = scrapLoot(store, me, 1);
     expect(s2.wallet.loot).toEqual([]);
     expect(s2.wallet.shards).toBe(9 - SHOP.craft!.cost.shards + 1);
+  });
+});
+
+describe('星のリーグの確かめ（ADR-217）', () => {
+  it('星のリーグでは相手を選べる。昇格戦は星がたまるまで断る', () => {
+    const { store, me, tickets } = setup();
+    const rc = LEAGUES.findIndex((l) => l.key === 'rc');
+    const lg = LEAGUES[rc]!;
+    const acc = store.accountById(me)!;
+    store.setSave(me, { ...acc.save, progress: { league: rc, beaten: 0, lostTo: null } });
+    const on = (name: string, t: Ticket) =>
+      createRecord(
+        { engineVersion: ENGINE_VERSION, a: DEFAULT_BUILD, b: npc(name), stage: lg.stage, seed: t.seed },
+        sim(GAME_DATA, DEFAULT_BUILD, npc(name), lg.stage, t.seed, false),
+      );
+    // 並びの 3 人目でも挑める
+    const third = lg.npcs[2]!;
+    expect(status(() => submitSolo(store, me, tickets[0]!.id, on(third, tickets[0]!), 'league'))).toBe(200);
+    // 昇格戦（最後の相手）は、星が足りないうちは断る
+    const boss = lg.npcs[lg.npcs.length - 1]!;
+    expect(status(() => submitSolo(store, me, tickets[1]!.id, on(boss, tickets[1]!), 'league'))).toBe(400);
+  });
+});
+
+describe('固定シールの交換（ADR-219）', () => {
+  it('かけらが足りれば 1 枚、足りなければ断る', () => {
+    const { store, me } = setup();
+    const acc = store.accountById(me)!;
+    expect(status(() => tradeLockFor(store, me))).toBe(409);
+    store.setSave(me, { ...acc.save, wallet: { ...acc.save.wallet, shards: 30 } });
+    expect(tradeLockFor(store, me).wallet).toMatchObject({ shards: 0, locks: 1 });
   });
 });

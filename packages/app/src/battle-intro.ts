@@ -1,24 +1,35 @@
 /**
- * 試合前の VS の札（名前・大きさ・ステージ）。試合の画面（battle.ts）から呼ぶ。
+ * 試合前の VS の札（名前・ステージ）。試合の画面（battle.ts）から呼ぶ。
  */
-import type { Build } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
+import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
-import { frameName, getLang, stageName, t } from './i18n';
+import { npcName, stageName, t } from './i18n';
 
-/** el の中身を、この試合の VS の札に書き換える。names = 2 台の名前（表示用）、mood = 机の上の時間帯 */
+/** 左右の名前（表示用）。チーム戦は「自分 ＆ 相棒」の形で 1 行にする。mine = A が自分、mateMine = A の相棒も自分 */
+export function namesOf(rec: BattleRecord, mine: boolean, mateMine: boolean): [string, string] {
+  const { a, b, mates } = rec.input;
+  const mate = (k: 0 | 1) => (k === 0 && mateMine ? mates![0].name : npcName(mates![k].name));
+  const nm = (x: Build, k: 0 | 1) => (mine && k === 0 ? x.name : npcName(x.name)) + (mates ? ` ＆ ${mate(k)}` : '');
+  return [nm(a, 0), nm(b, 1)];
+}
+
+/**
+ * el の中身を、この試合の VS の札に書き換える。names = 左右の名前（表示用）、mood = 机の上の時間帯。
+ * チーム戦の名前（「自分 ＆ 相棒」）は 2 行に分ける（自分のマシンの名前は長く付けられるので、1 行では切れる）
+ */
 export function fillIntro(el: HTMLElement, rec: BattleRecord, names: [string, string], mood: number): void {
   const [na, nb] = names;
-  const side = (cls: string, name: string, b: Build) => {
+  const side = (cls: string, name: string) => {
     const d = document.createElement('div');
-    d.className = `iside ${cls}`;
-    const n = document.createElement('b');
-    n.textContent = name;
-    const s = document.createElement('span');
-    // 大きさと、相手の型の一言（どう戦ってくるか。日本語のデータだけなので、英語では出さない）
-    const tip = b.tip && getLang() !== 'en' ? ` · ${b.tip}` : '';
-    s.textContent = frameName(b.frame, GAME_DATA.frames[b.frame].name) + tip;
-    d.append(n, s);
+    const parts = name.split(' ＆ ');
+    d.className = `iside ${cls}` + (parts.length > 1 ? ' duo' : '');
+    // 名前だけ（大きさの名前・相手の型の一言は付けない、ADR-202）
+    parts.forEach((p, i) => {
+      const n = document.createElement('b');
+      n.textContent = (i ? '＆ ' : '') + p;
+      d.append(n);
+    });
     return d;
   };
   const vs = document.createElement('div');
@@ -38,6 +49,6 @@ export function fillIntro(el: HTMLElement, rec: BattleRecord, names: [string, st
   const skip = document.createElement('div');
   skip.className = 'iskip';
   skip.textContent = t('skip');
-  el.replaceChildren(side('a', na, rec.input.a), vs, side('b', nb, rec.input.b), st, go, skip);
+  el.replaceChildren(side('a', na), vs, side('b', nb), st, go, skip);
   el.classList.remove('go');
 }

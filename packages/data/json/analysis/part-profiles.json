@@ -465,6 +465,77 @@
       "range"
     ]
   },
+  "main.mortar": {
+    "role": "山なりの一斉砲撃。物陰ごしに、狙った所の周りへ3発を落とす",
+    "strengths": [
+      "3発が半径55の円の中に落ち、止まっている相手・遅い相手（L・履帯）には2〜3発当たる",
+      "障害物を越えるので、物陰に隠れる相手に届き、自分は物陰から撃てる",
+      "チーム戦では、固まった敵をまとめて巻き込める"
+    ],
+    "weaknesses": [
+      "落ちるまで0.9秒かかり、落ちる所が床に見える。速い相手（S・回避）は外へ出られる",
+      "再使用3秒と手数が少ない。外すと間が空く",
+      "空中の相手には当たらない"
+    ],
+    "goodVs": [
+      "frame.L",
+      "treads",
+      "stage.blocks"
+    ],
+    "badVs": [
+      "frame.S",
+      "evasive"
+    ],
+    "synergy": [
+      "sub.net",
+      "sub.wire",
+      "device.magnet"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "delay",
+      "radius",
+      "salvo",
+      "scatter"
+    ]
+  },
+  "main.fireball": {
+    "role": "着弾した所を3秒燃やす火の玉。相手を、今いる所から追い出す",
+    "strengths": [
+      "炎の傷は装甲と構えで減らない。足の遅い相手（L・履帯）と、構えて動かない相手を削れる",
+      "燃えている所には相手が入ってこないので、物陰や隅から追い出せる",
+      "近接で詰める相手は、殴るために炎を踏んで来る。自分の手前を燃やしておくと、寄るたびに焼ける",
+      "1.7秒ごとに撃てるので、炎を2つ重ねて場を狭められる"
+    ],
+    "weaknesses": [
+      "直に当たる傷は14と小さい。速い相手（S）は炎からすぐ出るので削りきれない",
+      "回避の無敵の間と、跳んでいる間は炎の傷を受けない"
+    ],
+    "goodVs": [
+      "frame.L",
+      "treads",
+      "guard",
+      "armor",
+      "melee"
+    ],
+    "badVs": [
+      "frame.S",
+      "evasive"
+    ],
+    "synergy": [
+      "sub.net",
+      "sub.wire",
+      "device.magnet"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "burn",
+      "splash",
+      "range"
+    ]
+  },
   "sub.bomb": {
     "role": "足元に置く時間差の爆弾。障害物を越える",
     "strengths": [
@@ -895,6 +966,76 @@
     "knobs": [
       "hack",
       "cd"
+    ]
+  },
+  "sub.firebomb": {
+    "role": "投げ込んで、広い炎を3秒残す。どの主武器にも「場を狭める手」を足す",
+    "strengths": [
+      "半径52の炎が3秒残る。障害物を越えるので、物陰に隠れる相手を追い出せる",
+      "炎の傷は装甲と構えで減らない",
+      "足の遅い相手（L・履帯）は、炎から出るまでに何度も焼ける"
+    ],
+    "weaknesses": [
+      "爆発そのものは12と小さい",
+      "再使用5秒と遅い",
+      "速い相手・回避を持つ相手は炎をすぐ抜ける。広場では逃げ場が多い"
+    ],
+    "goodVs": [
+      "frame.L",
+      "treads",
+      "stage.blocks",
+      "guard"
+    ],
+    "badVs": [
+      "frame.S",
+      "evasive",
+      "stage.open"
+    ],
+    "synergy": [
+      "main.hammer",
+      "main.cannon",
+      "device.magnet"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "delay",
+      "radius",
+      "burn"
+    ]
+  },
+  "sub.clusterbomb": {
+    "role": "投げ込んで爆発し、子爆弾を周りにばらまく。逃げた先まで爆発で押さえる",
+    "concept": "クラスター爆弾は追加",
+    "strengths": [
+      "最初の爆発（半径36）から離れても、周りの輪（半径60）に子爆弾6個が落ちる。足の遅い相手（L・履帯）は輪の外まで出られない",
+      "障害物を越える。物陰に隠れる相手に届き、出てきた先も押さえる",
+      "敵が固まっていると、まとめて当たる"
+    ],
+    "weaknesses": [
+      "1個ずつの傷は小さい（最初の爆発14・子爆弾7）。装甲は1発ごとに傷を減らすので、1発あたりは通りにくい",
+      "速い相手（S）は、子爆弾が落ちる前に輪の外まで走り抜ける。広場では逃げ場が多い",
+      "回避ダッシュの無敵でかわせる。再使用4.5秒と遅い。空中の相手には当たらない"
+    ],
+    "goodVs": [
+      "frame.L",
+      "treads"
+    ],
+    "badVs": [
+      "frame.S",
+      "evasive",
+      "stage.open"
+    ],
+    "synergy": [
+      "main.mortar",
+      "main.cannon"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "delay",
+      "radius",
+      "bomblets"
     ]
   },
   "device.mine": {
@@ -1434,6 +1575,173 @@
       "armor",
       "mul",
       "w"
+    ]
+  },
+  "main.mist": {
+    "role": "ごく近くで広く吹きつける霧。回避で逃げる相手への返し手",
+    "strengths": [
+      "霧は回避の最中でもかわせない",
+      "扇が広く、近ければ速い相手にも当たる"
+    ],
+    "weaknesses": [
+      "射程140と短く、届く前に削られる",
+      "1粒6と小さく、装甲（M・L・アーマー）に弱い"
+    ],
+    "goodVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "badVs": [
+      "armor",
+      "frame.L",
+      "ranged"
+    ],
+    "synergy": [
+      "device.mud",
+      "device.magnet",
+      "sub.net"
+    ],
+    "knobs": [
+      "range",
+      "dmg",
+      "cd"
+    ]
+  },
+  "device.mud": {
+    "role": "相手の足もとをぬかるみにして、速さと回避を奪う。自分も沈むので、待ち構える組の道具",
+    "strengths": [
+      "中にいる間は速さ半分・回避できない",
+      "速い S や回避の組の足を止める"
+    ],
+    "weaknesses": [
+      "自分も沈む（自分から攻めこむ組には向かない）",
+      "浮いている相手・ホバーには効かない",
+      "設置チップがないと置かれない"
+    ],
+    "goodVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "badVs": [
+      "hover"
+    ],
+    "synergy": [
+      "main.cannon",
+      "main.mist",
+      "main.rifle"
+    ],
+    "knobs": [
+      "dur",
+      "cd"
+    ]
+  },
+  "legs.anchor": {
+    "role": "止まって受けると押されず浮かされず、傷も減る足。動き出しがとても遅い",
+    "strengths": [
+      "止まっている間は押されない・浮かされない",
+      "止まっている間の傷は0.7倍"
+    ],
+    "weaknesses": [
+      "動き出しがとても遅く、回り込まれる",
+      "回避がない"
+    ],
+    "goodVs": [
+      "melee",
+      "frame.L"
+    ],
+    "badVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "synergy": [
+      "main.cannon",
+      "main.mortar",
+      "device.turret"
+    ],
+    "knobs": [
+      "mul",
+      "acc"
+    ]
+  },
+  "defense.sponge": {
+    "role": "爆風を吸う、やわらかい守り。爆発の組への返し手で、直撃には弱い",
+    "strengths": [
+      "爆発・地雷・山なりの砲撃の傷が半分"
+    ],
+    "weaknesses": [
+      "弾・近接の直撃は1.2倍受ける",
+      "構えも装甲の上乗せもない"
+    ],
+    "goodVs": [
+      "device"
+    ],
+    "badVs": [
+      "melee",
+      "ranged"
+    ],
+    "synergy": [
+      "legs.dash"
+    ],
+    "knobs": [
+      "w"
+    ]
+  },
+  "main.underdog": {
+    "role": "負けているほど強くなる逆転の砲。勝っている間はかなり弱い（予想専用、強みと弱みを強めた品）",
+    "strengths": [
+      "耐久の割合が4割負けていると威力1.8倍",
+      "重い一発なので装甲にも通る"
+    ],
+    "weaknesses": [
+      "勝っている間は0.6倍で、押し切れない",
+      "先に削られないと強くならない"
+    ],
+    "goodVs": [
+      "armor",
+      "frame.L",
+      "guard"
+    ],
+    "badVs": [
+      "evasive",
+      "frame.S"
+    ],
+    "synergy": [
+      "defense.armor",
+      "defense.plate",
+      "legs.treads"
+    ],
+    "knobs": [
+      "dmg",
+      "cd",
+      "range"
+    ]
+  },
+  "sub.glare": {
+    "role": "当てた相手の次の溜めをのばして、読みやすくする札（予想専用、強みと弱みを強めた品）",
+    "strengths": [
+      "溜めが0.7秒のびるので、回避と構えが間に合う",
+      "狙い撃ち・踏み込み・跳躍・設置のどれにも効く"
+    ],
+    "weaknesses": [
+      "札の傷はほぼない",
+      "溜めのない相手（連射・ばらまき）には効かない",
+      "撃ち直しまで5秒"
+    ],
+    "goodVs": [
+      "melee",
+      "guard"
+    ],
+    "badVs": [
+      "ranged"
+    ],
+    "synergy": [
+      "defense.shield",
+      "legs.dash",
+      "legs.blink"
+    ],
+    "knobs": [
+      "cd",
+      "range"
     ]
   }
 }

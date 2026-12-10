@@ -20,6 +20,16 @@
       170,
       200,
       240
+    ],
+    "star": [
+      0,
+      0,
+      150,
+      200,
+      160,
+      180,
+      200,
+      240
     ]
   },
   "items": {
@@ -259,7 +269,7 @@
     },
     "special.keen": {
       "price": 450,
-      "league": 3
+      "league": 5
     },
     "special.steady": {
       "price": 350,
@@ -271,11 +281,11 @@
     },
     "special.late": {
       "price": 450,
-      "league": 2
+      "league": 4
     },
     "special.grit": {
       "price": 450,
-      "league": 3
+      "league": 5
     },
     "special.counter": {
       "price": 350,
@@ -287,19 +297,19 @@
     },
     "special.rage": {
       "price": 400,
-      "league": 2
+      "league": 4
     },
     "special.windbreak": {
       "price": 400,
-      "league": 2
+      "league": 4
     },
     "special.skyhunt": {
       "price": 450,
-      "league": 3
+      "league": 6
     },
     "special.trap": {
       "price": 450,
-      "league": 3
+      "league": 6
     },
     "main.peagun": {
       "price": 350,
@@ -315,7 +325,65 @@
     },
     "chassis.ironfort": {
       "price": 600,
-      "league": 3
+      "league": 7
+    },
+    "main.fireball": {
+      "price": 350,
+      "league": 1
+    },
+    "sub.firebomb": {
+      "price": 300,
+      "league": 1
+    },
+    "sub.clusterbomb": {
+      "price": 450,
+      "league": 2
+    },
+    "main.mortar": {
+      "price": 450,
+      "league": 2
+    },
+    "special.drift": {
+      "price": 450,
+      "league": 2
+    },
+    "special.siege": {
+      "price": 450,
+      "league": 2
+    },
+    "special.adapt": {
+      "price": 450,
+      "league": 2
+    },
+    "device.mud": {
+      "price": 0,
+      "league": 4,
+      "reward": 4
+    },
+    "main.mist": {
+      "price": 0,
+      "league": 5,
+      "reward": 5
+    },
+    "chassis.spongecar": {
+      "price": 0,
+      "league": 6,
+      "reward": 6
+    },
+    "chassis.anchordozer": {
+      "price": 0,
+      "league": 7,
+      "reward": 7
+    },
+    "main.underdog": {
+      "price": 0,
+      "league": 0,
+      "points": 400
+    },
+    "sub.glare": {
+      "price": 0,
+      "league": 0,
+      "points": 250
     }
   },
   "craft": {
@@ -336,7 +404,96 @@
     },
     "statMin": 0.05,
     "statMax": 0.15,
-    "maxQuirks": 3
+    "maxQuirks": 3,
+    "lockShards": 30
   },
-  "specialRoll": 120
+  "specialRoll": 120,
+  "starBonus": {
+    "every": 5,
+    "shards": 2,
+    "fullLocks": 1
+  },
+  "rankCoinsPerDay": 3,
+  "predict": {
+    "base": 10,
+    "max": 100,
+    "minVotes": 5,
+    "titles": [
+      {
+        "key": "seer",
+        "top": 1
+      },
+      {
+        "key": "sharp",
+        "pct": 10
+      },
+      {
+        "key": "reader",
+        "pct": 30
+      }
+    ]
+  },
+  "looks": {
+    "pat.wave": {
+      "price": 400
+    },
+    "pat.blotch": {
+      "price": 400
+    },
+    "em.paw": {
+      "price": 300
+    },
+    "em.rocket": {
+      "price": 300
+    },
+    "pat.sparkle": {
+      "points": 200
+    },
+    "em.trophy": {
+      "points": 150
+    },
+    "em.clover": {
+      "points": 100
+    }
+  },
+  "rankSeason": {
+    "weeks": 4,
+    "minGames": 10,
+    "tiers": [
+      {
+        "medal": "gold",
+        "top": 1
+      },
+      {
+        "medal": "silver",
+        "top": 2
+      },
+      {
+        "medal": "bronze",
+        "top": 3
+      }
+    ],
+    "places": [
+      {
+        "key": "top5",
+        "top": 5
+      },
+      {
+        "key": "top10",
+        "top": 10
+      },
+      {
+        "key": "top50",
+        "top": 50
+      },
+      {
+        "key": "top100",
+        "top": 100
+      },
+      {
+        "key": "top500",
+        "top": 500
+      }
+    ]
+  }
 }

@@ -2,6 +2,7 @@
 // 何をするかの判断は think.ts、どう動くかはここ
 import type { ActionKey, Obstacle } from '@toybot/types';
 import { clamp, segBlocked } from './geometry';
+import { backAng } from './facing';
 import { losOK } from './queries';
 import type { Machine } from './state';
 import type { World } from './world';
@@ -44,15 +45,30 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
   let vx = 0,
     vy = 0;
   // 向きと背後（ADR-169）: 回り込む・くっついて回るときは、相手の砲が向き直るのと逆の側へ回る（背後を取りに行く）
-  if (ctx.facing && en.face !== undefined && (mv === 'strafe' || mv === 'approach')) {
+  // 背後は車体のお尻（ADR-229）。決まりがなければ砲の向き
+  const enBack = backAng(ctx, en);
+  if (ctx.facing && enBack !== undefined && (mv === 'strafe' || mv === 'approach')) {
     const a = Math.atan2(me.y - en.y, me.x - en.x);
-    let df = (a - en.face) % (2 * Math.PI);
+    let df = (a - enBack) % (2 * Math.PI);
     if (df > Math.PI) df -= 2 * Math.PI;
     if (df < -Math.PI) df += 2 * Math.PI;
-    if (Math.abs(df) > 0.17) me.dir = df > 0 ? -1 : 1;
+    // 一度変えたら少しの間は変えない・真正面の近くでは変えない（回る向きが行き来して震えないように。ADR-188）
+    const S = MO.steady,
+      want = df > 0 ? -1 : 1;
+    if (!S) {
+      if (Math.abs(df) > 0.17) me.dir = want;
+    } else if (Math.abs(df) > S.faceDead && want !== me.dir && (me.sideT ?? 0) <= 0) {
+      me.dir = want;
+      me.sideT = S.faceHold;
+    }
   }
   // 見通しのない相手には、射程を保つ・回り込むは横へ回って見通しを取りに行く（障害物越しに撃てない武器だけ。ADR-128）
-  if ((mv === 'keep' || mv === 'strafe') && MO.flank && !(w.beam || w.curve || w.bounce) && !losOK(ctx, me, en)) {
+  if (
+    (mv === 'keep' || mv === 'strafe') &&
+    MO.flank &&
+    !(w.beam || w.curve || w.bounce || w.radius) &&
+    !losOK(ctx, me, en)
+  ) {
     const k = d > w.range * 0.6 ? MO.flank : 0;
     return [-uy * me.dir + ux * k, ux * me.dir + uy * k];
   }
@@ -66,8 +82,10 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
       if (MO.detour) [vx, vy] = detour(ctx, me, en, ux, uy);
     } else if (MO.closeDrift) {
       // くっついたら押し合って止まらず、相手の周りを横へ回る（張り付いたまま同じ踏み込みを繰り返さない。ADR-128）
-      vx = -uy * me.dir * MO.closeDrift;
-      vy = ux * me.dir * MO.closeDrift;
+      // 近接主武器は、自分の腕が相手へ向いている間だけ回る（腕より速く回って、腕が相手から外れたまま張り付かない。ADR-228）
+      const k = MO.closeDrift * armFollow(ctx, me, ux, uy);
+      vx = -uy * me.dir * k;
+      vy = ux * me.dir * k;
     }
   } else if (mv === 'retreat') {
     vx = -ux - uy * me.dir * 0.5;
@@ -88,7 +106,9 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     const side = MO.keepDrift * (1 - Math.abs(k));
     vx = ux * k - uy * me.dir * side;
     vy = uy * k + ux * me.dir * side;
-  } else if (mv === 'hide') {
+  } else if (mv === 'hide' && obs.length) {
+    // 隠れる物が全部壊れた後も、溜め・跳躍などの一気の動きの間は前の行動 hide が残る（作戦を選び直さない）。
+    // そのときは障害物を探さず、その場にとどまる（壊れる物のステージで落ちていた）
     let best: Obstacle | null = null,
       bd = 1e9;
     for (const o of obs) {
@@ -98,7 +118,6 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
         best = o;
       }
     }
-    // hide はステージに障害物があるときだけ選べる（usable）ので best は必ずある
     best = best!;
     const ex = best[0] - en.x,
       ey = best[1] - en.y,
@@ -162,7 +181,14 @@ function roomBehind(me: Machine, ux: number, uy: number, rim = 0): number {
  * rim = 場外のあるステージの「ふち」の幅。ふちの内側の線を壁として扱い、
  * ふちの中へ押し込まれたら、どの動きでも内へ戻る向きを足す（作戦に関係なく、自分でふちから出ようとする）
  */
-export function escapeWall(me: Machine, mv: ActionKey | null, vx: number, vy: number, rim = 0): [number, number] {
+export function escapeWall(
+  me: Machine,
+  mv: ActionKey | null,
+  vx: number,
+  vy: number,
+  rim = 0,
+  steady = false,
+): [number, number] {
   if (rim > 0) {
     // ふちの深くにいるほど強く、内へ戻る向きを足す（深さ 0〜1）
     const lim = me.s.r + rim,
@@ -180,15 +206,34 @@ export function escapeWall(me: Machine, mv: ActionKey | null, vx: number, vy: nu
   }
   // 壁に追い詰められたら壁沿いに逃げる（速いマシンが隅で捕まらないように）
   if (mv === 'retreat' || mv === 'keep') {
-    const W = me.s.r + 50 + rim;
-    if ((me.x < W && vx < 0) || (me.x > 600 - W && vx > 0)) {
-      vy += (vy >= 0 ? 1 : -1) * Math.abs(vx);
+    const W = me.s.r + 50 + rim,
+      px = (me.x < W && vx < 0) || (me.x > 600 - W && vx > 0),
+      py = (me.y < W && vy < 0) || (me.y > 600 - W && vy > 0);
+    // 壁に沿って逃げる向きは、その壁から離れるまで変えない（壁際で行ったり来たりしない。ADR-188）。
+    // 隅では、もう一方の壁から離れる向きへ逃げる
+    if (px) {
+      const sy = steady ? (me.slideY ??= me.y < W ? 1 : me.y > 600 - W ? -1 : vy >= 0 ? 1 : -1) : vy >= 0 ? 1 : -1;
+      vy = steady ? sy * (Math.abs(vy) + Math.abs(vx)) : vy + sy * Math.abs(vx);
       vx = 0;
-    }
-    if ((me.y < W && vy < 0) || (me.y > 600 - W && vy > 0)) {
-      vx += (vx >= 0 ? 1 : -1) * Math.abs(vy);
+    } else if (steady) me.slideY = undefined;
+    const py2 = steady ? (me.y < W && vy < 0) || (me.y > 600 - W && vy > 0) : py;
+    if (py2) {
+      const sx = steady ? (me.slideX ??= me.x < W ? 1 : me.x > 600 - W ? -1 : vx >= 0 ? 1 : -1) : vx >= 0 ? 1 : -1;
+      vx = steady ? sx * (Math.abs(vx) + Math.abs(vy)) : vx + sx * Math.abs(vy);
       vy = 0;
-    }
-  }
+    } else if (steady) me.slideX = undefined;
+  } else if (steady) me.slideX = me.slideY = undefined;
   return [vx, vy];
+}
+
+/**
+ * くっついて回る速さの倍率（ADR-228）。近接主武器で、腕（砲の向き）が相手から rules.facing.armWait 度の内なら 1、
+ * その 2 倍の角度で 0（回るのを止めて、腕が向き直るのを待つ）。規則がない・近接でない・向きの規則がないときは 1
+ */
+function armFollow(ctx: World, me: Machine, ux: number, uy: number): number {
+  const W = ctx.facing?.armWait;
+  if (!W || !me.s.p.main.melee || me.face === undefined) return 1;
+  let e = Math.abs(Math.atan2(uy, ux) - me.face) % (2 * Math.PI);
+  if (e > Math.PI) e = 2 * Math.PI - e;
+  return clamp(2 - e / ((W * Math.PI) / 180), 0, 1);
 }

@@ -33,14 +33,14 @@ export function buggyDetails(body: THREE.Group, s: HullSize, wing = true): void 
   bar.rotation.x = Math.PI / 2;
   bar.position.set(-0.05 * R, top, 0);
   body.add(bar);
-  // 後ろの羽（2色目）
+  // 後ろの羽（2色目）。後ろの上は背負い物が載るので、後ろの面より後ろへ出して付ける
   if (wing) {
     const wing = rbox(0.34 * R, 0.07 * R, W * 0.95, mat(c2), 0.025 * R);
-    wing.position.set(-L / 2 + 0.12 * R, y0 + H + 0.32 * R, 0);
+    wing.position.set(-L / 2 - 0.14 * R, y0 + H + 0.32 * R, 0);
     body.add(wing);
     for (const z of [-0.3, 0.3]) {
-      const stay = rbox(0.1 * R, 0.3 * R, 0.05 * R, ink, 0.02 * R);
-      stay.position.set(-L / 2 + 0.14 * R, y0 + H + 0.15 * R, z * R);
+      const stay = rbox(0.1 * R, 0.5 * R, 0.05 * R, ink, 0.02 * R);
+      stay.position.set(-L / 2 - 0.06 * R, y0 + H + 0.06 * R, z * R);
       body.add(stay);
     }
   }
@@ -52,7 +52,8 @@ export function buggyDetails(body: THREE.Group, s: HullSize, wing = true): void 
   }
 }
 
-export function heavyDetails(body: THREE.Group, s: HullSize, tracked: boolean): void {
+/** trackZ は履帯の帯の外の面（R に対する割合。0 なら履帯なし）。そこに転輪を付ける */
+export function heavyDetails(body: THREE.Group, s: HullSize, trackZ: number): void {
   const { H, y0, R } = s;
   // 煙突（運転台の後ろ）
   const stack = cyl(0.09 * R, 0.1 * R, 0.6 * R, 7, mat(INK, { rough: 0.5 }));
@@ -66,14 +67,14 @@ export function heavyDetails(body: THREE.Group, s: HullSize, tracked: boolean): 
   beacon.position.set(-0.86 * R, y0 + H + 0.77 * R, 0.4 * R);
   body.add(beacon);
   // 履帯の転輪
-  if (tracked) {
+  if (trackZ) {
     const hub = mat('#8A91AD', { rough: 0.4 });
     for (const sd of [-1, 1])
       for (const x of [-0.6, 0, 0.6]) {
         const w = cyl(0.1 * R, 0.1 * R, 0.04 * R, 7, hub);
         w.rotation.x = Math.PI / 2;
         w.castShadow = false;
-        w.position.set(x * R - 0.05 * R, 0.21 * R, sd * 1.16 * R);
+        w.position.set(x * R - 0.05 * R, 0.21 * R, sd * (trackZ + 0.01) * R);
         body.add(w);
       }
   }

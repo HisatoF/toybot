@@ -16,6 +16,10 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "jump"
+        },
+        {
           "if": "ejustdodge",
           "do": "jump"
         },
@@ -26,6 +30,7 @@
       ],
       "df": []
     },
+    "special": "siege",
     "tip": "張り付き型",
     "paint": {
       "c1": "#F08A3C",
@@ -95,7 +100,7 @@
       ],
       "at": [
         {
-          "if": "hp30",
+          "if": "hp50",
           "do": "jump"
         },
         {
@@ -132,6 +137,10 @@
     "defense": "shield",
     "chips": {
       "mv": [
+        {
+          "if": "always",
+          "do": "strafe"
+        },
         {
           "if": "hp30",
           "do": "retreat"
@@ -186,6 +195,10 @@
       ],
       "at": [
         {
+          "if": "far",
+          "do": "jump"
+        },
+        {
           "if": "near",
           "do": "place"
         },
@@ -214,7 +227,7 @@
     "frame": "L",
     "main": "blaster",
     "sub": "superball",
-    "device": "turret",
+    "device": "rocketpod",
     "legs": "treads",
     "defense": "armor",
     "chips": {
@@ -230,8 +243,16 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "jump"
+        },
+        {
           "if": "near",
           "do": "jump"
+        },
+        {
+          "if": "ewall",
+          "do": "sub"
         },
         {
           "if": "always",
@@ -240,13 +261,14 @@
       ],
       "df": []
     },
+    "special": "siege",
     "paint": {
       "c1": "#7A5536",
       "c2": "#F1EDE2",
       "pat": "stripe",
       "em": "ring"
     },
-    "tip": "陣取って弾き出す型"
+    "tip": "ロケット砲台で陣取って弾き出す型"
   },
   {
     "name": "カクレンボ",
@@ -307,6 +329,10 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "jump"
+        },
+        {
           "if": "ejustdodge",
           "do": "focus"
         }
@@ -322,6 +348,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "読み合い型",
     "paint": {
       "c1": "#B45CD6",
@@ -424,6 +451,10 @@
       ],
       "at": [
         {
+          "if": "hp50",
+          "do": "focus"
+        },
+        {
           "if": "far",
           "do": "jump"
         },
@@ -438,6 +469,7 @@
       ],
       "df": []
     },
+    "special": "siege",
     "tip": "引き寄せて殴る型",
     "paint": {
       "c1": "#3BA55C",
@@ -469,7 +501,12 @@
           "do": "keep"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "hp50",
+          "do": "jump"
+        }
+      ],
       "df": [
         {
           "if": "ewind",
@@ -477,6 +514,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "隠れたまま壁で跳ね返して当てる型",
     "paint": {
       "c1": "#F1EDE2",
@@ -496,6 +534,10 @@
     "chips": {
       "mv": [
         {
+          "if": "behind",
+          "do": "strafe"
+        },
+        {
           "if": "always",
           "do": "approach"
         }
@@ -513,6 +555,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "磁石で呼び寄せて散弾とボム",
     "paint": {
       "c1": "#D9473B",
@@ -531,6 +574,10 @@
     "defense": "shield",
     "chips": {
       "mv": [
+        {
+          "if": "ahead",
+          "do": "keep"
+        },
         {
           "if": "always",
           "do": "approach"
@@ -563,6 +610,10 @@
     "chips": {
       "mv": [
         {
+          "if": "behind",
+          "do": "approach"
+        },
+        {
           "if": "near",
           "do": "retreat"
         },
@@ -584,6 +635,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "当て続けて締めの一発",
     "paint": {
       "c1": "#3A3F55",
@@ -611,7 +663,12 @@
           "do": "keep"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "always",
+          "do": "focus"
+        }
+      ],
       "df": []
     },
     "tip": "照準レーザーと落下弾で遠くから",
@@ -639,6 +696,10 @@
       ],
       "at": [
         {
+          "if": "noreach",
+          "do": "jump"
+        },
+        {
           "if": "near",
           "do": "place"
         },
@@ -649,6 +710,7 @@
       ],
       "df": []
     },
+    "special": "adapt",
     "tip": "チャフで弾を消して殴り込む",
     "paint": {
       "c1": "#F1EDE2",
@@ -680,7 +742,12 @@
           "do": "strafe"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "behind",
+          "do": "focus"
+        }
+      ],
       "df": []
     },
     "tip": "網で止めて散弾を浴びせる型",
@@ -712,6 +779,10 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "jump"
+        },
+        {
           "if": "near",
           "do": "place"
         },
@@ -722,6 +793,7 @@
       ],
       "df": []
     },
+    "special": "drift",
     "tip": "おとり人形で狙いをそらす型",
     "paint": {
       "c1": "#FFC845",
@@ -740,6 +812,10 @@
     "defense": "shield",
     "chips": {
       "mv": [
+        {
+          "if": "ahead",
+          "do": "retreat"
+        },
         {
           "if": "eair",
           "do": "approach"
@@ -762,6 +838,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "ばね床で浮かせて対空で撃つ型",
     "paint": {
       "c1": "#7FE0B0",
@@ -782,6 +859,10 @@
       "mv": [
         {
           "if": "hp50",
+          "do": "approach"
+        },
+        {
+          "if": "hp50",
           "do": "hide"
         },
         {
@@ -797,6 +878,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "隠れたまま曲がる弾で撃つ型",
     "paint": {
       "c1": "#C9A8FF",
@@ -817,6 +899,10 @@
       "mv": [
         {
           "if": "far",
+          "do": "hide"
+        },
+        {
+          "if": "far",
           "do": "approach"
         },
         {
@@ -832,6 +918,7 @@
       ],
       "df": []
     },
+    "special": "drift",
     "tip": "地雷を置いて相手と入れ替える型",
     "paint": {
       "c1": "#3BA55C",
@@ -857,6 +944,10 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "focus"
+        },
+        {
           "if": "ejustdodge",
           "do": "focus"
         }
@@ -872,6 +963,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "読んで背後に跳ぶ型",
     "paint": {
       "c1": "#3A3F55",
@@ -899,7 +991,12 @@
           "do": "strafe"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "behind",
+          "do": "jump"
+        }
+      ],
       "df": [
         {
           "if": "ewind",
@@ -911,6 +1008,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "作戦の一番上を止めて崩す型",
     "paint": {
       "c1": "#9CFF6B",
@@ -936,6 +1034,10 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "jump"
+        },
+        {
           "if": "eair",
           "do": "lunge"
         },
@@ -954,6 +1056,7 @@
       ],
       "df": []
     },
+    "special": "siege",
     "tip": "浮かせて殴る張り付き型",
     "paint": {
       "c1": "#3A3F55",
@@ -983,6 +1086,10 @@
       ],
       "at": [
         {
+          "if": "ehp50",
+          "do": "focus"
+        },
+        {
           "if": "ewind",
           "do": "jump"
         },
@@ -995,13 +1102,10 @@
         {
           "if": "ewind",
           "do": "dodge"
-        },
-        {
-          "if": "ejustatk",
-          "do": "dodge"
         }
       ]
     },
+    "special": "drift",
     "tip": "おとりを置いて逃げ回る",
     "paint": {
       "c1": "#F1EDE2",
@@ -1031,6 +1135,10 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "jump"
+        },
+        {
           "if": "ejustatk",
           "do": "focus"
         },
@@ -1043,13 +1151,10 @@
         {
           "if": "ewind",
           "do": "guard"
-        },
-        {
-          "if": "eguard",
-          "do": "guard"
         }
       ]
     },
+    "special": "adapt",
     "tip": "大きな地雷で待ち伏せ、隙を撃つ",
     "paint": {
       "c1": "#3A3F55",
@@ -1073,15 +1178,15 @@
           "do": "retreat"
         },
         {
-          "if": "ehp50",
-          "do": "approach"
-        },
-        {
           "if": "always",
           "do": "keep"
         }
       ],
       "at": [
+        {
+          "if": "behind",
+          "do": "jump"
+        },
         {
           "if": "ehp50",
           "do": "focus"
@@ -1098,6 +1203,7 @@
         }
       ]
     },
+    "special": "adapt",
     "paint": {
       "c1": "#3A3F55",
       "c2": "#8FD3E8",
@@ -1127,8 +1233,8 @@
       ],
       "at": [
         {
-          "if": "emelee",
-          "do": "place"
+          "if": "far",
+          "do": "jump"
         },
         {
           "if": "near",
@@ -1146,6 +1252,7 @@
         }
       ]
     },
+    "special": "drift",
     "tip": "地雷とねばねばで逃げる",
     "paint": {
       "c1": "#D9473B",
@@ -1159,7 +1266,7 @@
     "frame": "L",
     "main": "gatling",
     "sub": "superball",
-    "device": "mine",
+    "device": "rocketpod",
     "legs": "treads",
     "defense": "armor",
     "chips": {
@@ -1175,8 +1282,16 @@
       ],
       "at": [
         {
+          "if": "far",
+          "do": "jump"
+        },
+        {
           "if": "near",
           "do": "jump"
+        },
+        {
+          "if": "chain3",
+          "do": "sub"
         },
         {
           "if": "always",
@@ -1185,13 +1300,14 @@
       ],
       "df": []
     },
+    "special": "siege",
     "paint": {
       "c1": "#F1EDE2",
       "c2": "#7A5536",
       "pat": "stripe",
       "em": "ring"
     },
-    "tip": "連射と地雷で陣取り、弾き出す"
+    "tip": "連射とロケット砲台で陣取り、弾き出す"
   },
   {
     "name": "カクレンボ改",
@@ -1204,8 +1320,8 @@
     "chips": {
       "mv": [
         {
-          "if": "emelee",
-          "do": "retreat"
+          "if": "hp50",
+          "do": "approach"
         },
         {
           "if": "hp50",
@@ -1233,6 +1349,7 @@
         }
       ]
     },
+    "special": "adapt",
     "paint": {
       "c1": "#B45CD6",
       "c2": "#3A3F55",
@@ -1252,6 +1369,10 @@
     "chips": {
       "mv": [
         {
+          "if": "far",
+          "do": "hide"
+        },
+        {
           "if": "ejustatk",
           "do": "approach"
         },
@@ -1262,11 +1383,7 @@
       ],
       "at": [
         {
-          "if": "ejustdodge",
-          "do": "focus"
-        },
-        {
-          "if": "ejustguard",
+          "if": "jread",
           "do": "focus"
         }
       ],
@@ -1281,7 +1398,8 @@
         }
       ]
     },
-    "tip": "構えが切れた隙も読む",
+    "special": "adapt",
+    "tip": "読み勝った直後を撃つ",
     "paint": {
       "c1": "#F1EDE2",
       "c2": "#B45CD6",
@@ -1304,7 +1422,7 @@
           "do": "retreat"
         },
         {
-          "if": "hp30",
+          "if": "shrink",
           "do": "retreat"
         },
         {
@@ -1313,6 +1431,10 @@
         }
       ],
       "at": [
+        {
+          "if": "shrink",
+          "do": "jump"
+        },
         {
           "if": "always",
           "do": "place"
@@ -1325,6 +1447,7 @@
         }
       ]
     },
+    "special": "siege",
     "tip": "地雷で寄せつけず大砲",
     "paint": {
       "c1": "#F1EDE2",
@@ -1358,6 +1481,10 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "jump"
+        },
+        {
           "if": "eslow",
           "do": "focus"
         }
@@ -1366,13 +1493,10 @@
         {
           "if": "ewind",
           "do": "guard"
-        },
-        {
-          "if": "ejustatk",
-          "do": "guard"
         }
       ]
     },
+    "special": "drift",
     "tip": "2連の網で止めて撃ち返す",
     "paint": {
       "c1": "#F1EDE2",
@@ -1398,6 +1522,10 @@
       ],
       "at": [
         {
+          "if": "hp50",
+          "do": "jump"
+        },
+        {
           "if": "far",
           "do": "jump"
         },
@@ -1416,6 +1544,7 @@
       ],
       "df": []
     },
+    "special": "siege",
     "tip": "地雷の上へ引き寄せて殴る",
     "paint": {
       "c1": "#F1EDE2",
@@ -1435,10 +1564,6 @@
     "chips": {
       "mv": [
         {
-          "if": "hp50",
-          "do": "hide"
-        },
-        {
           "if": "near",
           "do": "retreat"
         },
@@ -1448,6 +1573,10 @@
         }
       ],
       "at": [
+        {
+          "if": "behind",
+          "do": "jump"
+        },
         {
           "if": "near",
           "do": "place"
@@ -1464,6 +1593,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "おとりで寄せて壁から当てる",
     "paint": {
       "c1": "#3C7BD9",
@@ -1482,6 +1612,10 @@
     "defense": "shield",
     "chips": {
       "mv": [
+        {
+          "if": "behind",
+          "do": "strafe"
+        },
         {
           "if": "always",
           "do": "approach"
@@ -1504,6 +1638,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "磁石とねばねばで逃がさない",
     "paint": {
       "c1": "#8FD3E8",
@@ -1527,9 +1662,15 @@
           "do": "approach"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "behind",
+          "do": "jump"
+        }
+      ],
       "df": []
     },
+    "special": "adapt",
     "tip": "装甲で受けながら浮かせる",
     "paint": {
       "c1": "#3A3F55",
@@ -1548,6 +1689,10 @@
     "defense": "shield",
     "chips": {
       "mv": [
+        {
+          "if": "late",
+          "do": "approach"
+        },
         {
           "if": "near",
           "do": "retreat"
@@ -1571,13 +1716,10 @@
         {
           "if": "ewind",
           "do": "guard"
-        },
-        {
-          "if": "ejustatk",
-          "do": "guard"
         }
       ]
     },
+    "special": "adapt",
     "tip": "おとりの陰で繋いで締める",
     "paint": {
       "c1": "#F08A3C",
@@ -1607,12 +1749,21 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "jump"
+        },
+        {
+          "if": "ewall",
+          "do": "sub"
+        },
+        {
           "if": "near",
           "do": "place"
         }
       ],
       "df": []
     },
+    "special": "siege",
     "tip": "地雷と転がり爆弾で寄せつけず遠くから",
     "paint": {
       "c1": "#8FD3E8",
@@ -1638,6 +1789,10 @@
       ],
       "at": [
         {
+          "if": "noreach",
+          "do": "jump"
+        },
+        {
           "if": "near",
           "do": "place"
         },
@@ -1657,6 +1812,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "チャフに紛れ、避けた隙に殴る",
     "paint": {
       "c1": "#3A3F55",
@@ -1675,6 +1831,10 @@
     "defense": "none",
     "chips": {
       "mv": [
+        {
+          "if": "shrink",
+          "do": "approach"
+        },
         {
           "if": "eslow",
           "do": "approach"
@@ -1700,6 +1860,7 @@
       ],
       "df": []
     },
+    "special": "drift",
     "tip": "網と地雷で止めて散弾",
     "paint": {
       "c1": "#3A3F55",
@@ -1718,6 +1879,10 @@
     "defense": "none",
     "chips": {
       "mv": [
+        {
+          "if": "ahead",
+          "do": "retreat"
+        },
         {
           "if": "near",
           "do": "retreat"
@@ -1741,13 +1906,9 @@
           "do": "focus"
         }
       ],
-      "df": [
-        {
-          "if": "ewind",
-          "do": "dodge"
-        }
-      ]
+      "df": []
     },
+    "special": "drift",
     "tip": "おとりの陰から隙を撃つ",
     "paint": {
       "c1": "#3A3F55",
@@ -1767,6 +1928,10 @@
     "chips": {
       "mv": [
         {
+          "if": "eguard",
+          "do": "strafe"
+        },
+        {
           "if": "always",
           "do": "approach"
         }
@@ -1779,6 +1944,7 @@
       ],
       "df": []
     },
+    "special": "adapt",
     "tip": "装甲で受けながら床で浮かせる",
     "paint": {
       "c1": "#F1EDE2",
@@ -1797,6 +1963,10 @@
     "defense": "shield",
     "chips": {
       "mv": [
+        {
+          "if": "late",
+          "do": "approach"
+        },
         {
           "if": "hp50",
           "do": "hide"
@@ -1823,6 +1993,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "おとりと曲がる弾で隠れ撃ち",
     "paint": {
       "c1": "#3A3F55",
@@ -1841,6 +2012,10 @@
     "defense": "none",
     "chips": {
       "mv": [
+        {
+          "if": "late",
+          "do": "approach"
+        },
         {
           "if": "far",
           "do": "approach"
@@ -1867,6 +2042,7 @@
         }
       ]
     },
+    "special": "drift",
     "tip": "地雷の上へ入れ替える",
     "paint": {
       "c1": "#FFC845",
@@ -1892,6 +2068,10 @@
       ],
       "at": [
         {
+          "if": "jread",
+          "do": "focus"
+        },
+        {
           "if": "ejustdodge",
           "do": "focus"
         },
@@ -1911,6 +2091,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "隙を読んで背後から",
     "paint": {
       "c1": "#7FE0B0",
@@ -1940,7 +2121,11 @@
       ],
       "at": [
         {
-          "if": "ejustdodge",
+          "if": "behind",
+          "do": "jump"
+        },
+        {
+          "if": "chain3",
           "do": "focus"
         }
       ],
@@ -1952,13 +2137,10 @@
         {
           "if": "ejustatk",
           "do": "guard"
-        },
-        {
-          "if": "near",
-          "do": "guard"
         }
       ]
     },
+    "special": "adapt",
     "tip": "作戦を止めて隙を撃つ",
     "paint": {
       "c1": "#3A3F55",
@@ -1978,6 +2160,10 @@
     "chips": {
       "mv": [
         {
+          "if": "behind",
+          "do": "strafe"
+        },
+        {
           "if": "far",
           "do": "approach"
         },
@@ -1994,6 +2180,7 @@
       ],
       "df": []
     },
+    "special": "drift",
     "tip": "豆の雨で追いかける",
     "paint": {
       "c1": "#7BC86C",
@@ -2019,6 +2206,10 @@
       ],
       "at": [
         {
+          "if": "behind",
+          "do": "jump"
+        },
+        {
           "if": "epulled",
           "do": "lunge"
         },
@@ -2034,6 +2225,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "引き寄せて盾ごと打ち抜く",
     "paint": {
       "c1": "#8A8F9C",
@@ -2053,6 +2245,10 @@
     "chips": {
       "mv": [
         {
+          "if": "far",
+          "do": "strafe"
+        },
+        {
           "if": "near",
           "do": "approach"
         },
@@ -2069,6 +2265,7 @@
       ],
       "df": []
     },
+    "special": "siege",
     "tip": "鉄板で受けて大砲で返す",
     "paint": {
       "c1": "#5D6470",
@@ -2088,6 +2285,10 @@
     "chips": {
       "mv": [
         {
+          "if": "far",
+          "do": "strafe"
+        },
+        {
           "if": "always",
           "do": "approach"
         }
@@ -2100,6 +2301,7 @@
       ],
       "df": []
     },
+    "special": "drift",
     "tip": "止まらずに突っ込んでばらまく",
     "paint": {
       "c1": "#E04F4F",
@@ -2118,6 +2320,10 @@
     "defense": "none",
     "chips": {
       "mv": [
+        {
+          "if": "ahead",
+          "do": "keep"
+        },
         {
           "if": "far",
           "do": "approach"
@@ -2139,6 +2345,7 @@
       ],
       "df": []
     },
+    "special": "drift",
     "tip": "おとりを置いて豆の雨",
     "paint": {
       "c1": "#3A3F55",
@@ -2164,8 +2371,8 @@
       ],
       "at": [
         {
-          "if": "epulled",
-          "do": "lunge"
+          "if": "far",
+          "do": "jump"
         },
         {
           "if": "eair",
@@ -2187,6 +2394,7 @@
         }
       ]
     },
+    "special": "adapt",
     "tip": "浮かせて打ち抜く",
     "paint": {
       "c1": "#E04F4F",
@@ -2206,6 +2414,10 @@
     "chips": {
       "mv": [
         {
+          "if": "ewall",
+          "do": "hold"
+        },
+        {
           "if": "near",
           "do": "approach"
         },
@@ -2215,6 +2427,10 @@
         }
       ],
       "at": [
+        {
+          "if": "near",
+          "do": "focus"
+        },
         {
           "if": "always",
           "do": "jump"
@@ -2226,6 +2442,7 @@
       ],
       "df": []
     },
+    "special": "siege",
     "tip": "地雷を敷いた鉄の砦",
     "paint": {
       "c1": "#FFC845",
@@ -2237,7 +2454,7 @@
   {
     "name": "ボウソウ改",
     "frame": "S",
-    "main": "scatter",
+    "main": "bow",
     "sub": "sticky",
     "device": "decoy",
     "legs": "roller",
@@ -2245,14 +2462,22 @@
     "chips": {
       "mv": [
         {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
           "if": "always",
-          "do": "approach"
+          "do": "keep"
         }
       ],
       "at": [
         {
-          "if": "near",
+          "if": "jread",
           "do": "focus"
+        },
+        {
+          "if": "ejustdodge",
+          "do": "sub"
         },
         {
           "if": "ewind",
@@ -2261,12 +2486,156 @@
       ],
       "df": []
     },
-    "tip": "おとりで止めて突っ込む",
+    "special": "drift",
+    "tip": "おとりで止めて弓で射抜く",
     "paint": {
       "c1": "#FFC845",
       "c2": "#E04F4F",
       "pat": "flame",
       "em": "star"
+    }
+  },
+  {
+    "name": "アチチ",
+    "frame": "M",
+    "main": "fireball",
+    "sub": "firebomb",
+    "device": "none",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "tip": "炎で足場を狭める型",
+    "paint": {
+      "c1": "#F08A3C",
+      "c2": "#D9473B",
+      "pat": "flame",
+      "em": "star"
+    }
+  },
+  {
+    "name": "ヤマナリ",
+    "frame": "L",
+    "main": "mortar",
+    "sub": "clusterbomb",
+    "device": "none",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [],
+      "df": []
+    },
+    "special": "siege",
+    "tip": "山なりの砲撃と子爆弾で広く押さえる型",
+    "paint": {
+      "c1": "#3C7BD9",
+      "c2": "#FFC845",
+      "pat": "check",
+      "em": "ring"
+    }
+  },
+  {
+    "name": "アチチ改",
+    "frame": "M",
+    "main": "fireball",
+    "sub": "firebomb",
+    "device": "decoy",
+    "legs": "dash",
+    "defense": "shield",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "always",
+          "do": "place"
+        }
+      ],
+      "df": [
+        {
+          "if": "ewind",
+          "do": "guard"
+        }
+      ]
+    },
+    "special": "adapt",
+    "tip": "おとりで引きつけて、炎で囲む",
+    "paint": {
+      "c1": "#D9473B",
+      "c2": "#F08A3C",
+      "pat": "flame",
+      "em": "star"
+    }
+  },
+  {
+    "name": "ヤマナリ改",
+    "frame": "L",
+    "main": "mortar",
+    "sub": "clusterbomb",
+    "device": "mine",
+    "legs": "treads",
+    "defense": "armor",
+    "chips": {
+      "mv": [
+        {
+          "if": "near",
+          "do": "retreat"
+        },
+        {
+          "if": "always",
+          "do": "keep"
+        }
+      ],
+      "at": [
+        {
+          "if": "near",
+          "do": "place"
+        }
+      ],
+      "df": []
+    },
+    "special": "siege",
+    "tip": "地雷で寄せつけず、山なりで押さえる",
+    "paint": {
+      "c1": "#FFC845",
+      "c2": "#3C7BD9",
+      "pat": "check",
+      "em": "ring"
     }
   }
 ]

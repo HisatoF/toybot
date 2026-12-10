@@ -25,15 +25,25 @@ export const TIPS = {
     ja: '相手より {ratio} 以上重いマシンは、詰めるとき押し続ける。|壁や障害物に挟まれている間は、毎秒 {dps} の傷が入る。',
     en: 'A machine at least {ratio} heavier keeps shoving when it closes in.|While pinned against a wall or obstacle, you take {dps} damage per second.',
   },
+  tipBackT: { ja: 'バックは遅い', en: 'Reversing is slow' },
+  tipBackB: {
+    ja: 'マシンは進む向きへ車体を向けて、前進で走る。後ろへ動くときは、向きを変え終わるまでバックになり、速さは前進の {back}。|追い詰められてから下がると、出だしが遅れる。早めに距離をとるか、回避・構えで受ける。',
+    en: 'Machines turn their body toward where they are going and drive forward. Moving backward means reversing until the body has turned, at {back} forward speed.|Backing off late costs you the first step. Make room early, or dodge and guard.',
+  },
+  tipBurnT: { ja: '燃える地面は踏まない', en: 'Stay off burning ground' },
+  tipBurnB: {
+    ja: '炎を残す武装が爆発した所は、しばらく燃える。相手の炎に触れると、触れた瞬間と、触れている間は {every} ごとに傷を受ける（装甲と構えでは減らない）。|回避ダッシュとジャンプの間は燃えない。作戦チップで動くマシンは、自分で炎を避けて回り込む。',
+    en: 'Where a fire weapon explodes, the ground burns for a while. Touching enemy fire hurts at once, then every {every} while you stay (armor and guarding do not reduce it).|You do not burn during a dodge dash or a jump. Chip-driven machines steer around fire on their own.',
+  },
   tipTurnT: { ja: '大きいほど向き直りが遅い', en: 'Big machines turn slowly' },
   tipTurnB: {
     ja: '半回転にかかる時間は S {s}・M {m}・L {l}。|遅いと、回り込まれて背後を取られやすい。',
     en: 'A half turn takes S {s}, M {m}, L {l}.|Slow turners get flanked and hit from behind.',
   },
-  tipArcT: { ja: '主武器は正面にしか撃てない', en: 'Main weapons fire forward' },
+  tipArcT: { ja: '武器は砲の正面にしか撃てない', en: 'Weapons fire forward' },
   tipArcB: {
-    ja: '主武器は、砲の向きから左右 {arc} の内にいる相手だけを撃つ。|サブ武器と置く物は、向きに関係なく使える。',
-    en: 'Main weapons only fire at rivals within {arc} either side of the gun.|Sub weapons and placed devices work in any direction.',
+    ja: '主武器とサブ武器は、砲の向きから左右 {arc} の内にいる相手だけを撃つ（近接は広め）。|砲はすぐには向き直れないので、回り込むと撃たれない時間ができる。置く物は向きに関係なく使える。',
+    en: 'Main and sub weapons only fire at rivals within {arc} either side of the gun (wider for melee).|Guns turn slowly, so circling a rival buys time when it cannot shoot. Placed devices work in any direction.',
   },
   tipReadT: { ja: '溜めを読んで避ける', en: 'Read the wind-up' },
   tipReadB: {
@@ -102,21 +112,21 @@ export const TIPS = {
     ja: 'パーツごとに合う大きさ（向き）があり、合う車体に付けると利点が付く。|パーツの詳しくで確かめられる。',
     en: 'Each part has a size it fits. Mount it on that chassis for a bonus.|Check it in the part details.',
   },
-  tipComboT: { ja: '癖が 2 つそろうと化ける', en: 'Quirk pairs combine' },
+  tipComboT: { ja: 'オプションが 2 つそろうと化ける', en: 'Option pairs combine' },
   tipComboB: {
-    ja: '拾ったパーツには癖が付いていることがある。|同じ枠に組になる癖がそろうと「化ける組」になり、効き目が大きくなる（{n} 組）。',
-    en: 'Looted parts can carry quirks.|Pair the right two quirks on one slot for a combo with a bigger effect ({n} combos).',
+    ja: '拾ったパーツにはオプションが付いていることがある。|同じ枠に組になるオプションがそろうと「化ける組」になり、効き目が大きくなる（{n} 組）。',
+    en: 'Looted parts can carry options.|Pair the right two options on one slot for a combo with a bigger effect ({n} combos).',
   },
   tipSpecialT: { ja: '特殊チップは切り札', en: 'Special chips are trump cards' },
   tipSpecialB: {
-    ja: '別の枠に 1 枚だけ付ける。きっかけが来ると、決まった秒数だけ効き目が強まる。|副の効き目も 1 つ付いて、自分のきっかけで弱く効く。',
-    en: 'Fit one in its own slot. When its trigger hits, it powers up for a set time.|It also carries a weaker secondary effect with its own trigger.',
+    ja: '別の枠に 1 枚だけ付ける。きっかけが来ると、決まった秒数だけ効き目が強まる。|オプションの効き目も 1 つ付いて、自分のきっかけで弱く効く。',
+    en: 'Fit one in its own slot. When its trigger hits, it powers up for a set time.|It also carries a weaker option effect with its own trigger.',
   },
 
   tipScoutT: { ja: '戦う前に相手を見る', en: 'Scout before you fight' },
   tipScoutB: {
-    ja: '対戦の画面の「相手を見る」で、相手の装備・得意な距離・使う行動が分かる。|苦手な距離に合わせて組み直そう。',
-    en: 'Press “Scout” on the battle screen to see the rival’s gear, favourite range and moves.|Rebuild to fight at the range they hate.',
+    ja: 'リーグ戦の画面の「相手を見る」で、相手の装備・得意な距離・使う行動が分かる。|苦手な距離に合わせて組み直そう。',
+    en: 'Press “Scout” on the League screen to see the rival’s gear, favourite range and moves.|Rebuild to fight at the range they hate.',
   },
   tipHandT: { ja: '移動は自分でも動かせる', en: 'You can steer' },
   tipHandB: {

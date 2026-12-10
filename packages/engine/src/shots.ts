@@ -5,6 +5,8 @@ import { hitProp } from './loose';
 import { hurtProp } from './breakable';
 import { qmul } from './quirks';
 import type { Machine } from './state';
+import { foe, nearestFoe, sameTeam } from './team';
+import { decoyOf } from './queries';
 import type { World } from './world';
 
 /** 入れ替えビーコン：撃った側と当たった側の位置を入れ替える */
@@ -22,7 +24,8 @@ function swapPlaces(ctx: World, a: Machine, b: Machine) {
 export function updateShots(ctx: World): void {
   const { M, dt, rec, E, obs, r } = ctx;
   ctx.shots = ctx.shots.filter((p) => {
-    const tg = M[1 - p.o];
+    // 弾が向かう相手（割れる・追尾するときの目当て）。チーム戦は、弾にいちばん近い敵
+    const tg = ctx.team ? (nearestFoe(ctx, p.o, p.x, p.y) ?? foe(ctx, p.o)) : M[1 - p.o];
     // クラスター：相手に近づくか射程の端で割れて、子弾を前方へばらまく
     if (p.cluster && (Math.hypot(tg.x - p.x, tg.y - p.y) < p.split! || p.dist >= p.max * 0.95)) {
       const c = p.cluster,
@@ -65,7 +68,7 @@ export function updateShots(ctx: World): void {
       }
     // 磁石ブイ：近くを通る相手の弾を吸い寄せ、ぶつかったら止める
     for (const g of ctx.magnets) {
-      if (g.o === p.o || p.shape === 'hook') continue;
+      if (sameTeam(g.o, p.o) || p.shape === 'hook') continue;
       const gx = g.x - p.x,
         gy = g.y - p.y,
         gd = Math.hypot(gx, gy);
@@ -89,14 +92,15 @@ export function updateShots(ctx: World): void {
     }
     // おとり人形：相手の弾がぶつかると止まる
     for (const dc of ctx.decoys)
-      if (dc.o !== p.o && Math.hypot(p.x - dc.x, p.y - dc.y) < 12 + p.size) {
+      if (!sameTeam(dc.o, p.o) && Math.hypot(p.x - dc.x, p.y - dc.y) < 12 + p.size) {
         if (rec)
           E.push({ f: ctx.fi, from: dc.o, hit: true, boom: true, kind: 'decoy', tx: dc.x, ty: dc.y, rad: 8, dmg: 0 });
         readOut(ctx, p);
         return false;
       }
     if (p.home) {
-      const want = Math.atan2(tg.y - p.y, tg.x - p.x),
+      const homeTg = decoyOf(ctx, tg) ?? tg; // 追尾弾の目当ては、おとり人形があればそちら（ADR-212）
+      const want = Math.atan2(homeTg.y - p.y, homeTg.x - p.x),
         cur = Math.atan2(p.vy, p.vx);
       let dd = want - cur;
       while (dd > Math.PI) dd -= 2 * Math.PI;
@@ -106,12 +110,15 @@ export function updateShots(ctx: World): void {
       p.vx = Math.cos(na) * sp;
       p.vy = Math.sin(na) * sp;
     }
-    const steps = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 8));
+    const steps = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 8)),
+      // 縮む柵（ADR-167）の内では、弾も寄った柵で止まる・跳ね返る（ADR-229）
+      lo = ctx.body && !ctx.fall ? ctx.edge : 0,
+      hi = 600 - lo;
     for (let k = 0; k < steps; k++) {
       p.x += (p.vx * dt) / steps;
       p.y += (p.vy * dt) / steps;
       p.dist += (Math.hypot(p.vx, p.vy) * dt) / steps;
-      if (p.x < 0 || p.x > 600 || p.y < 0 || p.y > 600) {
+      if (p.x < lo || p.x > hi || p.y < lo || p.y > hi) {
         // 跳ね返るのは壁かガードレールのある辺だけ（場外のあるステージの柵のない辺では、そのまま外へ飛んでいく）
         const RL = ctx.rails,
           wall =
@@ -119,13 +126,13 @@ export function updateShots(ctx: World): void {
             ((p.x >= 0 || RL.left) && (p.x <= 600 || RL.right) && (p.y >= 0 || RL.top) && (p.y <= 600 || RL.bottom));
         if ((p.bounce ?? 0) > 0 && wall) {
           p.bounce!--;
-          if (p.x < 0 || p.x > 600) {
+          if (p.x < lo || p.x > hi) {
             p.vx = -p.vx;
-            p.x = clamp(p.x, 0, 600);
+            p.x = clamp(p.x, lo, hi);
           }
-          if (p.y < 0 || p.y > 600) {
+          if (p.y < lo || p.y > hi) {
             p.vy = -p.vy;
-            p.y = clamp(p.y, 0, 600);
+            p.y = clamp(p.y, lo, hi);
           }
           if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
           continue;
@@ -163,15 +170,26 @@ export function updateShots(ctx: World): void {
         else readOut(ctx, p);
         return false;
       }
-      if ((!(tg.airT > 0) || p.aa) && Math.hypot(tg.x - p.x, tg.y - p.y) < tg.s.r + p.size) {
-        const through = piercesDodge(ctx, p);
-        if (tg.dodgeT > 0 && !through) {
+      // 当たり: 敵の全員を見る（味方には当たらない）。回避でかわされた弾は、そのまま飛び続ける
+      let hit: Machine | null = null,
+        slipped = false;
+      const through = piercesDodge(ctx, p);
+      for (const m of ctx.foes[p.o]) {
+        if (ctx.team && m.hp <= 0) continue;
+        if (!((!(m.airT > 0) || p.aa) && Math.hypot(m.x - p.x, m.y - p.y) < m.s.r + p.size)) continue;
+        if (m.dodgeT > 0 && !through) {
           if (!p.dodged) {
             p.dodged = true;
-            hurt(ctx, M[p.o], tg, 0, p.kind, 0, p.tele);
+            hurt(ctx, M[p.o], m, 0, p.kind, 0, p.tele);
           }
+          slipped = true;
           continue;
         }
+        hit = m;
+        break;
+      }
+      if (hit) {
+        const tg = hit;
         if (p.splash) blast(ctx, p, p.x, p.y);
         else {
           hurt(
@@ -188,7 +206,10 @@ export function updateShots(ctx: World): void {
             [p.x - p.vx, p.y - p.vy],
           );
           if (p.kind === 'net') tg.slowT = p.slow * (M[p.o].q ? qmul(ctx, M[p.o], 'slow') : 1);
+          // もくもくスプレー: 装甲のない相手は霧を浴びると足がもつれて少しの間鈍る（装甲があれば霧ははじかれる、ADR-224）
+          else if (p.mist && p.slow && !(tg.s.armor > 0)) tg.slowT = Math.max(tg.slowT, p.slow);
           if (p.swap) swapPlaces(ctx, M[p.o], tg);
+          if (p.glare) tg.glare = p.glare;
           if (p.hack) {
             tg.hackT = p.hack;
             if (rec) E.push({ f: ctx.fi, from: p.o, hack: true, tx: tg.x, ty: tg.y, t: p.hack });
@@ -203,6 +224,7 @@ export function updateShots(ctx: World): void {
         }
         return false;
       }
+      if (slipped) continue;
       if (p.dist >= p.max) {
         if (p.splash) blast(ctx, p, p.x, p.y);
         else readOut(ctx, p);

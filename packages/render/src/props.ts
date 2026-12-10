@@ -6,35 +6,10 @@ import * as THREE from 'three';
 import { GLOW, INK, METAL, SIDE, bake, box, chrome, cyl, hue, mat, rbox } from './look';
 import type { ShotView } from './shots';
 import { reticleTex } from './tex';
+import { Pool } from './pool';
+import { MudPools } from './props-mud';
 
-/** 同じ形の物体を使い回す入れ物。begin → take を必要な数だけ → end で余りを隠す */
-export class Pool {
-  private items: THREE.Object3D[] = [];
-  private used = 0;
-  constructor(
-    private parent: THREE.Object3D,
-    private make: () => THREE.Object3D,
-  ) {}
-  begin(): void {
-    this.used = 0;
-  }
-  take(): THREE.Object3D {
-    let o = this.items[this.used];
-    if (!o) {
-      o = this.make();
-      // 名前の付いた部品への手がかりを覚えておく（毎フレーム名前でたどらない）
-      for (const c of o.children) if (c.name) o.userData[c.name] = c;
-      this.items.push(o);
-      this.parent.add(o);
-    }
-    o.visible = true;
-    this.used++;
-    return o;
-  }
-  end(): void {
-    for (let i = this.used; i < this.items.length; i++) this.items[i].visible = false;
-  }
-}
+export { Pool };
 
 const sideMats = SIDE.map((c) => mat(c, { emissive: c === SIDE[0] ? '#0C3A36' : '#4A1A14' }));
 const fade = (color: string, opacity: number) =>
@@ -91,6 +66,13 @@ const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
   curve: () => new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.3, 4, 8), mat('#C9A8FF', { emissive: '#4A2A80' })),
   beacon: () => new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mat('#7FE0B0', { emissive: '#1F6A48' })),
   hack: () => box(1.6, 1.6, 1.6, mat('#9CFF6B', { emissive: '#2F6A10' })),
+  // にらみ札（ADR-222）: 白い札。あなうめランチャー: 赤い重い玉
+  card: () => box(2.2, 0.3, 1.5, mat('#F1EDE2', { emissive: '#2A3A60' })),
+  underdog: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat('#E05A4F', { rough: 0.4 })),
+  // もくもくスプレーの霧（ADR-218）: 淡い水色の、透けた丸い粒
+  mist: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade('#BFE6F2', 0.55)),
+  // 火の玉（ADR-208）: 橙に光る玉
+  fireball: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat('#FF8A3D', { emissive: '#C8501A' })),
 };
 
 const tmpA = new THREE.Vector3(),
@@ -114,6 +96,12 @@ export class Props {
   private cores: Pool;
   private lines: Pool;
   private decoys: Pool;
+  private fireRings: Pool;
+  private fireFloors: Pool;
+  /** ぬかるみの床（ADR-218） */
+  private muds: MudPools;
+  private lobFloors: Pool;
+  private lobs: Pool;
 
   constructor() {
     const g = this.group;
@@ -216,6 +204,47 @@ export class Props {
       o.add(head);
       return o;
     });
+    // 燃える地面（ADR-208）: 傷を受ける範囲の縁（持ち主の陣営の色の輪）と、焦げた床（炎は fx-fire.ts）
+    this.fireRings = new Pool(g, () => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 40), fade(SIDE[0], 0.9));
+      m.rotation.x = -Math.PI / 2;
+      return m;
+    });
+    this.muds = new MudPools(g);
+    this.fireFloors = new Pool(g, () => {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32), fade('#E0621C', 0.3));
+      m.rotation.x = -Math.PI / 2;
+      return m;
+    });
+    // 山なりの弾が落ちる所の面（陣営の色。落ちるまでに濃くなる）
+    this.lobFloors = new Pool(g, () => {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32), fade(SIDE[0], 0.2));
+      m.rotation.x = -Math.PI / 2;
+      return m;
+    });
+    // 山なりに飛ぶ弾（ADR-208）: 砲撃の弾は黄の玉に黒い帯（芝の上で見失わない色）、火を残す弾は赤い玉に橙の口。
+    // クラスター爆弾は、黄の子爆弾を抱いた紺の玉（ADR-209。子爆弾は、砲撃の弾を小さくした姿）
+    this.lobs = new Pool(g, () => {
+      const o = new THREE.Group();
+      const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat(GLOW, { emissive: '#7A5A10' }));
+      shell.add(new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.2, 5, 14), mat('#2A2F42')));
+      shell.name = 'shell';
+      const pot = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat('#D9473B', { rough: 0.35 }));
+      const wick = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.1, 6), mat('#FF8A3D', { emissive: '#C8501A' }));
+      wick.position.y = 1.2;
+      pot.add(wick);
+      pot.name = 'pot';
+      const can = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat('#3A3F55', { rough: 0.5 }));
+      for (let i = 0; i < 5; i++) {
+        const kid = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), mat(GLOW, { emissive: '#7A5A10' }));
+        kid.position.set(Math.cos(i * 1.2566) * 0.92, 0, Math.sin(i * 1.2566) * 0.92);
+        can.add(kid);
+      }
+      can.add(new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.16, 5, 14), mat(GLOW, { emissive: '#7A5A10' })));
+      can.name = 'can';
+      o.add(shell, pot, can);
+      return o;
+    });
   }
 
   private shotPool(shape: string): Pool {
@@ -230,6 +259,7 @@ export class Props {
 
   beginFrame(): void {
     for (const p of this.shots.values()) p.begin();
+    this.muds.begin();
     for (const p of [
       this.mines,
       this.turrets,
@@ -242,11 +272,16 @@ export class Props {
       this.cores,
       this.lines,
       this.decoys,
+      this.fireRings,
+      this.fireFloors,
+      this.lobFloors,
+      this.lobs,
     ])
       p.begin();
   }
   endFrame(): void {
     for (const p of this.shots.values()) p.end();
+    this.muds.end();
     for (const p of [
       this.mines,
       this.turrets,
@@ -259,6 +294,10 @@ export class Props {
       this.cores,
       this.lines,
       this.decoys,
+      this.fireRings,
+      this.fireFloors,
+      this.lobFloors,
+      this.lobs,
     ])
       p.end();
   }
@@ -270,43 +309,87 @@ export class Props {
     m.rotation.set(0, -(a as number), 0);
     const s = Math.max(2, size as number);
     m.scale.setScalar(s);
-    if (shape === 'dot') (m as THREE.Mesh).material = sideMats[o as number];
+    if (shape === 'dot') (m as THREE.Mesh).material = sideMats[(o as number) & 1];
   }
   /** 地雷 [x, y, 陣営]。f はフレーム（灯の点滅に使う） */
   mine([x, y, o]: Tuple, f = 0): void {
     const g = this.mines.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
-    (g.userData.rim as THREE.Mesh).material = sideMats[o as number];
+    (g.userData.rim as THREE.Mesh).material = sideMats[(o as number) & 1];
     const lamp = g.userData.lamp as THREE.Mesh;
     // 場所ごとに少しずらして点滅（全部が同時に光らないように）
     const on = (f + Math.floor((x as number) * 0.7 + (y as number) * 0.3)) % 24 < 5;
-    (lamp.material as THREE.MeshBasicMaterial).color.copy(hue(on ? SIDE[o as number] : INK));
+    (lamp.material as THREE.MeshBasicMaterial).color.copy(hue(on ? SIDE[(o as number) & 1] : INK));
     lamp.scale.setScalar(on ? 1.25 : 1);
   }
   turret([x, y, o]: Tuple, aim: number): void {
     const g = this.turrets.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
     g.rotation.y = -aim;
-    (g.userData.base as THREE.Mesh).material = sideMats[o as number];
+    (g.userData.base as THREE.Mesh).material = sideMats[(o as number) & 1];
   }
-  /** ボム [x, y, 陣営, 残り秒数, 半径, 空から, 追う]。f はフレーム（的の回転に使う） */
-  bomb([x, y, o, t, rad, sky]: Tuple, f = 0): void {
+  /**
+   * ボム [x, y, 陣営, 残り秒数, 半径, 空から, 追う, 投げた所 x, y, 落ちるまでの秒数, 火を残すか]。f はフレーム（的の回転に使う）。
+   * 投げた所があるボムは、そこから落ちる所へ山なりに飛ぶ弾を描く（ADR-208）
+   */
+  bomb([x, y, o, t, rad, sky, , sx, sy, t0, look]: Tuple, f = 0): void {
     const px = (x as number) - 300,
       pz = (y as number) - 300;
+    if (sx !== undefined) {
+      const u = Math.min(1, Math.max(0, 1 - (t as number) / (t0 as number))),
+        ox = (sx as number) - 300,
+        oz = (sy as number) - 300,
+        // 姿: 0 = 砲弾、1 = 火を残す壺、2 = クラスター爆弾、3 = その子爆弾（爆発した所から、低く小さく跳ねる）
+        kid = look === 3,
+        y0 = kid ? 4 : 14,
+        top = (kid ? 20 : 46) + Math.hypot(px - ox, pz - oz) * 0.28;
+      const g = this.lobs.take() as THREE.Group;
+      g.position.set(ox + (px - ox) * u, y0 + (2 - y0) * u + top * 4 * u * (1 - u), oz + (pz - oz) * u);
+      g.scale.setScalar(kid ? 4.2 : look === 2 ? 7.5 : look === 1 ? 6 : 6.5);
+      g.rotation.set(f * 0.21, f * 0.13, 0);
+      (g.userData.shell as THREE.Object3D).visible = !look || kid;
+      (g.userData.pot as THREE.Object3D).visible = look === 1;
+      (g.userData.can as THREE.Object3D).visible = look === 2;
+      const d = this.lobFloors.take() as THREE.Mesh;
+      d.position.set(px, 0.75, pz);
+      d.scale.setScalar(rad as number);
+      const dm = d.material as THREE.MeshBasicMaterial;
+      dm.color.copy(hue(SIDE[(o as number) & 1]));
+      dm.opacity = 0.1 + 0.3 * u;
+    }
     if (sky) {
       const r = this.skyMarks.take() as THREE.Mesh;
       r.position.set(px, 1, pz);
       r.scale.setScalar(rad as number);
     }
     // 爆発が近づくほど濃く、速く脈打つ
-    const near = Math.max(0.1, 1 - (t as number) / (sky ? 1.3 : 0.7));
+    const near = Math.max(0.1, 1 - (t as number) / ((t0 as number | undefined) ?? (sky ? 1.3 : 0.7)));
     const z = this.zones.take() as THREE.Mesh;
     z.position.set(px, 0.8, pz);
     z.scale.setScalar((rad as number) * (1 + 0.03 * Math.sin(f * (0.3 + near * 0.6))));
     z.rotation.z = f * 0.02;
     const m = z.material as THREE.MeshBasicMaterial;
-    m.color.copy(hue(sky ? '#FF5A5A' : SIDE[o as number]));
+    m.color.copy(hue(sky ? '#FF5A5A' : SIDE[(o as number) & 1]));
     m.opacity = 0.35 + 0.65 * near;
+  }
+  /** 燃える地面 [x, y, 陣営, 残り秒数, 半径]。縁の輪は、消える前の 0.5 秒で薄くなる（ADR-208） */
+  fire([x, y, o, life, rad]: Tuple, f: number): void {
+    const k = Math.min(1, (life as number) / 0.5),
+      px = (x as number) - 300,
+      pz = (y as number) - 300;
+    const floor = this.fireFloors.take() as THREE.Mesh;
+    floor.position.set(px, 0.7, pz);
+    floor.scale.setScalar(rad as number);
+    (floor.material as THREE.MeshBasicMaterial).opacity = (0.26 + 0.05 * Math.sin(f * 0.5)) * k;
+    const ring = this.fireRings.take() as THREE.Mesh;
+    ring.position.set(px, 0.9, pz);
+    ring.scale.setScalar(rad as number);
+    const m = ring.material as THREE.MeshBasicMaterial;
+    m.color.copy(hue(SIDE[(o as number) & 1]));
+    m.opacity = 0.9 * k;
+  }
+  mud(q: Tuple, f: number): void {
+    this.muds.draw(q, f);
   }
   chaff([x, y, , life, rad]: Tuple, f: number): void {
     for (let k = 0; k < 5; k++) {
@@ -329,7 +412,7 @@ export class Props {
     const ph = (f % 30) / 30;
     ring.scale.setScalar((rad as number) * (1 - ph * 0.6));
     const m = ring.material as THREE.MeshBasicMaterial;
-    m.color.copy(hue(SIDE[o as number]));
+    m.color.copy(hue(SIDE[(o as number) & 1]));
     m.opacity = 0.5 * (1 - ph) + 0.15;
   }
   /** おとり人形 [x, y, 陣営, 残り秒数]。消える前は点滅する */
@@ -337,7 +420,7 @@ export class Props {
     const g = this.decoys.take() as THREE.Group;
     g.position.set((x as number) - 300, 0, (y as number) - 300);
     g.visible = (life as number) > 0.6 || f % 6 < 3;
-    (g.userData.body as THREE.Mesh).material = sideMats[o as number];
+    (g.userData.body as THREE.Mesh).material = sideMats[(o as number) & 1];
   }
   boom(x: number, y: number, rad: number, age: number): void {
     const b = this.booms.take() as THREE.Mesh;
@@ -354,17 +437,21 @@ export class Props {
     this.span(c, from, ex, ey, eh, 1.8 * (1 - age) + 0.3);
     (c.material as THREE.MeshBasicMaterial).opacity = 1 - age;
   }
-  /** 照準のレーザー（砲口から狙い先へ） */
-  aim(from: THREE.Vector3, ex: number, ey: number, eh: number, color: string): void {
+  /** 照準のレーザー（砲口から狙い先へ）。w は太さ、a は濃さ（狙いが止まると太く濃く） */
+  aim(from: THREE.Vector3, ex: number, ey: number, eh: number, color: string, w = 0.8, a = 0.7): void {
     const b = this.lines.take() as THREE.Mesh;
-    this.span(b, from, ex, ey, eh, 0.8);
-    (b.material as THREE.MeshBasicMaterial).color.copy(hue(color));
+    this.span(b, from, ex, ey, eh, w);
+    const m = b.material as THREE.MeshBasicMaterial;
+    m.color.copy(hue(color));
+    m.opacity = a;
   }
   /** 網の綱など、床と平行な線 */
   line(sx: number, sy: number, ex: number, ey: number, color: string): void {
     const b = this.lines.take() as THREE.Mesh;
     this.span(b, tmpA.set(sx - 300, 10, sy - 300), ex, ey, 10, 0.8);
-    (b.material as THREE.MeshBasicMaterial).color.copy(hue(color));
+    const m = b.material as THREE.MeshBasicMaterial;
+    m.color.copy(hue(color));
+    m.opacity = 0.7;
   }
   /** 箱を from から (ex, ey, eh) まで伸ばす（高さの違う2点も結べる） */
   private span(m: THREE.Mesh, from: THREE.Vector3, ex: number, ey: number, eh: number, w: number): void {

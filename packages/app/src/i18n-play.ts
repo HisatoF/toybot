@@ -22,12 +22,17 @@ export const PLAY = {
   // はじめての案内（ホームの上の「次の一歩」）
   gdTitle: { ja: 'つぎの一歩', en: 'Next step' },
   gdFight: {
-    ja: 'まずは1試合。マシンは作戦どおりに自分で動きます。挑戦して、動きを見てみましょう。',
-    en: 'Start with one match. Your machine acts on its own tactics. Challenge someone and watch.',
+    ja: 'まずは1試合。マシンは組んだ作戦どおりに、完全オートで戦います。挑戦して、作戦がどう働くか見てみましょう。',
+    en: 'Start with one match. Your machine fights fully automatically, exactly as your tactics say. Challenge someone and watch the plan work.',
   },
+  gdManual: {
+    ja: '『自分で動かす』が開きました。設定で入れると、移動だけ自分で動かせます。勝敗を決めるのは作戦のままです。',
+    en: 'Driving is unlocked. Turn it on in Settings to steer movement only — tactics still decide the match.',
+  },
+  gdToSettings: { ja: '設定へ', en: 'To Settings' },
   gdScout: {
-    ja: '次の相手を下見しましょう。対戦の画面の「相手を見る」で、得意な距離と装備が分かります。',
-    en: 'Scout your next rival. "Scout" on the Battle screen shows their best range and loadout.',
+    ja: '次の相手を下見しましょう。リーグ戦の画面の「相手を見る」で、得意な距離と装備が分かります。',
+    en: 'Scout your next rival. "Scout" on the League screen shows their best range and loadout.',
   },
   gdRead: {
     ja: '読みチップを使ってみましょう。ガレージの「作戦」で、相手の溜めを見て構える1枚を足せます。',
@@ -37,7 +42,7 @@ export const PLAY = {
     ja: '賞金でパーツを買いましょう。店には今のリーグの品が並んでいます。',
     en: 'Spend your winnings. The shop stocks parts for your current league.',
   },
-  gdToVersus: { ja: '対戦へ', en: 'To Battle' },
+  gdToVersus: { ja: 'リーグ戦へ', en: 'To League' },
   gdToGarage: { ja: 'ガレージへ', en: 'To Garage' },
   gdToShop: { ja: '店へ', en: 'To Shop' },
   gdOff: { ja: '案内を閉じる', en: 'Hide tips' },
@@ -66,16 +71,19 @@ export const PLAY = {
   // 特殊チップ（1枚だけ付ける切り札）
   spTitle: { ja: '特殊チップ', en: 'Special chip' },
   spSlotNone: { ja: '付けていない', en: 'None' },
+  // サイズの技（ADR-216）: その大きさの車体にだけ付けられる。{f} = S・M・L
+  spFrameOnly: { ja: '{f}専用', en: '{f} only' },
+  spFrameOff: { ja: 'この車体では効かない', en: 'No effect on this chassis' },
   spEmpty: { ja: '特殊チップを付けていません', en: 'No special chip equipped' },
   spEmptyHelp: {
     ja: '下の持ち物から 1 枚選ぶと、試合中にきっかけが来たとき効きます。',
     en: 'Pick one below. It kicks in when its trigger comes up in a match.',
   },
   spSubHint: {
-    ja: 'もう 1 つ、別の効き目が小さく付きます。',
-    en: 'One more effect can ride along, at reduced strength.',
+    ja: 'オプションで、もう 1 つ別の効き目が小さく付きます。',
+    en: 'An option adds one more effect, at reduced strength.',
   },
-  spSubNone: { ja: 'もう 1 つの効き目は、まだ引いていない', en: 'Second effect not drawn yet' },
+  spSubNone: { ja: 'オプションは、まだ引いていない', en: 'Option not drawn yet' },
   spSubNot: { ja: 'まだ引いていない', en: 'Not drawn yet' },
   spDraw: { ja: '引く', en: 'Draw' },
   spRedraw: { ja: '引き直す', en: 'Redraw' },
@@ -138,8 +146,8 @@ export const PLAY = {
     en: 'Playing enters your current machine as your stand-in, and others may face it. Its defenses also move your rating a little.',
   },
   rkNote3: {
-    ja: '相手の作戦は見えません。勝ち負けでレートが動きます（コインは増えも減りもしません）。',
-    en: "Rivals' tactics stay hidden. Wins and losses move your rating (coins are not affected).",
+    ja: '相手の作戦は見えません。勝ち負けでレートが動きます。勝つとコインも入りますが、1 日の最初の数勝だけです。',
+    en: "Rivals' tactics stay hidden. Wins and losses move your rating. Wins also pay coins, but only your first few each day.",
   },
   rkAway: { ja: '留守のあいだの守り', en: 'While you were away' },
   rkTop: { ja: '上位の人', en: 'Top players' },

@@ -54,7 +54,11 @@ interface Slot {
   me?: boolean;
 }
 
-export function bracket(next: NextMatch, me: Build): HTMLElement {
+/**
+ * anim = 勝ち上がった直後（ADR-189）: いま終わった回戦の勝ち上がりを、全部の山で動きを付けて見せる
+ * （線が伸びる → 負けた側が薄くなる → 次の自分の試合が光る）。動きは CSS（menu.css の fresh・fresh-out・fresh-next）
+ */
+export function bracket(next: NextMatch, me: Build, anim = false): HTMLElement {
   const box = div('bracket');
   const lg = next.league;
   if (!lg) {
@@ -67,6 +71,9 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
   const S = 2 ** R;
   const played = Math.max(0, next.beaten - q); // 表の中で終わった回戦の数
   const npcOf = (name: string) => NPCS.find((x) => x.name === name);
+  // いま終わった回戦（表の中の回戦。予選の間や、まだ 1 戦もしていないときは 0）
+  const fr = anim ? played : 0;
+  let order = 0;
 
   // 枠を埋める: 自分、道の相手（回戦 r の相手は、自分の山の隣の山に置く）、残りはリーグ外の NPC
   const slots: (Slot | null)[] = Array(S).fill(null);
@@ -153,7 +160,16 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
         const meNow =
           r === played + 1 && cw !== null && (all[cw].me || all[cw].path === nowOpp) && containsMe(lo, size);
         const cls = w !== null && w === cw ? pathCls(w) : meNow ? pathCls(cw!) : 'off';
-        lines.append(el('path', { class: 'bkl ' + cls, d: `M${x0} ${cy}H${x1}V${node}` }));
+        const d = `M${x0} ${cy}H${x1}V${node}`;
+        // いま終わった回戦の勝ち上がりは、灰色の線の上に伸ばす。次の自分の試合は、そのあとで光らせる
+        const fresh = fr > 0 && r === fr && w !== null && w === cw;
+        if (fresh) lines.append(el('path', { class: 'bkl off', d }));
+        const line = el('path', { class: `bkl ${cls}${fresh ? ' fresh' : fr > 0 && meNow ? ' fresh-next' : ''}`, d });
+        if (fresh) {
+          line.setAttribute('pathLength', '1');
+          line.setAttribute('style', `--i:${order++}`);
+        }
+        lines.append(line);
       }
     }
   }
@@ -167,10 +183,14 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
   const wl = winner(0, R - 1),
     wr = winner(per, R - 1);
   const atFinal = played === R - 1;
+  const finNext = fr > 0 && fr === R - 1 ? ' fresh-next' : '';
   lines.append(
-    el('path', { class: 'bkl ' + (wl !== null ? pathCls(wl) : 'off'), d: `M${xOf(R - 1, false)} ${yF}H${cxL}` }),
     el('path', {
-      class: 'bkl ' + (wr !== null && (atFinal || played >= R) ? pathCls(wr) : 'off'),
+      class: 'bkl ' + (wl !== null ? pathCls(wl) + finNext : 'off'),
+      d: `M${xOf(R - 1, false)} ${yF}H${cxL}`,
+    }),
+    el('path', {
+      class: 'bkl ' + (wr !== null && (atFinal || played >= R) ? pathCls(wr) + finNext : 'off'),
       d: `M${xOf(R - 1, true)} ${outY(per, R - 1)}H${cxR}`,
     }),
   );
@@ -195,7 +215,13 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
             ? 'now'
             : 'later'
         : 'filler';
-    const out = !s.me && !alive(i) ? ' out' : '';
+    // いま終わった回戦で負けた札は、線が伸びたあとで薄くする
+    const lost = fr > 0 && !s.me && winner(Math.floor(i / 2 ** fr) * 2 ** fr, fr) !== i;
+    const before = fr > 1 && winner(Math.floor(i / 2 ** (fr - 1)) * 2 ** (fr - 1), fr - 1) !== i;
+    const out =
+      (!s.me && !alive(i) ? ' out' : '') +
+      (lost && !before ? ' fresh-out' : '') +
+      (fr > 0 && st === 'now' ? ' fresh-now' : '');
     const g = el('g', {
       class: `bkc ${st}${out}`,
       transform: `translate(${rgt ? W - CARD : PAD} ${yOf(i) - rowH / 2 + 3 * k}) scale(${k})`,
@@ -251,7 +277,9 @@ export function bracket(next: NextMatch, me: Build): HTMLElement {
     row.append(div('k', t('bkQual')));
     for (let i = 0; i < q; i++) {
       const st = i < next.beaten ? 'done' : i === next.beaten ? 'now' : 'later';
-      const c = div('qc ' + st);
+      const c = div(
+        'qc ' + st + (anim && i === next.beaten - 1 ? ' fresh-out' : '') + (anim && st === 'now' ? ' fresh-now' : ''),
+      );
       const src = pic(npcOf(lg.npcs[i]), 1);
       if (src) c.append(Object.assign(document.createElement('img'), { src, alt: '' }));
       c.append(div('', npcName(lg.npcs[i])));

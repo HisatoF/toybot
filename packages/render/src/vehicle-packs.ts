@@ -68,6 +68,26 @@ export const PACK_LOOKS: Record<string, PackLook> = {
       fuse.rotation.y = Math.PI / 2;
     },
   },
+  firebomb: {
+    shape: '橙の炎が立つ、赤い丸びん',
+    build: (k) => {
+      k.put(k.ball(0.19, c('#D9473B')), 0, 0.27).scale.y = 0.85;
+      k.put(k.tube(0.07, 0.09, 0.1, 8, c('#F3F1EA')), 0, 0.46);
+      k.put(k.cone(0.07, 0.2, 6, c('#FF8A3D', '#C8501A')), 0, 0.6);
+    },
+  },
+  clusterbomb: {
+    shape: '黄の子爆弾を5つのせた、黄の帯の紺の樽',
+    build: (k) => {
+      k.put(k.tube(0.17, 0.19, 0.22, 10, c('#3A3F55')), 0, 0.27);
+      k.put(k.tube(0.2, 0.2, 0.05, 10, c('#FFD23F')), 0, 0.25);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        k.put(k.ball(0.06, c('#FFD23F'), 0), Math.cos(a) * 0.1, 0.41, Math.sin(a) * 0.1);
+      }
+      k.put(k.tube(0.035, 0.035, 0.1, 6, k.steel), 0, 0.45);
+    },
+  },
   bigmine: {
     shape: '赤い踏み板の大きな円盤',
     build: (k) => {
@@ -297,6 +317,41 @@ export const PACK_LOOKS: Record<string, PackLook> = {
         const b = k.put(k.tube(0.025, 0.025, 0.2, 6, k.ink), 0.18, 0.24, z);
         tilt(b, Math.PI / 2);
       }
+    },
+  },
+  glare: {
+    shape: '立てた札の束と大きな目の札',
+    build: (k) => {
+      for (const [z, a] of [
+        [-0.08, -0.25],
+        [0, 0],
+        [0.08, 0.25],
+      ]) {
+        const card = k.put(k.blk(0.03, 0.34, 0.22, c('#F1EDE2'), 0.01), -0.04, 0.3, z);
+        card.rotation.x = a;
+      }
+      k.put(k.blk(0.035, 0.36, 0.24, c('#2F5FB8'), 0.01), 0.02, 0.32, 0);
+      k.put(k.ball(0.06, c('#F1EDE2'), 1), 0.05, 0.34, 0);
+      k.put(k.ball(0.03, k.ink, 0), 0.09, 0.34, 0);
+    },
+  },
+  mud: {
+    shape: '泥のパッドを重ねた平たい山',
+    build: (k) => {
+      const mud = c('#7A5536');
+      for (const [y, r] of [
+        [0.15, 0.24],
+        [0.25, 0.2],
+        [0.35, 0.15],
+      ]) {
+        const pad = k.put(k.tube(r, r, 0.08, 10, mud), 0, y);
+        pad.scale.z = 0.8;
+      }
+      for (const [x, z] of [
+        [0.08, 0.06],
+        [-0.06, -0.05],
+      ])
+        k.put(k.ball(0.04, c('#4E3522'), 0), x, 0.41, z);
     },
   },
   chaff: {

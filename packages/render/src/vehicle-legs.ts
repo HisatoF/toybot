@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import type { FrameSize } from '@toybot/types';
-import { INK, METAL, bake, box, chrome, cyl, mat, rbox } from './look';
+import { INK, METAL, bake, box, chamfer, chrome, cyl, mat, rbox } from './look';
 
 /** 車輪の中心の色（明るい灰色で、黒いタイヤとの差で回転と形を読みやすく） */
 const HUB = '#D5D8E2';
@@ -85,32 +85,39 @@ function wheelSet(g: THREE.Group, frame: FrameSize, R: number, out: THREE.Object
     }
 }
 
-function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs): void {
+/** 履帯の帯の外の面（R に対する割合）。wide は「履帯」の足回りの幅広の帯。重機の転輪（details.ts）を置く所に使う */
+export const trackEdge = (frame: FrameSize, wide: boolean): number =>
+  (frame === 'L' ? 0.98 : frame === 'M' ? 0.95 : 0.78) + (wide ? 0.33 : 0.17);
+
+/** wide = 足回りが「履帯」のときの幅広の帯（重機がほかの足回りを履帯で描くときは細い帯。帯の幅で見分ける） */
+function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs, wide: boolean): void {
   const len = frame === 'L' ? 2.15 : 2.35;
-  const zr = frame === 'L' ? 0.98 : frame === 'M' ? 0.95 : 0.78;
+  // 帯の幅の半分と、帯のまん中（幅広は外へ広げる。内側は車体に当たるので動かさない）
+  const hw = wide ? 0.25 : 0.17;
+  const zr = trackEdge(frame, wide) - hw;
   const x0 = frame === 'L' ? -0.05 * R : 0;
   const pitch = 0.2 * R;
   for (const s of [-1, 1]) {
     // ゴムの帯（両端を丸く）
-    const belt = rbox(len * R, 0.44 * R, 0.34 * R, mat(RUBBER, { rough: 0.85 }), 0.16 * R);
+    const belt = rbox(len * R, 0.44 * R, hw * 2 * R, mat(RUBBER, { rough: 0.85 }), 0.16 * R);
     belt.position.set(x0, 0.22 * R, s * zr * R);
     g.add(belt);
     // 外側の面: 金属の枠と、小さな転輪
     const rail = rbox(len * R * 0.72, 0.07 * R, 0.05 * R, mat(METAL, { rough: 0.4 }), 0.02 * R);
     rail.castShadow = false;
-    rail.position.set(x0, 0.36 * R, s * (zr + 0.17) * R);
+    rail.position.set(x0, 0.36 * R, s * (zr + hw) * R);
     g.add(rail);
     for (const x of [-0.45, 0, 0.45]) {
       const w = cyl(0.085 * R, 0.085 * R, 0.05 * R, 7, mat('#8A91AD', { rough: 0.4 }));
       w.rotation.x = Math.PI / 2;
       w.castShadow = false;
-      w.position.set(x0 + x * R, 0.15 * R, s * (zr + 0.18) * R);
+      w.position.set(x0 + x * R, 0.15 * R, s * (zr + hw + 0.01) * R);
       g.add(w);
     }
     // 両端の輪（回る）。帯より少し外に出して、回転が見えるように
     for (const e of [-1, 1]) {
       const w = wheel(0.2 * R, 0.1 * R, s, false);
-      w.position.set(x0 + e * (len / 2 - 0.22) * R, 0.22 * R, s * (zr + 0.14) * R);
+      w.position.set(x0 + e * (len / 2 - 0.22) * R, 0.22 * R, s * (zr + hw - 0.03) * R);
       g.add(w);
       legs.wheels.push(w);
     }
@@ -119,7 +126,7 @@ function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs): void
     const span = (len - 0.62) * R;
     const n = Math.floor(span / pitch);
     for (let k = 0; k < n; k++) {
-      const c = box(0.08 * R, 0.035 * R, 0.36 * R, mat(INK, { rough: 0.9 }));
+      const c = box(0.08 * R, 0.035 * R, (hw * 2 + 0.02) * R, mat(INK, { rough: 0.9 }));
       c.castShadow = false;
       c.position.x = -span / 2 + (k + 0.5) * pitch;
       cleats.add(c);
@@ -137,8 +144,9 @@ export type LegBase = 'wheels' | 'tracks' | 'hover';
 
 /**
  * 足回りの見た目の表（data の parts.json の legs と同じ名前）。足すときはここに1行足す。
- * base が土台、trim は後ろの飾り（噴射口・羽・瞬間移動の輪）。重機（L）は車輪の足回りでも履帯で描く（vehicle.ts）ので、
- * 土台が同じになる足回りは trim で見分ける（異なるパーツは同じ見た目を使わない、ADR-182）
+ * base が土台、trim は飾り（噴射口・尾びれ・瞬間移動の輪・ロケット）。重機（L）は車輪の足回りでも履帯で描く（vehicle.ts）ので、
+ * 土台が同じになる足回りは trim と帯の幅で見分ける（異なるパーツは同じ見た目を使わない、ADR-182）。
+ * 飾りは試合の大きさでも輪郭で読めるよう大きく作り、背負い物の載る所（バギーと装甲車の後ろの上）を避けて付ける（ADR-195）
  */
 export const LEG_LOOKS: Record<string, LegLook> = {
   dash: { base: 'wheels', trim: 'spoiler' },
@@ -147,9 +155,10 @@ export const LEG_LOOKS: Record<string, LegLook> = {
   booster: { base: 'wheels', trim: 'booster' },
   blink: { base: 'wheels', trim: 'blink' },
   roller: { base: 'wheels', trim: 'rocket' },
+  anchor: { base: 'tracks', trim: 'anchor' },
 };
-/** 足回りの後ろの飾り: 噴射口（ブースター）・羽（ダッシュ）・瞬間移動の輪（テレポ） */
-export type LegTrim = 'booster' | 'spoiler' | 'blink' | 'rocket';
+/** 足回りの飾り: 大きな噴射口（ブースター）・赤い尾びれ（ダッシュ）・柱の上の輪（テレポ）・横のロケット（ローラー） */
+export type LegTrim = 'booster' | 'spoiler' | 'blink' | 'rocket' | 'anchor';
 export interface LegLook {
   base: LegBase;
   trim?: LegTrim;
@@ -158,7 +167,7 @@ export interface LegLook {
 export const legLook = (kind: string): LegLook => LEG_LOOKS[kind] ?? { base: 'wheels' };
 
 /**
- * 足回りを body に付ける。base は土台（重機の履帯への読み替えは呼ぶ側で済ませる）。
+ * 足回りを body に付ける。base は土台（重機の履帯への読み替えは呼ぶ側で済ませる）。wide は幅広の帯（足回りが「履帯」）。
  * rearX は車体の後ろの端、lift は車体の下の面の高さ、hull は車体の上の面の高さと幅の半分（R に対する割合）
  */
 export function buildLegs(
@@ -170,18 +179,19 @@ export function buildLegs(
   rearX: number,
   lift: number,
   hull: { top: number; halfW: number },
+  wide = false,
 ): Legs {
   const legs: Legs = { wheels: [], treads: [] };
   // ホバーは vehicle-hover.ts（車体の寸法が要るので、vehicle.ts から付ける）
-  if (base === 'tracks') trackSet(body, frame, R, legs);
+  if (base === 'tracks') trackSet(body, frame, R, legs, wide);
   else if (base === 'wheels') wheelSet(body, frame, R, legs.wheels);
   if (trim) legTrim(body, trim, frame, R, rearX, lift, hull);
   return legs;
 }
 
 /**
- * 足回りの後ろの飾り。重機は運転台が後ろをふさぐので、正面寄りの絵（ガレージの札）でも見えるように
- * 横か高い所に付ける。寸法は R の割合
+ * 足回りの飾り。バギーと装甲車は後ろの上に背負い物が載るので、後ろの面より後ろ・車体の横・背負い物より高い所に付ける。
+ * 重機は運転台が後ろをふさぐので、正面寄りの絵（ガレージの札）でも見えるように横か高い所に付ける。寸法は R の割合
  */
 function legTrim(
   body: THREE.Group,
@@ -197,46 +207,67 @@ function legTrim(
     body.add(m),
     m
   );
+  const heavy = frame === 'L';
+  const fire = mat('#FF9A3C', { emissive: '#B04A10' });
   if (trim === 'spoiler') {
-    // ダッシュ: 車体の後ろの左右に立てた赤い尾びれ（速さの印）
+    // ダッシュ: 後ろへ流れる赤い尾びれ2枚（外へ大きく開く）。バギーと装甲車は後ろの面から、重機は運転台の左右。
+    // 前から見ても左右に赤い耳として見える高さと開きにする（ブースターの噴射口と、前からの絵でも分ける、ADR-200）
+    const fin = new THREE.Shape();
+    fin.moveTo(0, 0);
+    fin.lineTo(0, 0.55 * R);
+    fin.lineTo(-0.38 * R, 0.95 * R);
+    fin.lineTo(-0.66 * R, 0.95 * R);
+    fin.lineTo(-0.2 * R, 0);
+    fin.closePath();
     for (const s of [-1, 1]) {
-      const fin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.02 * R, 0.24 * R, 0.42 * R, 3),
-        mat('#E05A4F', { rough: 0.35 }),
-      );
-      fin.castShadow = true;
-      fin.scale.set(1.6, 1, 0.25);
-      fin.rotation.z = 0.5;
-      put(fin, rearX + 0.22 * R, hull.top + 0.12, s * (hull.halfW - 0.08));
+      const f = chamfer(fin, 0.1 * R, mat('#E05A4F', { rough: 0.35 }), 0.02 * R);
+      f.rotation.x = s * 0.55;
+      // 車体の低いバギーほど小さく（車体の高さとのつり合い）
+      f.scale.setScalar(frame === 'S' ? 0.96 : heavy ? 1.1 : 0.98);
+      put(f, rearX + (heavy ? 0.5 : 0) * R, hull.top - (heavy ? 0.02 : 0.3), s * (hull.halfW - (heavy ? 0.1 : 0.02)));
     }
   } else if (trim === 'blink') {
-    // テレポ: 柱に載った、横向きの光る輪（2重）と玉。重機は運転台より高く
-    const x = rearX + 0.2 * R;
-    const y = hull.top + (frame === 'L' ? 0.8 : 0.45);
-    const mast = cyl(0.05 * R, 0.07 * R, (y - hull.top) * R, 6, chrome(METAL, 0.35));
+    // テレポ: 高い柱の上の、横向きの光る輪（2重）と玉。背負い物と運転台より高く、どの向きからも見える
+    const x = rearX + (heavy ? 0.35 : 0.2) * R;
+    const y = hull.top + 1.02;
+    const mast = cyl(0.04 * R, 0.05 * R, (y - hull.top) * R, 6, chrome(METAL, 0.35));
     put(mast, x, (y + hull.top) / 2);
     for (const [r, dy] of [
-      [0.32, 0],
-      [0.22, 0.1],
+      [0.42, 0],
+      [0.27, 0.13],
     ]) {
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(r * R, 0.045 * R, 5, 14),
+        new THREE.TorusGeometry(r * R, 0.055 * R, 5, 16),
         mat('#FF8FE0', { emissive: '#8A2A70' }),
       );
       ring.rotation.x = Math.PI / 2;
       put(ring, x, y + dy);
     }
     put(
-      new THREE.Mesh(new THREE.IcosahedronGeometry(0.09 * R, 1), mat('#FFE4F7', { emissive: '#A0508A' })),
+      new THREE.Mesh(new THREE.IcosahedronGeometry(0.11 * R, 1), mat('#FFE4F7', { emissive: '#A0508A' })),
       x,
-      y + 0.2,
+      y + 0.27,
     );
+  } else if (trim === 'anchor') {
+    // どっしりアンカー: 車体の左右に下ろした太い杭（銀の柱・地面に刺さる黒い爪・赤い頭）。止まって踏ん張る足
+    for (const s of [-1, 1]) {
+      const x = rearX + (heavy ? 0.45 : 0.3) * R;
+      const z = s * (hull.halfW + (heavy ? 0.5 : 0.42));
+      put(cyl(0.11 * R, 0.11 * R, (hull.top + 0.2) * R, 8, chrome(METAL, 0.35)), x, (hull.top + 0.2) / 2, z);
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.28 * R, 0.4 * R, 4), mat(INK, { rough: 0.6 }));
+      claw.rotation.x = Math.PI;
+      claw.castShadow = true;
+      put(claw, x, 0.2, z);
+      put(rbox(0.36 * R, 0.14 * R, 0.36 * R, mat('#E05A4F', { rough: 0.4 }), 0.03 * R), x, hull.top + 0.27, z);
+    }
   } else if (trim === 'rocket') {
-    // ロケットローラー: 車体の左右に抱えた大きなロケット（白い胴・赤い先・後ろの大きな炎）。横からも前からも見える
+    // ロケットローラー: 車体の左右に抱えた大きなロケット（白い胴・赤い先・後ろの大きな炎）。横からも前からも見える。
+    // バギーは背負い物が車体の幅からはみ出すので、後ろの車輪の上へ外に出す
+    const out = frame === 'S' ? 0.35 : 0.2;
     for (const s of [-1, 1]) {
       const x = rearX + 0.75 * R;
-      const y = hull.top - 0.05;
-      const z = s * (hull.halfW + 0.2);
+      const y = hull.top + (frame === 'S' ? 0.12 : -0.05);
+      const z = s * (hull.halfW + out);
       const can = cyl(0.16 * R, 0.16 * R, 0.9 * R, 10, mat('#F1EDE2', { rough: 0.35 }));
       can.rotation.z = Math.PI / 2;
       put(can, x, y, z);
@@ -244,27 +275,52 @@ function legTrim(
       nose.rotation.z = -Math.PI / 2;
       nose.castShadow = true;
       put(nose, x + 0.6 * R, y, z);
-      const fire = new THREE.Mesh(
-        new THREE.ConeGeometry(0.14 * R, 0.36 * R, 10),
-        mat('#FF9A3C', { emissive: '#B04A10' }),
-      );
-      fire.rotation.z = Math.PI / 2;
-      put(fire, x - 0.63 * R, y, z);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.14 * R, 0.36 * R, 10), fire);
+      flame.rotation.z = Math.PI / 2;
+      put(flame, x - 0.63 * R, y, z);
     }
   } else {
-    // ブースター: 後ろの噴射口（金属の筒と、奥の赤い光）。重機は車体の横に抱える
-    const side = frame === 'L';
+    // ブースター: 後ろへ開いた大きな噴射口2つ（暗い金属のラッパ・銀の縁・奥の赤い光）。
+    // バギーと装甲車は後ろの面の左右の角（まん中のぜんまいの鍵に当たらず、横へ少しはみ出して前からも見える所）、重機は車体の横に抱える
+    const rb = frame === 'S' ? 0.27 : heavy ? 0.32 : 0.29;
+    const neck = heavy ? 0.5 : 0.14;
     for (const s of [-1, 1]) {
-      const z = side ? s * (hull.halfW + 0.12) : s * 0.35;
-      const y = side ? hull.top - 0.2 : lift + 0.25;
-      const x = side ? rearX + 0.35 * R : rearX - 0.1 * R;
-      const t = cyl(0.19 * R, 0.13 * R, 0.42 * R, 8, chrome(METAL, 0.35));
-      t.rotation.z = Math.PI / 2;
-      put(t, x, y, z);
-      const fire = cyl(0.13 * R, 0.13 * R, 0.04 * R, 8, mat('#FF9A3C', { emissive: '#B04A10' }));
-      fire.rotation.z = Math.PI / 2;
-      fire.castShadow = false;
-      put(fire, x - 0.22 * R, y, z);
+      const z = s * (heavy ? hull.halfW + 0.2 : hull.halfW - (frame === 'S' ? 0 : 0.07));
+      const y = heavy ? hull.top - 0.25 : lift + (hull.top - lift) * 0.55;
+      const x = heavy ? rearX + 0.8 * R : rearX;
+      const pipe = cyl(rb * 0.62 * R, rb * 0.62 * R, neck * R, 8, chrome(METAL, 0.35));
+      pipe.rotation.z = Math.PI / 2;
+      put(pipe, x - (neck / 2) * R, y, z);
+      const bell = cyl(rb * 0.55 * R, rb * R, 0.45 * R, 10, chrome(METAL, 0.35));
+      bell.rotation.z = Math.PI / 2;
+      put(bell, x - (neck + 0.225) * R, y, z);
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(rb * R, 0.04 * R, 5, 12), chrome());
+      lip.rotation.y = Math.PI / 2;
+      lip.castShadow = true;
+      put(lip, x - (neck + 0.45) * R, y, z);
+      const glow = cyl(rb * 0.86 * R, rb * 0.86 * R, 0.03 * R, 10, fire);
+      glow.rotation.z = Math.PI / 2;
+      glow.castShadow = false;
+      put(glow, x - (neck + 0.44) * R, y, z);
+      // 前を向いた空気の取り入れ口（橙の縁）: 車体の横に張り出し、前からの絵でも「噴射で走る」と読める
+      const sx = heavy ? x + 0.36 * R : x + 0.62 * R;
+      const sz = s * (hull.halfW + (heavy ? 0.2 : 0.1));
+      const sy = heavy ? y : hull.top - 0.14;
+      const duct = rbox(0.5 * R, 0.24 * R, 0.2 * R, chrome(METAL, 0.35), 0.05 * R);
+      put(duct, sx, sy, sz);
+      const mouth = rbox(0.05 * R, 0.3 * R, 0.26 * R, mat('#F08A3C', { rough: 0.4 }), 0.02 * R);
+      put(mouth, sx + 0.26 * R, sy, sz);
+      const dark = rbox(0.02 * R, 0.2 * R, 0.16 * R, mat(INK), 0.01 * R);
+      dark.castShadow = false;
+      put(dark, sx + 0.29 * R, sy, sz);
+      // 横向きの小さな噴射口（回避ダッシュはこれで車体の真横へ出る。ADR-229）: 取り入れ口の後ろ、横の面から外へ開く
+      const side = cyl(0.09 * R, 0.15 * R, 0.2 * R, 10, chrome(METAL, 0.35));
+      side.rotation.x = (s * Math.PI) / 2;
+      put(side, sx - 0.42 * R, sy, sz + s * 0.12 * R);
+      const sideGlow = cyl(0.12 * R, 0.12 * R, 0.02 * R, 10, fire);
+      sideGlow.rotation.x = Math.PI / 2;
+      sideGlow.castShadow = false;
+      put(sideGlow, sx - 0.42 * R, sy, sz + s * 0.21 * R);
     }
   }
 }

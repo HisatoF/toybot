@@ -7,6 +7,7 @@ import { belowBand, READ_POPS } from './hud';
 import { t } from './i18n';
 import { COACH_HINTS } from './i18n-coach';
 import { renderResult, type SideStats } from './result';
+import { AIM_GUIDE_COLORS } from '@toybot/render';
 
 const $ = (id: string) => document.getElementById(id)!;
 function h(tag: string, cls = '', text = '', parent?: HTMLElement): HTMLElement {
@@ -21,13 +22,9 @@ function h(tag: string, cls = '', text = '', parent?: HTMLElement): HTMLElement 
 function band(): void {
   const root = $('dsBand');
   root.replaceChildren();
-  const plate = (side: 'a' | 'b', name: string, sub: string) => {
-    const p = h('div', `plate ${side}`, '', root);
-    h('div', 'name', name, p);
-    h('div', 'sub', sub, p);
-  };
-  plate('a', 'マイマシン', 'M 装甲車 · おもちゃ工場');
-  plate('b', 'ハネカエシ', 'S バギー · おもちゃ工場');
+  const plate = (side: 'a' | 'b', name: string) => h('div', 'name', name, h('div', `plate ${side}`, '', root));
+  plate('a', 'マイマシン');
+  plate('b', 'ハネカエシ');
   const timer = h('div', 'timer', '36', root);
   const over = h('div', 'over b', '', root);
   const g = h('div', 'ohp', '', over);
@@ -102,6 +99,33 @@ function readPops(): void {
   }
 }
 
+/** 開発用の主武器の向きのガイド（ADR-228）: 扇の内（黄）と外（灰）を上から見た図で並べる */
+function aimGuide(): void {
+  const root = $('dsAimGuide');
+  const one = (ok: boolean, foeDeg: number, label: string) => {
+    const col = ok ? AIM_GUIDE_COLORS.in : AIM_GUIDE_COLORS.out,
+      R = 70,
+      a = (60 * Math.PI) / 180,
+      f = (foeDeg * Math.PI) / 180,
+      pt = (r: number, ang: number) => `${(90 + Math.cos(ang) * r).toFixed(1)} ${(90 + Math.sin(ang) * r).toFixed(1)}`;
+    const box = h('figure', '', '', root);
+    box.style.cssText = 'display:inline-block;margin:6px 14px;text-align:center';
+    box.insertAdjacentHTML(
+      'afterbegin',
+      `<svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="${label}">` +
+        `<path d="M90 90 L${pt(R, -a)} A${R} ${R} 0 0 1 ${pt(R, a)} Z" fill="${col}" fill-opacity="0.18"/>` +
+        `<line x1="90" y1="90" x2="${pt(R, 0).split(' ')[0]}" y2="90" stroke="${col}" stroke-width="5"/>` +
+        `<line x1="90" y1="90" x2="${pt(60, f).split(' ')[0]}" y2="${pt(60, f).split(' ')[1]}" stroke="#fff" stroke-width="1.5"/>` +
+        `<circle cx="90" cy="90" r="14" fill="#3B6FE0"/><circle cx="${pt(60, f).split(' ')[0]}" cy="${pt(60, f).split(' ')[1]}" r="12" fill="#E0503B"/>` +
+        `</svg>`,
+    );
+    h('figcaption', '', label, box);
+  };
+  one(true, 25, '扇の内（振れる）');
+  one(false, 110, '扇の外（腕が置いていかれている）');
+}
+
 band();
 result();
 readPops();
+aimGuide();

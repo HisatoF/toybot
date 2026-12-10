@@ -1,9 +1,13 @@
 // 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
-import { clamp } from './geometry';
-import { faceMul } from './facing';
+import { techDmg } from './tech-dmg';
+import { blastShadow, clamp } from './geometry';
+import { closeMul, faceMul, guardCovers } from './facing';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
+import { ignite, viaOf } from './fire';
 import { qmul } from './quirks';
+import { foe } from './team';
+import { planted, spongeMul, underdogMul } from './kai';
 import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -56,6 +60,9 @@ export function spawn(
       swap: spec.swap || undefined,
       hack: spec.hack || undefined,
       kb: spec.kb || undefined,
+      burn: (sh.splash && spec.burn) || undefined,
+      mist: spec.mist || undefined,
+      glare: spec.glare || undefined,
     });
     src.shots++;
   }
@@ -64,27 +71,35 @@ export function spawn(
 // 溜めを見て避けた結果、狙い弾が外れたら読み勝ち
 export function readOut(ctx: World, p: Shot) {
   if (!p.readMiss || p.dodged) return;
-  const tg = ctx.M[1 - p.o];
+  const tg = foe(ctx, p.o);
   tg.reads++;
   p.readMiss = false;
   if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
 }
 export function blast(ctx: World, p: Shot, x: number, y: number) {
-  const tg = ctx.M[1 - p.o],
-    src = ctx.M[p.o];
-  if (!(tg.airT > 0) && Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r)
-    hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y], true);
+  const src = ctx.M[p.o];
+  // 爆風は、届く所にいる敵の全員に当たる（味方には当たらない）
+  for (const tg of ctx.foes[p.o])
+    if (
+      !(ctx.team && tg.hp <= 0) &&
+      !(tg.airT > 0) &&
+      Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r &&
+      !(ctx.body && blastShadow(x, y, tg.x, tg.y, ctx.obs))
+    )
+      hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y], true);
   if (ctx.loose.length) blastProps(ctx, x, y, p.splash);
   if (ctx.brk.length) blastBreak(ctx, x, y, p.splash, p.dmg, p.o);
   if (ctx.rec)
     ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
+  // 燃やす弾は、爆発した所に火を残す（ADR-208）
+  ignite(ctx, p.o, x, y, p.burn, viaOf(p.kind));
 }
 /**
  * 向き (ux, uy) へ、合計 dist だけ滑るように押す（毎フレーム exp(-kbDecay·dt) 倍に減る速さ）。
  * 押されない車体（履帯・厚手アーマーの相性）は動かない。ただし浮いている間（air）は踏ん張れないので動く
  */
 export function shove(ctx: World, m: Machine, ux: number, uy: number, dist: number, air = false): void {
-  if ((m.s.noKB && !air) || !(dist > 0)) return;
+  if ((m.s.noKB && !air) || !(dist > 0) || planted(m)) return;
   const v = (dist * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
   m.kbx += ux * v;
   m.kby += uy * v;
@@ -95,16 +110,27 @@ const SHOVE_SEC = 0.6;
 /**
  * 相手を浮かせる（うちあげアーム・ばね床）。浮いている間は動けず、地上向きの弾が当たらない。
  * 重さの差で飛ぶ向きと距離が変わる（rules.ringOut.throw）: 軽い相手ほど遠くへ飛び、自分より重い相手はあまり動かず、打ち上げた側が反動で下がる。
- * byDevice = 置いた物（ばね床）で浮かせた（決まった重さの物として数え、反動はない）
+ * byDevice = 置いた物（ばね床）で浮かせた（決まった重さの物として数え、反動はない）。at = その置いた物の位置（飛ぶ向きはそこから離れる向き。ADR-229）
  */
-export function launchUp(ctx: World, src: Machine, en: Machine, t: number, byDevice = false) {
+export function launchUp(
+  ctx: World,
+  src: Machine,
+  en: Machine,
+  t: number,
+  byDevice = false,
+  at?: readonly [number, number],
+) {
+  // どっしりアンカーで止まっている間は浮かない（ADR-218）
+  if (planted(en)) return;
   const TH = ctx.ringOut?.throw;
   if (TH) {
     const from = byDevice ? (ctx.motion.knock?.refWeight ?? 45) : src.s.weight;
     const ratio = from / Math.max(1, en.s.weight),
       k = clamp(ratio, TH.min, TH.max);
-    const dx = en.x - src.x,
-      dy = en.y - src.y,
+    // ばね床は、床から離れる向きへ飛ばす（真上に乗っていたら、置いた本人から離れる向き）
+    const [ox, oy] = at && Math.hypot(en.x - at[0], en.y - at[1]) > 2 ? at : [src.x, src.y],
+      dx = en.x - ox,
+      dy = en.y - oy,
       d = Math.hypot(dx, dy) || 1;
     shove(ctx, en, dx / d, dy / d, TH.base * k, true);
     if (!byDevice && ratio < 1) shove(ctx, src, -dx / d, -dy / d, TH.base * TH.recoil * (1 / k - 1));
@@ -124,7 +150,7 @@ export function launchUp(ctx: World, src: Machine, en: Machine, t: number, byDev
 /** 回避の無敵でもかわせない弾か（rules.dodgeThrough、ADR-143） */
 export function piercesDodge(ctx: World, p: Shot): boolean {
   const D = ctx.dodgeThrough;
-  return (D.net && p.kind === 'net') || (D.hack && !!p.hack) || (D.splash && !!p.splash);
+  return (D.net && p.kind === 'net') || (D.hack && !!p.hack) || (D.splash && !!p.splash) || !!p.mist;
 }
 export function hurt(
   ctx: World,
@@ -139,6 +165,8 @@ export function hurt(
   /** 爆風での傷（はねかえし板は返せない） */
   boom?: boolean,
 ) {
+  // 燃える地面の傷（ADR-208）: 向き・構え・装甲で変わらず、押さず、命中と連続ヒットに数えない
+  const burn = kind === 'burn';
   // 読み勝ち：溜めのある攻撃（狙い撃ち・踏み込み）を回避か盾で受けたとき
   const telegraphed =
     !!tele ||
@@ -153,12 +181,17 @@ export function hurt(
     return;
   }
   // 向きと背後（ADR-169）: 横・背後から入った傷は増える（from = 傷が来た所。なければ撃った側の位置）
-  const [fk, side] = faceMul(ctx, tgt, from ? from[0] : src.x, from ? from[1] : src.y);
+  const [fk, side] = burn ? [1, 0 as const] : faceMul(ctx, tgt, from ? from[0] : src.x, from ? from[1] : src.y);
   dmg *= fk;
+  // 近距離の報酬（ADR-211）: 近くで入った主武器・締めの一発は傷が増える
+  if (!burn) dmg *= closeMul(ctx, src, tgt, kind);
   let blk = 0;
   // 盾を貫く一撃（pierce）は、構えていても減らず、読み勝ちにもならない
   const pierce = kind === 'main' && !!src.s.p.main.pierce;
-  if (tgt.guard && kind !== 'mine' && !pierce) {
+  // 盾は車体の前だけ守る（ADR-229）。横・後ろから来た傷は構えていても通る
+  const fx = from ? from[0] : src.x,
+    fy = from ? from[1] : src.y;
+  if (tgt.guard && kind !== 'mine' && !pierce && !burn && guardCovers(ctx, tgt, fx, fy)) {
     blk = dmg * (1 - tgt.s.p.defense.guard);
     if (telegraphed) {
       tgt.reads++;
@@ -199,6 +232,18 @@ export function hurt(
   }
   // 癖：与える傷・受ける傷の倍率と、「受けた直後」の時刻（ADR-120）
   if (src.q || tgt.q) dmg *= qmul(ctx, src, 'dmg') * qmul(ctx, tgt, 'armor');
+  // 改の癖パーツ（ADR-218）: スポンジ装甲は爆風を吸って直撃を多く通す・止まっているアンカーは傷が減って押されない
+  const anc = planted(tgt);
+  if (!burn) dmg *= spongeMul(tgt, kind, boom) * (anc ? tgt.s.p.legs.anchor.dmg : 1);
+  // あなうめランチャー（予想専用、ADR-222）: 負けているほど強く、勝っている間は弱い
+  if (kind === 'main' && src.s.p.main.underdog) dmg *= underdogMul(src, tgt);
+  // サイズの技チップ（ADR-216）: 砲撃態勢・適応の傷の倍率。砲撃態勢の間は押されない
+  let still = false;
+  if (!burn && (src.tech || tgt.tech)) {
+    const [tk, st] = techDmg(src, tgt, dmg, kind, boom);
+    dmg *= tk;
+    still = st;
+  }
   if (tgt.q) {
     if (dmg > 0) tgt.evHurt = ctx.t;
     if (blk > 0) tgt.evGuarded = ctx.t;
@@ -225,10 +270,13 @@ export function hurt(
     if (KN.charge != null && !(tgt.airT > 0) && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
+  // 止まっているアンカーが近接で叩かれた押しは、履帯と同じく叩いた側へはね返す（ADR-224）
+  const ancKb = anc ? kb : 0;
+  if (still || anc) kb = 0;
   // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
   // クリティカルは装甲を無視する。押す力は装甲で変えない
   const raw = dmg;
-  if (!crit && tgt.s.armor > 0 && dmg > 0) dmg = Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor);
+  if (!crit && !burn && tgt.s.armor > 0 && dmg > 0) dmg = Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor);
   // 装甲で3割以上弾かれた命中（画面で「弾かれた」と分かるように印を残す）
   const dull = dmg <= raw * 0.7 && raw > 0;
   tgt.hp -= dmg;
@@ -238,27 +286,33 @@ export function hurt(
   src.dealt += dmg;
   tgt.taken += dmg;
   tgt.blocked += blk;
-  src.hits++;
+  if (!burn) src.hits++;
   // 連続ヒット：1.5秒以内に次を当てると数が増える
-  if (dmg > 0 && kind !== 'finish') {
+  if (dmg > 0 && kind !== 'finish' && !burn) {
     src.chainN = ctx.t - src.lastHit <= 1.5 ? src.chainN + 1 : 1;
     src.lastHit = ctx.t;
     src.maxChain = Math.max(src.maxChain || 0, src.chainN);
   }
-  // 押されない相手（履帯）を近接で叩いたときは、押す力が叩いた側へはね返る（ADR-143）
-  if (kb && tgt.s.noKB && KN?.recoil && kind === 'main' && src.s.p.main.melee) {
+  // 押されない相手（履帯・止まっているアンカー）を近接で叩いたときは、押す力が叩いた側へはね返る（ADR-143）
+  const rk = tgt.s.noKB ? kb : ancKb;
+  if (rk && KN?.recoil && kind === 'main' && src.s.p.main.melee) {
     const ddx = src.x - tgt.x,
       ddy = src.y - tgt.y,
       d = Math.hypot(ddx, ddy) || 1,
-      v = (kb * KN.recoil * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
+      v = (rk * KN.recoil * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
     src.kbx += (ddx / d) * v;
     src.kby += (ddy / d) * v;
   }
   // 押されない車体も、浮いている間は踏ん張れない
   if (kb && (!tgt.s.noKB || tgt.airT > 0)) {
-    const ddx = tgt.x - src.x,
-      ddy = tgt.y - src.y,
-      d = Math.hypot(ddx, ddy) || 1;
+    // 押される向きは傷が来た所から（ADR-229: 爆発の中心・弾の進む向き・地雷）。来た所が体の真ん中に近すぎるときは撃った側から
+    let ddx = tgt.x - src.x,
+      ddy = tgt.y - src.y;
+    if (ctx.body && from && Math.hypot(tgt.x - fx, tgt.y - fy) >= tgt.s.r * 0.25) {
+      ddx = tgt.x - fx;
+      ddy = tgt.y - fy;
+    }
+    const d = Math.hypot(ddx, ddy) || 1;
     // 位置を飛ばさず滑らせる。毎フレーム exp(-kbDecay·dt) 倍に減るとき、押される距離の合計が kb になる速さ
     const v = (kb * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
     tgt.kbx += (ddx / d) * v;
@@ -281,5 +335,7 @@ export function hurt(
       sy: src.y,
       tx: tgt.x,
       ty: tgt.y,
+      // チーム戦だけ: 当たった相手の番号（1 対 1 は「撃った側でない方」なので入れない。記録の形を変えない）
+      ...(ctx.team ? { to: tgt.i } : {}),
     });
 }

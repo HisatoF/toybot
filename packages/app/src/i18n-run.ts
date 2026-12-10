@@ -20,7 +20,7 @@ export const RUN = {
   runMe: { ja: '今のマシン', en: 'Your machine' },
   runPick: { ja: '強化を 1 つ選ぶ', en: 'Pick one upgrade' },
   runWon: { ja: '勝ち！', en: 'You win!' },
-  runKindQuirk: { ja: '癖', en: 'Quirk' },
+  runKindQuirk: { ja: 'オプション', en: 'Option' },
   runKindEnch: { ja: '強化', en: 'Boost' },
   runKindTactics: { ja: '作戦', en: 'Tactics' },
   runOnto: { ja: 'に付ける', en: '' },

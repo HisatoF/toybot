@@ -26,7 +26,11 @@ export interface Replay {
   events: BattleEvent[];
 }
 
-const hideChips = (b: Build): Build => ({ ...b, chips: { mv: [], at: [], df: [] } });
+/** 作戦（チップと、チーム戦の狙いの札）を抜いた構成 */
+function hideChips(b: Build): Build {
+  const { aims: _aims, ...rest } = b;
+  return { ...rest, chips: { mv: [], at: [], df: [] } };
+}
 
 /**
  * 1試合を計算して、再生用の記録にする。show = その側の作戦チップを見せるか（自分の構成だけ見せる。ほかは抜く、ADR-049）

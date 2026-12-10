@@ -5,21 +5,23 @@
  * 見せ方の流れ（演出は再生の側だけで、試合の結果は変えない）:
  * 試合前の寄り（VS） → 再生 → 決着の直前はスロー → 勝ち負けの動き → 結果カード
  */
-import type { BattleEvent, Build, StageKey, Winner } from '@toybot/types';
+import type { BattleEvent, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { ENGINE_VERSION, sim, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS, type Match } from '@toybot/render';
 import { PlaybackPace } from './playback-pace';
-import { fillIntro } from './battle-intro';
+import { aimGuideSpec } from './aim-guide';
+import { fillIntro, namesOf } from './battle-intro';
 import { HandInput } from './hand-input';
-import { LiveBattle, recordOf } from './live-battle';
+import { LiveBattle, recordOf, type MatchInput } from './live-battle';
 import { Hud } from './hud';
-import { frameName, getLang, npcName, stageName, t, type Lang, type UiKey } from './i18n';
+import { getLang, t, type Lang, type UiKey } from './i18n';
 import { renderResult, type SideStats } from './result';
-import { reviewOf, reviewView, type Review } from './review';
+import { keepReview, reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced, settings } from './settings';
+import { guidePlayedCount, liveHintText, manualUnlocked } from './guide';
 import { BattleAudio } from './audio/battle-audio';
 import { sound } from './audio/player';
 import type { MusicKey } from './audio/sounds';
@@ -41,27 +43,29 @@ const SLOW_FRAMES = SLOW_SEC * FPS * SLOW_RATE;
 /** 決着から結果カードを出すまで（秒） */
 const RESULT_AT = 1.1;
 
-export interface MatchSetup {
-  a: Build;
-  b: Build;
-  stage: StageKey;
-  seed: number;
+/** 試合の頼み。構成・ステージ・シードと、チーム戦の相棒（mates）は MatchInput */
+export interface MatchSetup extends MatchInput {
   /** 自分のマシンが A のとき true（結果を「あなたの勝ち」で出す） */
   mine?: boolean;
+  /** チーム戦で、A の相棒も自分のマシン（名前をそのまま出す） */
+  mateMine?: boolean;
   /** 机の上の時間帯（リーグの番号。描画の MOODS。なければ昼下がり） */
   mood?: number;
   /**
    * 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す。
-   * promo は昇格・制覇の見出し（結果の札の上に大きく出す）
+   * promo は昇格・制覇の見出し（結果の札の上に大きく出す）。run はエンジンの結果（星の課題を見る、ADR-217）
    */
   onResult?: (
     win: Winner,
     rec: BattleRecord,
+    run: BattleResult,
   ) => string | { note?: string; promo?: string; coach?: CoachView } | undefined;
   /** 戻るボタンの言葉（勝ち抜き戦は「つぎへ」）。あれば、結果の札に「次の試合」は出さない */
   backLabel?: string;
   /** 流す BGM（ADR-173、audio/scene-music.ts）。なければ 1周目の対戦の曲 */
   music?: MusicKey;
+  /** 動かすのは自分が前提のモード（勝ち抜き戦・チーム戦）。解放済みなら設定によらず手で動かす */
+  manual?: boolean;
 }
 
 export class BattleScreen {
@@ -69,6 +73,7 @@ export class BattleScreen {
   private hud: Hud;
   rec: BattleRecord | null = null;
   private mine = false;
+  private mateMine = false;
   private backKey: UiKey = 'rkBack';
   /** 賭け試合の観戦（終わったらガレージへ戻る） */
   private replaying = false;
@@ -113,6 +118,8 @@ export class BattleScreen {
   private setup: MatchSetup | null = null;
   private shown: Match | null = null;
   private drove = false;
+  /** 自分の初試合か（結果の振り返りをコーチがあっても開く、ADR-210） */
+  private firstMatch = false;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ）。onAgain: 自分の試合の後の「次の試合」 */
   constructor(
@@ -144,11 +151,11 @@ export class BattleScreen {
     window.addEventListener('pagehide', () => this.live && this.endLive());
   }
 
-  /** 下の帯の一言: 自分で動かしている間と、手を離している間（作戦どおり）で言い分ける */
+  /** 下の帯の一言: 自分で動かしている間と、手を離している間（作戦どおり）で言い分ける（guide.ts） */
   private liveHint(driving: boolean, force = false): void {
     if (driving === this.drove && !force) return;
     this.drove = driving;
-    $('liveHint').textContent = t(driving ? 'liveOn' : 'liveHint');
+    $('liveHint').textContent = liveHintText(driving, !!this.live, this.mine, this.replaying);
   }
 
   /** 試合の画面を出る。手で動かす試合の途中なら、残りを作戦どおりに計算して結果にしてから出る */
@@ -219,11 +226,13 @@ export class BattleScreen {
   /** 試合を1つ計算して記録にし、再生の用意をする。自分の試合で「自分で動かす」設定のときは、計算しながら見せる */
   start(m: MatchSetup): void {
     this.mine = !!m.mine;
+    this.mateMine = !!m.mateMine;
     this.replaying = false;
     this.mood = m.mood ?? 0;
     this.setup = m;
-    this.live = m.mine && settings().manual ? new LiveBattle(m) : null;
-    if (!this.live) return this.settle(sim(GAME_DATA, m.a, m.b, m.stage, m.seed, true));
+    this.firstMatch = !!m.mine && !m.mates && guidePlayedCount() === 0;
+    this.live = m.mine && manualUnlocked() && (m.manual || settings().manual) ? new LiveBattle(m) : null;
+    if (!this.live) return this.settle(sim(GAME_DATA, m.a, m.b, m.stage, m.seed, true, undefined, m.mates));
     // 手で動かす試合: 最初のフレームだけの記録で画面を用意する。結果は終わってから受け取る（endLive）
     const x = this.live.result();
     this.load(x.rec, this.live.maxHp, x.stats);
@@ -233,7 +242,7 @@ export class BattleScreen {
   /** 計算の終わった試合を結果として受け取る: 記録・成績・振り返りと、リーグの進み（onResult） */
   private settle(r: BattleResult, hand?: number[]): void {
     const m = this.setup!;
-    const { rec, stats } = recordOf(r, m, hand);
+    const { rec, stats, maxHp } = recordOf(r, m, hand);
     if (hand) {
       // 手で動かした試合: 画面はそのまま、結果だけ入れ替える（あとは記録の再生と同じ）
       this.rec = rec;
@@ -241,10 +250,10 @@ export class BattleScreen {
       this.ko = r.ko;
       if (this.shown) this.shown.win = r.win;
       this.seek.max = String(r.F.length - 1);
-    } else this.load(rec, [r.M[0].s.hp, r.M[1].s.hp], stats);
+    } else this.load(rec, maxHp, stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
-    this.review = m.mine ? reviewOf(r.F, r.E, m.a, 0) : null;
-    const out = m.onResult?.(r.win, rec);
+    this.review = m.mine && !m.mates ? keepReview(reviewOf(r.F, r.E, m.a, 0)) : null;
+    const out = m.onResult?.(r.win, rec, r);
     this.note = typeof out === 'string' ? out : out?.note;
     this.promo = typeof out === 'object' ? out.promo : undefined;
     this.coach = typeof out === 'object' ? out.coach : undefined;
@@ -269,6 +278,7 @@ export class BattleScreen {
    */
   startReplay(r: Replay, note?: string, mine = false, back: UiKey = 'rkBack'): void {
     this.mine = mine;
+    this.mateMine = false;
     this.backKey = back;
     this.replaying = true;
     this.setup = null;
@@ -279,11 +289,11 @@ export class BattleScreen {
       { frames: r.frames, events: r.events },
     );
     this.load(rec, r.maxHp, r.stats);
-    this.review = mine ? reviewOf(r.frames, r.events, r.builds[0], 0) : null;
+    this.review = mine ? keepReview(reviewOf(r.frames, r.events, r.builds[0], 0)) : null;
     this.note = note;
   }
 
-  private load(rec: BattleRecord, maxHp: [number, number], stats: [SideStats, SideStats]): void {
+  private load(rec: BattleRecord, maxHp: number[], stats: [SideStats, SideStats]): void {
     this.rec = rec;
     this.note = this.coach = undefined;
     this.ko = rec.result.ko;
@@ -291,12 +301,13 @@ export class BattleScreen {
     const { a, b, stage } = rec.input;
     const F = rec.frames!,
       E = rec.events!;
-    const fr = GAME_DATA.frames;
+    // マシンの番号の順（チーム戦は、A・B の後ろに相棒の 2 台）
+    const all = [a, b, ...(rec.input.mates ?? [])];
     this.hand.enable(!!this.live);
     this.view.load(
       (this.shown = {
-        builds: [a, b],
-        radii: [fr[a.frame].r, fr[b.frame].r],
+        builds: all,
+        radii: all.map((x) => GAME_DATA.frames[x.frame].r),
         stage: GAME_DATA.stages[stage],
         stageKey: stage,
         mood: this.mood,
@@ -304,16 +315,17 @@ export class BattleScreen {
         events: E,
         win: rec.result.win,
         shrink: GAME_DATA.stages[stage].shrink,
+        guides: all.map(aimGuideSpec),
       }),
     );
     this.hud.load({
-      builds: [a, b],
+      builds: all,
       maxHp,
-      frameNames: [this.frameLabel(a), this.frameLabel(b)],
       actions: GAME_DATA.actions,
       mine: this.mine,
+      mateMine: this.mateMine,
     });
-    this.audio.load([a, b], F, stage, this.mood);
+    this.audio.load(all, F, stage, this.mood);
     this.seek.max = String(F.length - 1);
     this.checked = 0;
     this.heard = 0;
@@ -331,26 +343,11 @@ export class BattleScreen {
     this.labels();
   }
 
-  private names(): [string, string] {
-    const rec = this.rec!;
-    const nm = (k: 0 | 1) => {
-      const b = k ? rec.input.b : rec.input.a;
-      return this.mine && k === 0 ? b.name : npcName(b.name);
-    };
-    return [nm(0), nm(1)];
-  }
-
   /** 試合前の VS の札（battle-intro.ts）。寄りを飛ばす設定のときは出さない */
   private renderIntro(): void {
-    fillIntro(this.introEl, this.rec!, this.names(), this.mood);
+    fillIntro(this.introEl, this.rec!, namesOf(this.rec!, this.mine, this.mateMine), this.mood);
     this.introEl.hidden = this.intro <= 0;
     this.hud.setVisible(this.intro <= 0);
-  }
-
-  private frameLabel(b: Build): string {
-    const st = this.rec?.input.stage ?? 'open';
-    const size = frameName(b.frame, GAME_DATA.frames[b.frame].name);
-    return `${size} · ${stageName(st, GAME_DATA.stages[st]?.name ?? st)}`;
   }
 
   /** 言語を変えたときなど、文言を書き直す */
@@ -360,8 +357,7 @@ export class BattleScreen {
     this.nextBtn.textContent =
       this.setup?.backLabel ??
       (this.mine && this.replaying ? t(this.backKey) : this.mine || this.replaying ? t('back') : t('next'));
-    const rec = this.rec;
-    if (rec) this.hud.relabel([this.frameLabel(rec.input.a), this.frameLabel(rec.input.b)]);
+    this.hud.relabel();
     if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
   }
 
@@ -375,13 +371,15 @@ export class BattleScreen {
         ko: this.ko,
         out: rec.events?.some((e) => (e as { out?: boolean }).out),
         mine: this.mine,
-        names: this.names(),
+        team: !!rec.input.mates,
+        names: namesOf(rec, this.mine, this.mateMine),
         stats: this.stats,
         note: this.note,
         promo: this.promo,
         coach: this.coach,
         back: this.mine && this.replaying ? t(this.backKey) : this.setup?.backLabel,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
+        reviewOpen: this.firstMatch,
       },
       () => this.onNext(),
       () => this.replay(),

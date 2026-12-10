@@ -16,13 +16,20 @@
     <link rel="stylesheet" href="./src/hud.css" />
     <link rel="stylesheet" href="./src/parts.css" />
     <link rel="stylesheet" href="./src/plist.css" />
+    <link rel="stylesheet" href="./src/shop-look.css" />
     <link rel="stylesheet" href="./src/special.css" />
+    <link rel="stylesheet" href="./src/tactics.css" />
     <link rel="stylesheet" href="./src/settings.css" />
     <link rel="stylesheet" href="./src/predict.css" />
+    <link rel="stylesheet" href="./src/predict-week.css" />
+    <link rel="stylesheet" href="./src/ranked-season.css" />
     <link rel="stylesheet" href="./src/cup.css" />
     <link rel="stylesheet" href="./src/nav.css" />
     <link rel="stylesheet" href="./src/menu.css" />
+    <link rel="stylesheet" href="./src/stars.css" />
     <link rel="stylesheet" href="./src/run.css" />
+    <link rel="stylesheet" href="./src/team.css" />
+    <link rel="stylesheet" href="./src/machines.css" />
     <link rel="stylesheet" href="./src/tips.css" />
   </head>
   <body>
@@ -47,6 +54,14 @@
       </header>
       <div id="homeBody" class="sbody"></div>
     </section>
+    <section id="playScr" class="screen mscreen" hidden>
+      <header class="scrhead">
+        <div id="playLeft" class="sleft"></div>
+        <div id="playMoney"></div>
+        <button class="setBtn ghost icon" aria-label="Settings"></button>
+      </header>
+      <div id="playBody" class="sbody"></div>
+    </section>
     <section id="versusScr" class="screen mscreen" hidden>
       <header class="scrhead">
         <div id="versusLeft" class="sleft"></div>
@@ -70,6 +85,13 @@
       </header>
       <div id="runBody" class="sbody"></div>
     </section>
+    <section id="teamScr" class="screen mscreen" hidden>
+      <header class="scrhead">
+        <div id="teamLeft" class="sleft"></div>
+        <button class="setBtn ghost icon" aria-label="Settings"></button>
+      </header>
+      <div id="teamBody" class="sbody"></div>
+    </section>
     <section id="garageScr" class="screen">
       <header class="scrhead ghead">
         <div id="gnav" class="sleft"></div>
@@ -80,6 +102,7 @@
         <div class="gview">
           <canvas id="showroom"></canvas>
           <div id="gname"></div>
+          <div id="gmach"></div>
           <div id="gstats"></div>
           <div id="ghint"></div>
         </div>
@@ -116,6 +139,7 @@
     </section>
     <div id="settings" hidden></div>
     <div id="tipsModal" hidden></div>
+    <div id="machModal" hidden></div>
     <div id="predict" hidden></div>
     <div id="ranked" hidden></div>
     <div id="cup" hidden></div>

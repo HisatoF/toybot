@@ -26,45 +26,53 @@ interface Kit {
  */
 export interface MainLook {
   muzzle: { x: number; z?: number[] };
+  /** 近接の武器の、振った・打ち込んだ瞬間の演出の形（fx-melee.ts）。弾の出ない武器だけ */
+  strike?: 'pile' | 'hammer' | 'drill' | 'jab';
   build: (k: Kit) => void;
 }
 
 /** 主武器の見た目の表（data の parts.json の main と同じ名前）。足すときはここに1つ足す */
 export const MAIN_LOOKS: Record<string, MainLook> = {
+  // ポップブラスター: 短く太い1本（空気でっぽう）。上に空気だまりの玉、口は銀の口金
   blaster: {
-    muzzle: { x: 1.31, z: [-0.19, 0.19] },
+    muzzle: { x: 1.14 },
     build: ({ R, ink, steel, add, tube }) => {
-      for (const z of [-0.19, 0.19]) {
-        add(tube(0.085, 0.085, 1.0, 8, ink), 0.78 * R, 0, z * R);
-        add(tube(0.11, 0.11, 0.14, 8, steel), 1.24 * R, 0, z * R);
-      }
-      add(rbox(0.2 * R, 0.12 * R, 0.52 * R, steel, 0.03 * R), 0.72 * R);
+      add(tube(0.15, 0.17, 0.55, 10, ink), 0.72 * R);
+      add(tube(0.23, 0.19, 0.16, 10, steel), 1.06 * R);
+      add(tube(0.2, 0.2, 0.07, 10, steel), 0.62 * R);
+      const tank = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 * R, 1), mat('#E8E4DA', { rough: 0.35 }));
+      tank.castShadow = true;
+      add(tank, 0.56 * R, 0.21 * R);
     },
   },
+  // ロングライフル: 細い1本の筒。先に横向きの口金（上から見ると T の字）、上に大きな照準器。
+  // 同じ長物の照準レーザー（2枚の板と赤い芯）と、輪郭で分ける（ADR-200）
   rifle: {
     muzzle: { x: 2.07 },
     build: ({ R, ink, steel, add, tube }) => {
       add(tube(0.08, 0.09, 1.75, 8, ink), 1.07 * R);
-      add(tube(0.14, 0.14, 0.3, 8, steel), 1.86 * R);
-      add(tube(0.12, 0.12, 0.08, 8, ink), 2.03 * R);
-      // 照準器（上の小さな筒）
-      add(tube(0.07, 0.07, 0.5, 8, steel), 0.7 * R, 0.17 * R);
-      add(tube(0.055, 0.055, 0.02, 8, mat('#8FD3E8', { emissive: '#2A6A80' })), 0.96 * R, 0.17 * R);
+      add(tube(0.12, 0.12, 0.2, 8, steel), 1.8 * R);
+      add(rbox(0.16 * R, 0.16 * R, 0.56 * R, steel, 0.04 * R), 1.98 * R);
+      // 照準器（上の太い筒。前が広い）
+      add(tube(0.1, 0.1, 0.55, 8, steel), 0.72 * R, 0.22 * R);
+      add(tube(0.15, 0.1, 0.12, 8, steel), 1.05 * R, 0.22 * R);
+      add(tube(0.12, 0.12, 0.02, 8, mat('#8FD3E8', { emissive: '#2A6A80' })), 1.115 * R, 0.22 * R);
     },
   },
+  // ばらまきショット: 横に平たく開いたラッパ口（弾が横へ広がる）。上から見ても扇の形で分かる
   scatter: {
-    muzzle: { x: 1.16 },
-    build: ({ R, ink, steel, tube, g }) => {
-      for (const a of [-0.3, 0, 0.3]) {
-        const p = new THREE.Group();
-        p.rotation.y = a;
-        const b = tube(0.075, 0.1, 0.9, 8, ink);
-        b.position.x = 0.65 * R;
-        const m = tube(0.125, 0.11, 0.12, 8, steel);
-        m.position.x = 1.1 * R;
-        p.add(b, m);
-        g.add(p);
-      }
+    muzzle: { x: 1.27 },
+    build: ({ R, ink, steel, add, tube }) => {
+      add(tube(0.12, 0.13, 0.5, 8, ink), 0.66 * R);
+      const bell = add(tube(0.42, 0.12, 0.4, 12, steel), 1.07 * R);
+      bell.scale.x = 0.5;
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(0.42 * R, 0.045 * R, 5, 14), mat(METAL, { rough: 0.4 }));
+      lip.rotation.y = Math.PI / 2;
+      lip.scale.y = 0.5;
+      lip.castShadow = true;
+      add(lip, 1.27 * R);
+      const hole = add(tube(0.36, 0.36, 0.02, 12, mat(INK)), 1.265 * R);
+      hole.scale.x = 0.5;
     },
   },
   cannon: {
@@ -74,6 +82,59 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(tube(0.33, 0.33, 0.3, 10, steel), 1.4 * R);
       add(tube(0.28, 0.28, 0.1, 10, steel), 0.5 * R);
       add(tube(0.2, 0.2, 0.02, 10, mat(INK)), 1.555 * R);
+    },
+  },
+  // ぽんぽん迫撃砲: 斜め上を向いた短く太い筒と、左右に開いた二脚、足元に丸い台。
+  // 上から見ると「短い筒と V の字」（ドカンキャノンは長い 1 本の筒）
+  mortar: {
+    muzzle: { x: 1.08 },
+    build: ({ R, ink, steel, add, tube }) => {
+      const up = 0.62;
+      add(tube(0.25, 0.22, 0.8, 10, ink), 0.72 * R, 0.2 * R).rotation.z += up;
+      add(tube(0.3, 0.3, 0.12, 10, steel), 1.02 * R, 0.41 * R).rotation.z += up;
+      add(tube(0.2, 0.2, 0.02, 10, mat(INK)), 1.07 * R, 0.45 * R).rotation.z += up;
+      add(cyl(0.3 * R, 0.34 * R, 0.07 * R, 10, steel), 0.42 * R, -0.12 * R);
+      for (const s of [-1, 1]) {
+        const leg = add(rbox(0.07 * R, 0.62 * R, 0.07 * R, steel, 0.02 * R), 0.98 * R, 0.1 * R, s * 0.27 * R);
+        leg.rotation.x = s * 0.75;
+      }
+    },
+  },
+  // ひのたまランチャー: 赤い燃料の玉と、先の開いた丸い火口。口の中が橙に光る。
+  // 上から見ると「玉と、先の太い筒」（ばらまきショットの口は横に平たい）
+  fireball: {
+    muzzle: { x: 1.42 },
+    build: ({ R, ink, steel, add, tube }) => {
+      const tank = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24 * R, 1), mat('#D9473B', { rough: 0.35 }));
+      tank.castShadow = true;
+      add(tank, 0.6 * R, 0.14 * R);
+      add(tube(0.1, 0.1, 0.5, 8, ink), 0.95 * R);
+      add(tube(0.3, 0.12, 0.3, 12, steel), 1.27 * R);
+      add(tube(0.24, 0.24, 0.02, 12, mat('#FF8A3D', { emissive: '#C8501A' })), 1.415 * R);
+    },
+  },
+  // もくもくスプレー: 水色の霧吹きのボトル。銀の首と、白い吹き口（短い）
+  mist: {
+    muzzle: { x: 1.22 },
+    build: ({ R, ink, steel, add, tube }) => {
+      add(tube(0.26, 0.26, 0.5, 10, mat('#7FC8E8', { rough: 0.3 })), 0.6 * R);
+      add(tube(0.12, 0.2, 0.14, 10, steel), 0.92 * R);
+      add(rbox(0.2 * R, 0.26 * R, 0.2 * R, ink, 0.04 * R), 1.08 * R);
+      add(tube(0.07, 0.12, 0.06, 10, mat('#F1EDE2')), 1.2 * R);
+    },
+  },
+  // あなうめランチャー: 短く太い紺の筒に、上を向いた赤い矢印の羽（逆転の印）。口は金の輪
+  underdog: {
+    muzzle: { x: 1.36 },
+    build: ({ R, ink, add, tube }) => {
+      add(tube(0.22, 0.2, 0.8, 10, ink), 0.95 * R);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22 * R, 0.05 * R, 5, 12), mat('#E0B13C', { rough: 0.35 }));
+      ring.rotation.y = Math.PI / 2;
+      ring.castShadow = true;
+      add(ring, 1.35 * R);
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.16 * R, 0.3 * R, 3), mat('#E05A4F', { rough: 0.4 }));
+      fin.castShadow = true;
+      add(fin, 0.8 * R, 0.33 * R);
     },
   },
   bounce: {
@@ -86,19 +147,24 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(ball, 1.5 * R);
     },
   },
+  // 照準レーザー: 2枚の細い板のあいだに、赤く光る芯。根元に発振器の箱、先に大きな赤いレンズ（ひし形）。
+  // 上から見ると 2 本の線とそのあいだの赤（ライフルは 1 本の線と T の字の口金）
   laser: {
     muzzle: { x: 2.27 },
     build: ({ R, ink, steel, add, tube }) => {
-      add(rbox(1.9 * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), 1.15 * R);
-      for (const x of [0.6, 1.1, 1.6]) add(tube(0.15, 0.15, 0.08, 8, steel), x * R);
-      add(
-        new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 * R, 1), mat('#FF5A5A', { emissive: '#B01818' })),
-        2.12 * R,
-      );
+      const red = mat('#FF5A5A', { emissive: '#B01818' });
+      add(rbox(0.42 * R, 0.3 * R, 0.5 * R, ink, 0.05 * R), 0.56 * R);
+      for (const z of [-0.18, 0.18]) add(rbox(1.36 * R, 0.2 * R, 0.07 * R, ink, 0.02 * R), 1.4 * R, 0, z * R);
+      add(tube(0.05, 0.05, 1.3, 6, red), 1.4 * R).castShadow = false;
+      for (const x of [1.05, 1.6]) add(rbox(0.07 * R, 0.25 * R, 0.46 * R, steel, 0.02 * R), x * R);
+      const lens = new THREE.Mesh(new THREE.OctahedronGeometry(0.21 * R), red);
+      lens.castShadow = true;
+      add(lens, 2.1 * R);
     },
   },
   // ここから近接（弾は撃たない。砲口は先端の位置）
   upper: {
+    strike: 'jab',
     muzzle: { x: 1.5 },
     build: ({ R, ink, steel, add, tube }) => {
       add(rbox(0.9 * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), 0.6 * R);
@@ -110,6 +176,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     },
   },
   hammer: {
+    strike: 'hammer',
     muzzle: { x: 1.47 },
     build: ({ R, ink, steel, add }) => {
       add(rbox(1.1 * R, 0.18 * R, 0.18 * R, ink, 0.04 * R), 0.65 * R);
@@ -118,19 +185,22 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
         add(rbox(0.3 * R, 0.38 * R, 0.04 * R, mat(METAL, { rough: 0.4 }), 0.01 * R), 1.26 * R, 0, z * R);
     },
   },
+  // ガトリング: 輪に束ねた6本の砲身と、横の弾の箱
   gatling: {
-    muzzle: { x: 1.4 },
+    muzzle: { x: 1.45 },
     build: ({ R, ink, steel, add, tube }) => {
-      for (let k = 0; k < 4; k++) {
-        const a = (k / 4) * Math.PI * 2 + 0.78;
-        add(tube(0.065, 0.065, 1.15, 6, ink), 0.82 * R, Math.sin(a) * 0.13 * R, Math.cos(a) * 0.13 * R);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        add(tube(0.055, 0.055, 1.0, 6, ink), 0.95 * R, Math.sin(a) * 0.17 * R, Math.cos(a) * 0.17 * R);
       }
-      add(tube(0.26, 0.26, 0.1, 10, steel), 1.2 * R);
-      add(tube(0.26, 0.26, 0.1, 10, steel), 0.72 * R);
-      add(tube(0.3, 0.3, 0.24, 10, steel), 0.38 * R);
+      add(tube(0.26, 0.26, 0.1, 12, steel), 1.3 * R);
+      add(tube(0.26, 0.26, 0.1, 12, steel), 0.9 * R);
+      add(tube(0.31, 0.31, 0.26, 12, steel), 0.5 * R);
+      add(rbox(0.36 * R, 0.26 * R, 0.22 * R, mat('#8A91AD', { rough: 0.45 }), 0.04 * R), 0.5 * R, -0.02 * R, 0.38 * R);
     },
   },
   drill: {
+    strike: 'drill',
     muzzle: { x: 1.6 },
     build: ({ R, ink, steel, add }) => {
       add(rbox(0.7 * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), 0.5 * R);
@@ -191,6 +261,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
   },
   // 近接（くいうちバンカー）: 四角い筒から長い杭が突き出る。筒の輪は打ち込む仕掛け
   pile: {
+    strike: 'pile',
     muzzle: { x: 1.75 },
     build: ({ R, ink, steel, add, tube }) => {
       add(rbox(0.95 * R, 0.34 * R, 0.34 * R, ink, 0.05 * R), 0.75 * R);
@@ -234,7 +305,7 @@ export function barrelFor(main: string, R: number): THREE.Group {
 }
 
 /** 防御の見た目の仲間: なし・構えで前に出す板（盾・反射板）・車体の左右に張る追加装甲 */
-export type DefenseFamily = 'none' | 'guard' | 'armor' | 'plate';
+export type DefenseFamily = 'none' | 'guard' | 'armor' | 'plate' | 'sponge';
 
 /**
  * 防御の見た目の表（data の parts.json の defense と同じ名前）。足すときはここに1行足す。
@@ -246,11 +317,12 @@ export const DEFENSE_LOOKS: Record<string, DefenseFamily> = {
   reflector: 'guard',
   armor: 'armor',
   plate: 'plate',
+  sponge: 'sponge',
 };
 
 /**
- * 構えの盾・反射板（構えると前に出る）。面は +x を向く。
- * 盾は読み・防御の紫（火花の色と同じ仲間）、反射板ははね返しの水色の鏡
+ * 構えの盾・反射板（構えると前に出る。畳んでいる間は面を外へ向けて横に付ける）。面は +x を向く。
+ * 盾は丸い円盤（読み・防御の紫。火花の色と同じ仲間）、反射板は四角い鏡（はね返しの明るい水色と光の筋）
  */
 export function guardPlate(defense: string, R: number): THREE.Group {
   const g = new THREE.Group();
@@ -262,16 +334,33 @@ export function guardPlate(defense: string, R: number): THREE.Group {
     rim.rotation.y = Math.PI / 2;
     rim.castShadow = true;
     g.add(rim);
-    const boss = cyl(0.16 * R, 0.2 * R, 0.1 * R, 8, chrome());
+    const boss = cyl(0.2 * R, 0.27 * R, 0.14 * R, 8, chrome());
     boss.rotation.z = -Math.PI / 2;
-    boss.position.x = 0.09 * R;
+    boss.position.x = 0.1 * R;
     g.add(boss);
   } else {
     const frame = rbox(0.12 * R, 0.96 * R, 1.46 * R, mat(METAL, { rough: 0.45 }), 0.05 * R);
     g.add(frame);
-    const mirror = rbox(0.06 * R, 0.8 * R, 1.3 * R, mat('#BFE6F2', { rough: 0.08, metal: 0.9 }), 0.02 * R);
+    // 鏡: 明るい水色の面に、斜めの白い光の筋2本（暗い板に見えないよう、自分でも少し光らせる）
+    const mirror = rbox(
+      0.06 * R,
+      0.8 * R,
+      1.3 * R,
+      mat('#BFE6F2', { rough: 0.15, metal: 0.2, emissive: '#3A7E96' }),
+      0.02 * R,
+    );
     mirror.position.x = 0.06 * R;
     g.add(mirror);
+    for (const [z, len] of [
+      [-0.18, 0.62],
+      [0.12, 0.4],
+    ]) {
+      const shine = box(0.02 * R, len * R, 0.09 * R, mat('#FFFFFF', { emissive: '#8FB8C4' }));
+      shine.castShadow = false;
+      shine.rotation.x = 0.7;
+      shine.position.set(0.095 * R, 0, z * R);
+      g.add(shine);
+    }
   }
   return g;
 }

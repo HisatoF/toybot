@@ -38,6 +38,13 @@ export const CHIP_EVIDENCE = chipEvidence as unknown as {
   chips: Record<string, ChipEvidence>;
 };
 
+/**
+ * AIチップ1枚ずつの根拠（1 対 1 の自動対戦）を取る条件。
+ * チーム向けの条件（分類「チーム」、ADR-201）は 1 対 1 では成り立たないので入れない（2 対 2 の物差し npm run team:bal で測る）。
+ */
+export const soloConds = (data: GameData): string[] =>
+  Object.keys(data.conditions).filter((c) => data.conditions[c].g !== 'チーム');
+
 /** 見立てを持つべきパーツ（「なし」以外のすべて） */
 export function profileKeys(data: GameData): string[] {
   return SLOTS.flatMap((s) =>

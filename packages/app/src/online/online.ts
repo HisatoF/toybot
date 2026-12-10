@@ -2,12 +2,12 @@
  * オンラインの財布の窓口（ADR-125・126）。サーバーの URL があるときだけ使う（ないときは今まで通り手元だけ）。
  * 保存・ログイン・送信をまとめ、main.ts には「今の財布と進み」「確認待ちのコイン」「試合券」だけを見せる。
  */
-import type { MatchKind, SoloState } from '@toybot/economy';
+import type { MatchKind, SoloState, StarMatch } from '@toybot/economy';
 import type { Ench } from '@toybot/types';
 import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
 import { httpApi, sync, type Api } from './client';
-import type { BetResult, GhostCard, MatchView, RankedHome, RankedResult, Replay } from './predict-api';
+import type { BetResult, GhostCard, MatchView, PredictWeekView, RankedHome, RankedResult, Replay } from './predict-api';
 import type { BoutReplay, CupHome } from './cup-api';
 import {
   current,
@@ -73,13 +73,21 @@ export class Online {
     return x.ticket;
   }
   /** 遊んだ試合を送り待ちに足す（フレームは送らない） */
-  addMatch(ticket: TicketView, kind: MatchKind, rec: BattleRecord): void {
+  addMatch(ticket: TicketView, kind: MatchKind, rec: BattleRecord, star?: StarMatch): void {
     const record: BattleRecord = { format: rec.format, version: rec.version, input: rec.input, result: rec.result };
     // 遊んだ時刻は戦績の記録で「オフラインで遊んだか」を見分けるのに使う（ADR-133）
-    this.push({ type: 'match', ticket, kind, record, playedAt: Date.now() });
+    this.push({ type: 'match', ticket, kind, record, playedAt: Date.now(), ...(star?.facts ? { star } : {}) });
   }
   addBuy(key: string): void {
     this.push({ type: 'buy', key });
+  }
+  /** 見た目の品の買い物・交換（ADR-222・223）を送り待ちに足す */
+  addLook(key: string): void {
+    this.push({ type: 'look', key });
+  }
+  /** かけらと固定シールの交換（ADR-219）を送り待ちに足す */
+  addLock(): void {
+    this.push({ type: 'lock' });
   }
   /** 分解（ADR-131）を送り待ちに足す */
   addScrap(loot: number): void {
@@ -103,6 +111,23 @@ export class Online {
     } catch {
       this.connected = false;
       return null;
+    }
+  }
+
+  /** 予想ポイントで予想専用の品と交換する（ADR-222）。サーバーが確かめる。できたら true */
+  async tradePoints(key: string): Promise<boolean> {
+    await this.flush();
+    if (!this.connected || this.saved.state.queue.length) return false;
+    try {
+      const r = await this.api.call('POST', '/predict/trade', { key });
+      if (r.status !== 200) return false;
+      this.saved.state = { ...this.saved.state, confirmed: r.body as SoloState };
+      this.save();
+      this.onChange();
+      return true;
+    } catch {
+      this.connected = false;
+      return false;
     }
   }
 
@@ -149,15 +174,15 @@ export class Online {
     await this.flush();
     return this.get<MatchView[]>('GET', '/matches');
   }
-  /** 予想する。コインはサーバーで引かれ、確定がそのまま返る。送り待ちを先に送ってから */
-  async bet(
-    id: string,
-    side: 0 | 1,
-    amount: number,
-  ): Promise<{ ok: true; match: MatchView } | { ok: false; error: string }> {
+  /** 週の予想ランキング（ADR-222）。つながらなければ null */
+  async predictWeek(): Promise<PredictWeekView | null> {
+    return this.get<PredictWeekView>('GET', '/predict/week');
+  }
+  /** 予想の 1 票（無料、1 試合に 1 票。ADR-222） */
+  async vote(id: string, side: 0 | 1): Promise<{ ok: true; match: MatchView } | { ok: false; error: string }> {
     await this.flush();
     try {
-      const r = await this.api.call('POST', `/matches/${id}/bets`, { side, amount });
+      const r = await this.api.call('POST', `/matches/${id}/bets`, { side });
       if (r.status !== 200)
         return { ok: false, error: (r.body as { error?: string } | null)?.error ?? String(r.status) };
       const x = r.body as BetResult;
@@ -186,7 +211,14 @@ export class Online {
       this.connected = true;
       if (r.status !== 200)
         return { ok: false, error: (r.body as { error?: string } | null)?.error ?? String(r.status) };
-      return { ok: true, result: r.body as RankedResult };
+      const x = r.body as RankedResult;
+      // 勝ってコインが入ったら、確定を差し替える（ADR-221）
+      if (x.save && !this.saved.state.queue.length) {
+        this.saved.state = { ...this.saved.state, confirmed: x.save };
+        this.save();
+        this.onChange();
+      }
+      return { ok: true, result: x };
     } catch {
       this.connected = false;
       return { ok: false, error: 'offline' };

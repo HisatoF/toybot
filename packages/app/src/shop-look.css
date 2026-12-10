@@ -1,0 +1,53 @@
+/* 店の見た目（ADR-227）。ガレージと同じ配置のまま、色と看板で「店に来た」と分かるようにする。
+   - 見出しの帯は木の看板、画面の名前は黄の札（ホームの店の札の木の棚とそろえる）
+   - 右の棚の上に赤白しまの日よけ（波の縁）
+   - 展示台の下は緑の方眼マットではなく木の床、明かりは暖かい色
+   ボタン・タブ・一覧の位置はガレージと同じ（レイアウトの安定）。本番は #garageScr に .shopping、見本は .shopping の板で同じ規則を使う */
+.shopping .scrhead {
+  background: linear-gradient(180deg, var(--shop-head), var(--shop-head-2));
+  border-bottom: 0;
+}
+.shopping .stitle {
+  padding: 4px 14px 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--glow-deep);
+}
+.shopping .gpanel {
+  background: var(--shop-paper);
+}
+/* 日よけ: しまの帯の下の縁を半円の波で切る */
+.shopping .gsub {
+  position: relative;
+  padding-top: 46px;
+}
+.shopping .gsub::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 36px;
+  background: repeating-linear-gradient(90deg, var(--awning) 0 36px, var(--awning-2) 36px 72px);
+  -webkit-mask:
+    linear-gradient(var(--ink) 0 0) top / 100% 22px no-repeat,
+    radial-gradient(circle 18px at 18px 18px, var(--ink) 97%, transparent 100%) 0 4px / 36px 36px repeat-x;
+  mask:
+    linear-gradient(var(--ink) 0 0) top / 100% 22px no-repeat,
+    radial-gradient(circle 18px at 18px 18px, var(--ink) 97%, transparent 100%) 0 4px / 36px 36px repeat-x;
+  filter: drop-shadow(0 3px 2px var(--drop));
+  pointer-events: none;
+}
+/* 床板: 120px ごとに継ぎ目 */
+.shopping .gview {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 38%, var(--shop-lamp), transparent 70%),
+    repeating-linear-gradient(
+      90deg,
+      var(--shop-floor) 0 120px,
+      var(--shop-floor-line) 120px 122px,
+      var(--shop-floor) 122px 240px
+    ),
+    var(--shop-floor);
+}

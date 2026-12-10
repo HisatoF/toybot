@@ -12,11 +12,12 @@ const WEAK = 0.3;
 /** 置き砲台の音の大きさ（本体の武器より小さく） */
 const TURRET = 0.6;
 
-type PartTable = Record<string, { sh?: { shape?: string } } | undefined>;
+type PartTable = Record<string, { sh?: { shape?: string }; radius?: number } | undefined>;
 
-/** 部品の弾の形から撃つ音を決める */
+/** 部品の弾の形から撃つ音を決める（弾の形を持たない山なりの砲撃は lob） */
 function familyOf(table: PartTable, key: string): SoundKey {
-  return FIRE_FAMILY[table[key]?.sh?.shape ?? ''] ?? 'fire';
+  const p = table[key];
+  return FIRE_FAMILY[p?.sh?.shape ?? (p?.radius ? 'lob' : '')] ?? 'fire';
 }
 
 /** 組の中身から、撃った出来事の音を決める係を作る（主武器・置き砲台・それ以外はサブ武器） */

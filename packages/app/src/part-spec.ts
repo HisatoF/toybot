@@ -6,7 +6,7 @@
  */
 import { GAME_DATA } from '@toybot/data';
 import type { FrameSize, Part } from '@toybot/types';
-import { partName, t, type UiKey } from './i18n';
+import { bonusText, partName, t, type UiKey } from './i18n';
 
 /** レーダーチャートの軸1本: 見出し・値（0〜1）・今付けている物の値 */
 export interface Axis {
@@ -18,7 +18,7 @@ type ArmSlot = 'main' | 'sub' | 'device';
 /** 一覧の数値のうち、軸に使う所（見出しと棒の長さ） */
 type Bar = { k: UiKey; bar?: number };
 
-const shots = (p: Part) => (p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
+const shots = (p: Part) => (p.salvo ?? p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
 const r1 = (x: number) => String(Math.round(x * 10) / 10);
 const sec = (x: number) => `${r1(x)}${t('sec')}`;
 
@@ -76,10 +76,11 @@ export function armRows(part: Part, p: Part): [string, string][] {
     ['spKb', p.kb ? String(Math.round(p.kb)) : null],
     ['spRadius', p.radius ? String(Math.round(p.radius)) : null],
     ['spDelay', p.delay ? sec(p.delay) : null],
+    ['spBomblets', p.bomblets && p.dmg ? `${r1(p.dmg * p.bomblets.k)}×${p.bomblets.n}` : null],
     ['spMax', p.max ? String(p.max) : null],
   ];
   const out = rows.filter((r): r is [UiKey, string] => r[1] !== null).map(([k, v]): [string, string] => [t(k), v]);
-  if (part.fit && part.bt) out.push([`${part.fit}${t('spFit')}`, part.bt]);
+  if (part.fit && part.bt) out.push([`${part.fit}${t('spFit')}`, bonusText(part.bt)]);
   return out;
 }
 

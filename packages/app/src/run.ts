@@ -155,7 +155,8 @@ export function candidates(b: Build): Record<OfferKind, Offer[]> {
   const acts = stats(D, b).acts;
   const ok = (o: Offer) => fits(applyOffer(b, o));
   const special = Object.entries(D.specials ?? {})
-    .filter(([k, s]) => k !== b.special && usable(s, b, acts))
+    // サイズの技（ADR-216）は、その大きさの車体にだけ
+    .filter(([k, s]) => k !== b.special && (!s.frame || s.frame === b.frame) && usable(s, b, acts))
     .map(([key]): Offer => ({ kind: 'special', key }));
 
   // 癖は主武器から埋める（同じ枠に 2 つそろうと「化ける組」になるので、そろえやすくする）

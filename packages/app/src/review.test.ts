@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
-import { reviewOf } from './review';
+import { keepReview, lastUse, reviewOf, reviewView } from './review';
 
 describe('試合の振り返り', () => {
   const a = NPCS.find((n) => n.name === 'カタメ')!,
@@ -34,5 +34,22 @@ describe('試合の振り返り', () => {
   });
   it('結果だけの記録（フレームなし）でも落ちない', () => {
     expect(reviewOf(undefined, undefined, a, 0).hurt).toEqual([]);
+  });
+  it('覚えた振り返りから、同じ条件・同じ行動の札の出番が引ける（作戦タブの札に出す）', () => {
+    expect(lastUse('mv', a.chips.mv[0])).toBeUndefined();
+    expect(keepReview(rv[0])).toBe(rv[0]);
+    for (const c of rv[0].chips)
+      expect(lastUse(c.role, c)).toBe(
+        rv[0].chips.find((x) => x.role === c.role && x.if === c.if && x.do === c.do)!.share,
+      );
+    // 前の試合になかった札は、出番を出さない
+    expect(lastUse('mv', { if: 'shrink', do: 'hide' })).toBeUndefined();
+    // 結果だけの記録（どの札も動いた記録がない）は覚えない
+    keepReview(reviewOf(undefined, undefined, a, 0));
+    expect(lastUse('mv', a.chips.mv[0])).toBeUndefined();
+  });
+  it('画面に出す形には、どの札か（役割と上から何枚目か）が入る（押すと作戦タブのその札へ）', () => {
+    const v = reviewView(rv[0], b);
+    expect(v.chips.map((c) => [c.key, c.n])).toEqual(rv[0].chips.map((c) => [c.role, c.n]));
   });
 });

@@ -8,6 +8,8 @@ import type { VehicleRig } from './vehicle';
 export type FxEvent = {
   f: number;
   from?: number;
+  /** チーム戦だけ: 当たった相手の番号（team.ts の hitOf で読む） */
+  to?: number;
   fire?: boolean;
   hit?: boolean;
   beam?: boolean;
@@ -49,7 +51,8 @@ export type FxEvent = {
 export interface FxScene {
   fx: Effects;
   frames: FrameRecord[];
-  builds: [Build, Build];
+  /** マシンの番号の順（1 対 1 は 2 台、チーム戦は 4 台） */
+  builds: Build[];
   win: number;
   rigs: VehicleRig[];
   /** 各フレームの向き（エンジンの角度） */
@@ -59,6 +62,9 @@ export interface FxScene {
   snaps: MachineSnapshot[];
   /** 全フレームの車体の記録（読み済み。snapAt[陣営][フレーム]）。毎フレーム読み直さない */
   snapAt: MachineSnapshot[][];
+  /** チーム戦で、マシンが倒れたフレーム（まだなら Infinity。1 対 1 はいつも Infinity）と、場外に落ちたフレーム（なければ -1） */
+  down: number[];
+  fell: number[];
   i: number;
   pos: number;
   post: number;

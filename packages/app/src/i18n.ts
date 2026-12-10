@@ -2,22 +2,38 @@
  * 画面の文言（日本語・英語、ADR-095）。文言は必ずこの表を通す。
  * データの名前（NPC・行動・ステージ）の英語もここに置く。データ側に言語の項目を持たせるかは段階3で決める。
  */
-import { GAME_DATA } from '@toybot/data';
+import { AIMS, GAME_DATA } from '@toybot/data';
 import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
 import { ONLINE } from './i18n-online';
+import { EMBLEMS, PATTERNS, TITLES } from './i18n-paint';
 import { RUN } from './i18n-run';
+import { TEAM } from './i18n-team';
+import { MACHINES_UI } from './i18n-machines';
+import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
 import { ACT_HELP, SPEC } from './i18n-spec';
-import { ACTIONS_EN, CHASSIS_EN, CONDS_EN, PARTS_EN } from './i18n-en';
+import {
+  ACTIONS_EN,
+  AIMS_EN,
+  CHASSIS_DESC_EN,
+  CHASSIS_EN,
+  CONDS_EN,
+  PARTS_EN,
+  PART_BONUS_EN,
+  PART_DESC_EN,
+} from './i18n-en';
 
 export type Lang = 'ja' | 'en';
 
 const UI = {
   ...MENU,
   ...RUN,
+  ...TEAM,
+  ...MACHINES_UI,
+  ...CHIPS_UI,
   ...TIPS,
   ...COACH_UI,
   ...SPEC,
@@ -57,6 +73,8 @@ const UI = {
   acts: { ja: '使える行動', en: 'Actions' },
   none: { ja: 'なし', en: 'None' },
   fit: { ja: '向き', en: ' fit' },
+  traits: { ja: '特徴', en: 'Traits' },
+  traitsEquipped: { ja: 'パーツの特徴', en: 'Part traits' },
   overW: { ja: '重量オーバー: このままでは出られません', en: 'Overweight: cannot enter' },
   overO: { ja: '出力オーバー: {0}', en: 'Over power limit: {0}' },
   powSpd: { ja: '速さ', en: 'speed' },
@@ -81,25 +99,25 @@ const UI = {
   predictNone: { ja: '次の試合を準備しています', en: 'The next match is being set up' },
   closesIn: { ja: '締め切りまで', en: 'Closes in' },
   closed: { ja: '締め切り', en: 'Closed' },
-  pool: { ja: '予想の合計', en: 'Pool' },
+  pool: { ja: '票', en: 'Votes' },
   pickSide: { ja: '勝つと思う方を選ぶ', en: 'Pick the winner' },
-  betOn: { ja: 'で予想する', en: ' — place prediction' },
+  betOn: { ja: 'に 1 票', en: ' — vote' },
   coinsShort: { ja: 'コイン', en: 'coins' },
   winShort: { ja: '勝', en: 'W' },
   lossShort: { ja: '敗', en: 'L' },
-  gotPayout: { ja: '配当', en: 'Paid' },
+  gotPayout: { ja: '予想ポイント', en: 'Points' },
   missed: { ja: 'はずれ', en: 'Missed' },
   refunded: { ja: '返金', en: 'Refunded' },
   recent: { ja: '終わった試合', en: 'Finished' },
   npcTag: { ja: 'NPC', en: 'NPC' },
   ghostTitle: { ja: 'あなたのゴースト', en: 'Your ghost' },
   ghostNote: {
-    ja: '今のマシンを賭け試合に出せます（作戦は見せず、出るたびに報酬）',
-    en: 'Enter your machine in prediction matches (tactics stay hidden, reward every match)',
+    ja: '今のマシンを予想試合に出せます（作戦は見せず、出るたびにコインの報酬）',
+    en: 'Enter your machine in prediction matches (tactics stay hidden, coins every match)',
   },
   ghostRegister: { ja: '今のマシンを登録', en: 'Enter current machine' },
   ghostUpdate: { ja: '今のマシンで登録し直す', en: 'Re-enter current machine' },
-  lootGroup: { ja: '拾ったパーツ（癖つき）', en: 'Found parts (with quirks)' },
+  lootGroup: { ja: '拾ったパーツ（オプションつき）', en: 'Found parts (with options)' },
   comboTag: { ja: '組: ', en: 'Combo: ' },
   comboEff: { ja: '組が揃って、両方の効き目が倍', en: 'Combo complete: both effects doubled' },
   enchant: { ja: '✦ エンチャント', en: '✦ Enchant' },
@@ -107,17 +125,17 @@ const UI = {
   scrap: { ja: '分解', en: 'Scrap' },
   scrapSure: { ja: '本当に分解する', en: 'Really scrap' },
   shards: { ja: 'かけら', en: 'shards' },
-  locks: { ja: '固定の印', en: 'Lock seals' },
+  locks: { ja: '固定シール', en: 'Lock seals' },
   wornNoScrap: { ja: '付けている物は分解できません', en: "Can't scrap an equipped part" },
   rerollHint: { ja: '固定していない枠を全部引き直します', en: 'Rerolls every unlocked slot' },
-  lockHint: { ja: '固定の印で枠を残す', en: 'Use a seal to keep a slot' },
+  lockHint: { ja: '固定シールで枠を残す', en: 'Use a seal to keep a slot' },
   needOnline: {
     ja: 'エンチャントはサーバーにつながっているときだけできます',
     en: 'Enchanting needs a server connection',
   },
   shortShards: { ja: 'かけらが足りません。あと ', en: 'Not enough shards. Need ' },
-  shortLocks: { ja: '固定の印が足りません', en: 'Not enough lock seals' },
-  enchQuirk: { ja: '癖', en: 'Quirk' },
+  shortLocks: { ja: '固定シールが足りません', en: 'Not enough lock seals' },
+  enchQuirk: { ja: 'オプション', en: 'Option' },
   slotOpens: { ja: 'で開く', en: 'unlocks this slot' },
   enchPlus: { ja: '強化', en: 'Boost' },
   buyEquip: { ja: 'で買って付ける', en: ': buy & equip' },
@@ -163,13 +181,12 @@ const UI = {
   dfltDf: { ja: 'なければ何もしない', en: 'Else: nothing' },
   addChip: { ja: '＋ チップを足す', en: '+ Add chip' },
   chipCount: { ja: 'チップ', en: 'Chips' },
-  chipsNote: { ja: '上のチップほど優先', en: 'The top chip wins' },
-  presets: { ja: '作戦を選ぶ', en: 'Pick tactics' },
+  chipsNote: { ja: '役割ごとに、上の札ほど優先', en: 'In each role, the top chip wins' },
+  presets: { ja: '見本', en: 'Presets' },
   up: { ja: '上へ', en: 'Up' },
   down: { ja: '下へ', en: 'Down' },
   remove: { ja: '外す', en: 'Remove' },
   readTag: { ja: '読む', en: 'Read' },
-  ownTactics: { ja: '自分で組む', en: 'Build your own' },
   // 試合の演出と結果カード
   start: { ja: 'スタート！', en: 'Go!' },
   skip: { ja: 'クリックで飛ばす', en: 'Click to skip' },
@@ -192,7 +209,9 @@ const UI = {
   overOShort: { ja: '付けると出力オーバー（{0}）', en: 'Over power limit ({0})' },
   overWShort: { ja: '付けると重量オーバー（出られない）', en: 'Overweight (cannot enter)' },
   laterGroup: { ja: 'これから並ぶ', en: 'Coming later' },
-  sortBy: { ja: '押すと並べ替え（良い順 → 逆順 → 元の順）', en: 'Sort (best first → reverse → default)' },
+  sortBy: { ja: '押すたびに、並べ替える項目が替わる', en: 'Tap to change what to sort by' },
+  sortBest: { ja: '良い順（押すと逆順）', en: 'Best first (tap to reverse)' },
+  sortRev: { ja: '逆順（押すと良い順）', en: 'Reversed (tap for best first)' },
   sortLabel: { ja: '並べ替え', en: 'Sort' },
   favOn: { ja: 'お気に入りにする（上に並ぶ）', en: 'Add to favorites (listed first)' },
   favOff: { ja: 'お気に入りから外す', en: 'Remove from favorites' },
@@ -201,18 +220,18 @@ const UI = {
   capS: { ja: '上限', en: 'Max' },
   wcapS: { ja: '重量上限', en: 'Max wt' },
   ocapS: { ja: '出力上限', en: 'Max pw' },
-  catPlain: { ja: '癖なし', en: 'Standard' },
-  catQuirk: { ja: '癖あり', en: 'Quirky' },
+  catPlain: { ja: 'オプションなし', en: 'Standard' },
+  catQuirk: { ja: 'オプションあり', en: 'With options' },
   catShow: { ja: '押すと出す', en: 'Show' },
   catHide: { ja: '押すと隠す', en: 'Hide' },
   catNone: { ja: '上の札で、出す種類を選んでください', en: 'Pick which kinds to show above' },
   details: { ja: '詳しく', en: 'Details' },
   equip: { ja: '付ける', en: 'Equip' },
   equipped: { ja: '付けている', en: 'Equipped' },
-  qNoneHint: { ja: '癖は拾ったパーツに付きます', en: 'Found parts come with quirks' },
+  qNoneHint: { ja: 'オプションは拾ったパーツに付きます', en: 'Found parts come with options' },
   qComboX2: { ja: '組で2倍', en: 'Combo x2' },
   qAdded: { ja: '＋エンチャント', en: '+Enchant' },
-  // 癖の欄の短い文（{d} は秒、{v} は組・強化を入れた後の倍率）
+  // オプションの欄の短い文（{d} は秒、{v} は組・強化を入れた後の倍率）
   qwHurt: { ja: '傷を受けてから{d}秒、', en: 'For {d}s after a hit, ' },
   qwDodge: { ja: '避けてから{d}秒、', en: 'For {d}s after a dodge, ' },
   qwGuard: { ja: '構えで受けてから{d}秒、', en: 'For {d}s after a guard, ' },
@@ -239,20 +258,33 @@ const UI = {
   setMotion: { ja: '動きを減らす', en: 'Reduce motion' },
   setMotionNote: { ja: 'スロー・止め・光る演出を控える', en: 'Tones down slow-mo, hit-stop and flashes' },
   setShake: { ja: '画面の揺れ', en: 'Screen shake' },
-  setManual: { ja: '自分で動かす', en: 'Drive it yourself' },
+  setManual: { ja: '自分で動かす（補助）', en: 'Drive it yourself (assist)' },
   setManualNote: {
-    ja: '動かしている間だけ自分で動かす。手を離すと作戦どおり',
-    en: 'Steer while you hold; let go and tactics drive',
+    ja: '補助操作。動かしている間だけ移動を自分で動かす。手を離すと作戦どおり。攻撃・防御は常に作戦',
+    en: 'Assist only: steer movement while you hold; let go and tactics drive. Attacks and defense always follow tactics.',
+  },
+  setManualLocked: {
+    ja: '1試合終えると開きます。まずは作戦で戦ってみましょう',
+    en: 'Unlocks after your first match. Fight on tactics first.',
   },
   liveHint: {
-    ja: '自分でも動かせます: WASD・矢印 / 左スティック / 画面をなぞる',
-    en: 'You can drive: WASD / arrows · left stick · drag',
+    ja: '作戦で戦っています（補助: WASD・矢印 / 左スティック / 画面をなぞると移動だけ自分で）',
+    en: 'Fighting on tactics (assist: WASD / arrows · left stick · drag to steer movement only)',
+  },
+  autoHint: {
+    ja: '作戦どおりに戦っています。足元の矢印と、結果の振り返りで作戦の働きが見えます',
+    en: 'Fighting on your tactics. Watch the arrows at its feet and the post-match review to see the plan work.',
   },
   liveOn: { ja: '自分で動かしています（手を離すと作戦どおり）', en: 'You are driving (let go for tactics)' },
   setIntent: { ja: '動きの向きの矢印', en: 'Movement arrows' },
   setIntentNote: {
     ja: '足元に、詰める・保つ・回り込む・離れるを出す',
     en: 'Shows approach, hold, circle or back off under each machine',
+  },
+  setAimGuide: { ja: '主武器の向き（開発用）', en: 'Main weapon aim (dev)' },
+  setAimGuideNote: {
+    ja: '試合中、主武器が向いている方向と撃てる向きの扇を床に出す（相手が扇の内なら黄色）',
+    en: 'Draws where each main weapon points and its firing arc (yellow when the foe is inside)',
   },
   setMaster: { ja: '音量（全体）', en: 'Volume' },
   setBgm: { ja: 'BGM', en: 'Music' },
@@ -318,27 +350,10 @@ const NPCS_EN: Record<string, string> = {
   クイウチ: 'Piledriver',
   テッペキ: 'Ironwall',
   ボウソウ: 'Runaway',
+  アチチ: 'Ouch-Hot',
+  ヤマナリ: 'Lobber',
 };
 
-const PATTERNS: Record<string, [string, string]> = {
-  none: ['無地', 'Plain'],
-  stripe: ['ストライプ', 'Stripes'],
-  check: ['チェック', 'Checks'],
-  dots: ['ドット', 'Dots'],
-  flame: ['ほのお', 'Flames'],
-  twotone: ['ツートン', 'Two-tone'],
-  zigzag: ['ギザギザ', 'Zigzag'],
-};
-const EMBLEMS: Record<string, [string, string]> = {
-  none: ['なし', 'None'],
-  star: ['星', 'Star'],
-  heart: ['ハート', 'Heart'],
-  bolt: ['いなずま', 'Bolt'],
-  ring: ['わっか', 'Ring'],
-  gear: ['歯車', 'Gear'],
-  crown: ['王冠', 'Crown'],
-  initial: ['頭文字', 'Initial'],
-};
 export const PATTERN_KEYS = Object.keys(PATTERNS);
 export const EMBLEM_KEYS = Object.keys(EMBLEMS);
 
@@ -390,9 +405,25 @@ export const npcName = (ja: string): string => {
 };
 export const chassisName = (key: string, ja: string): string => (lang === 'en' ? (CHASSIS_EN[key] ?? key) : ja);
 export const partName = (key: string, ja: string): string => (lang === 'en' ? (PARTS_EN[key] ?? key) : ja);
+/** 品物の表示名（chassis.<車体> / main.<主武器> など。店の品の鍵から引く） */
+export function itemName(key: string): string {
+  const [slot, k] = key.split('.');
+  if (slot === 'chassis') return chassisName(k, GAME_DATA.chassis[k]?.name ?? k);
+  const p = GAME_DATA.parts[slot as 'main' | 'sub' | 'device']?.[k];
+  return partName(k, p?.name ?? k);
+}
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 export const emblemName = (key: string): string => (EMBLEMS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
-/** 日本語だけの説明文（データの d）。英語では出さない（データ側の多言語化は段階3） */
+export const titleName = (key: string): string => (TITLES[key] ?? [key, key])[lang === 'en' ? 1 : 0];
+/** パーツの説明文（データの d）。英語は i18n-en の PART_DESC_EN */
+export const partDesc = (key: string, ja: string | undefined): string =>
+  lang === 'en' ? (PART_DESC_EN[key] ?? '') : (ja ?? '');
+/** 車体の説明文（データの d）。英語は i18n-en の CHASSIS_DESC_EN */
+export const chassisDesc = (key: string, ja: string | undefined): string =>
+  lang === 'en' ? (CHASSIS_DESC_EN[key] ?? '') : (ja ?? '');
+/** 向きが合うときの利点（データの bt）。英語は i18n-en の PART_BONUS_EN */
+export const bonusText = (ja: string): string => (lang === 'en' ? (PART_BONUS_EN[ja] ?? '') : ja);
+/** 旧来の説明文（鍵が分からない所用）。パーツ・車体は partDesc / chassisDesc を使う */
 export const descText = (ja: string | undefined): string => (lang === 'en' ? '' : (ja ?? ''));
 const LEAGUES_EN: Record<string, string> = {
   tin: 'Tin League',
@@ -410,6 +441,9 @@ const FRAMES_EN: Record<string, string> = { S: 'S Buggy', M: 'M Armored car', L:
 /** 大きさの名前（データの frames[大きさ].name） */
 export const frameName = (key: string, ja: string): string => (lang === 'en' ? (FRAMES_EN[key] ?? key) : ja);
 export const condName = (key: string, ja: string): string => (lang === 'en' ? (CONDS_EN[key] ?? key) : ja);
+/** チーム戦の狙い方の名前（狙いの札の右の積み木、ADR-201） */
+export const aimName = (key: string): string =>
+  lang === 'en' ? (AIMS_EN[key] ?? key) : ((AIMS as Record<string, { name: string }>)[key]?.name ?? key);
 export const presetText = (name: string, d: string): [string, string] =>
   lang === 'en' ? (PRESETS_EN[name] ?? [name, '']) : [name, d];
 
@@ -435,7 +469,7 @@ const COMBOS_EN: Record<string, string> = {
   空中コンボ: 'Air Combo',
   我慢: 'Endure',
 };
-/** 癖の名前と説明（ADR-120） */
+/** パーツのオプション（コードでは quirk、ADR-120・226）の名前と説明 */
 export const quirkText = (key: string): [string, string] => {
   const q = GAME_DATA.quirks?.[key];
   if (lang === 'en') return QUIRKS_EN[key] ?? [key, ''];

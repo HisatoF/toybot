@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA, SHOP } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import type { Ench } from '@toybot/types';
-import { enchant, locksOf, rollAll, rollEnch, scrap, scrapGain, shardsOf } from './craft';
+import { enchant, lockCost, locksOf, rollAll, rollEnch, scrap, scrapGain, shardsOf, tradeLock } from './craft';
 import { maxSlots, nextSlotLeague, sanitizeEnch, slotsAt } from './ench';
 import { equipLoot, keepOwnedOpts, sanitizeLoot, wearing, type Loot } from './loot';
 import { chassisOf, missingItem } from './solo';
@@ -126,5 +126,15 @@ describe('エンチャント（ADR-131）', () => {
     expect(got[0]!.ench).toEqual([{ k: 'plus', q: 'kaeshi' }]);
     expect(got[1]!.ench).toBeUndefined();
     expect(sanitizeWallet({ money: 5, owned: [], shards: 3.7, locks: 2 }, SHOP, []).locks).toBe(2);
+  });
+});
+
+describe('かけらと固定シールの交換（ADR-219）', () => {
+  it('決まった数のかけらで 1 枚。足りなければ交換できない', () => {
+    const c = lockCost(SHOP)!;
+    expect(c).toBeGreaterThanOrEqual(20);
+    const w = { money: 0, owned: [], shards: c + 1 };
+    expect(tradeLock(w, SHOP)).toEqual({ money: 0, owned: [], shards: 1, locks: 1 });
+    expect(tradeLock({ ...w, shards: c - 1 }, SHOP)).toBeNull();
   });
 });

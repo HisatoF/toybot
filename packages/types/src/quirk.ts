@@ -2,6 +2,8 @@
  * 癖（追加オプション・エンチャント、ADR-119・120・131）と特殊チップの型。
  * どちらも「きっかけ（when）× 効き目（eff）の倍率」の形で、エンジンの同じ仕組み（engine/quirks.ts）が読む。
  */
+import type { TechSpec } from './tech';
+
 export type QuirkKey = string;
 /** 癖が効くきっかけ（ADR-120）。always は常に、ほかは直後の秒数 dur の間や、その状態の間だけ効く */
 export type QuirkWhen =
@@ -68,6 +70,9 @@ export type SpecialKey = string;
  */
 export interface Special {
   name: string;
+  /** サイズの技（ADR-216）: この大きさの車体にだけ付けられる。when・eff・v は札の見せ方にだけ使い、効き目は tech が決める */
+  frame?: 'S' | 'M' | 'L';
+  tech?: TechSpec;
   when: QuirkWhen;
   dur: number;
   eff: QuirkEff;

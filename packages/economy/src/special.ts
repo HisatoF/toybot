@@ -22,11 +22,13 @@ export function rollSpecialSub(
   key: string,
   r: () => number,
 ): { wallet: Wallet; sub: string } | null {
-  if (!data.specials?.[key] || !w.owned.includes(`special.${key}`)) return null;
+  // サイズの技（ADR-216）には副が付かない
+  if (!data.specials?.[key] || data.specials[key].tech || !w.owned.includes(`special.${key}`)) return null;
   const cost = specialRollCost(shop);
   if (w.money < cost) return null;
   const now = specialSubOf(w, key);
-  const pool = Object.keys(data.specials).filter((k) => k !== key && k !== now);
+  // サイズの技は副にならない
+  const pool = Object.keys(data.specials).filter((k) => k !== key && k !== now && !data.specials![k].tech);
   if (!pool.length) return null;
   const sub = pool[Math.min(pool.length - 1, Math.floor(r() * pool.length))]!;
   return { wallet: { ...w, money: w.money - cost, spSubs: { ...(w.spSubs ?? {}), [key]: sub } }, sub };

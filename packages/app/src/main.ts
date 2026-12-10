@@ -1,7 +1,7 @@
 /**
  * 画面の入口。タイトルからホーム（行き先を選ぶ画面、ADR-137）に入り、ガレージで組み（ADR-098）、対戦でリーグの次の相手へ挑む（ADR-096）。
  * URL で観戦もできる: ?a=ドスコイ&b=ピョンタ&stage=blocks&seed=42 （a・b を付けると NPC どうしの観戦）
- * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数と、場外のあるステージの「ふち」の帯を表示
+ * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数と、場外のあるステージの「ふち」の帯・主武器の向きのガイドを表示
  */
 import type { Build, StageKey, Winner } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
@@ -9,9 +9,12 @@ import { BattleScreen, type MatchSetup } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
+import { UNDER_PLAY } from './nav';
 import { newCount, showcase } from './shop-screen';
-import { chassisName, getLang, leagueName, lootLabel, partName, platformLang, setLang, t, type Lang } from './i18n';
-import { loadBuild, loadLang, loadProgress, loadWallet, saveBuild, saveLang, saveProgress, saveWallet } from './store';
+import { getLang, itemName, lootLabel, platformLang, setLang, t, type Lang } from './i18n';
+import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
+import { npc } from './watch-build';
+import { keepMachine, MachineMenu } from './machine-menu';
 import {
   buy,
   enchant,
@@ -23,7 +26,6 @@ import {
   itemState,
   itemsOf,
   keepOwnedOpts,
-  nextOpponent,
   prize,
   rollSpecialSub,
   specialRollCost,
@@ -35,23 +37,24 @@ import {
 import type { ShopAccess } from './shop-access';
 import { Pad } from './pad';
 import { renderPadHints, routePad, type PadContext } from './padnav';
-import { loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
+import { applyManualMigration, loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
 import { GEAR_SVG, SettingsPanel } from './settings-ui';
 import { applyZoom } from './fit-zoom';
 import { devStats } from './dev-stats';
-import { RunScreen } from './run-screen';
+import { extraModes } from './extra-modes';
 import { TipsPanel } from './tips-panel';
-import { runFoe, type RunState } from './run';
 import { sound } from './audio/player';
-import { leagueMusic, menuMusic, runMusic } from './audio/scene-music';
-import { leagueNote } from './league-note';
+import { leagueMusic, menuMusic } from './audio/scene-music';
+import { leagueNote, promoLabel } from './league-note';
+import { choose, markFresh, matchOf, nextName, starMatchOf } from './league-pick';
+import { rewardAccess } from './reward-access';
 import { coachView } from './coach';
-import { guidePlayed } from './guide';
+import { guidePlayed, guidePlayedCount } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
 import { onlinePanels } from './online-panels';
-import { rngF } from '@toybot/engine';
+import { rngF, type BattleResult } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 
 const q = new URLSearchParams(location.search);
@@ -63,20 +66,20 @@ debugView.rim = dev;
 const pixelRatio = pixelRatioFor(loadSettings());
 
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
-const npc = (name: string | null): Build | undefined => NPCS.find((n) => n.name === name);
 const randomStage = (): StageKey => pick(Object.keys(GAME_DATA.stages));
 const randomSeed = () => Math.floor(Math.random() * 1e9);
-// 言語: URL > 保存 > 端末の言語
 // 言語: ?lang= → 設定で選んだ言語 → 配信先の言語（Steam のゲームの言語・OS、ADR-179）
 setLang((q.get('lang') || loadLang() || platformLang()) as Lang);
 
-type Screen = 'title' | MenuPlace | 'run' | 'garage' | 'battle';
-const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'versus' || s === 'watch';
+type Screen = 'title' | MenuPlace | 'run' | 'team' | 'garage' | 'battle';
+const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'play' || s === 'versus' || s === 'watch';
 let screen: Screen = 'title';
 const watching = q.has('a') || q.has('b');
 
 // リーグの進み（勝ち抜き、ADR-096・103）
 let progress = loadProgress();
+// 既存プレイヤーの移行（ADR-210）: 試合済み・未選択者は手動の実効値（入）を維持する
+applyManualMigration(guidePlayedCount(), progress.beaten > 0 || progress.league > 0);
 
 // お金と持ち物（ADR-097）
 const chassisOf = (b: Build) => chassisOfData(GAME_DATA, b);
@@ -109,12 +112,12 @@ const firstBuild = keepOwnedOpts(saved, wallet.loot ?? []);
   const g = grantRewards(wallet, SHOP, [...Array(progress.league).keys()]);
   if (g.got.length) saveWallet((wallet = g.wallet));
 }
-/** 品物の表示名（chassis.<車体> / main.<主武器> など） */
-function itemName(key: string): string {
-  const [slot, k] = key.split('.');
-  if (slot === 'chassis') return chassisName(k, GAME_DATA.chassis[k]?.name ?? k);
-  const p = GAME_DATA.parts[slot as 'main' | 'sub' | 'device']?.[k];
-  return partName(k, p?.name ?? k);
+/** 手元で決まる財布の操作（分解・固定シールの交換）を当てて保存し、オンラインなら送り待ちに足す */
+function applyWallet(w: typeof wallet | null, send: () => void): boolean {
+  if (!w) return false;
+  saveWallet((wallet = w));
+  if (online?.ready) send();
+  return true;
 }
 const shop: ShopAccess = {
   money: () => wallet.money,
@@ -136,13 +139,8 @@ const shop: ShopAccess = {
   shards: () => shardsOf(wallet),
   locks: () => locksOf(wallet),
   enchSlots: () => slotsAt(SHOP, progress.league),
-  scrap: (id) => {
-    const w = scrap(wallet, SHOP, id);
-    if (!w) return false;
-    saveWallet((wallet = w));
-    if (online?.ready) online.addScrap(id);
-    return true;
-  },
+  scrap: (id) => applyWallet(scrap(wallet, SHOP, id), () => online?.addScrap(id)),
+  ...rewardAccess(() => wallet, applyWallet, online),
   specialSub: (k) => specialSubOf(wallet, k),
   specialRollCost: () => specialRollCost(SHOP),
   // 特殊チップの副の抽選も、オンラインならサーバーが決める
@@ -172,12 +170,8 @@ const shop: ShopAccess = {
     return x.ench;
   },
 };
-function nextMatch(): NextMatch {
-  const name = nextOpponent(progress, LEAGUES);
-  const opp = (name && npc(name)) || pick(NPCS); // 全制覇の後はフリー対戦
-  const league = name ? LEAGUES[progress.league] : null;
-  return { opp, league, beaten: progress.beaten, retry: !!name && progress.lostTo === name };
-}
+// 次の試合（星のリーグでは選んだ相手、ADR-217。league-pick.ts）。全制覇の後はフリー対戦
+const nextMatch = (): NextMatch => matchOf(progress, () => pick(NPCS));
 /** practice は練習試合（賞金・進みなし。作戦をすぐ確かめる） */
 type Kind = 'league' | 'free' | 'practice';
 type Ticket = NonNullable<ReturnType<Online['take']>>;
@@ -187,6 +181,7 @@ function onResult(
   kind: Kind,
   ticket: Ticket | null,
   rec: BattleRecord,
+  run: BattleResult,
 ): ReturnType<NonNullable<MatchSetup['onResult']>> {
   guidePlayed();
   if (kind === 'practice') return t('practiceNote');
@@ -194,20 +189,18 @@ function onResult(
   if (online?.ready && !ticket) return t('noTicket');
   const before = progress;
   const rand = ticket ? rngF(ticket.dropSeed) : Math.random;
-  const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, rand);
-  if (online && ticket) online.addMatch(ticket, kind, rec);
+  const sm = kind === 'league' ? starMatchOf(progress, rec, run) : {};
+  const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, rand, sm);
+  markFresh(before, x.state.progress, sm.opp ?? null);
+  if (online && ticket) online.addMatch(ticket, kind, rec, sm);
   saveWallet((wallet = x.state.wallet));
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
+  if (kind === 'league' && win === 0) menus.won();
   const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
   const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
-  const note = x.outcome ? leagueNote(win, before.league, x.outcome, x.rewards, progress, itemName) : undefined;
+  const note = x.outcome ? leagueNote(win, before.league, x, progress, itemName) : undefined;
   // 昇格・制覇は結果の札の上に大きく出す
-  const o = x.outcome;
-  const promo = o?.champion
-    ? t('champion')
-    : o?.promotedTo
-      ? leagueName(o.promotedTo.key, o.promotedTo.name) + t('promoted')
-      : undefined;
+  const promo = promoLabel(x.outcome);
   const coach =
     kind === 'league' ? coachView(rec.input.b.name, win === 0, garage.build, wallet.owned, coachGo) : undefined;
   return { note: [got, drop, note].filter(Boolean).join(' · ') || undefined, promo, coach };
@@ -236,7 +229,10 @@ const battle = new BattleScreen(
   () => {
     shownNext = null;
     garage.setNext(garageNext());
-    startFight(garage.build, lastKind);
+    // リーグ戦は、トーナメントの表で勝ち上がりを見せてから次の試合へ（ADR-189）。星のリーグは星の表で次の相手を選ぶ（ADR-217）
+    if (lastKind === 'league' && menus.pending) show('versus');
+    if (lastKind === 'league' && menus.pending && garageNext().stars) return;
+    menus.advance(() => startFight(garage.build, lastKind));
   },
 );
 /** 結果の札の案内（ADR-178）: 直して同じ相手と再戦、または店へ */
@@ -246,49 +242,46 @@ const coachGo = {
 };
 /** 自分の試合を始める。制覇後は大きいボタンもフリー対戦 */
 function startFight(me: Build, kind: Kind): void {
-  const k: Kind =
-    kind === 'practice' ? kind : kind === 'free' || nextOpponent(progress, LEAGUES) === null ? 'free' : 'league';
+  const k: Kind = kind === 'practice' ? kind : kind === 'free' || nextName(progress) === null ? 'free' : 'league';
   lastKind = kind;
   backTo = 'garage';
   // 練習試合は試合券を使わない（賞金も進みも変わらない）。相手は次の相手
   const ticket = k !== 'practice' && online?.ready ? online.take() : null;
   battle.start({
     a: me,
-    b: k === 'free' ? freeOpponent() : nextMatch().opp,
+    b: k === 'free' ? freeOpponent() : garageNext().opp,
     // リーグ戦（と、その練習）は、リーグごとに決まったステージ。フリー対戦はランダム
     stage: k === 'free' ? randomStage() : (LEAGUES[progress.league]?.stage ?? randomStage()),
     seed: ticket?.seed ?? randomSeed(),
     mine: true,
     mood: progress.league,
     // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
-    music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], progress.beaten),
-    onResult: (win, rec) => onResult(win, k, ticket, rec),
+    music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], garageNext().beaten),
+    onResult: (win, rec, run) => onResult(win, k, ticket, rec, run),
   });
   show('battle');
 }
-/** 勝ち抜き戦（試作。run-screen.ts）の次の試合。結果は勝ち抜き戦の画面が受け取り、戻る先も勝ち抜き戦 */
-function startRun(r: RunState): void {
-  backTo = 'run';
-  battle.start({
-    a: r.build,
-    b: runFoe(r)!,
-    stage: r.stages[r.step],
-    seed: r.seeds[r.step],
-    mine: true,
-    mood: r.step,
-    music: runMusic(r.step, r.foes.length),
-    backLabel: t('runNext'),
-    onResult: (win) => runScr.result(win),
-  });
-  show('battle');
-}
-const runScr = new RunScreen({ mine: () => garage.build, fight: startRun, home: () => show('home') });
-const garage = new GarageScreen(pixelRatio, firstBuild, saveBuild, nextMatch(), shop, startFight, () => show('home'));
-// ホーム・対戦・予想と観戦（menu-screens.ts）
+// 勝ち抜き戦（試作）とチーム戦（2 対 2）の画面（extra-modes.ts）。試合から戻る先は、その画面
+const { runScr, teamScr } = extraModes({
+  battle,
+  mine: () => garage.build,
+  wallet: () => wallet,
+  league: () => progress.league,
+  toBattle: (back) => ((backTo = back), show('battle')),
+  home: () => show('play'),
+  garage: () => (garage.enter('garage'), show('garage')),
+});
+/** 勝ち抜き戦・チーム戦の画面を出しているなら、その画面 */
+const sideScr = () => (screen === 'run' ? runScr : screen === 'team' ? teamScr : null);
+const garage = new GarageScreen(pixelRatio, firstBuild, keepMachine, nextMatch(), shop, startFight, () => show('home'));
+// マシンの控え（プリセット）を選ぶ窓（machine-menu.ts、ADR-198）
+const mach = new MachineMenu(garage, () => wallet);
+// ホーム・対戦（戦い方を選ぶ）・リーグ戦・予想と観戦（menu-screens.ts）
 const menus = new MenuScreens({
   // 最初の持ち物（値段 0 の品）より増えたか（店で買った）
   bought: () => wallet.owned.length > startWallet(SHOP, []).owned.length,
   build: () => garage.build,
+  team: () => teamScr.pair(),
   next: () => garageNext(),
   money: () => wallet.money,
   newCount: () => newCount(shop),
@@ -296,12 +289,14 @@ const menus = new MenuScreens({
   price: (k) => shop.price(k),
   freePrize: () => shop.freePrize(),
   go: (d) => {
-    if (d === 'garage' || d === 'shop') {
+    if (d === 'settings') panel.open();
+    else if (d === 'garage' || d === 'shop') {
       garage.enter(d);
       show('garage');
     } else show(d);
   },
   fight: (k) => startFight(garage.build, k),
+  choose: (name) => (choose(name), (shownNext = null), garage.setNext(garageNext()), menus.render('versus')),
   // 勝敗予想はオンラインのときだけ（ADR-123）
   predict: online ? () => void predict?.open() : null,
   ranked: online ? () => void rank?.open() : null,
@@ -328,7 +323,11 @@ function watchMatch(first: boolean): void {
   while (b.name === a.name && !(first && q.get('b'))) b = pick(NPCS);
   const stage = (first && q.get('stage')) || randomStage();
   const seed = (first && Number(q.get('seed'))) || randomSeed();
-  battle.start({ a, b, stage, seed, mood: Number(q.get('mood')) || progress.league });
+  // ?a2= と ?b2= を付けると、NPC どうしのチーム戦（2 対 2）の観戦
+  const a2 = first && npc(q.get('a2')),
+    b2 = first && npc(q.get('b2'));
+  const mates: [Build, Build] | undefined = a2 && b2 ? [a2, b2] : undefined;
+  battle.start({ a, b, mates, stage, seed, mood: Number(q.get('mood')) || progress.league });
   show('battle');
 }
 
@@ -341,10 +340,10 @@ function show(s: Screen): void {
   screen = s;
   if (s !== 'battle') watchFromMenu = false;
   $('homeBtn').hidden = !watchFromMenu;
-  for (const k of ['title', 'home', 'versus', 'watch', 'run', 'garage', 'battle'] as const)
+  for (const k of ['title', 'home', 'play', 'versus', 'watch', 'run', 'team', 'garage', 'battle'] as const)
     $(`${k}Scr`).hidden = s !== k;
   if (isMenu(s)) menus.render(s);
-  else if (s === 'run') runScr.render();
+  else sideScr()?.render();
   // 切り替えは短くふわっと出す（動きを減らす設定なら CSS 側で止める）
   const el = $(`${s}Scr`);
   el.classList.remove('enter');
@@ -372,7 +371,7 @@ function labels(): void {
   battle.labels();
   garage.render();
   if (isMenu(screen)) menus.render(screen);
-  else if (screen === 'run') runScr.render();
+  else sideScr()?.render();
   title.labels();
   tips.labels();
 }
@@ -384,6 +383,7 @@ function applySettings(s: Settings): void {
   title.view.renderer.setPixelRatio(Math.min(pr, 1));
   battle.view.shakeScale = title.view.shakeScale = s.shake ? 1 : 0;
   battle.view.showIntent = s.intent;
+  battle.view.showAimGuide = s.aimGuide || dev;
   fxMotion.calm = motionReduced();
   title.view.showIntent = false;
   sound.setVolumes(s);
@@ -421,10 +421,10 @@ const { rank, cup } = onlinePanels(
     show('battle');
   },
 );
-/** 開いている窓（ランクマッチ・予想が上） */
 // ヒント集の窓（どの画面でも、歯車の横の i から。tips-panel.ts、ADR-170）
 const tips = new TipsPanel($('tipsModal'));
-const modal = () => (tips.isOpen ? tips : rank?.isOpen ? rank : cup?.isOpen ? cup : predict?.isOpen ? predict : panel);
+/** 開いている窓（先に書いた窓が上。どれも開いていなければ設定の窓） */
+const modal = () => [mach, tips, rank, cup, predict].find((w) => w?.isOpen) ?? panel;
 // ボタンを押したときの軽い音（どの画面のボタンでも）
 document.addEventListener('click', (e) => {
   if ((e.target as Element | null)?.closest?.('button')) sound.play('click');
@@ -461,18 +461,18 @@ const padCtx: PadContext = {
   back,
   cycleTab: (d) => garage.cycleTab(d),
   cycleSlot: (d) => garage.cycleSlot(d),
-  fight: () => (isMenu(screen) ? menus.start(screen) : screen === 'run' ? runScr.first()?.click() : garage.fight()),
-  first: () => (isMenu(screen) ? menus.first(screen) : screen === 'run' ? runScr.first() : null),
+  fight: () => (isMenu(screen) ? menus.start(screen) : sideScr() ? sideScr()!.first()?.click() : garage.fight()),
+  first: () => (isMenu(screen) ? menus.first(screen) : (sideScr()?.first() ?? null)),
 };
 const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
 applySettings(settings());
 if (watching) watchMatch(true);
 else show(q.has('skip') ? 'home' : 'title');
 
-/** Esc・パッドの B: 開いている物を閉じ、無ければ1つ上へ（ガレージ・対戦・予想と観戦 → ホーム → タイトル） */
+/** Esc・パッドの B: 開いている物を閉じ、無ければ1つ上へ（戦い方の画面 → 対戦 → ホーム → タイトル。ガレージ → ホーム） */
 function back(): void {
   if (screen === 'garage' && garage.closePopup()) return;
-  show(screen === 'home' ? 'title' : 'home');
+  show(screen === 'home' ? 'title' : UNDER_PLAY.includes(screen) ? 'play' : 'home');
 }
 
 // 速さの計測（?dev=1 のときだけ表示。dev-stats.ts）

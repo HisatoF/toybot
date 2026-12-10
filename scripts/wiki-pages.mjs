@@ -2,6 +2,7 @@
 // 載せない物: パーツの見立てと根拠（マスクデータ。使ってよいのは tools だけ）。ここでは読み込まない。
 import { join } from 'node:path';
 import { GEN_MARK, ROOT, headCard, read, table } from './wiki-lib.mjs';
+import { traitBody } from './wiki-traits.mjs';
 
 const DATA = 'packages/data/json/';
 const json = (name) => JSON.parse(read(join(ROOT, DATA, name)));
@@ -21,6 +22,18 @@ export const RULE_LABELS = {
   'loose.shot': '動く障害物: 弾の傷 1 あたりの速さ（px/秒）',
   'loose.max': '動く障害物: 速さの上限（px/秒）',
   guardMax: '構えの最長時間（秒）',
+  'team.mateFar': 'チーム戦の条件「味方と離れている」とみなす距離',
+  'team.bothNear': 'チーム戦の条件「敵が 2 台とも近い」とみなす距離',
+  'team.weakBand': 'チーム戦の狙い「弱っている敵」へ替える線（今の相手より、耐久の割合がこれだけ少ないとき）',
+  'team.reach': 'チーム戦の狙いの札で選べる敵の遠さ（近い敵までの距離 + これ以内の敵だけ）',
+  'team.wary': 'チーム戦の守りで、自分を狙っているもう 1 台の敵で成り立っても使う条件（防御のチップだけ）',
+  'drive.back': '車体の向きとバック: バックの速さ（前進に対する割合）',
+  'drive.fwdDeg': '車体の向きとバック: 進む向きが車体の向きからこの角度（度）までなら、前進の速さのまま',
+  'drive.backDeg': '車体の向きとバック: この角度（度）を越えたらバックの扱い（間はなめらかに落ちる）',
+  'drive.hold': '車体の向きとバック: 向きを変えずに下がってよい長さ（秒）。越えたら向きを変えて前進する',
+  'drive.nudge':
+    '車体の向きとバック: 向きを変えずに下がるのは、動きたい強さがこれより弱いときだけ（半歩下がる・間合いの手直し）',
+  'drive.turn': '車体の向きとバック: 車体が向きを変える速さ（砲塔の旋回の速さ turn の何倍か）',
   maxChips: '作戦チップの枚数の上限（合計）',
   'defaultAction.mv': 'どのチップも当てはまらないときの移動',
   'defaultAction.at': 'どのチップも当てはまらないときの攻撃',
@@ -28,6 +41,8 @@ export const RULE_LABELS = {
   betTake: '賭け試合の胴元の取り分',
   lead: '弾を撃つとき、相手の動きをどれだけ先読みして狙うか（0 = 今いる所、1 = 当たる時に居る所）',
   dodgeThrough: '回避ダッシュの無敵でもかわせない弾（net = 網、hack = ハッキング弾、splash = 爆風）',
+  'burn.every': '燃える地面: 触れている間に傷を受ける間隔（秒。触れた瞬間にまず 1 回）',
+  'burn.margin': '燃える地面: 作戦チップで動くマシンが、敵の炎の縁から空けて通る幅',
   slowNoDodge: '網やワイヤーで鈍っている間は、回避ダッシュを出せない',
   'leap.mul': '跳び込みで、跳ぶ距離がふだんの何倍まで伸びるか',
   'leap.cd': '跳び込みのあと、次に跳べるまでの待ちが何倍になるか',
@@ -44,7 +59,7 @@ export const RULE_LABELS = {
   'ringOut.throw.min': '飛ぶ距離にかける重さの比（打ち上げた側 ÷ 相手）の下限',
   'ringOut.throw.max': '飛ぶ距離にかける重さの比の上限',
   'ringOut.throw.recoil': '打ち上げた側が軽いとき、反動で自分が下がる割合',
-  'ench.plus': 'エンチャント: 癖の強化の倍率',
+  'ench.plus': 'エンチャント: オプションの強化の倍率',
   'ench.o': 'エンチャント: 1 枠が使う出力',
   'ench.useOutput': 'エンチャント: 付いた分が出力を使うか',
 };
@@ -81,6 +96,7 @@ export function dataPages() {
   const conds = json('conditions.json');
   const acts = json('actions.json');
   const presets = json('presets.json');
+  const aims = json('aims.json');
   const specials = json('specials.json');
   const quirks = json('quirks.json');
   const combos = json('quirk-combos.json');
@@ -214,6 +230,7 @@ ${table(
 「向き」は相性のよい車体の大きさで、合うと「向きが合うと」の利点が付く。
 弾の形や速さ（${code('sh')}）・利点の中身（${code('bonus')}）は ${code(DATA + 'parts.json')} を見る。
 強み・弱みの見立て（マスクデータ）は、この Wiki には載せない。
+挙動のタグ（溜め・追尾 など）は [一覧-挙動のタグ](一覧-挙動のタグ.md)。
 
 ## 主武器
 
@@ -230,13 +247,23 @@ ${partTable('device')}
     ),
   );
 
+  // ---- パーツの挙動のタグ（ADR-206）
+  out.set(
+    '一覧-挙動のタグ.md',
+    page(
+      'パーツの挙動のタグ（溜め・追尾 など）と、どのパーツに付くかを確かめる',
+      src('traits.json', 'parts.json'),
+      traitBody(json('traits.json'), parts, { table, code }),
+    ),
+  );
+
   // ---- 作戦チップ（条件 × 行動）
   const ROLE = { mv: '移動', at: '攻撃', df: '防御' };
   out.set(
     '一覧-作戦チップ.md',
     page(
       '作戦チップ（もし◯◯なら → △△する）で選べる条件・行動と、見本の作戦を確かめる',
-      src('conditions.json', 'actions.json', 'presets.json', 'rules.json', 'shop.json'),
+      src('conditions.json', 'actions.json', 'aims.json', 'presets.json', 'rules.json', 'shop.json'),
       `
 作戦は「条件 × 行動」のチップを、役割（移動・攻撃・防御）ごとに上から並べる。上ほど優先。
 付けられるのは合計 ${rules.maxChips} 枚まで（${code('rules.maxChips')}）。
@@ -258,9 +285,19 @@ ${table(
   Object.entries(acts).map(([k, a]) => [code(k), a.name, ROLE[a.role], a.need ?? '', a.note ?? '']),
 )}
 
+## 狙い方（チーム戦の狙いの札）
+
+チーム戦だけで使う札「もし〔条件〕▷ 狙う〔相手〕」の、右側に選べる物（ADR-201）。条件は上の表の物がどれも使える。
+仲間「チーム」の条件は、チーム戦でしか成り立たない。決まりは [遊びの決まり](遊びの決まり.md) の「チーム戦の作戦」。
+
+${table(
+  ['鍵', '名前', '説明'],
+  Object.entries(aims).map(([k, a]) => [code(k), a.name, a.note]),
+)}
+
 ## 見本の作戦
 
-ガレージの「作戦を選ぶ」に並び、どれも最初から選べる（ADR-176）。中身は元の NPC の作戦か、見本だけの作戦（${code('chips')} を直に書いた物）。
+ガレージの作戦タブの「見本」に並び、どれも最初から選べる（ADR-176）。今のパーツでは一部の行動が空振りする見本は「パーツが足りない見本」の中にたたむ（ADR-191）。中身は元の NPC の作戦か、見本だけの作戦（${code('chips')} を直に書いた物）。
 付けていないパーツが要る行動は、試合で飛ばされる（札に「パーツ: …」と出る）。
 
 ${table(
@@ -271,20 +308,20 @@ ${table(
     ),
   );
 
-  // ---- 特殊チップと癖
+  // ---- 特殊チップとオプション（癖、コードでは quirks）
   out.set(
-    '一覧-特殊チップと癖.md',
+    '一覧-特殊チップとオプション.md',
     page(
-      '特殊チップと、パーツの癖（きっかけ × 効き目）の名前・数値・説明を確かめる',
+      '特殊チップと、パーツのオプション（きっかけ × 効き目）の名前・数値・説明を確かめる',
       src('specials.json', 'quirks.json', 'quirk-combos.json', 'rules.json', 'shop.json'),
       `
 どちらも「きっかけ（when）が来たら、効き目（eff）が v 倍」という同じ仕組み。
 
 ## 特殊チップ
 
-移動・攻撃・防御とは別の枠に 1 枚だけ付ける。1 枚は 主（そのまま効く）＋ 副（別の 1 種類が弱く効く）。
-副の強さは主の ${rules.specialSub} 倍ぶん（${code('rules.specialSub')}。倍率は 1 からの差を縮める）。
-副は引いて決める。引くたびに ${shop.specialRoll} コイン（${code('shop.specialRoll')}。最初の 1 回も無料にしない）。
+移動・攻撃・防御とは別の枠に 1 枚だけ付ける。1 枚は 主（そのまま効く）＋ オプション（別の 1 種類が弱く効く）。
+オプションの強さは主の ${rules.specialSub} 倍ぶん（${code('rules.specialSub')}。倍率は 1 からの差を縮める）。
+オプションは引いて決める。引くたびに ${shop.specialRoll} コイン（${code('shop.specialRoll')}。最初の 1 回も無料にしない）。
 
 ${table(
   ['鍵', '名前', 'きっかけ', '秒', '効き目', '値', '説明', '店'],
@@ -300,9 +337,9 @@ ${table(
   ]),
 )}
 
-## 癖
+## パーツのオプション
 
-拾ったパーツに付いている。付けると出力を使う。
+拾ったパーツに付いている（コードでは ${code('quirks')}）。付けると出力を使う。
 
 ${table(
   ['鍵', '名前', 'きっかけ', '秒', '効き目', '値', '使う出力', '説明'],

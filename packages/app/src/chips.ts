@@ -1,26 +1,31 @@
 /**
- * ガレージの「作戦」タブ: AIチップ（条件×行動）の編集（ADR-014・045〜053）。
- * 役割（移動・攻撃・防御）ごとに上から並べ、上ほど優先。枚数は合計で上限まで（rules.maxChips）。
- * 見本の作戦と読む条件は最初から全部使える（ADR-176）。店で買うのは特殊チップ（special-ui.ts）。
- * パーツが要る行動（盾を構える・踏み込み など）は、そのパーツを付けていなければ選べない（tactics-needs.ts）。
- * 見本はそのまま選べ、足りないパーツを短い札で出す。
+ * ガレージの「作戦」タブ（ADR-014・045〜053・191）。上の札で「作戦」と「特殊チップ」を切り替える。
+ * 作戦の中身は上から:
+ * - 見本: 名前だけの小さい札。押すと、下のチップが入れ替わる。今のパーツでは一部が空振りする見本はたたんでおく
+ *   （たたんだ中でも選べる。ADR-176）。自分で組んだ作戦は、見本に入れ替えても 1 つだけ取っておき、押せば戻せる
+ * - チップの札: 今の作戦を、最初から「もし〔条件〕▷〔行動〕」の札で見せる（chip-cards.ts）。主役はここ
+ * - 狙いの札: チーム戦で狙う相手を決める札（チップの札の下の段。見本を入れ替えても変わらない、ADR-201）
+ * 見本と読む条件は最初から全部使える（ADR-176）。店で買うのは特殊チップ（special-ui.ts）。
  * 言葉は短く: 見本は名前だけ（説明は吹き出しへ）、決まりの説明は 1 行。
  * hisato:「作戦は説明が長いのでもっとシンプルに(説明なくても良いかも)」
  * ガレージから店へのボタンは置かない（店はホームから入る。選び窓の「店」の札が買える場所を知らせる）。
  */
-import type { Build, Chip, ChipSet, Role } from '@toybot/types';
+import type { AimChip, Build, ChipSet, Role } from '@toybot/types';
 import { ROLES } from '@toybot/types';
 import { GAME_DATA, PRESETS, presetChips } from '@toybot/data';
 import { stats } from '@toybot/engine';
-import { actionName, condName, getLang, presetText, t, type UiKey } from './i18n';
+import { chipLanes } from './chip-cards';
+import { actionName, condName, getLang, presetText, t } from './i18n';
 import { usesRead } from './guide';
+import { lastUse } from './review';
 import type { ShopAccess } from './shop-access';
 import { specialPanel, specialShelf, specialSlot } from './special-ui';
-import { actUsable, lackingActs, needName } from './tactics-needs';
+import { clearSpot, keepOwnChips, ownChips } from './tactics-memo';
+import { deviceWithoutPlaceChip, lackingActs, needName } from './tactics-needs';
+import { traitStrip } from './trait-ui';
 import { unlockTag } from './unlock-tag';
 
-const ROLE_LABEL: Record<Role, UiKey> = { mv: 'roleMv', at: 'roleAt', df: 'roleDf' };
-const ROLE_DEFAULT: Record<Role, UiKey> = { mv: 'dfltMv', at: 'dfltAt', df: 'dfltDf' };
+export { closeChipPicker } from './chip-cards';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -32,32 +37,18 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
 const total = (c: ChipSet) => ROLES.reduce((n, r) => n + c[r].length, 0);
 const copy = (c: ChipSet): ChipSet => ({ mv: [...c.mv], at: [...c.at], df: [...c.df] });
 const same = (a: ChipSet, b: ChipSet) => JSON.stringify(a) === JSON.stringify(b);
+/** 今のチップと同じ中身の見本（なければ自分で組んだ作戦） */
+const presetOf = (c: ChipSet) =>
+  PRESETS.find((p) => {
+    const pc = presetChips(p);
+    return pc && same(pc, c);
+  });
 /** 作戦タブの中で見ている所（作戦チップ／特殊チップ）。描き直しても保つ */
 let pane: 'tactics' | 'special' = 'tactics';
 const CHIP_ICON =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>';
-/** 「自分で組む」を開いたままにするか（画面を描き直しても閉じないように） */
-let ownOpen = false;
-/** 開いている選び窓（「役割.行.if|do」）。描き直しても開いたままにする */
-let openPick: string | null = null;
-/** 選んだ後に焦点を戻す選ぶボタン（キーボード・パッドで続けて操作できるように） */
-let refocus: string | null = null;
-/** 条件の見出しの英語 */
-const GROUP_EN: Record<string, string> = { 基本: 'Basic', 自分: 'Self', 相手: 'Enemy', 位置: 'Position', 読む: 'Read' };
-
-/** 開いている選び窓を閉じる（Esc・パッドの B）。閉じたら true */
-export function closeChipPicker(): boolean {
-  if (!openPick) return false;
-  openPick = null;
-  return true;
-}
-
-interface PickItem {
-  key: string;
-  label: string;
-  disabled?: boolean;
-  tag?: string;
-}
+/** 「パーツが足りない見本」を開いたままにするか（画面を描き直しても閉じないように） */
+let moreOpen = false;
 
 /**
  * 作戦タブの上の札: 「作戦」と「特殊チップ」。今付けている物を名前で見せ、押すと下の一覧を切り替える
@@ -75,6 +66,7 @@ function paneBar(b: Build, shop: ShopAccess, refresh: () => void): HTMLElement {
     btn.onclick = () => {
       if (pane === k) return;
       pane = k;
+      clearSpot();
       refresh();
       // 中身が入れ替わるので一番上から、タブを替えたときと同じ現れ方で見せる。
       // 焦点は押した札に残す（キーボード・パッドで続けて操作できるように）
@@ -91,10 +83,7 @@ function paneBar(b: Build, shop: ShopAccess, refresh: () => void): HTMLElement {
   };
   const ic = h('span', 'picon');
   ic.innerHTML = CHIP_ICON;
-  const cur = PRESETS.find((p) => {
-    const c = presetChips(p);
-    return c && same(c, b.chips);
-  });
+  const cur = presetOf(b.chips);
   const sp = specialSlot(b, shop);
   bar.append(
     tile('tactics', ic, t('tacticsSlot'), cur ? presetText(cur.name, cur.d)[0] : t('tacticsOwn'), null),
@@ -103,7 +92,68 @@ function paneBar(b: Build, shop: ShopAccess, refresh: () => void): HTMLElement {
   return bar;
 }
 
-/** 作戦タブの中身を作る。変えたら onChips で新しいチップ一式を返す。読む条件を買ったり選び窓を開いたら refresh */
+/**
+ * 見本の札の並び。押すと今のチップが見本に入れ替わる（自分で組んだ作戦からなら、それを取っておく）。
+ * 今のパーツで全部の行動が動く見本を先に並べ、足りないパーツがある見本はたたむ（開けば選べ、要るパーツを札で出す）
+ */
+function presetStrip(
+  b: Build,
+  acts: readonly string[],
+  onChips: (c: ChipSet) => void,
+  refresh: () => void,
+): HTMLElement {
+  const D = GAME_DATA;
+  const row = h('div', 'tacpills');
+  row.append(h('span', 'taclabel', t('presets')));
+  const cur = presetOf(b.chips);
+  const apply = (c: ChipSet) => {
+    if (!cur) keepOwnChips(b.chips);
+    clearSpot();
+    onChips(copy(c));
+  };
+  const pill = (name: string, tip: string, on: boolean, chips: ChipSet, lacking: string[]) => {
+    const btn = h('button', 'tacpill' + (on ? ' on' : '') + (lacking.length ? ' partial' : '')) as HTMLButtonElement;
+    btn.setAttribute('aria-pressed', String(on));
+    btn.append(h('b', '', name));
+    // 説明は札に書かない（名前だけ）。読みたいときは吹き出しで
+    if (tip) btn.title = tip;
+    for (const k of lacking) btn.append(h('span', 'ptag', t('needParts') + needName(D, k, getLang() === 'en')));
+    btn.onclick = () => !on && apply(chips);
+    return btn;
+  };
+  // 自分で組んだ作戦: 今がそれなら選んでいる札として、見本に入れ替えた後なら「戻す」札として出す
+  const own = cur ? ownChips(D) : b.chips;
+  if (own) row.append(pill(t('tacticsOwn'), '', !cur, own, lackingActs(D, own, acts)));
+  const more: HTMLElement[] = [];
+  let moreOn = false;
+  for (const p of PRESETS) {
+    const chips = presetChips(p);
+    if (!chips) continue;
+    const [name, d] = presetText(p.name, p.d);
+    const lacking = lackingActs(D, chips, acts);
+    const btn = pill(name, d, p === cur, chips, lacking);
+    if (lacking.length) more.push(btn);
+    else row.append(btn);
+    moreOn ||= p === cur && lacking.length > 0;
+  }
+  if (more.length) {
+    // たたんだ見本を開く札（今の作戦がたたんだ中の見本なら、開いておく）
+    const open = moreOpen || moreOn;
+    const fold = h('button', 'tacfold' + (open ? ' open' : '')) as HTMLButtonElement;
+    fold.setAttribute('aria-expanded', String(open));
+    fold.append(t('presetsMore'), h('span', 'count', String(more.length)));
+    fold.onclick = () => {
+      moreOpen = !open;
+      refresh();
+      document.querySelector<HTMLElement>('.tacfold')?.focus({ preventScroll: true });
+    };
+    row.append(fold);
+    if (open) row.append(...more);
+  }
+  return row;
+}
+
+/** 作戦タブの中身を作る。変えたら onChips で新しいチップ一式を返す。選び窓を開いたら refresh */
 export function renderChips(
   b: Build,
   onChips: (c: ChipSet) => void,
@@ -113,6 +163,8 @@ export function renderChips(
   onTry?: () => void,
   /** 特殊チップを付け替える（undefined で外す。sub = そのチップに付いているおまけ）。渡したときだけ上の札に出す */
   onSpecial?: (key: string | undefined, sub?: string) => void,
+  /** 狙いの札（チーム戦、ADR-201）を変える。渡したときだけ、チップの札の下に「狙い」の段を出す */
+  onAims?: (a: AimChip[]) => void,
 ): HTMLElement[] {
   const D = GAME_DATA;
   const s = stats(D, b);
@@ -136,8 +188,10 @@ export function renderChips(
     return out;
   }
 
-  /** その行動に要るパーツの短い呼び名 */
-  const partFor = (k: string): string => needName(D, k, getLang() === 'en');
+  out.push(presetStrip(b, s.acts, onChips, refresh));
+  // 積んでいるパーツの挙動のタグ（ADR-206）。作戦を組むときの手がかり
+  const traits = traitStrip(b);
+  if (traits) out.push(traits);
 
   // 読みチップの一押し: 持っている読みの条件を作戦で1枚も使っていなければ、いちばん素直な1枚を足せるようにする
   // （相手の溜めを見て、盾があれば構える・回避があれば避ける・どちらも無ければ離れる）
@@ -162,222 +216,32 @@ export function renderChips(
     out.push(tip);
   }
 
-  if (onTry) out.push(tryButton());
-
-  // よく使う道を先に（ADR-102）: 見本を選ぶのが先、自分で組むのは開いてから
-  out.push(h('div', 'group', t('presets')));
-  const grid = h('div', 'presets');
-  let matched = false;
-  /** 今のパーツでは一部が空振りする見本（そのまま選べる。使えるものの後ろに並べる） */
-  const later: HTMLElement[] = [];
-  // 見本はどれも最初から選べる（ADR-176）。パーツが要る行動は、付けていなければ試合で飛ばされる（ADR-024）ので、
-  // 何が要るかを短い札で知らせるだけにする
-  for (const p of PRESETS) {
-    const chips = presetChips(p);
-    if (!chips) continue;
-    const [name, d] = presetText(p.name, p.d);
-    const on = same(chips, b.chips);
-    matched ||= on;
-    const lacking = lackingActs(D, chips, s.acts);
-    const btn = h('button', 'opt' + (on ? ' on' : '') + (lacking.length ? ' partial' : '')) as HTMLButtonElement;
-    btn.append(h('b', '', name));
-    // 説明は札に書かない（名前だけ）。読みたいときは吹き出しで
-    if (d) btn.title = d;
-    if (lacking.length) {
-      const need = h('span', 'pneed');
-      for (const k of lacking) need.append(h('span', 'ptag', t('needParts') + partFor(k)));
-      btn.append(need);
-    }
-    btn.onclick = () => onChips(copy(chips));
-    if (lacking.length) later.push(btn);
-    else grid.append(btn);
-  }
-  grid.append(...later);
-  out.push(grid);
-
-  const own = h('details', 'own') as HTMLDetailsElement;
-  own.open = ownOpen || !matched;
-  own.ontoggle = () => (ownOpen = own.open);
-  const sum = h('summary');
-  sum.append(h('b', '', t('ownTactics')), h('span', 'count' + (n >= max ? ' full' : ''), `${n} / ${max}`));
-  own.append(sum, h('p', 'note', t('chipsNote')));
-  out.push(own);
-
-  /**
-   * 選ぶボタンと選び窓（プルダウンの代わり）。押すと下に選択肢を見出しごとに並べ、選ぶと閉じる。
-   * パッドでも十字キーで選べる。持っていない読む条件は「店」の札を付けて押せなくする。
-   */
-  const chooser = (
-    id: string,
-    cls: string,
-    label: string,
-    groups: [string, PickItem[]][],
-    cur: string,
-    onPick: (k: string) => void,
-  ): HTMLElement[] => {
-    const open = openPick === id;
-    const btn = h('button', `choose ${cls}${open ? ' open' : ''}`) as HTMLButtonElement;
-    btn.append(h('span', 'cl', label), h('span', 'caret', '▾'));
-    btn.setAttribute('aria-expanded', String(open));
-    if (refocus === id) {
-      refocus = null;
-      requestAnimationFrame(() => btn.focus({ preventScroll: true }));
-    }
-    btn.onclick = () => {
-      openPick = open ? null : id;
-      refresh();
-    };
-    if (!open) return [btn];
-    const pop = h('div', 'pickpop');
-    pop.setAttribute('role', 'listbox');
-    for (const [title, items] of groups) {
-      if (title) pop.append(h('div', 'pgroup', title));
-      const grid = h('div', 'pgrid');
-      for (const it of items) {
-        const o = h('button', 'popt' + (it.key === cur ? ' on' : '')) as HTMLButtonElement;
-        o.setAttribute('role', 'option');
-        o.setAttribute('aria-selected', String(it.key === cur));
-        o.append(h('span', '', it.label));
-        if (it.tag) o.append(h('span', 'ptag lock', it.tag));
-        o.disabled = !!it.disabled;
-        o.onclick = () => {
-          openPick = null;
-          refocus = id;
-          if (it.key === cur) refresh();
-          else onPick(it.key);
-        };
-        grid.append(o);
-      }
-      pop.append(grid);
-    }
-    // 開いたら今の値に焦点を当てる（キーボード・パッドでそのまま選べる）
-    requestAnimationFrame(() => {
-      const f = pop.querySelector<HTMLElement>('.popt.on') ?? pop.querySelector<HTMLElement>('.popt:not(:disabled)');
-      f?.focus({ preventScroll: true });
-      pop.scrollIntoView({ block: 'nearest' });
-    });
-    return [btn, pop];
-  };
-  const condGroups = (cur: string): [string, PickItem[]][] => {
-    const by = new Map<string, PickItem[]>();
-    for (const [k, c] of Object.entries(D.conditions)) {
-      const has = shop.state(`cond.${k}`) === 'owned';
-      // 店で買う読みの条件は、店の棚と同じ呼び名（読みチップ）で出す
-      const g = c.g === '読む' ? t('readShelf') : getLang() === 'en' ? (GROUP_EN[c.g] ?? c.g) : c.g;
-      const list = by.get(g) ?? [];
-      list.push({
-        key: k,
-        label: condName(k, c.name),
-        disabled: !has && k !== cur,
-        tag: has ? undefined : t('inShop'),
-      });
-      by.set(g, list);
-    }
-    return [...by.entries()];
-  };
-  // パーツが要る行動は、付けていなければ選べない（今入っている行動は、外せるように残す）
-  const actGroups = (role: Role, cur: string): [string, PickItem[]][] => [
-    [
-      '',
-      Object.entries(D.actions)
-        .filter(([, a]) => a.role === role)
-        .map(([k, a]) => {
-          const ok = actUsable(D, k, s.acts);
-          return {
-            key: k,
-            label: actionName(k, a.name),
-            disabled: !ok && k !== cur,
-            tag: ok ? undefined : t('noPart'),
-          };
-        }),
-    ],
-  ];
-  const isRead = (k: string) => D.conditions[k]?.g === '読む';
-
-  for (const role of ROLES) {
-    const sec = h('div', 'role');
-    const top = h('div', 'rolehead');
-    top.append(h('b', '', t(ROLE_LABEL[role])), h('span', 'dflt', t(ROLE_DEFAULT[role])));
-    sec.append(top);
-    const list = b.chips[role];
-    const change = (fn: (l: Chip[]) => void) => {
-      const c = copy(b.chips);
-      const l = [...c[role]];
-      fn(l);
-      c[role] = l;
-      onChips(c);
-    };
-    list.forEach((chip, i) => {
-      const row = h('div', 'chiprow2');
-      const c = D.conditions[chip.if];
-      const [ifBtn, ifPop] = chooser(
-        `${role}.${i}.if`,
-        'if' + (isRead(chip.if) ? ' read' : ''),
-        c ? condName(chip.if, c.name) : chip.if,
-        condGroups(chip.if),
-        chip.if,
-        (k) => change((l) => (l[i] = { ...l[i], if: k })),
-      );
-      const [doBtn, doPop] = chooser(
-        `${role}.${i}.do`,
-        'do',
-        actionName(chip.do, D.actions[chip.do]?.name ?? chip.do),
-        actGroups(role, chip.do),
-        chip.do,
-        (k) => change((l) => (l[i] = { ...l[i], do: k })),
-      );
-      row.append(h('span', 'num', String(i + 1)), ifBtn, h('span', 'arrow', '→'), doBtn);
-      // 入れ替え・消すのあとは、動かしたチップの同じボタンへ焦点を戻す（キーボード・パッドで続けて押せる）。
-      // after は押したあとに焦点を置くボタンの名前。そのボタンが端で押せなくなっていたら、同じ行の押せるボタンへ
-      const btn = (key: UiKey, label: string, disabled: boolean, after: string, fn: (l: Chip[]) => void) => {
-        const x = h('button', 'mini', label) as HTMLButtonElement;
-        x.setAttribute('aria-label', t(key));
-        x.disabled = disabled;
-        if (refocus === `${role}.${i}.${key}`) {
-          refocus = null;
-          requestAnimationFrame(() =>
-            (x.disabled ? row.querySelector<HTMLElement>('.mini:not(:disabled)') : x)?.focus({ preventScroll: true }),
-          );
-        }
-        x.onclick = () => {
-          refocus = after;
-          change(fn);
-        };
-        return x;
+  // 装置を付けたのに置くチップがないときの一押し: 一番上に入れる
+  // （攻撃チップは上から1枚だけ選ばれるので、常時成り立つチップの下では置かれない。ADR-212）
+  if (deviceWithoutPlaceChip(D, b.device, b.chips)) {
+    const tip = h('div', 'readtry');
+    const what = `${condName('always', D.conditions.always.name)} → ${actionName('place', D.actions.place.name)}`;
+    tip.append(h('span', '', t('deviceChipTry')), h('b', '', what));
+    if (n < max) {
+      const add = h('button', 'buy', t('deviceChipAdd')) as HTMLButtonElement;
+      add.onclick = () => {
+        const c = copy(b.chips);
+        c.at.unshift({ if: 'always', do: 'place' });
+        onChips(c);
       };
-      const last = list.length - 1;
-      row.append(
-        btn('up', '▲', i === 0, `${role}.${i - 1}.up`, (l) => ([l[i - 1], l[i]] = [l[i], l[i - 1]])),
-        btn('down', '▼', i === last, `${role}.${i + 1}.down`, (l) => ([l[i + 1], l[i]] = [l[i], l[i + 1]])),
-        btn('remove', '✕', false, last ? `${role}.${Math.min(i, last - 1)}.remove` : `${role}.add`, (l) =>
-          l.splice(i, 1),
-        ),
-      );
-      // パーツが無くて使えない行動は、試合で飛ばされる（ADR-024）。何が要るかだけ短く出す
-      if (!actUsable(D, chip.do, s.acts)) row.append(h('div', 'need', t('needParts') + partFor(chip.do)));
-      sec.append(row);
-      // 選び窓は行の下に全幅で出す
-      if (ifPop) sec.append(ifPop);
-      if (doPop) sec.append(doPop);
-    });
-    const add = h('button', 'addchip', t('addChip')) as HTMLButtonElement;
-    // 足すチップの最初の行動は、今のパーツで使える物にする。使える行動がない役割（盾も回避もない防御）は足せない
-    const first = Object.entries(D.actions).find(([k, a]) => a.role === role && actUsable(D, k, s.acts))?.[0];
-    add.disabled = n >= max || !first;
-    if (!first) add.title = t('noPart');
-    if (refocus === `${role}.add`) {
-      refocus = null;
-      requestAnimationFrame(() => add.focus({ preventScroll: true }));
+      tip.append(add);
     }
-    add.onclick = () => {
-      if (!first) return;
-      // 足したチップの条件へ焦点を移す（続けて条件を選べる）
-      refocus = `${role}.${list.length}.if`;
-      change((l) => l.push({ if: 'always', do: first }));
-    };
-    sec.append(add);
-    own.append(sec);
+    out.push(tip);
   }
+
+  // チップの札の見出し: 枚数と、決まりの 1 行。右に「練習試合で試す」
+  const head = h('div', 'tachead');
+  const title = h('span', 'tactitle');
+  title.append(h('b', '', t('chipsTitle')), h('span', 'count' + (n >= max ? ' full' : ''), `${n} / ${max}`));
+  const used = ROLES.some((r) => b.chips[r].some((c) => lastUse(r, c) !== undefined));
+  head.append(title, h('span', 'tacrule', t(used ? 'chipUseHelp' : 'chipsNote')));
+  if (onTry) head.append(tryButton());
+  out.push(head, ...chipLanes({ b, acts: s.acts, full: n >= max, shop, onChips, onAims, refresh }));
   return out;
 }
 

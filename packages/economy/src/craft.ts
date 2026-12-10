@@ -4,7 +4,7 @@
  * - 能力の強化（威力・射程・再使用待ちのどれかが statMin〜statMax の割合で伸びる）
  * - 癖の追加（癖はエンチャント込みで maxQuirks まで）
  * - 付いている癖の強化（段階上げはない）
- * 枠を固定したまま引き直すには、1枠につき「固定の印」を1つ使う（ランキングの報酬などで配る）。
+ * 枠を固定したまま引き直すには、1枠につき「固定シール」を1つ使う（ランキングの報酬などで配る）。
  * 要らない拾い物は分解して「かけら」にする（癖1つにつき scrapPerQuirk 個）。
  * 画面に依存しない純粋な計算だけを置く（乱数は引数で受け取る）。本体とサーバーで同じものを使う（ADR-127）。
  */
@@ -15,7 +15,7 @@ import type { Wallet } from './wallet';
 
 const pickOf = <T>(xs: readonly T[], r: () => number): T => xs[Math.floor(r() * xs.length) % xs.length];
 
-/** 持っている固定の印 */
+/** 持っている固定シール */
 export const locksOf = (w: Wallet): number => w.locks ?? 0;
 
 /** 持っているかけら */
@@ -42,6 +42,16 @@ export function scrap(w: Wallet, shop: Shop, lootId: number): Wallet | null {
   const l = list.find((x) => x.id === lootId);
   if (!l) return null;
   return { ...w, shards: shardsOf(w) + scrapGain(shop, l), loot: list.filter((x) => x !== l) };
+}
+
+/** 固定シール 1 枚に要るかけら（ADR-219）。決まりがなければ null（交換できない） */
+export const lockCost = (shop: Shop): number | null => ruleOf(shop).lockShards ?? null;
+
+/** かけらを固定シールと交換する（ADR-219）。足りなければ null */
+export function tradeLock(w: Wallet, shop: Shop): Wallet | null {
+  const c = lockCost(shop);
+  if (c === null || shardsOf(w) < c) return null;
+  return { ...w, shards: shardsOf(w) - c, locks: (w.locks ?? 0) + 1 };
 }
 
 /** 1枠の抽選。taken はもう付いている枠（固定した枠と、先に引いた枠） */
@@ -97,7 +107,7 @@ function validLock(l: Loot, lock: readonly number[], slots: number): boolean {
 
 /**
  * エンチャントする（固定していない枠を全部引き直す）。league は今のリーグ（使える枠の数が決まる）。
- * できなければ null（拾い物がない・払えない・固定の印が足りない・全部固定）
+ * できなければ null（拾い物がない・払えない・固定シールが足りない・全部固定）
  */
 export function enchant(
   w: Wallet,

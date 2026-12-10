@@ -3,6 +3,7 @@ import { clamp } from './geometry';
 import { shoveProp } from './loose';
 import { pinCheck, pushShare } from './push';
 import type { Machine } from './state';
+import { gone, sameTeam } from './team';
 import type { World } from './world';
 
 /** 引き寄せ・磁石を加え、位置を進めて壁・障害物・相手との重なりを解く */
@@ -13,25 +14,37 @@ export function moveMachines(ctx: World): void {
   for (const me of M) {
     me.px = 0;
     me.py = 0;
-    if (me.airT > 0) continue;
+  }
+  for (const me of M) {
+    if (me.airT > 0 || gone(ctx, me)) continue;
     if (me.pullT > 0) {
       const src = M[me.pullBy],
         ddx = src.x - me.x,
         ddy = src.y - me.y,
         dd = Math.hypot(ddx, ddy) || 1;
       if (dd > me.s.r + src.s.r + 10) {
-        me.px += (ddx / dd) * me.pullV * pullMul(me);
-        me.py += (ddy / dd) * me.pullV * pullMul(me);
+        // 物としての本来の動き（ADR-229）: ワイヤーが縮む速さを重さの比で分け合う（軽い方が多く動く。同じ重さなら今までどおり相手だけが寄る速さ）。
+        // 引いた側も相手へ寄る
+        const share = ctx.body ? (2 * src.s.weight) / Math.max(1, src.s.weight + me.s.weight) : 1,
+          v = me.pullV * pullMul(me) * share;
+        me.px += (ddx / dd) * v;
+        me.py += (ddy / dd) * v;
+        if (ctx.body && !(src.airT > 0)) {
+          const back = me.pullV * pullMul(src) * (2 - share) * 0.5;
+          src.px -= (ddx / dd) * back;
+          src.py -= (ddy / dd) * back;
+        }
       }
       me.pullT -= dt;
     }
     for (const g of ctx.magnets) {
-      if (g.o === me.i) continue;
+      if (sameTeam(g.o, me.i)) continue;
       const ddx = g.x - me.x,
         ddy = g.y - me.y,
         dd = Math.hypot(ddx, ddy) || 1;
       if (dd < g.dv.mrad && dd > 8) {
-        const v = g.dv.mpull * (1 - (0.5 * dd) / g.dv.mrad) * pullMul(me);
+        // 磁石は重いほど引かれにくい（ADR-229。押しと同じ重さの倍率）
+        const v = g.dv.mpull * (1 - (0.5 * dd) / g.dv.mrad) * pullMul(me) * (ctx.body ? massMul(ctx, me) : 1);
         me.px += (ddx / dd) * v;
         me.py += (ddy / dd) * v;
       }
@@ -39,7 +52,7 @@ export function moveMachines(ctx: World): void {
   }
   // ベルトコンベア：乗っている間、浮いていないマシンを運ぶ（ADR-112）
   for (const me of M)
-    if (!(me.airT > 0))
+    if (!(me.airT > 0) && !gone(ctx, me))
       for (const [bx, by, bw, bh, bvx, bvy] of ctx.belts)
         if (me.x >= bx && me.x <= bx + bw && me.y >= by && me.y <= by + bh) {
           // 流れる向きの端では押しを弱める（端で押し出される・戻るを毎フレーム繰り返して震えない。ADR-142）
@@ -55,6 +68,7 @@ export function moveMachines(ctx: World): void {
   ctx.chaffs = ctx.chaffs.filter((g) => (g.life -= dt) > 0);
   const kbKeep = Math.exp(-ctx.motion.kbDecay * dt);
   for (const me of M) {
+    if (gone(ctx, me)) continue;
     const R = me.s.r;
     if (ctx.fall) {
       moveOpen(ctx, me, kbKeep);
@@ -86,6 +100,8 @@ export function moveMachines(ctx: World): void {
     nx = clamp(nx, LO, HI);
     ny = clamp(ny, LO, HI);
     for (const o of obs) {
+      // 跳んでいる・浮かされている間は障害物の上を越える（ADR-229。着地で重なっていたら次のフレームで押し出される）
+      if (ctx.body && me.airT > 0) break;
       const [cx, cy, cr] = o,
         ox = nx - cx,
         oy = ny - cy,
@@ -95,10 +111,17 @@ export function moveMachines(ctx: World): void {
           uy = oy / od,
           into = me.vx * ux + me.vy * uy;
         // 衝撃で動く物（消しゴムなど）は、ぶつかってきた速さ（走り＋押され）のぶんだけ押される
-        if (ctx.loose.length) shoveProp(ctx, o, -ux, -uy, -(into + me.kbx * ux + me.kby * uy));
+        if (ctx.loose.length)
+          shoveProp(ctx, o, -ux, -uy, -(into + me.kbx * ux + me.kby * uy), ctx.body ? 1 / massMul(ctx, me) : 1);
         if (into < 0) {
           me.vx -= into * ux;
           me.vy -= into * uy;
+        }
+        // 障害物へ向かう押しの勢いも消える（ADR-229。壁と同じ）
+        const kin = me.kbx * ux + me.kby * uy;
+        if (ctx.body && kin < 0) {
+          me.kbx -= kin * ux;
+          me.kby -= kin * uy;
         }
         nx = cx + ux * (cr + R);
         ny = cy + uy * (cr + R);
@@ -108,14 +131,50 @@ export function moveMachines(ctx: World): void {
     me.x = nx;
     me.y = ny;
   }
-  if (!(M[0].airT > 0 || M[1].airT > 0)) {
-    const a = M[0],
-      b = M[1],
-      dx = b.x - a.x,
+  // マシンどうしの重なりを解く（チーム戦は全部の組。味方どうしも押し合うが、壁ばさみの傷は敵だけ）
+  for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) overlap(ctx, M[i], M[j]);
+  // 押し合いで壁・障害物にめり込まない（ADR-229）
+  if (ctx.body) for (const me of M) if (!gone(ctx, me)) settle(ctx, me);
+  if (ctx.fall) for (const me of M) if (!gone(ctx, me)) checkOut(ctx, me);
+}
+
+/**
+ * 押し合いで動いたあと、壁（柵のあるステージ）と障害物から押し出す（ADR-229）。浮いている間は障害物を越える。
+ * 場外のあるステージのふちは overlap の inside が見ている
+ */
+function settle(ctx: World, me: Machine): void {
+  const R = me.s.r;
+  if (!ctx.fall) {
+    const LO = R + ctx.edge;
+    me.x = clamp(me.x, LO, 600 - LO);
+    me.y = clamp(me.y, LO, 600 - LO);
+  }
+  if (me.airT > 0) return;
+  for (const [cx, cy, cr] of ctx.obs) {
+    const qx = me.x - cx,
+      qy = me.y - cy,
+      od = Math.hypot(qx, qy) || 1;
+    if (od < cr + R) {
+      me.x = cx + (qx / od) * (cr + R);
+      me.y = cy + (qy / od) * (cr + R);
+    }
+  }
+}
+
+/** 重さで変わる動かされやすさ（被弾の押しと同じ: 基準の重さ ÷ 重さ、上下の限りあり） */
+function massMul(ctx: World, m: Machine): number {
+  const K = ctx.motion.knock;
+  return K ? clamp(K.refWeight / Math.max(1, m.s.weight), K.minMul, K.maxMul) : 1;
+}
+
+/** 2 台の重なりを解く。浮いている・場にいないマシンとは重ならない */
+function overlap(ctx: World, a: Machine, b: Machine): void {
+  if (!(a.airT > 0 || b.airT > 0) && !gone(ctx, a) && !gone(ctx, b)) {
+    const dx = b.x - a.x,
       dy = b.y - a.y,
       d = Math.hypot(dx, dy) || 1,
       mn = a.s.r + b.s.r;
-    if (d < mn + 2) pinCheck(ctx, a, b);
+    if (d < mn + 2 && !sameTeam(a.i, b.i)) pinCheck(ctx, a, b);
     if (d < mn) {
       // 押し込み（ADR-171）: 重なりは重さの比で分けて解く（重い方が進み、軽い方が下がる）。規則がなければ半分ずつ
       const k = pushShare(ctx, a, b),
@@ -137,7 +196,6 @@ export function moveMachines(ctx: World): void {
       }
     }
   }
-  if (ctx.fall) for (const me of M) checkOut(ctx, me);
 }
 
 /** ふちの内側の線（端から lim の手前）の内に収める。すでに線の外にいる（押し出された）ときは、今より外へは出さない */
@@ -190,12 +248,28 @@ function moveOpen(ctx: World, me: Machine, kbKeep: number): void {
     }
   }
   for (const [cx, cy, cr] of obs) {
+    if (ctx.body && me.airT > 0) break;
     const qx = nx - cx,
       qy = ny - cy,
       od = Math.hypot(qx, qy) || 1;
     if (od < cr + R) {
-      nx = cx + (qx / od) * (cr + R);
-      ny = cy + (qy / od) * (cr + R);
+      const ux = qx / od,
+        uy = qy / od;
+      nx = cx + ux * (cr + R);
+      ny = cy + uy * (cr + R);
+      // 障害物へ向かう速さと押しの勢いは消える（ADR-229。柵のあるステージと同じ）
+      if (ctx.body) {
+        const vin = me.vx * ux + me.vy * uy,
+          kin = me.kbx * ux + me.kby * uy;
+        if (vin < 0) {
+          me.vx -= vin * ux;
+          me.vy -= vin * uy;
+        }
+        if (kin < 0) {
+          me.kbx -= kin * ux;
+          me.kby -= kin * uy;
+        }
+      }
     }
   }
   me.x = nx;

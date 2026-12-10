@@ -82,7 +82,7 @@
 .plistbar .pcats {
   flex: 1;
 }
-/* 並べ替え: 印と言葉の札。押すたびに 良い順 → 逆順 → 元の順 */
+/* 並べ替え: 札 2 つ。項目の札（押すたびに次の項目へ）と、向きの札（▼ 良い順 ⇄ ▲ 逆順）。いつもどれかの項目で並ぶ */
 .psort {
   display: flex;
   align-items: center;
@@ -98,30 +98,29 @@
 .psort button.pcol {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  border-radius: var(--r-pill);
-  padding: 4px 8px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.psort button.pcol:hover {
-  color: var(--fg);
-  background: var(--fill-2);
-}
-.psort button.pcol.sorted {
   color: var(--on-fg);
   background: var(--fg);
+  border: 0;
+  border-radius: var(--r-pill);
+  /* 押す所は高さ 32px 以上 */
+  min-height: 32px;
+  padding: 4px 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter var(--dur-fast);
 }
-.psort button.pcol.sorted::after {
-  content: '▼';
-  font-size: var(--fs-glyph);
-  margin-left: 3px;
+/* 項目が替わっても、札の幅が動かないようにする（いちばん長い「重量上限」に合わせる） */
+.psort button.pskey {
+  min-width: 92px;
 }
-.psort button.pcol.sorted.rev::after {
-  content: '▲';
+.psort button.psdir {
+  min-width: 32px;
+  padding: 4px;
+}
+.psort button.pcol:hover {
+  filter: brightness(1.4);
 }
 
 /* ---------- 一覧の行の列の並び ---------- */
@@ -248,6 +247,53 @@
 .ptag.warn {
   background: rgba(255, 107, 107, 0.16);
   color: var(--b-fg);
+}
+
+/*
+ * 挙動のタグ（ADR-206）: パーツがどう振る舞うか（溜め・連射・追尾 など）。青の地に細い縁
+ * （「S 向き」の灰・黄、癖の緑、値札の黄と別の色・別の形にして、見分けやすくする）。
+ * 一覧の札・店の札・作戦タブの「パーツの特徴」で同じ形
+ */
+.ptag.trait {
+  margin-left: 0;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  background: var(--trait-fill);
+  color: var(--trait-fg);
+  box-shadow: inset 0 0 0 1px var(--trait-edge);
+}
+/* タグと、作戦を組むときの手がかりの表（詳しくの札の「特徴」・作戦タブの「パーツの特徴」を開いた中） */
+.traitlist {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: baseline;
+  gap: 6px var(--sp-3);
+  margin: 0;
+}
+.traitlist dt {
+  display: flex;
+}
+.traitlist dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+/* 詳しくの札の「特徴」の欄 */
+.straits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  background: var(--fill-1);
+  border-radius: var(--r-md);
+}
+.straits .strhead {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--muted);
 }
 
 /* 数値の升: 何の数値かの印と太い数字、その下の棒（一覧で一番良い値が満タン） */
@@ -520,7 +566,7 @@
 .stile small {
   font-size: var(--fs-xs);
   font-weight: 800;
-  opacity: 0.6;
+  opacity: 0.72;
 }
 .stile b {
   font-size: var(--fs-xl);
@@ -528,6 +574,10 @@
 }
 .stile.cost {
   color: var(--muted);
+}
+/* 色でもう薄くしてあるので、小さい文字の透明度は重ねない */
+.stile.cost small {
+  opacity: 1;
 }
 .stile.bad {
   color: var(--b-fg);
@@ -603,7 +653,6 @@
 }
 .qnone small {
   font-size: var(--fs-xs);
-  opacity: 0.8;
 }
 .qcards {
   display: grid;

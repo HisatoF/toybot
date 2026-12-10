@@ -128,3 +128,20 @@ export function saveRunBest(b: RunBest): void {
     /* 保存できなくても遊べる */
   }
 }
+
+// チーム戦（2 対 2、team-screen.ts）: 選んだ顔ぶれ（自分の 2 台の名前。確かめるのは team-pick.ts の sanitizePref）
+const TEAM_PREF = 'toybot.team.v1';
+export function loadTeamPref(): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(TEAM_PREF) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+export function saveTeamPref(p: object): void {
+  try {
+    localStorage.setItem(TEAM_PREF, JSON.stringify(p));
+  } catch {
+    /* 保存できなくても遊べる */
+  }
+}

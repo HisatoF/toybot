@@ -3,6 +3,7 @@
 // 枠の癖を並べる順: 追加オプションの枠の順、そのあとエンチャントだけの枠
 import type { Build, GameData, Quirk, QuirkCombo, QuirkEff, Slot } from '@toybot/types';
 import type { Machine } from './state';
+import { foe } from './team';
 import type { World } from './world';
 
 /** 同じパーツに揃った化ける組（なければ undefined） */
@@ -55,7 +56,8 @@ export function quirkList(data: GameData, b: Build): Quirk[] {
 /** 構成に付いた特殊チップの主の効き目を、癖と同じ形で返す（付けていなければ undefined） */
 export function specialOf(data: GameData, b: Build): Quirk | undefined {
   const sp = b.special !== undefined ? data.specials?.[b.special] : undefined;
-  return sp && { ...sp, o: 0 };
+  // サイズの技（ADR-216）は癖の仕組みでは効かせない（tech.ts が受け持つ）
+  return sp && !sp.tech ? { ...sp, o: 0 } : undefined;
 }
 
 /**
@@ -66,6 +68,8 @@ export function specialSubOf(data: GameData, b: Pick<Build, 'special' | 'special
   const k = data.rules.specialSub ?? 0;
   if (b.special === undefined || b.specialSub === undefined || b.specialSub === b.special || !(k > 0)) return undefined;
   const sp = data.specials?.[b.specialSub];
+  // サイズの技は副にならず、副も付かない（ADR-216）
+  if (sp?.tech || data.specials?.[b.special]?.tech) return undefined;
   return sp && { ...sp, v: sp.eff === 'heal' ? sp.v * k : 1 + (sp.v - 1) * k, o: 0 };
 }
 
@@ -115,7 +119,7 @@ export function active(ctx: World, me: Machine, en: Machine, q: Quirk): boolean 
 /** 効き目 eff の倍率（効いている癖の v を掛け合わせる。癖がなければ 1） */
 export function qmul(ctx: World, me: Machine, eff: QuirkEff): number {
   if (!me.q) return 1;
-  const en = ctx.M[1 - me.i];
+  const en = foe(ctx, me.i);
   let k = 1;
   for (const q of me.q) if (q.eff === eff && active(ctx, me, en, q)) k *= q.v;
   return k;
@@ -137,6 +141,7 @@ export function qadd(me: Machine, eff: QuirkEff): number {
  */
 export function tickSpecials(ctx: World): void {
   for (const me of ctx.M) {
+    if (ctx.team && me.hp <= 0) continue;
     let fresh = false;
     if (me.reads > (me.readsSeen ?? 0)) {
       me.readsSeen = me.reads;
@@ -146,7 +151,7 @@ export function tickSpecials(ctx: World): void {
     }
     const sp = me.sp;
     if (!sp) continue;
-    const en = ctx.M[1 - me.i];
+    const en = foe(ctx, me.i);
     // 主と副を、それぞれ自分のきっかけで世話する（効き始めの回復と、画面の合図）
     for (const [k, x] of [sp, sp.sub].entries()) {
       if (!x) continue;
@@ -190,6 +195,6 @@ function counterHit(ctx: World, me: Machine): void {
     me.cd = me.scd = me.lungeCd = 0;
     if (ctx.rec) ctx.E.push({ f: ctx.fi, from: me.i, counter: true, tx: me.x, ty: me.y });
   }
-  const en = ctx.M[1 - me.i];
+  const en = foe(ctx, me.i);
   if (c.stagger) en.focusRec = Math.max(en.focusRec, c.stagger);
 }

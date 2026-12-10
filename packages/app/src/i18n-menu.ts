@@ -1,8 +1,17 @@
 /**
  * メニュー（上の段の行き先・対戦・予想と観戦・結果の次の一手）の文言（ADR-137）。i18n.ts の表に混ぜて使う。
  */
+import { STARS } from './i18n-stars';
+
 export const MENU = {
+  ...STARS,
   navHome: { ja: 'ホーム', en: 'Home' },
+  // 対戦（戦い方を選ぶ画面、ADR-204）
+  navPlay: { ja: '対戦', en: 'Battle' },
+  playSub: {
+    ja: 'リーグ戦、フリー対戦、チーム戦、予想・観戦',
+    en: 'League, free match, team battle, watch',
+  },
   shopSub: { ja: '車体・武装・特殊チップを買う', en: 'Buy chassis, weapons and special chips' },
   readHelp: {
     ja: '相手の溜めやスキを見て動くためのチップです。買うと、作戦の「もし◯◯なら」で選べるようになります。読み勝ちすると、直後 1.5 秒の攻撃が必ずクリティカルになります。',
@@ -13,7 +22,7 @@ export const MENU = {
   toWatch: { ja: '予想・観戦へ', en: 'Back to Watch' },
   navGarage: { ja: 'ガレージ', en: 'Garage' },
   navShop: { ja: '店', en: 'Shop' },
-  navVersus: { ja: '対戦', en: 'Battle' },
+  navVersus: { ja: 'リーグ戦', en: 'League' },
   navWatch: { ja: '予想・観戦', en: 'Watch' },
   ladder: { ja: 'リーグの表', en: 'League table' },
   bkFinal: { ja: '決勝', en: 'Final' },
@@ -38,8 +47,8 @@ export const MENU = {
   },
   predictCard: { ja: '勝敗予想', en: 'Predict' },
   predictNote: {
-    ja: '時刻ごとの試合で勝つ方を予想して、コインを増やします。',
-    en: 'Pick the winner of scheduled matches to grow your coins.',
+    ja: '時刻ごとの試合で勝つ方に 1 票。当たると予想ポイントが入り、専用の品と交換できます（コインは使いません）。',
+    en: 'Vote for the winner of scheduled matches. Correct picks earn points to trade for exclusive items (no coins used).',
   },
   predictOff: { ja: 'オンラインのときに遊べます', en: 'Available when online' },
   predictOpen: { ja: '予想する', en: 'Predict' },

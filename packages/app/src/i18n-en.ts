@@ -42,6 +42,25 @@ export const CONDS_EN: Record<string, string> = {
   chain3: 'My combo ≥ 3 hits',
   chain5: 'My combo ≥ 5 hits',
   shrink: 'Arena shrinking (shrinking stages only)',
+  behind: 'I am losing (HP 15% behind)',
+  ahead: 'I am winning (HP 15% ahead)',
+  noreach: 'Enemy out of reach for 3s',
+  late: 'Late in the match (from 12s)',
+  mhp50: 'Partner HP ≤ 50%',
+  mdown: 'Partner is down',
+  edown: 'One enemy left',
+  focused: 'Two enemies target me',
+  mfocused: 'Two enemies target my partner',
+  mfar: 'Far from my partner',
+  enear2: 'Both enemies are near',
+};
+
+/** チーム戦の狙い方の英語名（data の aims.json の鍵ごと） */
+export const AIMS_EN: Record<string, string> = {
+  near: 'Nearest enemy',
+  weak: 'Weakest enemy',
+  mate: "My partner's target",
+  cover: 'Enemy targeting my partner',
 };
 
 /** 車体とパーツの英語名（data の chassis.json・parts.json の鍵ごと）。パーツや車体を足したら、ここに 1 行足す */
@@ -59,6 +78,8 @@ export const CHASSIS_EN: Record<string, string> = {
   spikedozer: 'Mirror Dozer',
   rocketbuggy: 'Rocket Buggy',
   ironfort: 'Iron Fortress',
+  spongecar: 'Sponge Armored Car',
+  anchordozer: 'Anchor Heavy',
 };
 export const PARTS_EN: Record<string, string> = {
   blaster: 'Pop Blaster',
@@ -74,11 +95,15 @@ export const PARTS_EN: Record<string, string> = {
   drill: 'Grind Drill',
   peagun: 'Pea Machine Gun',
   pile: 'Pile Bunker',
+  mortar: 'Pom-Pom Mortar',
+  fireball: 'Fireball Launcher',
+  firebomb: 'Blaze Bomb',
+  clusterbomb: 'Cluster Bomb',
   bow: 'Aim Bow',
   bomb: 'Roll Bomb',
   net: 'Sticky Net',
   missile: 'Mini Missile',
-  cluster: 'Cluster Shell',
+  cluster: 'Burst Shell',
   wire: 'Grapple Wire',
   aa: 'AA Vulcan',
   shime: 'Finisher Bazooka',
@@ -98,5 +123,163 @@ export const PARTS_EN: Record<string, string> = {
   spring: 'Spring Pad',
   rocketpod: 'Rocket Pod',
   bigmine: 'Big Mine',
+  dash: 'Dash Legs',
+  treads: 'Heavy Treads',
+  hover: 'Hover',
+  booster: 'Booster',
+  blink: 'Teleport Unit',
+  roller: 'Rocket Roller',
+  shield: 'Round Shield',
+  reflector: 'Reflector Plate',
+  armor: 'Thick Armor',
+  plate: 'Heavy Steel Plate',
+  sponge: 'Sponge Armor',
+  anchor: 'Sturdy Anchor',
+  mist: 'Puff Sprayer',
+  mud: 'Mud Pad',
+  underdog: 'Comeback Launcher',
+  glare: 'Glare Card',
   none: 'None',
+};
+
+/** パーツの英語説明（parts.json の d に対応。装置は設置チップ必須を明記） */
+export const PART_DESC_EN: Record<string, string> = {
+  blaster: '3-round burst of small pellets. Medium bullet speed, range 260.',
+  scatter: 'Fires 7 pellets in a fan. Short range (180) — the closer you are, the more pellets land.',
+  rifle: 'Thin needle shot, very fast, range 380. Aims for 0.3s before firing.',
+  cannon: 'Big, slow shell that explodes on impact (radius 50). Long 0.6s aim before firing.',
+  bounce: 'Bounces off walls and cover up to 2 times. Bank shots can hit foes hiding behind cover.',
+  laser:
+    'Aims for 0.9s, then fires a piercing beam through cover. The aim tracks the foe until 0.35s before firing; moving after it locks makes it miss.',
+  upper:
+    'Melee. Scoops the foe up for 0.9s and launches them — lighter foes fly farther, even over guard rails. Airborne foes cannot move, and ground-level shots miss them.',
+  hammer: 'Melee, 40 damage. Knocks the foe back on hit.',
+  gatling: 'Spins up for 0.5s, then fires 6 small shots. Range 270.',
+  drill: 'Melee. Lands many small hits in quick succession, building your combo.',
+  bow: 'Aims for 0.45s, then fires a fast arrow that bounces once off walls and cover.',
+  curve: 'Shots curve sideways toward the foe, reaching around cover.',
+  peagun: '10-round burst of tiny, very fast pellets. Full damage vs unarmored (S) foes, half vs armored ones.',
+  pile: 'Melee. Winds up 0.55s, lunges, and drives in a stake for 100 damage. Guard and reflector cannot block it. Miss, and it cannot fire for 3s.',
+  mortar:
+    'Lobs 3 shells in an arc that land around the target from 0.9s later (spread radius 55, blast radius 38). Clears cover. Landing spots show on the floor — keep moving to dodge.',
+  fireball:
+    'Fireball that bursts on impact (radius 30) and leaves fire for 3s (radius 40). Foes standing in it take 5 damage every 0.5s, ignoring armor and guard.',
+  none: 'Equip nothing.',
+  bomb: 'Explodes at the foe’s feet after 0.7s. Clears cover.',
+  net: 'Big, slow net. On hit, halves the foe’s speed for 1.5s.',
+  missile: 'Homing missile, on the slow side, range 420. Charges 0.15s before launch.',
+  cluster: 'The shell splits near the foe (within 80) into 6 bomblets that burst (radius 34).',
+  wire: 'Fires a grapple that pulls the foe 180 closer and slows them for 0.8s. Drag them into hammer or scatter range.',
+  aa: '4-round burst that also hits airborne foes for 1.6x damage. Punish jumps and launched foes.',
+  shime: 'Fires with the Finisher tactic chip. Damage grows with your current combo: +9 per hit, up to 8 hits.',
+  sky: 'Locks on, tracks for 0.7s, then stops; the shell drops from above 1.3s later (radius 45, clears cover).',
+  rockets: '5 rockets in a fan, each bursting on impact (radius 22).',
+  sticky:
+    'Sticks to the foe for 1.2s, then explodes (radius 32). The sticky shot chases at speed 130 — outrun it to shake it off.',
+  net2: 'Fires 2 nets slightly apart. On hit, halves speed for 2s and covers the escape route.',
+  lowmissile: 'Fast homing shot with no charge time. Flies low, so cover blocks it.',
+  superball:
+    'Bouncy rubber ball that knocks foes far — lighter foes fly farther, and can be pushed out of the arena where there is no rail. Bounces off walls and cover up to 2 times.',
+  swap: 'On hit, you and the foe swap places. Send them into a corner or onto a mine.',
+  hack: 'On hit, disables the top tactic chip in each of the foe’s roles for 4s, forcing them onto their backup plan.',
+  firebomb:
+    'Lobbed at the foe’s feet; explodes after 0.8s (radius 36) and leaves fire for 3s (radius 52, 5 damage every 0.5s inside). Clears cover.',
+  clusterbomb:
+    'Lobbed at the foe’s feet; explodes after 0.8s (radius 36), scattering 6 bomblets that explode 0.5s later (radius 28, half damage). Clears cover.',
+  mine: 'Placed at your feet. Deals 50 damage when stepped on. Needs the Deploy tactic chip to be placed.',
+  magnet:
+    'Thrown between you and the foe. For 6s, slowly pulls in foes within radius 200 and stops bullets passing nearby. Use it as cover to close in. Needs the Deploy tactic chip to be placed.',
+  chaff:
+    'Places a 5s cloud at your feet. Bullets from either side vanish inside it (lasers, bombs, melee and sky drops pass through). Your own shots vanish too — step out to fire. Needs the Deploy tactic chip to be placed.',
+  turret: 'Deploys for 8s and auto-fires small shots. Needs the Deploy tactic chip to be placed.',
+  rocketpod:
+    'Deploys for 7s and auto-fires small bursting rockets. Slow, but they splash. Needs the Deploy tactic chip to be placed.',
+  bigmine: 'One big mine only. Deals 85 damage when stepped on. Needs the Deploy tactic chip to be placed.',
+  decoy:
+    'Placed between you and the foe. For 3s the foe’s shots, homing missiles and turrets aim at it instead, and bullets stop on it (melee, lunges and jump shockwaves are not fooled). Needs the Deploy tactic chip to be placed.',
+  spring:
+    'Placed at your feet. Launches whoever steps on it for 1s — lighter foes fly farther. Airborne foes cannot move; AA hits them for 1.6x. Needs the Deploy tactic chip to be placed.',
+  dash: 'Speed x1.15, with crisp, quick turns.',
+  treads: 'Speed x0.9. Cannot be knocked back, but accelerates slowly.',
+  hover: 'Speed x1.2. Hovers, so it never triggers mines, but gets knocked back easily and slides past turns.',
+  booster: 'Speed x1.18. Enables the dodge dash.',
+  blink: 'Teleports behind the foe instead of dodging.',
+  roller: 'Speed x1.45. Very fast, but hard to turn or stop — expect to overshoot. Drains lots of power.',
+  shield: 'Guard to take 40% damage. Guard lasts up to 1.5s, then rests for 1.2s.',
+  reflector:
+    'Guard to take 75% damage and reflect 40% of bullets back at the shooter. Melee, blasts and mines cannot be reflected.',
+  armor: 'Armor +1: take 1 less damage from every hit.',
+  plate: 'Armor +3: take 3 less damage from every hit, nearly halving small-bullet barrages. Very heavy, speed x0.8.',
+  sponge: 'Halves damage from explosions, mines and lobbed shells, but takes 1.2x from direct hits (bullets, melee).',
+  anchor:
+    'Speed x0.85. While standing still it cannot be knocked back or launched and takes 0.7x damage; melee hits bounce their push back onto the attacker. Very slow to start moving.',
+  mist: 'Sprays a wide fan of 9 mist puffs (7 each) at short range (140) that drift slightly toward the foe. Mist hits even during a dodge, and unarmored foes it touches are slowed for 0.6s. Weak to armor.',
+  underdog:
+    'Fires a heavy ball (range 250). The lower your HP share versus the foe, the harder it hits (1.8x at a 40% gap). While you lead on HP it drops to 0.6x.',
+  glare:
+    'Throws a card (range 300). The foe’s next wind-up (aimed shot, lunge, jump or deploy) takes 0.7s longer, making it easy to read. The card itself deals almost no damage (1). 5s reload.',
+  mud: 'Throws a mud pad at the foe’s feet. For 6s, everyone inside radius 95 — you too — is slowed and cannot dodge. Smaller machines sink deeper (speed S x0.2, M x0.5, L x0.65) and stay slowed for 0.8s after leaving. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
+};
+
+/** 車体の英語説明（chassis.json の d に対応） */
+export const CHASSIS_DESC_EN: Record<string, string> = {
+  buggy: 'The lightest frame. No defensive tools — outrun everything.',
+  jump: 'Boosts sideways to dodge (dodge dash).',
+  mirror: 'Guards with a reflector plate and sends some bullets back.',
+  apc: 'Guards with a round shield. Timing your guard is the skill.',
+  hover: 'Hovers as it drives. Never triggers mines, but gets knocked back easily.',
+  scout: 'Has both dodge and shield for mind games, but drains lots of power.',
+  dozer: 'Treads and thick armor. Cannot be knocked back; push straight in.',
+  shovel: 'Guards head-on with its blade. Thin armor.',
+  hoverbuggy: 'Small hovering frame. Fast and mine-proof, but easily knocked back.',
+  spikedozer: 'Heavy frame with a reflector plate. Holds ground and shoots back.',
+  teleport: 'Teleports behind the foe instead of dodging. Read the moment and take their back.',
+  rocketbuggy: 'All speed. Hard to turn or stop, so use tactics to rein in the overshoot.',
+  ironfort: 'Small bullets barely scratch it, but it is very slow and weak to heavy hits and bombs.',
+  spongecar: 'A soft frame that soaks up blasts. Weak to bullets and melee hits.',
+  anchordozer: 'Stand still to shrug off knockback, launches and some damage. Very slow to get going.',
+};
+
+/** 向きが合うときの利点（parts.json の bt）の英語。日本語文を鍵にする（同じ文は同じ訳） */
+export const PART_BONUS_EN: Record<string, string> = {
+  射程が少し伸びる: 'Slightly longer range',
+  弾がまとまる: 'Tighter spread',
+  狙う溜めが短い: 'Shorter aim time',
+  溜めが短い: 'Shorter charge time',
+  '3回まで跳ねる': 'Bounces up to 3 times',
+  長く浮かせる: 'Launches for longer',
+  踏み込みの溜めが短い: 'Shorter lunge wind-up',
+  回り出すまでが短い: 'Faster spin-up',
+  回転が速い: 'Faster spin',
+  曲がり方が素直になる: 'Straighter curve',
+  撃つ間隔が短い: 'Faster fire rate',
+  落ちるまでが速い: 'Shells land sooner',
+  '炎が広がる（半径50）': 'Wider flames (radius 50)',
+  爆発までが速い: 'Explodes sooner',
+  少し遠くまで届く: 'Reaches a bit farther',
+  発射の溜めが短い: 'Shorter launch charge',
+  少し手前で割れて広く散る: 'Splits sooner, spreads wider',
+  '1ヒットあたりの上乗せが大きい': 'More damage per combo hit',
+  照準が早く止まる: 'Lock-on settles sooner',
+  '張り付きが短い（すぐ爆発）': 'Shorter stick time (explodes sooner)',
+  '長く止める（5秒）': 'Disables for longer (5s)',
+  子爆弾が2個多い: '2 extra bomblets',
+  '3個まで置ける': 'Place up to 3',
+  '長く効く（8秒）': 'Lasts longer (8s)',
+  長く残る: 'Lasts longer',
+  置き直しが速い: 'Faster redeploy',
+  '長く立っている（4秒）': 'Stands longer (4s)',
+  '軽くなる（重量6）': 'Lighter (weight 6)',
+  遅くならない: 'No speed loss',
+  '軽くなる（重量5）': 'Lighter (weight 5)',
+  回避の再使用が速い: 'Faster dodge recharge',
+  少し曲がりやすい: 'Turns a bit easier',
+  構え直しが速い: 'Faster guard recovery',
+  押し返されない: 'Cannot be knocked back',
+  遅くなりにくい: 'Less speed loss',
+  '霧が少し遠くまで届く（160）': 'Mist reaches a bit farther (160)',
+  動き出しが少し速い: 'Starts moving a bit faster',
+  '爆風をもっと吸う（0.4倍）': 'Soaks more blast (0.4x)',
+  '負けているときもっと強い（最大2倍）': 'Even stronger when behind (up to 2x)',
+  'もっと長くにらむ（0.9秒）': 'Longer glare (0.9s)',
 };

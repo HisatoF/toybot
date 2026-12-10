@@ -12,6 +12,8 @@ import { condShelf, renderChips } from './chips';
 import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
 import { bracket } from './bracket';
+import { starBoard, starCount, taskLines } from './star-board';
+import { starView } from './star-view';
 import { TipsPanel } from './tips-panel';
 import { GEAR_SVG } from './settings-ui';
 
@@ -58,6 +60,9 @@ const shop: ShopAccess = {
   enchSlots: () => 2,
   locks: () => 1,
   scrap: () => false,
+  looks: { state: () => 'free', price: () => 0, money: () => 200, points: () => 0, buy: () => false },
+  lockCost: () => 30,
+  tradeLock: () => false,
   enchant: async () => null,
   specialSub: () => undefined,
   specialRollCost: () => 0,
@@ -96,12 +101,11 @@ function demoShop(): void {
   const picker = new PartPicker(host);
   picker.shopMode = true;
   const draw = () => {
-    const bar = document.createElement('div');
-    bar.className = 'tabs';
-    bar.append(...shopTabs('arms', () => {}));
-    $('dsShop').replaceChildren(bar, ...picker.arms());
+    $('dsShopTabs').replaceChildren(...shopTabs('arms', () => {}));
+    $('dsShop').replaceChildren(...picker.arms());
   };
   draw();
+  renderHead($('dsShopHead'), 'shop', () => {});
   // 「チップ」の棚（特殊チップ。読みチップは最初から全部持っているので並ばない、ADR-176）
   const shelf = () => $('dsShelf').replaceChildren(...condShelf(shop, shelf, () => false));
   shelf();
@@ -120,18 +124,25 @@ function demoTactics(): void {
         },
         shop,
         draw,
+        undefined,
+        undefined,
+        (aims) => {
+          b = { ...b, aims };
+          draw();
+        },
       ),
     );
   draw();
 }
 
-/** ホーム（本番の MenuScreens を見本の進みで描く）と、行き先の画面の見出し */
+/** ホームと「対戦」（本番の MenuScreens を見本の進みで描く）と、行き先の画面の見出し */
 function demoNav(): void {
   const lg = LEAGUES[0];
   const opp = NPCS.find((n) => n.name === lg.npcs[1]) ?? NPCS[0];
-  new MenuScreens({
+  const menus = new MenuScreens({
     bought: () => false,
     build: () => DEFAULT_BUILD,
+    team: () => [NPCS[0], NPCS[1]],
     next: () => ({ opp, league: lg, beaten: 1, retry: false }),
     money: () => 200,
     newCount: () => 3,
@@ -140,16 +151,29 @@ function demoNav(): void {
     freePrize: () => 60,
     go: () => {},
     fight: () => {},
+    choose: () => {},
     predict: null,
     ranked: null,
     cup: null,
     watch: () => {},
-  }).render('home');
+  });
+  menus.render('home');
+  menus.render('play');
   renderHead($('dsHead'), 'shop', () => {});
   $('dsBracket').replaceChildren(bracket({ opp, league: lg, beaten: 1, retry: false }, DEFAULT_BUILD));
   // 人数が少ないリーグ: 回戦が減り、札が大きくなる（人数から大きさを計算、ADR-141）
   const small = { ...lg, npcs: lg.npcs.slice(0, 3) };
   $('dsBracketS').replaceChildren(bracket({ opp, league: small, beaten: 1, retry: false }, DEFAULT_BUILD));
+  // 星のリーグの表（ADR-217）: 見本の進み（何人かに星、2 人目を選んでいる、いま付いた星が光る）と、昇格戦に挑める形
+  const rc = LEAGUES.findIndex((l) => l.stars);
+  const names = LEAGUES[rc].npcs;
+  const stars = { [names[0]]: 7, [names[1]]: 3, [names[2]]: 1, [names[3]]: 5 };
+  const v = starView({ league: rc, beaten: 0, lostTo: null, stars }, names[1], { name: names[1], bits: 2 })!;
+  $('dsStars').replaceChildren(starBoard(v, () => {}, true));
+  const open = { ...stars, [names[4]]: 7, [names[5]]: 3 };
+  const v2 = starView({ league: rc, beaten: 0, lostTo: null, stars: open }, null)!;
+  $('dsStarsOpen').replaceChildren(starBoard(v2, () => {}));
+  $('dsStarBits').replaceChildren(starCount(v), starCount(v2), taskLines(v)!);
 }
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');

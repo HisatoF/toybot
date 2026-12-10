@@ -8,7 +8,12 @@ import {
   enchant,
   missingItem,
   scrap,
+  tradeLock,
+  buyLook,
   nextOpponent,
+  canFight,
+  factsOf,
+  inStarLeague,
   settleSolo,
   type MatchKind,
   type SoloResult,
@@ -54,8 +59,16 @@ function sameBuild(a: Build, b: Build): boolean {
 
 const npc = (name: string) => NPCS.find((n) => n.name === name);
 
+/** 星のリーグ（ADR-217）で、記録の相手がリーグの誰か（名前）。戦える相手でなければ null */
+function starOpponent(s: SoloState, b: Build): string | null {
+  const lg = LEAGUES[s.progress.league];
+  const name = lg?.npcs.find((nm) => sameBuild(npc(nm)!, b));
+  return name && canFight(s.progress, LEAGUES, name) ? name : null;
+}
+
 /** 相手が、その試合で出てくるはずの NPC か */
 function rightOpponent(s: SoloState, kind: MatchKind, b: Build): boolean {
+  if (kind === 'league' && inStarLeague(s.progress, LEAGUES)) return starOpponent(s, b) !== null;
   const next = nextOpponent(s.progress, LEAGUES);
   if (kind === 'league' && next) return sameBuild(npc(next)!, b);
   // フリー対戦: 今のリーグの誰か（制覇後は全員から）
@@ -97,6 +110,8 @@ export function submitSolo(
   if (first?.id !== t.id) throw new ServerError(409, '試合券は渡した順に使う');
   store.putTicket({ ...t, used: true });
   if (rec.input.seed !== t.seed) throw new ServerError(400, '試合券のシードと記録のシードが違う');
+  // チーム戦（2 対 2）はお試しで、賞金も進みも変えない（ADR-196）。1 対 1 の試合として受け取らない
+  if (rec.input.mates) throw new ServerError(400, 'チーム戦の記録は、1 対 1 の試合として送れない');
   const v = verifyRun(rec);
   if (!v.ok) throw new ServerError(400, v.reason);
   const miss = missingItem(acc.save.wallet, SHOP, GAME_DATA, rec.input.a);
@@ -107,7 +122,13 @@ export function submitSolo(
   const lg = LEAGUES[acc.save.progress.league];
   if (kind === 'league' && lg && rec.input.stage !== lg.stage)
     throw new ServerError(400, `リーグ戦のステージが違う（${lg.name} は ${lg.stage}）`);
-  const x = settleSolo(acc.save, GAME_DATA, SHOP, LEAGUES, rec.result.win, kind, rngF(t.dropSeed));
+  // 星のリーグは、戦った相手と勝ち方（課題）も計算し直した結果から見る（ADR-217）
+  const rival =
+    kind === 'league' && inStarLeague(acc.save.progress, LEAGUES) ? starOpponent(acc.save, rec.input.b) : null;
+  const x = settleSolo(acc.save, GAME_DATA, SHOP, LEAGUES, rec.result.win, kind, rngF(t.dropSeed), {
+    opp: rival,
+    facts: factsOf(v.run, rec.input.a),
+  });
   store.setSave(account, x.state);
   const opp = NPCS.find((n) => sameBuild(n, rec.input.b));
   logBattle(store, {
@@ -149,6 +170,28 @@ export function scrapLoot(store: Store, account: string, lootId: number): SoloSt
   return save;
 }
 
+/** 見た目の品を買う・予想ポイントと交換する（ADR-222・223）。手元と同じ計算 */
+export function buyLookFor(store: Store, account: string, key: string): SoloState {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const w = buyLook(acc.save.wallet, SHOP, key);
+  if (!w) throw new ServerError(409, '手に入らない（品がない・持っている・コインかポイントが足りない）');
+  const save = { ...acc.save, wallet: w };
+  store.setSave(account, save);
+  return save;
+}
+
+/** かけらを固定シールと交換する（ADR-219）。手元と同じ計算 */
+export function tradeLockFor(store: Store, account: string): SoloState {
+  const acc = store.accountById(account);
+  if (!acc) throw new ServerError(401, 'ログインしていない');
+  const w = tradeLock(acc.save.wallet, SHOP);
+  if (!w) throw new ServerError(409, '交換できない（かけらが足りない）');
+  const save = { ...acc.save, wallet: w };
+  store.setSave(account, save);
+  return save;
+}
+
 /**
  * エンチャント（ADR-131）。抽選はサーバーが決める（手元で引き直せないように）。
  * 払えるかは確定の財布で見る（確認待ちのコインでは払えない、ADR-126）。rand は 0 以上 2^32 未満の整数を返す
@@ -157,7 +200,7 @@ export function enchantLoot(store: Store, account: string, lootId: number, lock:
   const acc = store.accountById(account);
   if (!acc) throw new ServerError(401, 'ログインしていない');
   const x = enchant(acc.save.wallet, SHOP, GAME_DATA, lootId, lock, acc.save.progress.league, rngF(rand() >>> 0));
-  if (!x) throw new ServerError(409, 'エンチャントできない（拾い物がない・コインかかけら・固定の印が足りない）');
+  if (!x) throw new ServerError(409, 'エンチャントできない（拾い物がない・コインかかけら・固定シールが足りない）');
   const save = { ...acc.save, wallet: x.wallet };
   store.setSave(account, save);
   return { save, ench: x.ench };

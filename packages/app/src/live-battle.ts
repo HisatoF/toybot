@@ -5,6 +5,7 @@
  * - 手を離している間は、作戦どおりに動く（動かしたいときだけ動かせる。設定は最初から入）。
  *   なぞりで押したまま動かさなければ、その場で止まる
  *   hisato:「デフォルトは操作できるようにしておこう。自分で動かすの作り込みもして。」
+ *   → 2026-12-08 の決定（ADR-210、核は「作戦を組んで勝つ」）で、既定は切・1試合終えると開く補助操作になった。
  * - 動かした向きは 1/100 刻みの整数にして記録の入力（input.hand）に残す。同じ並びから同じ試合を計算し直せる
  *   （オンラインでは、サーバーがこの並びごと計算し直して確かめる）
  * - 途中でやめたら、残りは作戦どおりに動いた物として最後まで計算して結果にする
@@ -36,31 +37,36 @@ export interface MatchInput {
   b: Build;
   stage: StageKey;
   seed: number;
+  /** チーム戦（2 対 2、ADR-196）: 相棒の構成（[A の相棒, B の相棒]）。あれば 4 台で戦う */
+  mates?: [Build, Build];
 }
 
-/** 計算の結果から、記録と 2 台の成績を作る（作戦どおりの試合・手で動かした試合で同じ） */
+/** 計算の結果から、記録と左右の成績を作る（作戦どおりの試合・手で動かした試合で同じ）。チーム戦の成績は、チームの合計 */
 export function recordOf(
   r: BattleResult,
   m: MatchInput,
   hand?: number[],
-): { rec: BattleRecord; stats: [SideStats, SideStats] } {
-  const { a, b, stage, seed } = m;
+): { rec: BattleRecord; stats: [SideStats, SideStats]; maxHp: number[] } {
+  const { a, b, stage, seed, mates } = m;
   const rec = createRecord(
-    { engineVersion: ENGINE_VERSION, a, b, stage, seed, ...(hand ? { hand } : {}) },
+    { engineVersion: ENGINE_VERSION, a, b, stage, seed, ...(hand ? { hand } : {}), ...(mates ? { mates } : {}) },
     { win: r.win, t: r.t, ko: r.ko },
     { frames: r.F, events: r.E },
   );
   const reads = [0, 0];
-  for (const e of r.E as (BattleEvent & { read?: boolean })[])
-    if (e.read && (e.from === 0 || e.from === 1)) reads[e.from]++;
-  const stats = [0, 1].map((k) => ({
-    dealt: r.M[k].dealt,
-    hits: r.M[k].hits,
-    shots: r.M[k].shots,
-    chain: r.M[k].maxChain ?? 0,
-    reads: reads[k],
-  })) as [SideStats, SideStats];
-  return { rec, stats };
+  for (const e of r.E as (BattleEvent & { read?: boolean })[]) if (e.read && e.from >= 0) reads[e.from & 1]++;
+  const stats = [0, 1].map((k) => {
+    const ms = r.M.filter((x) => (x.i & 1) === k),
+      sum = (get: (x: (typeof ms)[number]) => number) => ms.reduce((n, x) => n + get(x), 0);
+    return {
+      dealt: sum((x) => x.dealt),
+      hits: sum((x) => x.hits),
+      shots: sum((x) => x.shots),
+      chain: Math.max(...ms.map((x) => x.maxChain ?? 0)),
+      reads: reads[k],
+    };
+  }) as [SideStats, SideStats];
+  return { rec, stats, maxHp: r.M.map((x) => x.s.hp) };
 }
 
 export class LiveBattle {
@@ -73,7 +79,7 @@ export class LiveBattle {
   driving = false;
 
   constructor(private m: MatchInput) {
-    this.b = createBattle(GAME_DATA, m.a, m.b, m.stage, m.seed, true);
+    this.b = createBattle(GAME_DATA, m.a, m.b, m.stage, m.seed, true, m.mates);
     // 最初のフレームは入力なしで作る（描画は、少なくとも 1 フレームの記録が要る）
     this.step(null);
   }
@@ -100,8 +106,8 @@ export class LiveBattle {
     return this.b.over;
   }
   /** 今のマシンの耐久の上限（画面の耐久の札に使う） */
-  get maxHp(): [number, number] {
-    return [this.b.ctx.M[0].s.hp, this.b.ctx.M[1].s.hp];
+  get maxHp(): number[] {
+    return this.b.ctx.M.map((x) => x.s.hp);
   }
   /** 見せる位置（記録のフレーム番号。いちばん新しい 2 フレームの間をなめらかにつなぐ） */
   get pos(): number {

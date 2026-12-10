@@ -2,10 +2,17 @@
  * ガレージの「塗り」タブ: 名前・本体と模様の色・模様・エンブレム（ADR-054・055）。
  * 形は変わらず見た目だけ。触るとその場で展示台に出る。
  * 模様とエンブレムは名前の札ではなく、今の色で描いた絵の札から選ぶ。
+ * 見た目の品（ADR-222・223）は、札に値段（コインか予想ポイント）を出す。今の色で描いた絵を見てから、
+ * 押す → もう一度押すで買う（交換する）。足りなければ押せず、足りない数を札の下に出す。
  */
 import { drawEmblem, drawPattern } from '@toybot/render';
 import type { Build } from '@toybot/types';
 import { EMBLEM_KEYS, PATTERN_KEYS, emblemName, patternName, t, type UiKey } from './i18n';
+import { NAME_MAX, nameFor } from './machines';
+import type { LookAccess } from './reward-access';
+
+/** 買う前の 1 回目に押した見た目の品（もう一度押すと買う） */
+let armed: string | null = null;
 
 /** 塗りに使える色（黄色は溜めの光り用に外してある、ADR-055） */
 const PAINTS = [
@@ -31,14 +38,15 @@ function h(tag: string, cls = '', text = ''): HTMLElement {
   return e;
 }
 
-export function paintPanel(b: Build, set: (patch: Partial<Build>) => void): HTMLElement[] {
+export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks?: LookAccess): HTMLElement[] {
   const p = b.paint!;
   const out: HTMLElement[] = [];
   out.push(h('div', 'group', t('name')));
   const input = h('input', 'name') as HTMLInputElement;
-  input.maxLength = 12;
+  input.maxLength = NAME_MAX;
   input.value = b.name;
-  input.onchange = () => set({ name: input.value.trim() || b.name });
+  // マシンは名前で見分けるので、控えのマシンとかぶる名前には番号を付ける（machines.ts、ADR-198）
+  input.onchange = () => set({ name: nameFor(input.value) });
   out.push(input);
   const swatches = (key: 'c1' | 'c2', label: UiKey) => {
     out.push(h('div', 'group', t(label)));
@@ -67,7 +75,13 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void): HTML
     out.push(h('div', 'group', t(label)));
     const row = h('div', 'tilerow');
     for (const k of keys) {
-      const btn = h('button', `ptile pt-${k2}` + (cur === k ? ' on' : '')) as HTMLButtonElement;
+      const key = `${k2}.${k}`;
+      const st = looks?.state(key) ?? 'free';
+      const lock = st === 'coins' || st === 'points';
+      const btn = h(
+        'button',
+        `ptile pt-${k2}` + (cur === k ? ' on' : '') + (lock ? ' locked' : '') + (armed === key ? ' armed' : ''),
+      ) as HTMLButtonElement;
       btn.setAttribute('aria-pressed', String(cur === k));
       const cv = document.createElement('canvas');
       cv.width = w;
@@ -76,6 +90,25 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void): HTML
       if (c) draw(c, k);
       btn.append(cv, h('span', '', name(k)));
       btn.onclick = () => set({ paint: { ...p, [k2]: k } });
+      if (lock && looks) {
+        // 値段の札（コインは丸、予想ポイントは桃色のひし形）。1 回目で「買う」に変わり、2 回目で買って付ける
+        const price = looks.price(key);
+        const have = st === 'coins' ? looks.money() : looks.points();
+        const tag = h('span', 'lprice' + (have < price ? ' bad' : ''));
+        tag.append(h('i', st === 'coins' ? 'coin' : 'pt'), String(price));
+        if (armed === key) tag.prepend(t(st === 'coins' ? 'lookBuy' : 'lookTrade'), ' ');
+        btn.append(tag);
+        btn.disabled = have < price;
+        btn.title = have < price ? `${t('lookShort')}${price - have}` : '';
+        btn.onclick = () => {
+          if (armed !== key) {
+            armed = key;
+            return set({ paint: { ...p } });
+          }
+          armed = null;
+          if (looks.buy(key)) set({ paint: { ...p, [k2]: k } });
+        };
+      }
       row.append(btn);
     }
     out.push(row);

@@ -1,12 +1,19 @@
 // フェーズ1：判断と移動の向き
-import { pick, setRule, updateRangeConds } from './chips';
+import { pick, setRule, updateRangeConds, usable } from './chips';
 import { hurt, spawn } from './combat';
-import { clamp } from './geometry';
+import { blastShadow, clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
+import { avoidFire } from './fire';
 import { blastProps } from './loose';
 import { losOK } from './queries';
+import { foe, hunterOf } from './team';
+import { takeGlare } from './kai';
+import { drive, type DriveMode } from './drive';
+import { facingOK, partArc, subAng } from './facing';
+import { alongBody } from './weapons';
 import { escapeWall, handAct, moveDir, steer } from './steer';
+import { techMove, techOn, techTick, techTrigger } from './tech';
 import type { PaceRule } from '@toybot/types';
 import type { Machine } from './state';
 import type { World } from './world';
@@ -14,9 +21,11 @@ import type { World } from './world';
 /** 各マシンが待ち時間を進め、溜めを解決し、チップで行動を選んで速度を決める */
 export function thinkAndSteer(ctx: World): void {
   const { M, dt, rec, E, r, guardMax: GUARD_MAX, motion: MO } = ctx;
-  for (let i = 0; i < 2; i++) {
-    const me = M[i],
-      en = M[1 - i],
+  for (let i = 0; i < M.length; i++) {
+    const me = M[i];
+    // チーム戦で倒れたマシンは、もう動かない
+    if (ctx.team && me.hp <= 0) continue;
+    const en = foe(ctx, i),
       dx = en.x - me.x,
       dy = en.y - me.y,
       d = Math.hypot(dx, dy) || 1,
@@ -31,6 +40,8 @@ export function thinkAndSteer(ctx: World): void {
     me.placeCd -= dt;
     me.focusCd -= dt;
     me.turnCd -= dt;
+    if (me.tech) techTick(me, dt, ctx.fi, ctx.rec ? E : null, !!ctx.body);
+    if (me.sideT) me.sideT = Math.max(0, me.sideT - dt);
     if (me.focusT > 0) {
       me.focusT -= dt;
       if (me.focusT <= 0) {
@@ -61,17 +72,28 @@ export function thinkAndSteer(ctx: World): void {
           me.jy = dy / L;
           me.jv = Math.min(far ? d - en.s.r - me.s.r : d, J.dist * (far ? ctx.leap!.mul : 1)) / J.air;
         } else if (me.windAct === 'place') {
-          placeDevice(ctx, me, ux, uy, d);
+          placeDevice(ctx, me, en, ux, uy, d);
           me.evAtk = ctx.t;
         }
         me.windAct = null;
       }
     }
     updateRangeConds(ctx, me, d);
-    const locked = me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0;
+    // サイズの技チップ（ADR-216）: ほかの一気の動きの最中でなければ、きっかけを見て出す。出たら盾は下ろす
+    if (me.tech && !(me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.airT > 0)) {
+      techTrigger(ctx, me, en, d);
+      if (techOn(me, 'siege') || techOn(me, 'drift')) me.guard = false;
+    }
+    const locked =
+      me.dodgeT > 0 ||
+      me.lungeT > 0 ||
+      me.windT > 0 ||
+      me.airT > 0 ||
+      (!!me.tech && (techOn(me, 'siege') || techOn(me, 'drift')));
     if (!locked) {
       // 防御 → 攻撃 → 移動 の順に、それぞれの役割の中で上から1枚選ぶ（役割どうしは同時に効く）
-      const [dfa, dfk] = pick(ctx, me, en, d, 'df');
+      // チーム戦の守りは、狙っている相手のほかに、自分を狙っているもう 1 台の敵も見る（ADR-207）
+      const [dfa, dfk, dfBy] = pick(ctx, me, en, d, 'df', hunterOf(ctx, me, en));
       setRule(ctx, me, 'df', dfk, dfa);
       const wasG = me.guard;
       me.guard = dfa === 'guard';
@@ -87,10 +109,20 @@ export function thinkAndSteer(ctx: World): void {
       if (dfa === 'dodge') {
         me.dodgeT = 0.35;
         me.dodgeCd = me.s.p.legs.dodgeCd;
-        // 回避の向き: 作戦で動くときは相手に対して横へ。手で動かしているときは、動かしている向きへ
-        const hn = hand ? Math.hypot(hand[0], hand[1]) : 0;
-        me.dx = hn > 0.05 ? hand![0] / hn : -uy * me.dir;
-        me.dy = hn > 0.05 ? hand![1] / hn : ux * me.dir;
+        // 回避の向き: 作戦で動くときは、回避を出させた敵に対して横へ。手で動かしているときは、動かしている向きへ
+        const hn = hand ? Math.hypot(hand[0], hand[1]) : 0,
+          bd = Math.hypot(dfBy.x - me.x, dfBy.y - me.y) || 1,
+          [sx, sy] = dfBy === en ? [ux, uy] : [(dfBy.x - me.x) / bd, (dfBy.y - me.y) / bd];
+        me.dx = hn > 0.05 ? hand![0] / hn : -sy * me.dir;
+        me.dy = hn > 0.05 ? hand![1] / hn : sx * me.dir;
+        // 回避ダッシュは車体の横の噴射口で出る（ADR-229）: 車体の真横（左か右の、行きたい側）へ
+        if (ctx.body && me.head !== undefined && !me.s.p.legs.blink) {
+          const px = -Math.sin(me.head),
+            py = Math.cos(me.head),
+            sd = Math.sign(me.dx * px + me.dy * py) || me.dir;
+          me.dx = px * sd;
+          me.dy = py * sd;
+        }
         me.evDodge = ctx.t;
         me.uses++;
         if (me.s.p.legs.blink) {
@@ -100,8 +132,10 @@ export function thinkAndSteer(ctx: World): void {
             k = en.s.r + me.s.r + 24,
             sx = me.x,
             sy = me.y;
-          me.x = clamp(en.x + ux * k, R, 600 - R);
-          me.y = clamp(en.y + uy * k, R, 600 - R);
+          // 行き先は相手の車体の後ろ（ADR-229）。壁の外・障害物の中になるときは、自分から見た相手の向こう側
+          const [bx, by] = ctx.body ? blinkSpot(ctx, me, en, ux, uy, k, R) : [en.x + ux * k, en.y + uy * k];
+          me.x = clamp(bx, R, 600 - R);
+          me.y = clamp(by, R, 600 - R);
           me.dodgeT = 0.15;
           me.dx = 0;
           me.dy = 0;
@@ -112,7 +146,8 @@ export function thinkAndSteer(ctx: World): void {
         const [ata, atk] = pick(ctx, me, en, d, 'at');
         setRule(ctx, me, 'at', atk, ata);
         if (ata === 'lunge' || ata === 'place' || ata === 'jump') {
-          me.windT = ata === 'lunge' ? me.s.p.main.lwind || 0.35 : ata === 'jump' ? me.s.jump!.wind : 0.3;
+          me.windT =
+            (ata === 'lunge' ? me.s.p.main.lwind || 0.35 : ata === 'jump' ? me.s.jump!.wind : 0.3) + takeGlare(me);
           me.windAct = ata;
           me.uses++;
         }
@@ -121,12 +156,15 @@ export function thinkAndSteer(ctx: World): void {
           me.focusCd = 6;
           me.uses++;
         }
-        if (ata === 'finish') {
+        // 締めの一発も発射角を通る（ADR-211）。向きが合っていない間は撃たず、連鎖も再使用待ちも消費しない
+        // 締めの一発はサブ武器（背負い物）から出る: 車体の向きで撃つ（ADR-229）
+        if (ata === 'finish' && facingOK(ctx, me, en.x, en.y, partArc(ctx, me.s.p.sub), subAng(ctx, me))) {
           const sb = me.s.p.sub,
             ch = ctx.t - me.lastHit <= 1.5 ? Math.min(me.chainN, sb.maxChain) : 0;
           me.scd = sb.cd;
           me.uses++;
-          spawn(ctx, me, en.x, en.y, sb, sb.dmg + sb.perChain * ch, 'finish', false, me.x, me.y);
+          const [fx, fy] = alongBody(ctx, me, en.x, en.y);
+          spawn(ctx, me, fx, fy, sb, sb.dmg + sb.perChain * ch, 'finish', false, me.x, me.y);
           // 見通しがないときは山なり：障害物を越えるが遅い（ADR-144）
           if (ctx.lob && !losOK(ctx, me, en)) {
             const q = ctx.shots[ctx.shots.length - 1];
@@ -138,7 +176,13 @@ export function thinkAndSteer(ctx: World): void {
           if (rec) E.push({ f: ctx.fi, from: i, finish: true, n: ch, tx: me.x, ty: me.y });
         }
       } else setRule(ctx, me, 'at', -1, null);
-      const [mva, mvk] = hand ? [handAct(hand, ux, uy), -1] : pick(ctx, me, en, d, 'mv');
+      let [mva, mvk] = hand ? [handAct(hand, ux, uy), -1] : pick(ctx, me, en, d, 'mv');
+      // 移動のチップは、切り替わった直後にまた切り替えない（今の行動が使える間だけ。境目で行き来しない。ADR-188）
+      const hold = MO.steady?.mvHold ?? 0,
+        cur = me.act.mv;
+      if (hold && !hand && cur && mvk !== me.rule.mv && (me.mvT ?? hold) < hold && usable(ctx, me, cur, d))
+        [mva, mvk] = [cur, me.rule.mv];
+      me.mvT = mvk === me.rule.mv ? (me.mvT ?? 0) + dt : 0;
       setRule(ctx, me, 'mv', mvk, mva);
     }
     me.tally[me.act.mv as string] = (me.tally[me.act.mv as string] || 0) + dt;
@@ -152,9 +196,14 @@ export function thinkAndSteer(ctx: World): void {
     if (me.slowT > 0) me.slowT -= dt;
     let vx = 0,
       vy = 0,
-      sp = me.s.spd * (me.guard ? 0.5 : 1) * (me.slowT > 0 ? 0.5 : 1);
+      sp = me.s.spd * (me.guard ? 0.5 : 1) * (me.mudK ?? (me.slowT > 0 ? 0.5 : 1));
     const mv = me.act.mv;
-    if (me.airT > 0) {
+    // 車体の向きの扱い（ADR-205）: 一気の動きは遅くしない。打ち上げ・回避の間は車体を回さない
+    let mode: DriveMode = 'go';
+    const tm = me.tech && me.airT <= 0 ? techMove(ctx, me, en, d, ux, uy) : null;
+    if (tm) [vx, vy, sp, mode] = tm;
+    else if (me.airT > 0) {
+      mode = me.launched ? 'slip' : 'dash';
       vx = me.jx;
       vy = me.jy;
       sp = me.jv;
@@ -163,25 +212,31 @@ export function thinkAndSteer(ctx: World): void {
       if (me.airT <= 0 && me.launched) {
         me.launched = false;
       } else if (me.airT <= 0) {
-        const J = me.s.jump!,
-          dd = Math.hypot(en.x - me.x, en.y - me.y);
+        const J = me.s.jump!;
         me.evAtk = ctx.t;
         if (ctx.loose.length) blastProps(ctx, me.x, me.y, J.rad);
-        if (dd <= J.rad + en.s.r && en.airT <= 0) {
-          const save = en.s.noKB;
-          en.s.noKB = false;
-          hurt(ctx, me, en, J.dmg, 'quake', J.kb, true);
-          en.s.noKB = save;
+        // 着地の衝撃波は、届く所にいる敵の全員に当たる
+        for (const tg of ctx.foes[i]) {
+          if ((ctx.team && tg.hp <= 0) || !(Math.hypot(tg.x - me.x, tg.y - me.y) <= J.rad + tg.s.r && tg.airT <= 0))
+            continue;
+          // 衝撃波も障害物の陰には届かない（ADR-229）
+          if (ctx.body && blastShadow(me.x, me.y, tg.x, tg.y, ctx.obs)) continue;
+          const save = tg.s.noKB;
+          tg.s.noKB = false;
+          hurt(ctx, me, tg, J.dmg, 'quake', J.kb, true);
+          tg.s.noKB = save;
         }
         if (rec)
           E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
       }
     } else if (me.dodgeT > 0) {
+      mode = 'slip';
       vx = me.dx;
       vy = me.dy;
       sp = me.s.spd * 3;
       me.dodgeT -= dt;
     } else if (me.lungeT > 0) {
+      mode = 'dash';
       vx = ux;
       vy = uy;
       sp = me.s.spd * 2.5;
@@ -195,20 +250,85 @@ export function thinkAndSteer(ctx: World): void {
         me.lungeEnd = ctx.t;
       }
     } else {
-      if (me.windT > 0) sp *= 0.25;
-      else if (ctx.pace && !hand) sp *= paceMul(ctx.pace, me, en, d);
+      if (me.windT > 0) {
+        sp *= 0.25;
+        // 踏み込み・跳躍の溜めの間に、車体を相手へ向け直す
+        if (me.windAct === 'lunge' || me.windAct === 'jump') mode = 'brace';
+      } else if (ctx.pace && !hand) sp *= paceMul(ctx.pace, me, en, d);
+      // 盾は車体の前に付いている（ADR-229）: 構えている間は、車体を相手へ向けたまま動く（後ろへ動くならバックの速さ）
+      if (ctx.body && me.guard) mode = 'brace';
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
+      // 燃える地面（ADR-208）: 作戦で動くマシンは、敵の火を避けて通り、中にいたら出る
+      // 浮いているホバーには火が効かないので避けない（ADR-229）
+      if (!hand && ctx.fires.length && !(ctx.body && me.s.p.legs.hover)) [vx, vy] = avoidFire(ctx, me, en, vx, vy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
-    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge);
+    [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
     const n = Math.hypot(vx, vy);
     if (n > 1) {
       vx /= n;
       vy /= n;
     }
+    // 車体の向きとバック（ADR-205）: 進む向きへ車体を回し、車体の後ろへ進む間は遅くなる
+    const h0 = me.head;
+    sp *= drive(ctx, me, vx, vy, mode, ux, uy);
+    // 車輪・履帯は横へは進めない（ADR-229）: 進むのは車体の前か後ろだけ。ホバーは浮いているのでどの向きへも滑れる。
+    // 走る間は車体の前へ進みながら向きを変え（曲がる）、バックの間は後ろへ。構えの間は前後の分だけ
+    if (ctx.body && (mode === 'go' || mode === 'brace') && !me.s.p.legs.hover && me.head !== undefined && (vx || vy)) {
+      const n2 = Math.hypot(vx, vy),
+        c = Math.cos(me.head),
+        s = Math.sin(me.head),
+        along = vx * c + vy * s,
+        k = mode === 'brace' ? along : (me.backT ?? 0) > 0 ? -n2 : n2;
+      vx = c * k;
+      vy = s * k;
+    }
+    // 踏み込みは車体の前へ突っ込む（ADR-229）。車体は相手へ切りながら（drive の dash）、進むのはいつも車体の前
+    if (ctx.body && me.lungeT > 0 && mode === 'dash' && me.head !== undefined && (vx || vy)) {
+      const n2 = Math.hypot(vx, vy);
+      vx = Math.cos(me.head) * n2;
+      vy = Math.sin(me.head) * n2;
+    }
+    // 腕（砲）は車体に乗っている（ADR-228）: 車体が回ったぶん、腕も一緒に回る（腕の旋回はその上に足される）
+    if (ctx.facing?.carry && me.face !== undefined && h0 !== undefined && me.head !== undefined)
+      me.face += Math.atan2(Math.sin(me.head - h0), Math.cos(me.head - h0));
+    // 背負い物の回転台も車体に乗っている（ADR-229）
+    if (me.sface !== undefined && h0 !== undefined && me.head !== undefined)
+      me.sface += Math.atan2(Math.sin(me.head - h0), Math.cos(me.head - h0));
     // 慣性と脚の癖：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
-    steer(ctx, me, vx * sp, vy * sp, me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0);
+    steer(
+      ctx,
+      me,
+      vx * sp,
+      vy * sp,
+      me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0 || (!!me.tech && (techOn(me, 'drift') || techOn(me, 'siege'))),
+    );
   }
+}
+
+/** テレポの行き先（ADR-229）: 相手の車体の後ろ k の所。場の外・障害物と重なるなら、自分から見た向こう側。そこも塞がっていれば、その手前の空き */
+function blinkSpot(
+  ctx: World,
+  me: Machine,
+  en: Machine,
+  ux: number,
+  uy: number,
+  k: number,
+  R: number,
+): [number, number] {
+  const free = (x: number, y: number) =>
+    x >= R &&
+    x <= 600 - R &&
+    y >= R &&
+    y <= 600 - R &&
+    !ctx.obs.some(([cx, cy, cr]) => Math.hypot(x - cx, y - cy) < cr + me.s.r);
+  const h = en.head ?? Math.atan2(uy, ux) + Math.PI,
+    cands: [number, number][] = [
+      [en.x - Math.cos(h) * k, en.y - Math.sin(h) * k],
+      [en.x + ux * k, en.y + uy * k],
+    ];
+  for (const [x, y] of cands) if (free(x, y)) return [x, y];
+  return cands[1];
 }
 
 /** 動きの緩急（rules.pace、ADR-175）: 主武器の待ちが長く残る間はじりじり、撃てるのに届かない間は一気に */

@@ -5,20 +5,24 @@ import type {
   Belt,
   CounterRule,
   PaceRule,
+  SituRule,
   FrameRecord,
-  MotionRules,
+  Rules,
   Obstacle,
   Role,
 } from '@toybot/types';
-import type { Bomb, Breakable, Chaff, Decoy, Loose, Machine, Magnet, Mine, Shot, Turret } from './state';
+import type { Bomb, Breakable, Chaff, Decoy, Fire, Loose, Machine, Magnet, Mine, Mud, Shot, Turret } from './state';
 
 /**
  * 1試合の計算中に共有する状態。sim がフレームごとに各フェーズへ渡す。
  * 試作では sim の中のクロージャ変数だったもの。
  */
 export interface World {
-  /** 2台のマシン（0 = 先手、1 = 後手） */
+  /** マシン（0 = 先手、1 = 後手。チーム戦は 2 = 先手の相棒、3 = 後手の相棒。番号の偶数が A チーム、奇数が B チーム） */
   M: Machine[];
+  /** チーム戦か（マシンが 3 台以上）と、マシンの番号ごとの相手チームのマシン（team.ts、ADR-196） */
+  team: boolean;
+  foes: Machine[][];
   /** 手で動かす向き（このフレームのぶん。マシンの番号で引く。なければ作戦どおり動く） */
   manual?: readonly (readonly [number, number] | null | undefined)[];
   /** シード付き乱数。対戦計算で使ってよい乱数はこれだけ */
@@ -50,19 +54,27 @@ export interface World {
   justWindow: number;
   guardMax: number;
   /** 動き方の数値（慣性・遊び幅・切り返し・ノックバックの滑り） */
-  motion: MotionRules;
+  motion: Rules['motion'];
   /** 弾の先読みの度合い（rules.lead） */
   lead: number;
   /** 回避の無敵でもかわせない弾（rules.dodgeThrough、ADR-143） */
   dodgeThrough: { net: boolean; hack: boolean; splash: boolean };
+  /** 燃える地面の決まり（rules.burn、ADR-208）。無しなら燃えない */
+  burn: { every: number; margin: number } | null;
   /** 鈍っている間は回避を出せない（rules.slowNoDodge、ADR-143） */
   slowNoDodge: boolean;
   /** 読みの時機（rules.readThreat、ADR-172）。無しなら「敵が溜め中」は溜めている間だけ */
   readThreat: { dodgeAt: number } | null;
+  /** 光線の狙いが止まる、発射の何秒前か（rules.beamLock）。それまでは狙いが相手を追う。無しなら溜め始めで止まる */
+  beamLock: number | null;
   /** 読み勝ちの後の反撃の隙（rules.counter）。無しなら何も起きない */
   counter: CounterRule | null;
   /** 動きの緩急（rules.pace、ADR-175）。無しなら今までどおり */
   pace: PaceRule | null;
+  /** 試合の流れを読む条件の線（rules.situ に既定の値を重ねたもの、ADR-187） */
+  situ: SituRule;
+  /** チーム向けの条件と狙いの線（rules.team に既定の値を重ねたもの、ADR-201） */
+  teamRule: import('@toybot/types').TeamRule;
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */
   leap: { mul: number; cd: number } | null;
   lob: { spd: number } | null;
@@ -79,6 +91,10 @@ export interface World {
   edge: number;
   /** 向きと背後（rules.facing、ADR-169）。無しなら向きはない */
   facing: import('@toybot/types').FacingRule | null;
+  /** 物としての本来の動き（ADR-229） */
+  body: NonNullable<import('@toybot/types').GameData['rules']['body']> | null;
+  /** 車体の向きとバック（rules.drive、ADR-205）。無しなら車体の向きはない */
+  drive: import('@toybot/types').DriveRule | null;
   /** 押し込みと壁ばさみ（rules.push、ADR-171）。無しなら重なりは半分ずつ解く */
   push: import('@toybot/types').PushRule | null;
   /** 押し出しの道具（rules.ringOut）。無しなら今までどおり */
@@ -94,5 +110,9 @@ export interface World {
   extra: Shot[];
   magnets: Magnet[];
   chaffs: Chaff[];
+  /** ぬかるみ（ぬかるみパッド、ADR-218）。形はチャフと同じ */
+  muds: Mud[];
   decoys: Decoy[];
+  /** 燃えている地面（ADR-208） */
+  fires: Fire[];
 }

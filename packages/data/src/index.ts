@@ -25,8 +25,9 @@ import type {
   Special,
   Stage,
   StageProp,
+  AimKey,
 } from '@toybot/types';
-import { SLOTS, ROLES } from '@toybot/types';
+import { SLOTS, ROLES, AIM_KEYS, AIM_MAX } from '@toybot/types';
 import frames from '../json/frames.json' with { type: 'json' };
 import sizeScale from '../json/size-scale.json' with { type: 'json' };
 import parts from '../json/parts.json' with { type: 'json' };
@@ -47,6 +48,7 @@ import quirkCombos from '../json/quirk-combos.json' with { type: 'json' };
 import specials from '../json/specials.json' with { type: 'json' };
 import coach from '../json/coach.json' with { type: 'json' };
 import cup from '../json/cup.json' with { type: 'json' };
+import aims from '../json/aims.json' with { type: 'json' };
 
 /** 対戦計算に使うデータ一式 */
 export const GAME_DATA: GameData = {
@@ -63,6 +65,8 @@ export const GAME_DATA: GameData = {
   specials: specials as Record<string, Special>,
   props: props as Record<string, StageProp>,
 };
+
+export { buildTraits, traitFits, traitsOf, TRAITS } from './traits';
 
 export const NPCS: readonly Build[] = npcs as Build[];
 export const PRESETS: readonly Preset[] = presets as Preset[];
@@ -87,6 +91,8 @@ export const COACH: Readonly<Record<string, { fix?: CoachFix }>> = coach as Reco
 export const SHOP: Shop = shop as Shop;
 /** 世界大会の開催・組み合わせ・報酬（ADR-183） */
 export const CUP: CupRule = cup as CupRule;
+/** チーム戦の狙い方の名前と説明（狙いの札の右側、ADR-201）。中身の決まりは engine の team.ts */
+export const AIMS: Readonly<Record<AimKey, { name: string; note: string }>> = aims;
 
 /**
  * 構成がデータに照らして正しいかを調べ、問題の一覧を返す（空なら正しい）。
@@ -121,6 +127,17 @@ export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
         errs.push(`${b.name}: 行動 ${c.do} は役割 ${act.role} のもの（${role} に置かれている）`);
     }
   }
+  // 狙いの札（チーム戦、ADR-201）: 無くてよい。あるなら上限まで、知っている条件と狙い方だけ
+  if (b.aims !== undefined) {
+    if (!Array.isArray(b.aims)) errs.push(`${b.name}: 狙いの札が列でない`);
+    else {
+      if (b.aims.length > AIM_MAX) errs.push(`${b.name}: 狙いの札が ${b.aims.length} 枚（上限 ${AIM_MAX}）`);
+      for (const c of b.aims) {
+        if (!data.conditions[c?.if]) errs.push(`${b.name}: 狙いの札の条件 ${c?.if} がない`);
+        if (!AIM_KEYS.includes(c?.to)) errs.push(`${b.name}: 狙い方 ${c?.to} がない`);
+      }
+    }
+  }
   // 追加オプション（ADR-119・120）: 枠ごとに最大2つ、知っている癖だけ
   for (const [s, list] of Object.entries(b.opts ?? {})) {
     if (!SLOTS.includes(s as Slot)) errs.push(`${b.name}: 枠 ${s} がない`);
@@ -129,6 +146,11 @@ export function validateBuild(b: Build, data: GameData = GAME_DATA): string[] {
     for (const q of list) if (!data.quirks?.[q]) errs.push(`${b.name}: 癖 ${q} がない`);
   }
   if (b.special !== undefined && !data.specials?.[b.special]) errs.push(`${b.name}: 特殊チップ ${b.special} がない`);
+  // サイズの技（ADR-216）は、その大きさの車体にだけ付けられる。副にはならない
+  const spf = b.special !== undefined ? data.specials?.[b.special]?.frame : undefined;
+  if (spf && spf !== b.frame) errs.push(`${b.name}: 特殊チップ ${b.special} は ${spf} の車体だけ`);
+  if (b.specialSub !== undefined && data.specials?.[b.specialSub]?.tech)
+    errs.push(`${b.name}: サイズの技 ${b.specialSub} は副にできない`);
   // 副の効き目は、主を付けているときだけ。主とは別の物
   if (b.specialSub !== undefined) {
     if (b.special === undefined || !data.specials?.[b.specialSub])
@@ -181,6 +203,14 @@ export function validateData(data: GameData = GAME_DATA): string[] {
       if (!names.has(n)) errs.push(`リーグ ${l.key}: NPC ${n} がない`);
       if (seen.has(n)) errs.push(`リーグ ${l.key}: NPC ${n} が2つのリーグにいる`);
       seen.add(n);
+    }
+    // 星のリーグ（ADR-217）: 最後の相手（昇格戦）のほかは全員に課題が 2 つ。要る星は集められる数まで
+    if (l.stars) {
+      const regs = l.npcs.slice(0, -1);
+      for (const n of regs) if (!l.stars.tasks[n]) errs.push(`リーグ ${l.key}: ${n} に星の課題がない`);
+      for (const n of Object.keys(l.stars.tasks))
+        if (!regs.includes(n)) errs.push(`リーグ ${l.key}: 課題の ${n} は星の相手でない`);
+      if (l.stars.need < 1 || l.stars.need > regs.length * 3) errs.push(`リーグ ${l.key}: 要る星 ${l.stars.need}`);
     }
   }
   // 店: 車体と武装・装置はすべて店の品物になっている。品物は実在する

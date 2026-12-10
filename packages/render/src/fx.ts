@@ -14,7 +14,7 @@ import { makeIcon, setIcon } from './fx-icons';
 import { fxMotion } from './motion';
 import { ToyBits } from './fx-toy';
 import { GLOW, flushInstances, hue } from './look';
-import { Pool } from './props';
+import { Pool } from './pool';
 import { glowTex, hash01, ringTex, sootTex } from './tex';
 
 export { hash01 } from './tex';
@@ -24,7 +24,8 @@ const PUFFS = 140;
 const STREAKS = 160;
 const GLOWS = 96;
 const STARS = 40;
-const SCORCH = 24;
+// 爆発の焦げ跡と、クイックドリフトのタイヤ痕（ADR-216）で使う
+const SCORCH = 120;
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpQ2 = new THREE.Quaternion();

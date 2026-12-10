@@ -31,3 +31,7 @@ export const NEED_SHORT: Record<string, [string, string]> = {
 };
 export const needName = (D: GameData, key: string, en: boolean): string =>
   NEED_SHORT[key]?.[en ? 1 : 0] ?? (en ? key : (D.actions[key]?.need ?? key));
+
+/** 装置を付けているのに、作戦に「設置物を置く」チップがないか（装備しただけでは一生置かれない落とし穴。ADR-212） */
+export const deviceWithoutPlaceChip = (D: GameData, device: string, chips: ChipSet): boolean =>
+  D.parts.device[device]?.act === 'place' && !chips.at.some((c) => c.do === 'place');

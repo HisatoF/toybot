@@ -1,6 +1,6 @@
-# パーツの根拠（自動対戦、エンジン 0.41.0）
+# パーツの根拠（自動対戦、エンジン 0.59.0）
 
-> 生成物。手で直さない（`npm run parts:profile`）。相手 56 体 × ステージ 6 × シード 2。
+> 生成物。手で直さない（`npm run parts:profile`）。相手 60 体 × ステージ 6 × シード 2。
 > 伸び＝同じ大きさの標準の構成との勝率の差（ポイント）。得意・苦手＝物差しごとの伸び − 全体の伸びを、同じ枠のパーツの平均からのずれにしたもの（標準の構成のパーツの癖を持ち込まないため）。
 > 要件との差: **違反** は見立て（要件）と逆に出ているもの＝数値・挙動を直す宿題。要件にない は大きな傾向（±12以上）で、要件に足すか直すかを hisato が決める。
 > 標準の構成に入っているパーツ（※印）の伸びは、同じ枠のほかのパーツに替えたときの平均の裏返し。
@@ -10,109 +10,129 @@
 
 | パーツ | 勝率 | 伸び | 与ダメ | 被ダメ | 命中 | 得意（測定） | 苦手（測定） | 要件との差（調整の宿題） |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| ポップブラスター（main.blaster）※ | 31% | -6 | 332 | 372 | 72% | frame.S +13 | armor -16<br>treads -15<br>frame.L -15 | 要件にない frame.S +13 |
-| ばらまきショット（main.scatter） | 29% | -2 | 323 | 370 | 57% | melee +33<br>stage.factory +9 | ranged -11<br>guard -10<br>treads -8 |  |
-| ロングライフル（main.rifle） | 29% | +11 | 314 | 445 | 71% | frame.L +38<br>treads +38<br>armor +33 | frame.S -12<br>guard -11<br>frame.M -9 | **違反** 苦手 stage.corridor が +6<br>要件にない frame.S -12 |
-| ドカンキャノン（main.cannon） | 22% | +4 | 280 | 473 | 65% | frame.L +32<br>treads +32<br>armor +26 | guard -12<br>frame.M -11<br>evasive -10 | **違反** 得意 frame.S が -6<br>**違反** 苦手 melee が +8<br>要件にない guard -12 |
-| はねかえり弾（main.bounce） | 33% | +15 | 327 | 440 | 72% | evasive +11<br>frame.L +8<br>treads +8 | stage.desk -8<br>melee -6 | **違反** 苦手 armor が +7<br>**違反** 苦手 frame.L が +8<br>**違反** 苦手 stage.open が +5 |
-| 照準レーザー（main.laser） | 21% | +2 | 298 | 471 | 65% | frame.L +25<br>treads +25<br>armor +12 | melee -15<br>evasive -13<br>frame.S -12 | 要件にない frame.S -12 |
-| うちあげアーム（main.upper） | 26% | +8 | 283 | 431 | 59% | stage.desk +28<br>frame.M +20<br>guard +18 | treads -31<br>frame.L -31<br>armor -23 | **違反** 苦手 evasive が +15<br>要件にない stage.desk +28<br>要件にない frame.M +20<br>要件にない guard +18<br>要件にない frame.S -12 |
-| ぶんぶんハンマー（main.hammer） | 14% | -4 | 279 | 480 | 81% | frame.S +9<br>melee +7<br>stage.town +5 | treads -16<br>frame.L -16<br>armor -12 | **違反** 得意 armor が -12 |
-| ツインガトリング（main.gatling） | 21% | +3 | 298 | 464 | 68% | frame.S +12<br>stage.corridor +5 | treads -10<br>frame.L -10<br>melee -9 | **違反** 得意 melee が -9<br>要件にない frame.S +12 |
-| ぐりぐりドリル（main.drill） | 17% | -1 | 285 | 459 | 86% | guard +12<br>evasive +11<br>stage.corridor +7 | melee -9<br>frame.S -8<br>armor -7 | **違反** 得意 melee が -9<br>**違反** 得意 device が -6<br>**違反** 苦手 evasive が +11<br>要件にない guard +12 |
-| ねらい撃ちボウ（main.bow） | 13% | -18 | 256 | 392 | 69% | device +6<br>frame.M +5 | evasive -10<br>frame.S -7 |  |
-| カーブショット（main.curve） | 42% | +24 | 328 | 422 | 65% | evasive +20<br>frame.S +17 | melee -11<br>frame.M -9<br>guard -5 |  |
-| まめつぶマシンガン（main.peagun） | 36% | +5 | 341 | 364 | 79% | frame.S +29<br>stage.factory +7 | armor -14<br>treads -13<br>frame.L -13 |  |
-| くいうちバンカー（main.pile） | 45% | +27 | 387 | 419 | 83% | guard +14<br>frame.M +11<br>melee +7 | frame.S -20<br>device -10<br>stage.open -5 |  |
-| ころころボム（sub.bomb） | 75% | +57 | 442 | 374 | 74% | frame.S +11<br>stage.factory +6<br>stage.town +6 | armor -11<br>stage.desk -10<br>treads -6 | **違反** 苦手 frame.S が +11 |
-| とりもちネット（sub.net） | 24% | -6 | 332 | 370 | 74% | stage.desk +10<br>evasive +8<br>frame.S +7 | treads -16<br>frame.L -16<br>armor -12 | 要件にない armor -12 |
-| ちびミサイル（sub.missile）※ | 18% | -16 | 292 | 465 | 71% | armor +7<br>frame.L +7<br>treads +7 | guard -5<br>frame.M -5 |  |
-| クラスター弾（sub.cluster） | 30% | +12 | 349 | 445 | 86% | armor +9<br>frame.L +9<br>treads +9 | stage.open -6 | **違反** 苦手 armor が +9 |
-| 引き寄せワイヤー（sub.wire） | 15% | -3 | 305 | 479 | 71% | evasive +7<br>guard +5<br>stage.open +5 | frame.S -7 | **違反** 得意 frame.S が -7 |
-| 対空バルカン（sub.aa） | 20% | +2 | 320 | 452 | 75% | evasive +12<br>frame.S +6 | melee -9 | 要件にない evasive +12 |
-| しめのバズーカ（sub.shime） | 60% | +42 | 403 | 406 | 66% | melee +25<br>armor +12<br>frame.L +12 | frame.S -16<br>evasive -14<br>ranged -8 | 要件にない evasive -14 |
-| 空から落下弾（sub.sky） | 43% | +12 | 366 | 349 | 70% | ranged +7<br>armor +6<br>frame.L +6 | melee -22<br>frame.S -15<br>evasive -12 | 要件にない melee -22 |
-| ばらまきロケット（sub.rockets） | 48% | +30 | 380 | 431 | 63% | melee +19<br>frame.L +10<br>treads +10 | stage.desk -9<br>frame.S -7<br>evasive -7 | **違反** 得意 evasive が -7 |
-| ねばねばボム（sub.sticky） | 63% | +32 | 417 | 323 | 75% | guard +6<br>ranged +6<br>evasive +5 | melee -19<br>armor -10<br>treads -7 | 要件にない melee -19 |
-| ふたまたネット（sub.net2） | 8% | -10 | 274 | 471 | 73% | armor +8<br>frame.L +7<br>treads +7 |  |  |
-| 低空ミサイル（sub.lowmissile） | 53% | +35 | 392 | 431 | 70% | frame.S +12<br>guard +7<br>stage.town +5 | armor -16<br>treads -14<br>frame.L -14 | **違反** 苦手 frame.S が +12<br>要件にない frame.L -14<br>要件にない treads -14<br>要件にない armor -16 |
-| スーパーボール（sub.superball） | 48% | +17 | 388 | 340 | 72% | stage.factory +8<br>stage.desk +6 | melee -9<br>stage.corridor -8<br>stage.blocks -6 | **違反** 得意 melee が -9 |
-| 入れ替えビーコン（sub.swap） | 27% | -4 | 328 | 364 | 68% | stage.desk +8 | treads -9<br>stage.town -9<br>frame.L -9 |  |
-| ハッキング弾（sub.hack） | 21% | +3 | 312 | 452 | 76% | melee +29<br>armor +14<br>stage.corridor +10 | ranged -10<br>guard -9<br>frame.S -8 | 要件にない armor +14 |
-| ぽこぽこ地雷（device.mine） | 37% | +19 | 360 | 437 | 74% | melee +19<br>evasive +9<br>armor +6 | ranged -7 |  |
-| 磁石ブイ（device.magnet） | 60% | +42 | 368 | 295 | 73% | guard +13<br>ranged +11<br>evasive +7 | melee -35<br>frame.S -9<br>treads -5 | **違反** 得意 frame.S が -9<br>**違反** 苦手 evasive が +7<br>要件にない guard +13 |
-| チャフ（device.chaff） | 21% | -10 | 292 | 376 | 44% | stage.desk +9<br>frame.M +7<br>guard +5 | treads -18<br>frame.L -18<br>armor -14 | 要件にない armor -14 |
-| ミニタレット（device.turret） | 37% | +19 | 348 | 462 | 68% | frame.L +7<br>stage.factory +7<br>treads +7 | evasive -7<br>stage.open -5<br>stage.corridor -5 | **違反** 得意 evasive が -7<br>**違反** 得意 stage.open が -5<br>**違反** 苦手 armor が +6 |
-| ロケット砲台（device.rocketpod） | 37% | +19 | 358 | 461 | 67% | frame.L +7<br>treads +7<br>stage.factory +6 | evasive -6<br>frame.M -5 | **違反** 得意 evasive が -6 |
-| どっかん地雷（device.bigmine） | 47% | +28 | 367 | 418 | 69% | melee +30<br>armor +7<br>stage.open +6 | ranged -10<br>guard -5<br>evasive -5 |  |
-| おとり人形（device.decoy） | 52% | +22 | 368 | 322 | 71% | frame.S +8<br>ranged +6<br>stage.desk +6 | melee -20<br>stage.town -6 |  |
-| ばね床（device.spring） | 19% | +1 | 302 | 465 | 71% |  |  |  |
-| ダッシュレッグ（legs.dash）※ | 31% | -5 | 332 | 372 | 72% | evasive +5 | melee -13<br>armor -9<br>treads -7 |  |
-| のっしり履帯（legs.treads） | 24% | +6 | 313 | 476 | 68% | frame.L +16<br>treads +16<br>armor +10 | frame.M -5 | 要件にない frame.L +16<br>要件にない treads +16 |
-| ホバー（legs.hover） | 22% | +3 | 294 | 451 | 73% | frame.L +5<br>treads +5 | melee -9 | **違反** 得意 melee が -9 |
-| ブースター（legs.booster） | 50% | +19 | 375 | 325 | 72% | melee +26<br>frame.M +7 | treads -10<br>frame.L -10<br>ranged -9 |  |
-| テレポ装置（legs.blink） | 20% | +2 | 294 | 464 | 71% | armor +7<br>frame.L +5<br>treads +5 |  |  |
-| ロケットローラー（legs.roller） | 28% | -3 | 328 | 377 | 73% |  | melee -8<br>armor -8<br>stage.town -7 |  |
-| まるシールド（defense.shield）※ | 18% | +2 | 292 | 465 | 71% | melee +12 | evasive -6<br>frame.S -5 |  |
-| はねかえし板（defense.reflector） | 26% | -5 | 316 | 381 | 75% |  | treads -5<br>frame.L -5 |  |
-| 厚手アーマー（defense.armor） | 17% | -2 | 291 | 492 | 68% |  | melee -6 |  |
-| ぶあつい鉄板（defense.plate） | 21% | +2 | 296 | 485 | 69% |  |  |  |
+| ポップブラスター（main.blaster）※ | 36% | -8 | 363 | 373 | 70% | frame.S +12 | treads -14<br>frame.L -14<br>armor -13 | 要件にない frame.S +12 |
+| ばらまきショット（main.scatter） | 35% | -2 | 349 | 370 | 53% | melee +33<br>stage.factory +15<br>armor +8 | ranged -10<br>stage.town -9<br>guard -9 | **違反** 苦手 armor が +8<br>要件にない stage.factory +15 |
+| ロングライフル（main.rifle） | 22% | +8 | 283 | 457 | 69% | armor +18<br>frame.L +16<br>treads +16 | evasive -10<br>guard -9<br>frame.M -6 |  |
+| ドカンキャノン（main.cannon） | 13% | +1 | 246 | 489 | 62% | device +10<br>frame.L +6<br>treads +6 | evasive -13<br>guard -6<br>frame.M -5 |  |
+| はねかえり弾（main.bounce） | 28% | +15 | 329 | 456 | 70% | evasive +12<br>stage.town +8<br>frame.S +7 | melee -13<br>treads -11<br>frame.L -11 | 要件にない evasive +12<br>要件にない melee -13 |
+| 照準レーザー（main.laser） | 19% | +7 | 299 | 477 | 69% | device +10<br>frame.L +7<br>treads +7 | evasive -21<br>stage.desk -9 |  |
+| うちあげアーム（main.upper） | 27% | +13 | 301 | 432 | 62% | evasive +19<br>stage.desk +16<br>frame.M +15 | frame.S -18<br>treads -12<br>frame.L -12 | **違反** 苦手 evasive が +19<br>要件にない stage.desk +16<br>要件にない frame.M +15<br>要件にない guard +13<br>要件にない frame.S -18 |
+| ぶんぶんハンマー（main.hammer） | 10% | -2 | 249 | 496 | 78% | melee +7<br>guard +5 | treads -9<br>frame.L -9<br>evasive -9 | **違反** 得意 armor が -7 |
+| ツインガトリング（main.gatling） | 13% | 0 | 281 | 473 | 65% |  | treads -9<br>frame.L -9 |  |
+| ぐりぐりドリル（main.drill） | 18% | +4 | 271 | 456 | 84% | evasive +19<br>frame.L +16<br>treads +16 | frame.S -19<br>device -5 | **違反** 得意 device が -5<br>**違反** 苦手 evasive が +19<br>**違反** 苦手 armor が +12<br>**違反** 苦手 frame.L が +16<br>要件にない frame.S -19 |
+| ねらい撃ちボウ（main.bow） | 14% | -22 | 266 | 390 | 68% | stage.corridor +8<br>stage.factory +6<br>melee +5 | stage.town -8<br>stage.blocks -7<br>evasive -7 |  |
+| カーブショット（main.curve） | 31% | +18 | 328 | 449 | 64% | evasive +17<br>frame.S +16<br>stage.open +11 | melee -13<br>treads -11<br>stage.factory -11 |  |
+| まめつぶマシンガン（main.peagun） | 39% | +2 | 373 | 369 | 78% | frame.S +29 | frame.M -12<br>stage.blocks -9<br>armor -9 |  |
+| くいうちバンカー（main.pile） | 50% | +36 | 395 | 406 | 80% | guard +18<br>frame.M +16<br>stage.factory +11 | frame.S -31<br>stage.open -10 | **違反** 苦手 evasive が +6 |
+| ぽんぽん迫撃砲（main.mortar） | 31% | +20 | 340 | 462 | 68% | frame.L +11<br>treads +11<br>stage.corridor +8 | stage.desk -15<br>melee -15<br>frame.M -8 | **違反** 苦手 frame.S が +5<br>要件にない melee -15<br>要件にない stage.desk -15 |
+| ひのたまランチャー（main.fireball） | 15% | +1 | 294 | 466 | 61% | armor +7<br>melee +6 |  |  |
+| もくもくスプレー（main.mist） | 35% | +21 | 350 | 450 | 45% | evasive +12<br>melee +8<br>armor +6 | stage.open -5 | **違反** 苦手 armor が +6 |
+| あなうめランチャー（main.underdog） | 31% | +18 | 374 | 465 | 66% | stage.open +9<br>armor +6 | stage.factory -11<br>evasive -9 |  |
+| ころころボム（sub.bomb） | 60% | +48 | 425 | 417 | 69% | frame.S +19<br>stage.blocks +7<br>stage.corridor +5 | stage.desk -11<br>melee -11<br>armor -11 | **違反** 苦手 frame.S が +19 |
+| とりもちネット（sub.net） | 39% | +2 | 365 | 364 | 71% | melee +10<br>frame.M +8 | treads -11<br>frame.L -11<br>armor -9 |  |
+| ちびミサイル（sub.missile）※ | 14% | -15 | 290 | 469 | 69% | armor +10<br>frame.L +9<br>treads +9 | guard -7<br>frame.M -5 | **違反** 苦手 melee が +7 |
+| はじけ弾（sub.cluster） | 29% | +15 | 361 | 454 | 81% | stage.blocks +5<br>stage.town +5 | stage.open -5 |  |
+| 引き寄せワイヤー（sub.wire） | 11% | 0 | 282 | 484 | 68% | evasive +9<br>frame.L +9<br>treads +9 |  | **違反** 苦手 armor が +5<br>**違反** 苦手 frame.L が +9 |
+| 対空バルカン（sub.aa） | 22% | +8 | 330 | 454 | 71% | frame.S +7<br>evasive +6<br>stage.desk +6 | melee -9<br>stage.factory -5 |  |
+| しめのバズーカ（sub.shime） | 42% | +31 | 378 | 444 | 65% | melee +15<br>frame.L +9<br>treads +9 | evasive -10<br>frame.S -9<br>stage.town -6 |  |
+| 空から落下弾（sub.sky） | 43% | +7 | 376 | 357 | 67% | frame.L +18<br>treads +18<br>armor +14 | evasive -14<br>frame.S -11<br>melee -10 | 要件にない armor +14 |
+| ばらまきロケット（sub.rockets） | 38% | +27 | 364 | 462 | 61% | stage.factory +9<br>melee +8 | stage.desk -12 | 要件にない stage.desk -12 |
+| ねばねばボム（sub.sticky） | 71% | +35 | 436 | 329 | 71% | stage.factory +11<br>guard +8 | melee -10<br>armor -8<br>treads -7 |  |
+| ふたまたネット（sub.net2） | 11% | -3 | 281 | 463 | 67% | frame.S +7<br>armor +5<br>evasive +5 | guard -8<br>frame.M -5 |  |
+| 低空ミサイル（sub.lowmissile） | 34% | +22 | 359 | 466 | 67% | stage.open +6 | melee -9<br>treads -7<br>frame.L -7 |  |
+| スーパーボール（sub.superball） | 57% | +21 | 405 | 348 | 68% | guard +6 | evasive -10<br>armor -6 |  |
+| 入れ替えビーコン（sub.swap） | 34% | -2 | 353 | 359 | 64% | frame.M +10<br>stage.desk +9<br>guard +8 | treads -16<br>frame.L -16<br>armor -14 | 要件にない armor -14<br>要件にない frame.L -16<br>要件にない treads -16 |
+| ハッキング弾（sub.hack） | 16% | +2 | 299 | 462 | 72% | melee +17<br>evasive +12<br>armor +6 | guard -9<br>stage.factory -6<br>ranged -5 |  |
+| めらめらボム（sub.firebomb） | 28% | +14 | 352 | 457 | 67% | frame.L +12<br>treads +12<br>armor +10 | melee -13<br>frame.S -9<br>stage.open -8 | 要件にない melee -13 |
+| クラスター爆弾（sub.clusterbomb） | 28% | +16 | 349 | 474 | 75% | stage.town +7<br>stage.factory +5 | stage.desk -6<br>stage.open -5 |  |
+| にらみ札（sub.glare） | 41% | +4 | 366 | 361 | 71% | frame.M +5 | armor -6<br>treads -5<br>frame.L -5 |  |
+| ぽこぽこ地雷（device.mine） | 37% | +24 | 369 | 450 | 72% | melee +12<br>armor +8<br>evasive +8 |  | **違反** 苦手 frame.L が +6 |
+| 磁石ブイ（device.magnet） | 55% | +41 | 360 | 349 | 69% | ranged +11<br>guard +9<br>evasive +6 | melee -37<br>armor -13<br>treads -12 | **違反** 苦手 evasive が +6 |
+| チャフ（device.chaff） | 25% | -11 | 323 | 373 | 48% | stage.desk +6 | stage.town -7<br>frame.S -6 |  |
+| ミニタレット（device.turret） | 10% | -1 | 270 | 492 | 63% | melee +6<br>stage.factory +5 | evasive -8 | **違反** 得意 evasive が -8 |
+| ロケット砲台（device.rocketpod） | 14% | +3 | 285 | 494 | 63% |  | evasive -6 | **違反** 得意 evasive が -6 |
+| どっかん地雷（device.bigmine） | 25% | +13 | 324 | 470 | 66% | melee +23<br>stage.corridor +5 | stage.desk -7<br>ranged -7<br>guard -6 |  |
+| おとり人形（device.decoy） | 66% | +29 | 412 | 324 | 70% | ranged +6<br>stage.corridor +5 | melee -21<br>stage.open -7<br>evasive -5 |  |
+| ばね床（device.spring） | 17% | +3 | 303 | 465 | 69% | melee +8<br>stage.open +7 |  |  |
+| ぬかるみパッド（device.mud） | 18% | +6 | 283 | 486 | 70% | evasive +11<br>frame.S +7 | treads -6<br>frame.L -6<br>armor -5 |  |
+| ダッシュレッグ（legs.dash）※ | 36% | -8 | 363 | 373 | 70% | frame.S +5 | melee -11<br>treads -8<br>frame.L -8 |  |
+| のっしり履帯（legs.treads） | 15% | +3 | 273 | 493 | 66% | melee +14<br>frame.L +13<br>treads +13 | evasive -8<br>frame.S -6 | 要件にない frame.L +13<br>要件にない treads +13 |
+| ホバー（legs.hover） | 20% | +6 | 293 | 455 | 71% | frame.S +6<br>stage.town +6<br>stage.blocks +5 | melee -5 | **違反** 得意 melee が -5 |
+| ブースター（legs.booster） | 58% | +21 | 398 | 323 | 70% | melee +21<br>frame.M +8<br>stage.open +6 | treads -18<br>frame.L -18<br>armor -10 | **違反** 得意 armor が -10<br>要件にない frame.L -18<br>要件にない treads -18 |
+| テレポ装置（legs.blink） | 6% | -7 | 247 | 470 | 70% | evasive +8<br>frame.M +6<br>guard +5 | melee -12<br>frame.S -7<br>treads -5 | **違反** 得意 melee が -12 |
+| ロケットローラー（legs.roller） | 40% | +4 | 366 | 365 | 71% | frame.L +9<br>treads +9<br>stage.open +6 | evasive -10<br>melee -6 |  |
+| どっしりアンカー（legs.anchor） | 35% | +23 | 327 | 464 | 68% | frame.L +10<br>treads +10<br>armor +8 | frame.M -5 | **違反** 苦手 evasive が +5 |
+| まるシールド（defense.shield）※ | 14% | +2 | 290 | 469 | 69% | melee +5 | treads -8<br>frame.L -8 |  |
+| はねかえし板（defense.reflector） | 29% | -7 | 342 | 378 | 75% | frame.S +6 | treads -10<br>frame.L -10<br>armor -8 |  |
+| 厚手アーマー（defense.armor） | 10% | -1 | 257 | 502 | 66% |  |  |  |
+| ぶあつい鉄板（defense.plate） | 11% | -1 | 262 | 497 | 65% |  | armor -5 |  |
+| スポンジ装甲（defense.sponge） | 16% | +2 | 281 | 464 | 72% | frame.L +23<br>treads +23<br>armor +22 | frame.S -13<br>guard -7 | 要件にない frame.L +23<br>要件にない treads +23<br>要件にない armor +22<br>要件にない frame.S -13 |
 
 ## 強さスコアとマシンスペック
 
 > 強さ＝試したチップのうち、いちばん合うチップでの全 NPC への勝率（0〜100、シード 1）。平均＝試したチップの平均（扱いやすさ）。チップ次第＝合うチップと合わないチップの差。
-> 試したチップ（足さないとき＋チップ1枚ずつの効き目で役割ごとの上位）: なし、always>retreat、chain3>retreat、always>jump、chain3>jump、ewind>guard、ejustatk>guard。
+> 試したチップ（足さないとき＋チップ1枚ずつの効き目で役割ごとの上位）: なし、always>retreat、late>retreat、ewind>jump、chain3>sub、ewind>guard、ejustatk>guard。
 > スペックはそのパーツを積んだ構成の机上の値。火力＝主武器＋副武器の1秒あたりの傷（外れ・連続ヒットは数えない）。余り＝上限 − 重さ・出力（負は超え）。
 
 | パーツ | 強さ | 平均 | チップ次第 | いちばん合うチップ | 耐久 | 速さ | 火力 | 射程 | 重さ余り | 出力余り |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|
-| ポップブラスター（main.blaster）※ | **43** | 37 | 15 | chain3>retreat | 400 | 178 | 34.1 | 300 | 8 | 12 |
-| ばらまきショット（main.scatter） | **44** | 37 | 16 | always>jump | 400 | 178 | 62.4 | 180 | 6 | 10 |
-| ロングライフル（main.rifle） | **38** | 33 | 12 | always>jump | 480 | 132 | 25.2 | 380 | 13 | 6 |
-| ドカンキャノン（main.cannon） | **40** | 31 | 15 | always>jump | 500 | 67 | 26.9 | 330 | 34 | -2 |
-| はねかえり弾（main.bounce） | **47** | 40 | 14 | ewind>guard | 480 | 132 | 28.7 | 280 | 17 | 12 |
-| 照準レーザー（main.laser） | **43** | 31 | 19 | always>jump | 500 | 67 | 21.4 | 420 | 36 | -6 |
-| うちあげアーム（main.upper） | **26** | 22 | 11 | always>jump | 480 | 132 | 21.2 | 50 | 13 | 12 |
-| ぶんぶんハンマー（main.hammer） | **44** | 18 | 33 | always>jump | 500 | 67 | 35.5 | 74.25 | 34 | 4 |
-| ツインガトリング（main.gatling） | **41** | 33 | 20 | always>jump | 480 | 132 | 33.3 | 270 | 13 | 8 |
-| ぐりぐりドリル（main.drill） | **26** | 15 | 19 | always>jump | 480 | 132 | 60.4 | 48 | 15 | 10 |
-| ねらい撃ちボウ（main.bow） | **24** | 17 | 11 | always>retreat | 400 | 178 | 24.7 | 340 | 8 | 10 |
-| カーブショット（main.curve） | **50** | 46 | 10 | always>jump | 480 | 132 | 24.7 | 300 | 17 | 10 |
-| まめつぶマシンガン（main.peagun） | **50** | 41 | 14 | ewind>guard | 400 | 178 | 45.2 | 250 | 8 | 8 |
-| くいうちバンカー（main.pile） | **72** | 45 | 53 | always>jump | 480 | 132 | 31.2 | 50 | 11 | 12 |
-| ころころボム（sub.bomb） | **88** | 78 | 19 | ewind>guard | 500 | 67 | 31.7 | 260 | 42 | 6 |
-| とりもちネット（sub.net） | **40** | 31 | 16 | always>retreat | 400 | 178 | 28 | 300 | 10 | 16 |
-| ちびミサイル（sub.missile）※ | **36** | 30 | 18 | always>jump | 480 | 132 | 27.9 | 260 | 19 | 12 |
-| クラスター弾（sub.cluster） | **50** | 42 | 21 | ejustatk>guard | 480 | 132 | 37.2 | 260 | 17 | 12 |
-| 引き寄せワイヤー（sub.wire） | **30** | 22 | 17 | ewind>guard | 500 | 67 | 23.7 | 260 | 44 | 4 |
-| 対空バルカン（sub.aa） | **37** | 32 | 18 | ejustatk>guard | 480 | 132 | 45 | 260 | 19 | 14 |
-| しめのバズーカ（sub.shime） | **76** | 65 | 22 | ewind>guard | 500 | 67 | 22.6 | 260 | 40 | 4 |
-| 空から落下弾（sub.sky） | **48** | 45 | 7 | chain3>jump | 400 | 178 | 35.4 | 300 | 6 | 14 |
-| ばらまきロケット（sub.rockets） | **72** | 58 | 25 | ewind>guard | 500 | 67 | 34.3 | 260 | 40 | 4 |
-| ねばねばボム（sub.sticky） | **71** | 65 | 14 | chain3>retreat | 400 | 178 | 35.9 | 300 | 8 | 16 |
-| ふたまたネット（sub.net2） | **22** | 17 | 14 | ewind>guard | 480 | 132 | 23.2 | 260 | 19 | 14 |
-| 低空ミサイル（sub.lowmissile） | **70** | 58 | 19 | ejustatk>guard | 500 | 67 | 31.9 | 260 | 42 | 2 |
-| スーパーボール（sub.superball） | **63** | 54 | 17 | chain3>retreat | 400 | 178 | 36 | 300 | 7 | 14 |
-| 入れ替えビーコン（sub.swap） | **50** | 36 | 24 | always>retreat | 400 | 178 | 28.1 | 300 | 8 | 12 |
-| ハッキング弾（sub.hack） | **39** | 31 | 19 | chain3>jump | 480 | 132 | 22.7 | 260 | 19 | 10 |
-| ぽこぽこ地雷（device.mine） | **55** | 47 | 17 | ewind>guard | 480 | 132 | 27.9 | 260 | 13 | 6 |
-| 磁石ブイ（device.magnet） | **64** | 61 | 6 | always>jump | 480 | 132 | 27.9 | 260 | 9 | 4 |
-| チャフ（device.chaff） | **40** | 28 | 22 | always>retreat | 400 | 178 | 34.1 | 300 | 2 | 6 |
-| ミニタレット（device.turret） | **52** | 44 | 18 | ejustatk>guard | 500 | 67 | 29 | 260 | 32 | -8 |
-| ロケット砲台（device.rocketpod） | **56** | 48 | 18 | ejustatk>guard | 500 | 67 | 29 | 260 | 30 | -8 |
-| どっかん地雷（device.bigmine） | **66** | 54 | 21 | ewind>guard | 500 | 67 | 29 | 260 | 34 | -6 |
-| おとり人形（device.decoy） | **61** | 58 | 6 | chain3>retreat | 400 | 178 | 34.1 | 300 | 2 | 4 |
-| ばね床（device.spring） | **35** | 29 | 18 | always>jump | 480 | 132 | 27.9 | 260 | 11 | 4 |
-| ダッシュレッグ（legs.dash）※ | **43** | 37 | 15 | chain3>retreat | 400 | 178 | 34.1 | 300 | 8 | 12 |
-| のっしり履帯（legs.treads） | **45** | 35 | 21 | ewind>guard | 500 | 58 | 29 | 260 | 38 | 8 |
-| ホバー（legs.hover） | **41** | 34 | 19 | always>jump | 480 | 138 | 27.9 | 260 | 24 | 10 |
-| ブースター（legs.booster） | **65** | 56 | 16 | chain3>retreat | 400 | 183 | 34.1 | 300 | 8 | 6 |
-| テレポ装置（legs.blink） | **38** | 31 | 19 | ewind>guard | 480 | 115 | 27.9 | 260 | 21 | 4 |
-| ロケットローラー（legs.roller） | **43** | 37 | 15 | chain3>retreat | 400 | 225 | 34.1 | 300 | 6 | 2 |
-| まるシールド（defense.shield）※ | **36** | 30 | 18 | always>jump | 480 | 132 | 27.9 | 260 | 19 | 12 |
-| はねかえし板（defense.reflector） | **38** | 29 | 16 | chain3>retreat | 400 | 178 | 34.1 | 300 | 10 | 10 |
-| 厚手アーマー（defense.armor） | **32** | 21 | 17 | chain3>jump | 500 | 67 | 29 | 260 | 34 | 4 |
-| ぶあつい鉄板（defense.plate） | **30** | 23 | 11 | always>jump | 500 | 60 | 29 | 260 | 24 | 6 |
+| ポップブラスター（main.blaster）※ | **65** | 45 | 29 | always>retreat | 400 | 178 | 34.1 | 300 | 8 | 12 |
+| ばらまきショット（main.scatter） | **67** | 42 | 35 | always>retreat | 400 | 178 | 62.4 | 180 | 6 | 10 |
+| ロングライフル（main.rifle） | **34** | 25 | 23 | always>retreat | 480 | 132 | 25.2 | 380 | 13 | 6 |
+| ドカンキャノン（main.cannon） | **29** | 18 | 22 | ewind>guard | 500 | 64 | 25.8 | 330 | 34 | -2 |
+| はねかえり弾（main.bounce） | **47** | 34 | 23 | always>retreat | 480 | 132 | 28.7 | 280 | 17 | 12 |
+| 照準レーザー（main.laser） | **34** | 22 | 19 | ewind>guard | 500 | 58 | 18.9 | 420 | 36 | -6 |
+| うちあげアーム（main.upper） | **35** | 27 | 14 | ewind>jump | 480 | 132 | 25 | 50 | 13 | 12 |
+| ぶんぶんハンマー（main.hammer） | **21** | 11 | 17 | ewind>jump | 500 | 67 | 40.6 | 74.25 | 34 | 4 |
+| ツインガトリング（main.gatling） | **35** | 23 | 22 | always>retreat | 480 | 132 | 33.3 | 270 | 13 | 8 |
+| ぐりぐりドリル（main.drill） | **25** | 19 | 14 | ewind>jump | 480 | 132 | 68.7 | 48 | 15 | 10 |
+| ねらい撃ちボウ（main.bow） | **32** | 17 | 25 | always>retreat | 400 | 178 | 24.7 | 340 | 8 | 10 |
+| カーブショット（main.curve） | **50** | 38 | 18 | always>retreat | 480 | 132 | 24.7 | 300 | 17 | 10 |
+| まめつぶマシンガン（main.peagun） | **67** | 46 | 29 | always>retreat | 400 | 178 | 45.2 | 250 | 8 | 8 |
+| くいうちバンカー（main.pile） | **57** | 47 | 19 | ewind>jump | 480 | 132 | 35.6 | 50 | 11 | 12 |
+| ぽんぽん迫撃砲（main.mortar） | **46** | 37 | 17 | ejustatk>guard | 500 | 64 | 19.4 | 380 | 36 | -2 |
+| ひのたまランチャー（main.fireball） | **38** | 23 | 33 | always>retreat | 480 | 132 | 14.4 | 300 | 15 | 8 |
+| もくもくスプレー（main.mist） | **45** | 39 | 12 | always>retreat | 480 | 132 | 85 | 160 | 18 | 12 |
+| あなうめランチャー（main.underdog） | **47** | 39 | 13 | always>retreat | 480 | 132 | 30.7 | 250 | 14 | 10 |
+| ころころボム（sub.bomb） | **73** | 66 | 12 | ewind>guard | 500 | 67 | 31.7 | 260 | 42 | 6 |
+| とりもちネット（sub.net） | **65** | 46 | 26 | always>retreat | 400 | 178 | 28 | 300 | 10 | 16 |
+| ちびミサイル（sub.missile）※ | **37** | 25 | 20 | always>retreat | 480 | 132 | 27.9 | 260 | 19 | 12 |
+| はじけ弾（sub.cluster） | **58** | 44 | 30 | always>retreat | 480 | 132 | 37.2 | 260 | 17 | 12 |
+| 引き寄せワイヤー（sub.wire） | **24** | 15 | 13 | ewind>guard | 500 | 67 | 23.7 | 260 | 44 | 4 |
+| 対空バルカン（sub.aa） | **46** | 31 | 23 | always>retreat | 480 | 132 | 45 | 260 | 19 | 14 |
+| しめのバズーカ（sub.shime） | **64** | 48 | 23 | ewind>guard | 500 | 67 | 22.6 | 260 | 40 | 4 |
+| 空から落下弾（sub.sky） | **61** | 48 | 18 | always>retreat | 400 | 178 | 35.4 | 300 | 6 | 14 |
+| ばらまきロケット（sub.rockets） | **61** | 46 | 24 | ewind>guard | 500 | 67 | 34.3 | 260 | 40 | 4 |
+| ねばねばボム（sub.sticky） | **84** | 73 | 16 | always>retreat | 400 | 178 | 35.9 | 300 | 8 | 16 |
+| ふたまたネット（sub.net2） | **30** | 17 | 20 | always>retreat | 480 | 132 | 23.2 | 260 | 19 | 14 |
+| 低空ミサイル（sub.lowmissile） | **52** | 41 | 19 | ewind>guard | 500 | 67 | 31.9 | 260 | 42 | 2 |
+| スーパーボール（sub.superball） | **81** | 65 | 24 | always>retreat | 400 | 178 | 36 | 300 | 7 | 14 |
+| 入れ替えビーコン（sub.swap） | **60** | 45 | 23 | always>retreat | 400 | 178 | 28.1 | 300 | 8 | 12 |
+| ハッキング弾（sub.hack） | **33** | 24 | 17 | always>retreat | 480 | 132 | 22.7 | 260 | 19 | 10 |
+| めらめらボム（sub.firebomb） | **50** | 37 | 25 | always>retreat | 480 | 132 | 24.2 | 260 | 19 | 14 |
+| クラスター爆弾（sub.clusterbomb） | **46** | 35 | 19 | ewind>guard | 500 | 67 | 36.7 | 260 | 40 | 2 |
+| にらみ札（sub.glare） | **65** | 44 | 33 | always>retreat | 400 | 178 | 27 | 300 | 12 | 18 |
+| ぽこぽこ地雷（device.mine） | **50** | 45 | 15 | always>retreat | 480 | 132 | 27.9 | 260 | 13 | 6 |
+| 磁石ブイ（device.magnet） | **62** | 58 | 8 | always>retreat | 480 | 132 | 27.9 | 260 | 9 | 4 |
+| チャフ（device.chaff） | **59** | 35 | 36 | always>retreat | 400 | 178 | 34.1 | 300 | 2 | 6 |
+| ミニタレット（device.turret） | **26** | 18 | 17 | ejustatk>guard | 500 | 56 | 24.2 | 260 | 32 | -8 |
+| ロケット砲台（device.rocketpod） | **30** | 21 | 17 | ewind>guard | 500 | 56 | 24.2 | 260 | 30 | -8 |
+| どっかん地雷（device.bigmine） | **42** | 33 | 15 | ewind>guard | 500 | 58 | 25.2 | 260 | 34 | -6 |
+| おとり人形（device.decoy） | **80** | 70 | 17 | always>retreat | 400 | 178 | 34.1 | 300 | 2 | 4 |
+| ばね床（device.spring） | **40** | 25 | 24 | always>retreat | 480 | 132 | 27.9 | 260 | 11 | 4 |
+| ぬかるみパッド（device.mud） | **35** | 25 | 17 | ewind>guard | 500 | 65 | 28.3 | 260 | 36 | -1 |
+| ダッシュレッグ（legs.dash）※ | **65** | 45 | 29 | always>retreat | 400 | 178 | 34.1 | 300 | 8 | 12 |
+| のっしり履帯（legs.treads） | **32** | 20 | 20 | ewind>guard | 500 | 58 | 29 | 260 | 38 | 8 |
+| ホバー（legs.hover） | **45** | 30 | 25 | always>retreat | 480 | 138 | 27.9 | 260 | 24 | 10 |
+| ブースター（legs.booster） | **82** | 66 | 23 | always>retreat | 400 | 183 | 34.1 | 300 | 8 | 6 |
+| テレポ装置（legs.blink） | **25** | 14 | 19 | always>retreat | 480 | 115 | 27.9 | 260 | 21 | 4 |
+| ロケットローラー（legs.roller） | **70** | 48 | 31 | always>retreat | 400 | 225 | 34.1 | 300 | 6 | 2 |
+| どっしりアンカー（legs.anchor） | **49** | 36 | 25 | ewind>guard | 500 | 49 | 29 | 260 | 40 | 8 |
+| まるシールド（defense.shield）※ | **37** | 25 | 20 | always>retreat | 480 | 132 | 27.9 | 260 | 19 | 12 |
+| はねかえし板（defense.reflector） | **59** | 37 | 31 | always>retreat | 400 | 178 | 34.1 | 300 | 10 | 10 |
+| 厚手アーマー（defense.armor） | **16** | 12 | 7 | chain3>sub | 500 | 67 | 29 | 260 | 34 | 4 |
+| ぶあつい鉄板（defense.plate） | **17** | 13 | 7 | chain3>sub | 500 | 60 | 29 | 260 | 24 | 6 |
+| スポンジ装甲（defense.sponge） | **35** | 21 | 19 | always>retreat | 480 | 132 | 27.9 | 260 | 19 | 16 |
 
 ## 似たもの
 
@@ -120,7 +140,6 @@
 
 | パーツ | 似ているパーツ | 総合 | 要件 | 仕組み | 数値 | 戦い方 |
 |---|---|---:|---:|---:|---:|---:|
-| ポップブラスター（main.blaster） | まめつぶマシンガン（main.peagun） | **0.78** | 0.5 | 1 | 0.69 | 0.91 |
-| うちあげアーム（main.upper） | ぐりぐりドリル（main.drill） | **0.76** | 1 | 0.5 | 0.72 | 0.81 |
-| ぽこぽこ地雷（device.mine） | ばね床（device.spring） | **0.74** | 1 | 0.67 | 0.66 | 0.62 |
-| ダッシュレッグ（legs.dash） | ロケットローラー（legs.roller） | **0.72** | 0.67 | 1 | 0.41 | 0.82 |
+| ぽこぽこ地雷（device.mine） | ばね床（device.spring） | **0.77** | 1 | 0.67 | 0.66 | 0.74 |
+| ポップブラスター（main.blaster） | まめつぶマシンガン（main.peagun） | **0.75** | 0.5 | 1 | 0.69 | 0.81 |
+| うちあげアーム（main.upper） | ぐりぐりドリル（main.drill） | **0.71** | 1 | 0.5 | 0.71 | 0.61 |

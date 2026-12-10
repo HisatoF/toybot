@@ -30,7 +30,7 @@ import {
 import { DEFENSE_LOOKS, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
 import { backPack } from './vehicle-packs';
 import { buildHover } from './vehicle-hover';
-import { buildLegs, legLook, type Tread } from './vehicle-legs';
+import { buildLegs, legLook, trackEdge, type Tread } from './vehicle-legs';
 import { PATTERNS, emblem, printLivery } from './livery';
 import { windKey } from './vehicle-trim';
 
@@ -59,6 +59,8 @@ export interface VehicleRig {
   muzzles: THREE.Vector3[];
   /** サブ武器の発射口（車体から見た位置。背負い物の上）。なければ null */
   port: THREE.Vector3 | null;
+  /** サブ武器の背負い物（回転台に載っていて、記録の sface の向きへ回る。ADR-229）。なければ null */
+  subPack: THREE.Group | null;
   /** 被弾・溜めで光らせる塗りの材質（砲塔など単色の所と、模様を刷った車体） */
   paints: THREE.MeshStandardMaterial[];
   /** 構えで前に出す盾・反射板 */
@@ -78,6 +80,13 @@ export const BODY: Record<FrameSize, { len: number; wid: number; hgt: number; li
   M: { len: 2.4, wid: 1.7, hgt: 0.7, lift: 0.32 },
   L: { len: 1.85, wid: 1.64, hgt: 0.8, lift: 0.3 },
 };
+
+/**
+ * 背負い物（サブ・装置）の大きさと置き場所（ADR-195）。大きさは背負い物の元の寸法（vehicle-packs.ts）に対する倍率。
+ * 置き場所は [前後, 左右]（R に対する割合）。前後はバギーと装甲車が車体の後ろの端から、重機が車体のまん中から
+ */
+export const PACK_SCALE = 1.5;
+const PACK_AT: Record<FrameSize, [number, number]> = { S: [0.45, 0.43], M: [0.42, 0.47], L: [0.62, 0.72] };
 
 /** 車体（塗りの面）。バギーはくさび形、装甲車は前が斜めの箱、重機は角の丸い箱 */
 function hullOf(frame: FrameSize, L: number, W: number, H: number, R: number, paint: THREE.Material): THREE.Mesh {
@@ -151,10 +160,11 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   const hover = leg.base === 'hover';
   // 重機は重いので、車輪の足回りでも履帯で描く
   const tracked = leg.base === 'tracks' || (b.frame === 'L' && !hover);
-  const legs = buildLegs(body, hover ? 'hover' : tracked ? 'tracks' : 'wheels', leg.trim, b.frame, R, rear, spec.lift, {
-    top: spec.lift + spec.hgt,
-    halfW: spec.wid / 2,
-  });
+  // 足回りが「履帯」のときだけ帯を幅広にする（重機がほかの足回りを履帯で描くときと、帯の幅で見分ける）
+  const wide = leg.base === 'tracks';
+  const hullBox = { top: spec.lift + spec.hgt, halfW: spec.wid / 2 };
+  const base = hover ? 'hover' : tracked ? 'tracks' : 'wheels';
+  const legs = buildLegs(body, base, leg.trim, b.frame, R, rear, spec.lift, hullBox, wide);
   const defense = DEFENSE_LOOKS[b.defense] ?? 'none';
   const fans = hover ? buildHover(body, R, L, W, x0, top, rear, p.c2) : [];
 
@@ -171,20 +181,39 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     for (const s of [-1, 1])
       add(rbox(L * 0.95, H * 0.85, 0.3 * R, plate, 0.08 * R), x0, y0 + H * 0.45, s * (W / 2 + 0.13 * R));
     add(rbox(0.3 * R, H * 0.8, W * 1.05, plate, 0.08 * R), x0 + L / 2 + 0.1 * R, y0 + H * 0.42, 0);
+  } else if (defense === 'sponge') {
+    // スポンジ装甲: 車体の左右と前に貼った、やわらかい黄緑のスポンジ（角の丸い厚い板に、黒い穴）
+    const foam = mat('#B5D67A', { rough: 0.9 });
+    for (const s of [-1, 1]) {
+      add(rbox(L * 0.8, H * 0.9, 0.34 * R, foam, 0.14 * R), x0, y0 + H * 0.5, s * (W / 2 + 0.15 * R));
+      for (const [fx, fy] of [
+        [-0.25, 0.35],
+        [0.05, 0.7],
+        [0.28, 0.4],
+      ])
+        add(
+          cyl(0.07 * R, 0.07 * R, 0.04 * R, 6, mat(INK)),
+          x0 + fx * L,
+          y0 + H * fy,
+          s * (W / 2 + 0.33 * R),
+        ).rotation.x = Math.PI / 2;
+    }
+    add(rbox(0.3 * R, H * 0.7, W * 0.9, foam, 0.12 * R), x0 + L / 2 + 0.12 * R, y0 + H * 0.4, 0);
   } else if (defense === 'armor')
     for (const s of [-1, 1]) {
-      // 追加装甲: 鋲を打った板
+      // 追加装甲: 大きな鋲を2段に打った明るい板。上の縁を車体より高くして、上から見ても左右の壁として読める
       add(
-        rbox(L * 0.8, H * 0.6, 0.14 * R, mat('#8A91AD'), 0.05 * R),
-        x0 + 0.12 * R,
-        y0 + H * 0.45,
-        s * (W / 2 + 0.06 * R),
+        rbox(L * 0.84, H * 0.8 + 0.14 * R, 0.2 * R, mat('#8A91AD'), 0.05 * R),
+        x0 + 0.06 * R,
+        y0 + H * 0.6,
+        s * (W / 2 + 0.07 * R),
       );
-      for (const fx of [-0.32, 0, 0.32]) {
-        const rivet = cyl(0.05 * R, 0.05 * R, 0.04 * R, 6, steel);
-        rivet.rotation.x = Math.PI / 2;
-        add(rivet, x0 + 0.12 * R + fx * L, y0 + H * 0.58, s * (W / 2 + 0.14 * R));
-      }
+      for (const fx of [-0.32, 0, 0.32])
+        for (const fy of [0.34, 0.86]) {
+          const rivet = cyl(0.085 * R, 0.085 * R, 0.06 * R, 6, steel);
+          rivet.rotation.x = Math.PI / 2;
+          add(rivet, x0 + 0.06 * R + fx * L, y0 + H * fy, s * (W / 2 + 0.18 * R));
+        }
     }
   else if (b.frame !== 'S')
     // 側面の帯（2色目）。横から見ても塗りの組み合わせが分かる
@@ -237,18 +266,31 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   // 大きさごとの飾り
   const size = { L, W, H, y0, R, x0, c2: p.c2 };
   if (b.frame === 'S') buggyDetails(body, size, !hover);
-  else if (b.frame === 'L') heavyDetails(body, size, tracked);
+  else if (b.frame === 'L') heavyDetails(body, size, tracked ? trackEdge('L', wide) : 0);
 
-  // サブ・装置（背負い物）。重機は運転台があるので前の左右に載せる。サブの背負い物の上が発射口
+  // サブ・装置（背負い物）。試合の大きさでも何を積んでいるか読めるよう PACK_SCALE 倍で、決まった場所に載せる:
+  // バギーと装甲車は後ろの上、重機は運転台があるので前の左右。左がサブ、右が装置。サブの背負い物の上が発射口
   let back = 0;
-  let port: THREE.Vector3 | null = null;
+  let port: THREE.Vector3 | null = null,
+    subPack: THREE.Group | null = null;
+  const [px, pz] = PACK_AT[b.frame];
   for (const key of [b.sub, b.device]) {
     const k = backPack(key, R);
     if (!k) continue;
-    const s = back ? 1 : -1;
-    if (b.frame === 'L') add(k, 0.55 * R, top, s * 0.52 * R);
-    else add(k, rear + 0.35 * R, top, s * (b.frame === 'M' ? 0.5 : 0.33) * R);
-    if (key === b.sub) port = k.position.clone().setY(top + 0.4 * R);
+    k.scale.setScalar(PACK_SCALE);
+    add(k, (b.frame === 'L' ? 0 : rear) + px * R, top, (back ? 1 : -1) * pz * R);
+    // バギーは車体が細く、背負い物が幅からはみ出すので、下に荷台の板を敷く（後ろの車輪の上では泥よけに見える、ADR-200）
+    if (b.frame === 'S')
+      add(
+        rbox(0.84 * R, 0.1 * R, 0.84 * R, mat(INK, { rough: 0.6 }), 0.03 * R),
+        k.position.x,
+        top + 0.04 * R,
+        k.position.z,
+      );
+    if (key === b.sub) {
+      port = k.position.clone().setY(top + 0.4 * PACK_SCALE * R);
+      subPack = k;
+    }
     back++;
   }
 
@@ -307,10 +349,10 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   let guardPart: THREE.Group | null = null;
   if (defense === 'guard') {
     guardPart = guardPlate(b.defense, R);
-    // 構えていない間は横に畳んでおく（構えると前に出る。view.ts）
+    // 構えていない間は横に畳んでおく（面を外へ向ける。構えると前に出る。view.ts）
     guardPart.position.set(0.1 * R, y0 + H * 0.6, 0.85 * R);
-    guardPart.rotation.y = Math.PI / 2;
-    guardPart.scale.setScalar(0.6);
+    guardPart.rotation.y = -Math.PI / 2;
+    guardPart.scale.setScalar(0.75);
     body.add(guardPart);
   }
 
@@ -318,11 +360,13 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   const moving: THREE.Object3D[] = [turret, key, ...legs.wheels, ...legs.treads.map((t) => t.cleats), ...fans];
   if (guardPart) moving.push(guardPart);
   if (antenna) moving.push(antenna);
+  if (subPack) moving.push(subPack);
   bake(body, moving);
   bake(turret, antenna ? [barrel, antenna] : [barrel]);
   bake(barrel);
   bake(key);
   if (guardPart) bake(guardPart);
+  if (subPack) bake(subPack);
 
   const muzzles = muzzlesOf(b.main, R);
   return {
@@ -338,6 +382,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     hover,
     muzzles,
     port,
+    subPack,
     paints: [paint, hullPaint],
     guardPart,
     ring,

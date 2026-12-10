@@ -9,15 +9,17 @@
  * 環境変数 SWING_RULES に JSON を渡すと rules に重ねて測る。SWING_DATA はデータ全体に重ねる（案の試し用）。
  * SWING_DUMP にファイル名を渡すと、1 試合ずつの結果を書き出す。
  * SWING_CHIPS='[{"role":"at","if":"jread","do":"focus"}]' は、どの NPC にもそのチップを一番上に足して測る（チップ案の試し用）。
+ * SWING_NPC_CHIPS=ファイル名 は、NPC の名前ごとのチップ（{"ピョンタ":[{"role":"mv","if":"miss","do":"approach"}]}）を一番上に足して測る。
  * SWING_HPMUL='{"ドスコイ":1.1}' は、NPC ごとに耐久を倍にして測る（地力をそろえたときの上限の目安。データは変えない）。
  */
 import { fork } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { battleResult, createBattle, stepBattle } from '@toybot/engine';
 import type { Build, GameData, Role } from '@toybot/types';
+import { flatReport, type Row } from './swing-flat';
 
 const SELF = fileURLToPath(import.meta.url);
 const LEAD = 0.1;
@@ -36,29 +38,18 @@ function merge(a: unknown, b: unknown): unknown {
   return o;
 }
 
-interface Row {
-  st: string;
-  i: number;
-  j: number;
-  win: number;
-  dur: number;
-  ko: boolean;
-  midBehindWon: number; // -1 = 半分の時点で差なし、1 = 負けていた側が勝った、0 = 勝っていた側が勝った
-  deepBehindWon: boolean;
-  changes: number;
-  decided: number; // 0..1
-  winHp: number;
-  readsW: number;
-  readsL: number;
-}
 
 const ADD: { role: Role; if: string; do: string }[] = JSON.parse(process.env.SWING_CHIPS ?? '[]');
 const HPMUL: Record<string, number> = JSON.parse(process.env.SWING_HPMUL ?? '{}');
+const PER: Record<string, typeof ADD> = process.env.SWING_NPC_CHIPS
+  ? JSON.parse(readFileSync(process.env.SWING_NPC_CHIPS, 'utf8'))
+  : {};
 function npc(i: number): Build {
-  const b = NPCS[i];
-  if (!ADD.length) return b;
+  const b = NPCS[i],
+    add = [...ADD, ...(PER[b.name] ?? [])];
+  if (!add.length) return b;
   const chips = { mv: [...b.chips.mv], at: [...b.chips.at], df: [...b.chips.df] };
-  for (const c of [...ADD].reverse()) chips[c.role] = [{ if: c.if, do: c.do }, ...chips[c.role]].slice(0, 6);
+  for (const c of [...add].reverse()) chips[c.role] = [{ if: c.if, do: c.do }, ...chips[c.role]].slice(0, 6);
   return { ...b, chips } as Build;
 }
 
@@ -101,6 +92,7 @@ function one(D: GameData, i: number, j: number, st: string, seed: number): Row {
     winHp: sgn ? Math.max(0, M[w].hp) / M[w].s.hp : 0,
     readsW: sgn ? M[w].reads : 0,
     readsL: sgn ? M[1 - w].reads : 0,
+    m: M.map((x) => [x.shots, x.hits, x.dealt, x.blocked]),
   };
 }
 
@@ -189,6 +181,7 @@ function report(rows: Row[]) {
     ...answers(pair),
     逆転試合の読み勝ち_勝者vs敗者: `${avg(cb.map((r) => r.readsW)).toFixed(2)} / ${avg(cb.map((r) => r.readsL)).toFixed(2)}`,
     全試合の読み勝ち_勝者vs敗者: `${avg(dec.map((r) => r.readsW)).toFixed(2)} / ${avg(dec.map((r) => r.readsL)).toFixed(2)}`,
+    ...flatReport(rows),
   };
   console.log(JSON.stringify(out, null, 1));
   if (process.env.SWING_DUMP) writeFileSync(process.env.SWING_DUMP, JSON.stringify(rows));

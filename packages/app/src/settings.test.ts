@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, sanitizeSettings } from './settings';
+import { DEFAULT_SETTINGS, migrateManual, sanitizeSettings } from './settings';
 
 describe('設定の読み込み', () => {
   it('保存が無い・壊れているときは既定の値', () => {
@@ -13,6 +13,7 @@ describe('設定の読み込み', () => {
         motion: 'on',
         shake: false,
         intent: false,
+        aimGuide: true,
         manual: false,
         manualPicked: true,
         master: 25,
@@ -24,6 +25,7 @@ describe('設定の読み込み', () => {
       motion: 'on',
       shake: false,
       intent: false,
+      aimGuide: true,
       manual: false,
       manualPicked: true,
       master: 25,
@@ -34,9 +36,18 @@ describe('設定の読み込み', () => {
       sanitizeSettings({ quality: 'ultra', motion: 1, shake: 'no', master: 33, bgm: -1, se: '75', extra: true }),
     ).toEqual(DEFAULT_SETTINGS);
   });
-  it('「自分で動かす」は、自分で選んだ値だけを使う（最初の状態が切だった頃の保存は、入に戻す）', () => {
-    expect(sanitizeSettings({ manual: false }).manual).toBe(true);
+  it('「自分で動かす」は既定が切で、自分で選んだ値だけを使う（ADR-210）', () => {
+    expect(sanitizeSettings(null).manual).toBe(false);
+    expect(sanitizeSettings({ manual: true }).manual).toBe(false);
     expect(sanitizeSettings({ manual: false, manualPicked: true }).manual).toBe(false);
     expect(sanitizeSettings({ manual: true, manualPicked: true }).manual).toBe(true);
+  });
+  it('移行: 試合済み・未選択の既存プレイヤーは入を維持し、未試合は切のまま', () => {
+    const base = sanitizeSettings(null);
+    expect(migrateManual(base, 1, false)).toMatchObject({ manual: true, manualPicked: true });
+    expect(migrateManual(base, 0, true)).toMatchObject({ manual: true, manualPicked: true });
+    expect(migrateManual(base, 0, false)).toMatchObject({ manual: false, manualPicked: false });
+    const picked = sanitizeSettings({ manual: false, manualPicked: true });
+    expect(migrateManual(picked, 3, true)).toBe(picked);
   });
 });

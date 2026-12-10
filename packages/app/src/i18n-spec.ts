@@ -16,6 +16,7 @@ export const SPEC = {
   spKb: { ja: '押し返す強さ', en: 'Knockback' },
   spRadius: { ja: '爆発の広さ', en: 'Blast radius' },
   spDelay: { ja: '爆発まで', en: 'Fuse' },
+  spBomblets: { ja: '子爆弾', en: 'Bomblets' },
   spMax: { ja: '置ける数', en: 'Max placed' },
   spLegs: { ja: '足回り', en: 'Legs' },
   spDefense: { ja: '防御', en: 'Defense' },

@@ -8,6 +8,7 @@ import {
   knownTags,
   matchTags,
   profileKeys,
+  soloConds,
   validateProfiles,
 } from './analysis';
 
@@ -37,9 +38,8 @@ describe('パーツの見立て（マスクデータ、ADR-121・132）', () => 
     }
   });
   it('AIチップ1枚ずつの根拠が条件 × 行動のすべてぶんある（条件や行動を足したら npm run parts:profile）', () => {
-    const want = Object.keys(GAME_DATA.actions).flatMap((a) =>
-      Object.keys(GAME_DATA.conditions).map((c) => `${c}>${a}`),
-    );
+    // チーム向けの条件は 1 対 1 では成り立たないので、ここには入らない（soloConds）
+    const want = Object.keys(GAME_DATA.actions).flatMap((a) => soloConds(GAME_DATA).map((c) => `${c}>${a}`));
     expect(Object.keys(CHIP_EVIDENCE.chips).sort()).toEqual(want.sort());
   });
 });

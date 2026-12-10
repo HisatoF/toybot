@@ -7,6 +7,7 @@ import type { Build, League } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { PortraitMaker, SIDE } from '@toybot/render';
 import { frameName, leagueName, npcName, t } from './i18n';
+import type { StarView } from './star-view';
 
 /** ガレージの下に出す次の試合（リーグの何人目か、制覇後はフリー対戦） */
 export interface NextMatch {
@@ -17,6 +18,8 @@ export interface NextMatch {
   beaten: number;
   /** 前回この相手に負けた */
   retry: boolean;
+  /** 星のリーグ（ADR-217）なら、その様子（star-board.ts） */
+  stars?: StarView;
 }
 
 function h(tag: string, cls = '', text = ''): HTMLElement {

@@ -15,21 +15,38 @@ export type FrameSize = 'S' | 'M' | 'L';
 /** パーツの差し込み口 */
 export type Slot = 'main' | 'sub' | 'device' | 'legs' | 'defense';
 export const SLOTS: readonly Slot[] = ['main', 'sub', 'device', 'legs', 'defense'];
-
 /** チップの役割。移動・攻撃・防御（ADR-048） */
 export type Role = 'mv' | 'at' | 'df';
 export const ROLES: readonly Role[] = ['mv', 'at', 'df'];
-
 export type StageKey = string;
 export type PartKey = string;
 export type ConditionKey = string;
 export type { ShrinkRule } from './shrink';
+export type { StarRule, StarTask, StarBonus } from './stars';
+import type { StarRule, StarBonus } from './stars';
+export type { CraftCost, CraftRule } from './craft';
+import type { CraftRule } from './craft';
 import type { FacingRule } from './facing';
 export type { FacingRule } from './facing';
 import type { PushRule } from './push';
 export type { PushRule } from './push';
 export type { CounterRule } from './counter';
 export type { PaceRule } from './pace';
+export type { DriveRule } from './drive';
+import type { BurnRule, BurnSpec } from './burn';
+import type { KaiPartFields } from './kai';
+import type { PredictRule } from './predict';
+import type { RankSeasonRule } from './rank-season';
+export type { RankSeasonRule } from './rank-season';
+export type { PredictRule, PredictTitle } from './predict';
+export type { KaiPartFields } from './kai';
+export type { BurnRule, BurnSpec } from './burn';
+import type { BombletSpec } from './bomblets';
+export type { BombletSpec } from './bomblets';
+export type { Trait } from './trait';
+export { SITU_DEFAULT, type SituRule } from './situ';
+import type { AimChip } from './team';
+export { AIM_KEYS, AIM_MAX, TEAM_DEFAULT, type AimChip, type AimKey, type TeamRule } from './team';
 export type ActionKey = string;
 
 /** 着地の衝撃波を伴うジャンプ */
@@ -102,7 +119,7 @@ export interface ShotSpec {
  * パーツ1つ。差し込み口ごとに使う項目が違うので、項目はほぼすべて任意。
  * 共通: name / w（重量）/ o（出力）/ fit（相性の良い大きさ）/ bonus（相性ボーナスで上書きする値）
  */
-export interface Part {
+export interface Part extends KaiPartFields {
   name: string;
   w: number;
   o: number;
@@ -120,6 +137,8 @@ export interface Part {
   dmg?: number;
   cd?: number;
   aim?: number;
+  /** 撃てる向きの広さ（度、砲の向きからの許容半角。ADR-211）。未指定は rules.facing.arc。近接主武器の未指定はその2倍 */
+  arc?: number;
   bounce?: number;
   beam?: boolean;
   melee?: boolean;
@@ -130,7 +149,14 @@ export interface Part {
   kb?: number;
   lwind?: number;
   spread?: number;
-  radius?: number; // ここから sub
+  radius?: number; // ここから sub（主武器に付けると、山なりの砲撃になる。ADR-208）
+  /** 山なりの一斉砲撃（主武器、ADR-208）: 1 回に落とす弾の数と、狙った所からの散らばりの半径 */
+  salvo?: number;
+  scatter?: number;
+  /** 着弾した所を燃やす（爆発する弾・爆弾に付ける。ADR-208） */
+  burn?: BurnSpec;
+  /** 爆発した所から子爆弾をばらまく（クラスター爆弾、ADR-209） */
+  bomblets?: BombletSpec;
   delay?: number;
   slow?: number;
   pull?: number;
@@ -192,7 +218,7 @@ export interface Chassis {
 
 export interface ConditionDef {
   name: string;
-  /** 分類（基本・自分・相手・位置・読む） */
+  /** 分類（基本・自分・相手・位置・読む・流れ・チーム）。「チーム」はチーム戦でだけ成り立つ */
   g: string;
   /** 試作の値段（使っていない。店の値段は shop.json） */
   price?: number;
@@ -240,6 +266,8 @@ export interface Build {
   specialSub?: SpecialKey;
   /** パーツに付いたエンチャント。差し込み口ごとに2〜3枠（ADR-131）。ないときは今までと同じ結果 */
   ench?: Partial<Record<Slot, Ench[]>>;
+  /** チーム戦の狙いの札（ADR-201）。上から順に見る。ないとき・1 対 1 では、今までと同じ結果 */
+  aims?: AimChip[];
 }
 
 /** 能力の強化で伸びる数値（威力・射程・再使用待ちの短さ） */
@@ -272,6 +300,8 @@ export interface League {
    * hisato:「リーグに関しては、リーグごとにステージ固定で良いと思う。ランクマッチなどはランダム（または期間指定）」
    */
   stage: StageKey;
+  /** 星のリーグ（ADR-217、stars.ts）。なければ前から順の勝ち抜き（ADR-103） */
+  stars?: StarRule;
 }
 
 /** 店の品物1つ（ADR-097）。league のリーグに上がると店に並ぶ。値段 0 は最初から持っている */
@@ -280,6 +310,8 @@ export interface ShopItem {
   league: number;
   /** 癖パーツ（ADR-109）: このリーグを勝ち抜くともらえる。店には並ばない */
   reward?: number;
+  /** 予想専用の癖パーツ（ADR-222）: 予想ポイントで交換する。店には並ばない */
+  points?: number;
 }
 
 /**
@@ -288,35 +320,22 @@ export interface ShopItem {
  */
 export interface Shop {
   startMoney: number;
-  prize: { league: number[]; free: number[] };
+  /** star = 星のリーグで星 1 つのコイン（ADR-217） */
+  prize: { league: number[]; free: number[]; star?: number[] };
+  starBonus?: StarBonus;
+  /** ランクマッチで勝ってコインがもらえる、1 日の回数（ADR-221。額はフリー対戦と同じ）。なければ 0 */
+  rankCoinsPerDay?: number;
+  /** 勝敗予想の予想ポイント（ADR-222）: 当てたときの最低 base と最高 max */
+  predict?: PredictRule;
+  /** ランクマッチの季節と勲章（ADR-221） */
+  rankSeason?: RankSeasonRule;
+  /** 見た目の品（ADR-222・223）。「pat.なみ」「em.肉球」の形の名前と、コインの値段 price か予想ポイント points。ここにない模様・エンブレムは最初から使える */
+  looks?: Record<string, { price?: number; points?: number }>;
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
   craft?: CraftRule;
   /** 特殊チップの副を引く値段（コイン。最初の 1 回も引き直しも同じ）。古いデータにはない */
   specialRoll?: number;
-}
-
-/** 払う額（コインとかけら） */
-export interface CraftCost {
-  coins: number;
-  shards: number;
-}
-
-/**
- * エンチャントの決まり（ADR-131）。拾い物を分解すると癖1つにつき scrapPerQuirk 個のかけら。
- * 枠の数は進みで開く: slotLeagues[i] のリーグに着いたら i+1 枠目が使える（どの拾い物も同じ。最初は0）。
- * cost は1回の値段で、かけるたびに固定していない枠を全部引き直す。
- * 枠を固定するには1枠につき「固定の印」を1つ使う（ランキングの報酬などで配る）。
- * weights は抽選の重み。能力の強化の割合は statMin〜statMax（引きの差が出る）。癖はエンチャント込みで maxQuirks まで
- */
-export interface CraftRule {
-  scrapPerQuirk: number;
-  slotLeagues: number[];
-  cost: CraftCost;
-  weights: { stat: number; quirk: number; plus: number };
-  statMin: number;
-  statMax: number;
-  maxQuirks: number;
 }
 
 export interface Rules {
@@ -331,7 +350,7 @@ export interface Rules {
   /** 賭け試合の胴元の取り分 */
   betTake: number;
   /** 動き方（ADR-115） */
-  motion: MotionRules;
+  motion: MotionRules & { steady?: import('./steady').SteadyRule }; // steady = ウロウロを抑える（ADR-188）
   /** 弾を撃つとき、相手の動きをどれだけ先読みして狙うか（0 = 今いる所、1 = 当たる時に居る所） */
   lead?: number;
   /** エンチャント（ADR-131）。plus = 癖の強化の倍率、useOutput なら能力・癖の強化は1枠 o・癖の追加はその癖の出力を使う */
@@ -343,10 +362,14 @@ export interface Rules {
    * 網や妨害で回避を読み返す手を作るため。無しなら回避は何でもかわす
    */
   dodgeThrough?: ('net' | 'hack' | 'splash')[];
+  /** 燃える地面（ADR-208）。無しなら燃えない */
+  burn?: BurnRule;
   /** 網やワイヤーで鈍っている間は回避ダッシュを出せない（ADR-143）。無しなら出せる */
   slowNoDodge?: boolean;
   /** 読みの時機（ADR-172）: 「敵が溜め中」を、溜めた攻撃が届き終えるまで成り立たせる。回避は届く dodgeAt 秒前まで待つ */
   readThreat?: { dodgeAt: number };
+  /** 光線（beam）の狙いが止まる発射の何秒前か。それまで狙いは相手を追い、光線は砲の向きへ出る（ADR-214）。無しなら溜め始めで止まる */
+  beamLock?: number;
   /**
    * 跳び込み（ADR-144）：敵が射程外のとき、ジャンプの届く距離を越えていても跳べる。
    * 跳ぶ距離はふだんの mul 倍まで伸び、次に跳べるまでの待ちは cd 倍になる。無しなら届く距離の内でしか跳べない
@@ -377,13 +400,16 @@ export interface Rules {
    * throw = 打ち上げ（掬い上げ）で相手が飛ぶ距離: base ×（打ち上げた側の重さ ÷ 相手の重さ。min〜max に収める）。向きは打ち上げた側から離れる向き。
    *   打ち上げた側が軽いときは、反動で自分が下がる（base × recoil ×（重さの比の逆数 − 1））。ばね床は重さ refWeight の物として数え、反動はない
    * 押し出し用の弾（スーパーボール）は、パーツの kb（決まった距離を押す）で持つ。対空の武器は押さない（浮いている相手への特攻＝傷が増えるだけ）。
-   * hisato:「例えば対空するようなパーツ、相手を弾く弾、相手を浮かす時に重量差などに応じて、方向/距離が変わるなど」
-   *        「対空バルカンは、対空時の敵にヒットした場合に特攻的にダメージが入る武装のイメージ。押し出し用の武装は別で用意したほうがいい」
+   * hisato:「例えば対空するようなパーツ、相手を弾く弾、相手を浮かす時に重量差などに応じて、方向/距離が変わるなど」「対空バルカンは、対空時の敵にヒットした場合に特攻的にダメージが入る武装のイメージ。押し出し用の武装は別で用意したほうがいい」
    */
   facing?: FacingRule; // 向きと背後（ADR-169）
+  body?: import('./body').BodyRule; // 物としての本来の動き（ADR-229）
   push?: PushRule; // 押し込みと壁ばさみ（ADR-171）
   counter?: import('./counter').CounterRule; // 撃ち返し（ADR-174）
   pace?: import('./pace').PaceRule; // 動きの緩急（ADR-175）
+  drive?: import('./drive').DriveRule; // 車体の向きとバック（ADR-205）
+  situ?: Partial<import('./situ').SituRule>; // 試合の流れを読む条件の線（ADR-187）
+  team?: Partial<import('./team').TeamRule>; // チーム向けの条件の線（ADR-201）
   ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。
@@ -464,36 +490,10 @@ export interface GameData {
 /** 勝者。0 = 先手（A）、1 = 後手（B）、-1 = 引き分け */
 export type Winner = 0 | 1 | -1;
 
-/**
- * 対戦記録の1フレーム（試作の形のまま）。
- * a/b はマシンの状態の配列、そのほかは設置物・弾など。描画（render）はこれだけを見て再生する。
- */
-export interface FrameRecord {
-  a: unknown[];
-  b: unknown[];
-  m: unknown[];
-  tu: unknown[];
-  bo: unknown[];
-  cf: unknown[];
-  pr: unknown[];
-  mg: unknown[];
-  /** おとり人形 [x, y, 持ち主, 残り秒数]。置いたときだけ入る */
-  dc?: unknown[];
-  /** 衝撃で動く障害物の今の位置（障害物の番号, x, y を、動く物の数だけ並べる）。動く物のあるステージだけ入る */
-  ob?: number[];
-  /** 壊れる障害物の残りの耐久の割合（障害物の番号, 0〜1 を、壊れる物の数だけ並べる。0 = 壊れた）。壊れる物のあるステージだけ入る（ADR-181） */
-  hp?: number[];
-}
-
-/** 対戦中の出来事（命中・読み勝ち・発射など） */
-export interface BattleEvent {
-  f: number;
-  from: number;
-  [k: string]: unknown;
-}
-
 // パーツの見立て（マスクデータ）と強さの分析の型（ADR-121・132）・癖と特殊チップ・ステージ・世界大会の型
 export * from './analysis';
 export * from './quirk';
 export * from './stage';
 export * from './cup';
+export * from './frames';
+export * from './tech';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA, NPCS, PRESETS } from '@toybot/data';
 import { stats } from '@toybot/engine';
-import { NEED_SHORT, actUsable, lackingActs, needName } from './tactics-needs';
+import { NEED_SHORT, actUsable, deviceWithoutPlaceChip, lackingActs, needName } from './tactics-needs';
 
 const D = GAME_DATA;
 
@@ -51,5 +51,16 @@ describe('作戦が、今の構成のパーツで使えるか', () => {
     expect(need.filter((k) => !NEED_SHORT[k])).toEqual([]);
     expect(needName(D, 'guard', false)).toBe('盾');
     expect(needName(D, 'guard', true)).toBe('Shield');
+  });
+});
+
+describe('装置と設置チップ（ADR-212）', () => {
+  it('装置を付けていて設置チップがなければ、置かれない構成として分かる', () => {
+    const noChip = { ...DEFAULT_BUILD.chips, at: [] };
+    expect(deviceWithoutPlaceChip(D, 'decoy', noChip)).toBe(true);
+    expect(deviceWithoutPlaceChip(D, 'mine', noChip)).toBe(true);
+    expect(deviceWithoutPlaceChip(D, 'none', noChip)).toBe(false);
+    const withChip = { ...DEFAULT_BUILD.chips, at: [{ if: 'always', do: 'place' }] };
+    expect(deviceWithoutPlaceChip(D, 'decoy', withChip)).toBe(false);
   });
 });

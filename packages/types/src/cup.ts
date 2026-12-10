@@ -35,7 +35,7 @@ export type CupMedal = 'gold' | 'silver' | 'bronze' | 'star' | 'entry';
 export interface Prize {
   coins: number;
   shards: number;
-  /** エンチャントの固定の印（ADR-131） */
+  /** エンチャントの固定シール（ADR-131） */
   locks: number;
   /** 癖付きのパーツ（サーバーが抽選） */
   loot: number;

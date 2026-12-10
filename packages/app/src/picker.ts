@@ -9,20 +9,33 @@
  * - まだ並んでいない物は「これから並ぶ」にたたむ（触れると数値の増減は見える）
  */
 import type { Build } from '@toybot/types';
-import { GAME_DATA } from '@toybot/data';
+import { GAME_DATA, traitsOf } from '@toybot/data';
 import { comboOf, stats } from '@toybot/engine';
 import { equipLoot, equipPlain, wearing, type Loot } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
 import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
 import { partIcon, partKind } from './part-icons';
 import { keyLabel } from './stat-icons';
-import { arrange, cycleSort, isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
+import { arrange, flipSort, nextSort, sortOf } from './list-prefs';
+import { isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
 import { detailSheet, type Entry, type Num } from './part-detail';
 import { armAxes, armRows, chassisRows, numAxes } from './part-spec';
 import { shopTiles } from './shop-tiles';
+import { traitRoom, traitTags } from './trait-ui';
 import { unlockTag } from './unlock-tag';
 import { armNums, cell, chassisNums, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
-import { actionName, chassisName, comboName, descText, frameName, partName, quirkText, t, type UiKey } from './i18n';
+import {
+  actionName,
+  chassisName,
+  comboName,
+  chassisDesc,
+  partDesc,
+  frameName,
+  partName,
+  quirkText,
+  t,
+  type UiKey,
+} from './i18n';
 
 function h(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -121,10 +134,11 @@ export class PartPicker {
           nums: compare(chassisNums(s), baseNums),
           cost: [],
           lines: [
-            descText(c.d),
+            chassisDesc(k, c.d),
             acts.length ? `${t('acts')}: ${acts.join('・')}` : '',
             s.armor > 0 ? t('armorHelp') : '',
           ],
+          traits: [...traitsOf('legs', lg), ...traitsOf('defense', df)],
           warn: k === cur ? null : warnOf(s),
           patch,
           rows: () => chassisRows(c.frame, c.legs, c.defense),
@@ -143,7 +157,8 @@ export class PartPicker {
     if (this.shopMode) return this.shopList(sale, later, CHASSIS_COLS, false);
     const out: HTMLElement[] = [this.listBar(null, CHASSIS_COLS)];
     for (const z of new Set(all.filter(([, e]) => e.state === 'owned').map(([n]) => n))) {
-      const g = arrange(all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e));
+      const own = all.filter(([n, e]) => n === z && e.state === 'owned').map(([, e]) => e);
+      const g = arrange(own, CHASSIS_COLS);
       out.push(this.head(z, g.length), ...g.map((e) => this.row(e, CHASSIS_COLS, false)));
     }
     return out;
@@ -163,7 +178,7 @@ export class PartPicker {
       const on = worn && b[slot] === k;
       const patch = equipPlain(b, slot, k);
       const s = on ? cur : stats(GAME_DATA, { ...b, ...patch });
-      const lines = [descText(part.d)];
+      const lines = [partDesc(k, part.d)];
       if (part.act) lines.push(`${t('acts')}: ${actionName(part.act, GAME_DATA.actions[part.act]?.name ?? part.act)}`);
       items.push(
         this.shopEntry(`${slot}.${k}`, {
@@ -180,6 +195,7 @@ export class PartPicker {
                 ],
           lines,
           fit: part.fit ? { text: `${part.fit}${t('fit')}`, hit: part.fit === b.frame } : undefined,
+          traits: traitsOf(slot, part),
           arm: true,
           warn: on ? null : warnOf(s),
           patch,
@@ -195,7 +211,9 @@ export class PartPicker {
 
     scaleBars([...items, ...quirky], cols);
     this.pickOpen([...items, ...quirky]);
-    const plain = arrange(items.filter((e) => e.state === 'owned'));
+    // 並べ替えの札があるのは持ち物の一覧だけ。店の品は、店の並びのまま
+    const own = items.filter((e) => e.state === 'owned');
+    const plain = arrange(own, cols);
     const sale = arrange(items.filter((e) => e.state === 'sale'));
     const later = arrange(items.filter((e) => e.state === 'locked'));
 
@@ -213,7 +231,7 @@ export class PartPicker {
       extra.append(shardBadge(this.g.shop.shards()));
       if (this.g.shop.locks()) extra.append(lockBadge(this.g.shop.locks()));
       head.querySelector('.pname')!.append(extra);
-      out.push(head, ...arrange(quirky).map((e) => this.row(e, cols, true)));
+      out.push(head, ...arrange(quirky, cols).map((e) => this.row(e, cols, true)));
     }
     if (!prefs.cats.plain && !(prefs.cats.quirk && quirky.length)) out.push(h('p', 'pempty', t('catNone')));
     return out;
@@ -297,7 +315,8 @@ export class PartPicker {
       );
       if (combo) out.push(h('span', 'ptag combo', `✦${comboName(combo.name)}`));
       for (const e of l.ench ?? []) if (e.k === 'stat') out.push(enchTag(e));
-      return out;
+      // 挙動のタグは、癖の札の残りの幅にだけ出す（行を 1 段に保つ）
+      return [...out, ...traitTags(traitsOf(slot, part), traitRoom(true, false, !on && !!warnOf(s)), out)];
     };
     const out = part.o + l.opts.reduce((n, q) => n + (GAME_DATA.quirks?.[q]?.o ?? 0), 0) + enchOutput(l);
     return {
@@ -311,7 +330,8 @@ export class PartPicker {
         { k: 'weight', txt: String(part.w), v: part.w },
         { k: 'output', txt: String(out), v: out },
       ],
-      lines: [descText(part.d)],
+      lines: [partDesc(l.part, part.d)],
+      traits: traitsOf(slot, part),
       arm: true,
       tags,
       warn: on ? null : warnOf(s),
@@ -331,7 +351,7 @@ export class PartPicker {
     const { shop } = this.g;
     const st = shop.state(id);
     const state: Entry['state'] = st === 'owned' ? 'owned' : st === 'locked' || st === 'reward' ? 'locked' : 'sale';
-    const tags = () => {
+    const tags = (sheet?: boolean) => {
       const out: HTMLElement[] = [];
       if (st === 'locked' || st === 'reward') {
         out.push(unlockTag(shop, id));
@@ -340,6 +360,7 @@ export class PartPicker {
         out.push(h('span', 'ptag price', `${shop.price(id)} ${t('coins')}`));
       }
       if (o.fit) out.push(h('span', 'fit' + (o.fit.hit ? ' hit' : ''), o.fit.text));
+      if (!sheet) out.push(...traitTags(o.traits ?? [], traitRoom(!!o.fit, !!o.fit, !!o.warn)));
       return out;
     };
     const onRow = () => (state === 'owned' ? this.g.set(o.patch) : this.toggle(id));
@@ -377,24 +398,28 @@ export class PartPicker {
 
   /**
    * 一覧のいちばん上の帯: 左に「癖なし・癖あり」の出す・隠す（武装だけ）、右に並べ替え。
-   * 並べ替えは、印と言葉の札を押すたびに 良い順 → 逆順 → 元の順（今の並べ方に▼▲）
+   * 並べ替えは札 2 つ: 項目の札（押すたびに次の項目へ）と、向きの札（▼ 良い順 ⇄ ▲ 逆順）。いつもどれかの項目で並ぶ
    */
   private listBar(left: HTMLElement | null, cols: UiKey[]): HTMLElement {
     const bar = h('div', 'plistbar');
     const sort = h('div', 'psort');
     sort.append(h('span', 'pslabel', t('sortLabel')));
-    for (const k of cols) {
-      const on = prefs.sort?.k === k;
-      const c = h('button', 'pcol' + (on ? ' sorted' + (prefs.sort!.rev ? ' rev' : '') : '')) as HTMLButtonElement;
-      c.append(keyLabel(k, t(k), false, 14));
-      c.title = t('sortBy');
-      c.setAttribute('aria-pressed', String(on));
-      c.onclick = () => {
-        cycleSort(k);
-        this.g.render();
-      };
-      sort.append(c);
-    }
+    const cur = sortOf(cols)!;
+    // 押したあとも同じ札に焦点を残す（キーボード・パッドで続けて押せる）
+    const press = (cls: string, fn: (cols: UiKey[]) => void) => () => {
+      fn(cols);
+      this.g.render();
+      document.querySelector<HTMLElement>(`.psort .${cls}`)?.focus({ preventScroll: true });
+    };
+    const key = h('button', 'pcol pskey') as HTMLButtonElement;
+    key.append(keyLabel(cur.k as UiKey, t(cur.k as UiKey), false, 14));
+    key.title = t('sortBy');
+    key.onclick = press('pskey', nextSort);
+    const dir = h('button', 'pcol psdir', cur.rev ? '▲' : '▼') as HTMLButtonElement;
+    dir.title = t(cur.rev ? 'sortRev' : 'sortBest');
+    dir.setAttribute('aria-label', dir.title);
+    dir.onclick = press('psdir', flipSort);
+    sort.append(key, dir);
     if (left) bar.append(left);
     bar.append(sort);
     return bar;
