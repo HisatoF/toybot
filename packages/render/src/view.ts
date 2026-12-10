@@ -39,7 +39,7 @@ export interface Match {
   win: Winner;
   /** 終盤に場が縮む規則（ステージの shrink、ADR-167）。無ければ柵を描かない */
   shrink?: ShrinkRule;
-  /** 開発用の主武器の向きのガイドの形（builds と同じ並び、ADR-227）。無ければ出さない */
+  /** 開発用の主武器の向きのガイドの形（builds と同じ並び、ADR-228）。無ければ出さない */
   guides?: AimGuideSpec[];
 }
 
@@ -105,7 +105,7 @@ export class BattleView {
   shakeScale = 1;
   /** 足元に動きの向きの印を出すか（設定） */
   showIntent = true;
-  /** 開発用: 主武器が向いている方向のガイドを出すか（設定・?dev=1、ADR-227） */
+  /** 開発用: 主武器が向いている方向のガイドを出すか（設定・?dev=1、ADR-228） */
   showAimGuide = false;
   private guides: (AimGuide | null)[] = [];
   private pose: Pose[][] = [];

@@ -99,7 +99,7 @@ function readPops(): void {
   }
 }
 
-/** 開発用の主武器の向きのガイド（ADR-227）: 扇の内（黄）と外（灰）を上から見た図で並べる */
+/** 開発用の主武器の向きのガイド（ADR-228）: 扇の内（黄）と外（灰）を上から見た図で並べる */
 function aimGuide(): void {
   const root = $('dsAimGuide');
   const one = (ok: boolean, foeDeg: number, label: string) => {

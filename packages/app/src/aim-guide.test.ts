@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { aimGuideSpec } from './aim-guide';
 
-describe('主武器の向きのガイドの形（ADR-227）', () => {
+describe('主武器の向きのガイドの形（ADR-228）', () => {
   it('近接主武器は発射角が射撃の2倍で、届く距離は相手の半径を描画で足す', () => {
     const drill = NPCS.find((n) => n.main === 'drill')!;
     const g = aimGuideSpec(drill);

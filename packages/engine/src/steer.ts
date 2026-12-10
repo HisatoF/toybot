@@ -79,7 +79,7 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
       if (MO.detour) [vx, vy] = detour(ctx, me, en, ux, uy);
     } else if (MO.closeDrift) {
       // くっついたら押し合って止まらず、相手の周りを横へ回る（張り付いたまま同じ踏み込みを繰り返さない。ADR-128）
-      // 近接主武器は、自分の腕が相手へ向いている間だけ回る（腕より速く回って、腕が相手から外れたまま張り付かない。ADR-227）
+      // 近接主武器は、自分の腕が相手へ向いている間だけ回る（腕より速く回って、腕が相手から外れたまま張り付かない。ADR-228）
       const k = MO.closeDrift * armFollow(ctx, me, ux, uy);
       vx = -uy * me.dir * k;
       vy = ux * me.dir * k;
@@ -224,7 +224,7 @@ export function escapeWall(
 }
 
 /**
- * くっついて回る速さの倍率（ADR-227）。近接主武器で、腕（砲の向き）が相手から rules.facing.armWait 度の内なら 1、
+ * くっついて回る速さの倍率（ADR-228）。近接主武器で、腕（砲の向き）が相手から rules.facing.armWait 度の内なら 1、
  * その 2 倍の角度で 0（回るのを止めて、腕が向き直るのを待つ）。規則がない・近接でない・向きの規則がないときは 1
  */
 function armFollow(ctx: World, me: Machine, ux: number, uy: number): number {
