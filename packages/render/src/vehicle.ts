@@ -59,6 +59,8 @@ export interface VehicleRig {
   muzzles: THREE.Vector3[];
   /** サブ武器の発射口（車体から見た位置。背負い物の上）。なければ null */
   port: THREE.Vector3 | null;
+  /** サブ武器の背負い物（回転台に載っていて、記録の sface の向きへ回る。ADR-229）。なければ null */
+  subPack: THREE.Group | null;
   /** 被弾・溜めで光らせる塗りの材質（砲塔など単色の所と、模様を刷った車体） */
   paints: THREE.MeshStandardMaterial[];
   /** 構えで前に出す盾・反射板 */
@@ -269,7 +271,8 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   // サブ・装置（背負い物）。試合の大きさでも何を積んでいるか読めるよう PACK_SCALE 倍で、決まった場所に載せる:
   // バギーと装甲車は後ろの上、重機は運転台があるので前の左右。左がサブ、右が装置。サブの背負い物の上が発射口
   let back = 0;
-  let port: THREE.Vector3 | null = null;
+  let port: THREE.Vector3 | null = null,
+    subPack: THREE.Group | null = null;
   const [px, pz] = PACK_AT[b.frame];
   for (const key of [b.sub, b.device]) {
     const k = backPack(key, R);
@@ -284,7 +287,10 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
         top + 0.04 * R,
         k.position.z,
       );
-    if (key === b.sub) port = k.position.clone().setY(top + 0.4 * PACK_SCALE * R);
+    if (key === b.sub) {
+      port = k.position.clone().setY(top + 0.4 * PACK_SCALE * R);
+      subPack = k;
+    }
     back++;
   }
 
@@ -354,11 +360,13 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   const moving: THREE.Object3D[] = [turret, key, ...legs.wheels, ...legs.treads.map((t) => t.cleats), ...fans];
   if (guardPart) moving.push(guardPart);
   if (antenna) moving.push(antenna);
+  if (subPack) moving.push(subPack);
   bake(body, moving);
   bake(turret, antenna ? [barrel, antenna] : [barrel]);
   bake(barrel);
   bake(key);
   if (guardPart) bake(guardPart);
+  if (subPack) bake(subPack);
 
   const muzzles = muzzlesOf(b.main, R);
   return {
@@ -374,6 +382,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     hover,
     muzzles,
     port,
+    subPack,
     paints: [paint, hullPaint],
     guardPart,
     ring,

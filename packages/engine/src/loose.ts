@@ -2,11 +2,13 @@
 // hisato:「世界観を踏まえて、エリア内の障害物は文房具などにした方が良いと思う。物によっては衝撃で動く物とかあってもよい」
 // - 動くのは、データで重さ（props の mass）が付いた物だけ。重さのない物は今までどおり動かない
 // - 動かす物: マシンの体当たり（押す）・爆発（弾の爆風・爆弾・地雷・着地の衝撃）・弾が当たった勢い
-// - 滑って、摩擦で止まる。壁・ほかの障害物・マシンにはめり込まない（マシンを押し返すことはしない）
+// - 滑って、摩擦で止まる。壁・ほかの障害物・マシンにはめり込まない。
+//   物としての本来の動き（ADR-229）では、滑ってきた物はマシンを押し、マシンが押す強さはマシンの重さで変わる
 // - 位置は ctx.obs の中の値を書き換える。見通し・弾・隠れる・ぶつかりは ctx.obs を読むので、動いた先でそのまま効く
 import type { Obstacle } from '@toybot/types';
 import { clamp } from './geometry';
-import type { Loose } from './state';
+import { planted } from './kai';
+import type { Loose, Machine } from './state';
 import type { World } from './world';
 
 /** 向き (ux, uy) へ、少なくとも speed ÷ 重さ の速さで滑らせる（押し続けても速さは積み上がらない） */
@@ -18,11 +20,17 @@ function slide(ctx: World, L: Loose, ux: number, uy: number, speed: number): voi
   L.vy += uy * (want - now);
 }
 
-/** マシンが障害物 o に体でぶつかった: 動く物なら、マシンが向かってきた速さ（into。px/秒）に応じて、向き (ux, uy) へ押す */
-export function shoveProp(ctx: World, o: Obstacle, ux: number, uy: number, into: number): void {
+/**
+ * マシンが障害物 o に体でぶつかった: 動く物なら、マシンが向かってきた速さ（into。px/秒）に応じて、向き (ux, uy) へ押す。
+ * heavy = マシンの重さの倍率（重いほど強く押す。ADR-229。決まりがなければ 1）
+ */
+export function shoveProp(ctx: World, o: Obstacle, ux: number, uy: number, into: number, heavy = 1): void {
   const L = ctx.loose.find((x) => x.o === o);
-  if (L && into > 0) slide(ctx, L, ux, uy, into * ctx.looseRule!.push);
+  if (L && into > 0) slide(ctx, L, ux, uy, into * ctx.looseRule!.push * heavy);
 }
+
+/** 滑ってきた物がマシンに当たったときに、マシンへ渡す速さの割合（物の重さ 1 あたり。ADR-229） */
+const HIT_SHARE = 0.5;
 
 /** 爆発: 中心 (x, y)・半径 rad の中にある動く物を、中心から外へ飛ばす（近いほど強い） */
 export function blastProps(ctx: World, x: number, y: number, rad: number): void {
@@ -60,7 +68,7 @@ export function moveProps(ctx: World): void {
     o[0] = clamp(o[0], r, 600 - r);
     o[1] = clamp(o[1], r, 600 - r);
     // ほかの障害物・マシン: 重なったら、動く物の側が外へ出る
-    const out = (cx: number, cy: number, cr: number) => {
+    const out = (cx: number, cy: number, cr: number, m?: Machine) => {
       const dx = o[0] - cx,
         dy = o[1] - cy,
         d = Math.hypot(dx, dy) || 1;
@@ -73,10 +81,17 @@ export function moveProps(ctx: World): void {
       if (into < 0) {
         L.vx -= into * ux;
         L.vy -= into * uy;
+        // 滑ってきた物はマシンを押す（ADR-229）: 物の重さとマシンの重さで渡す速さが変わる。押されない車体・止まったアンカーは動かない
+        const K = ctx.motion.knock;
+        if (m && ctx.body && K && !m.s.noKB && !planted(m)) {
+          const v = -into * HIT_SHARE * L.mass * clamp(K.refWeight / Math.max(1, m.s.weight), K.minMul, K.maxMul);
+          m.kbx -= ux * v;
+          m.kby -= uy * v;
+        }
       }
     };
     for (const q of obs) if (q !== o) out(q[0], q[1], q[2]);
-    for (const m of M) if (!(m.airT > 0) && !(ctx.team && m.hp <= 0)) out(m.x, m.y, m.s.r);
+    for (const m of M) if (!(m.airT > 0) && !(ctx.team && m.hp <= 0)) out(m.x, m.y, m.s.r, m);
     o[0] = clamp(o[0], r, 600 - r);
     o[1] = clamp(o[1], r, 600 - r);
   }

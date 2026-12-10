@@ -313,6 +313,14 @@ function legTrim(
       const dark = rbox(0.02 * R, 0.2 * R, 0.16 * R, mat(INK), 0.01 * R);
       dark.castShadow = false;
       put(dark, sx + 0.29 * R, sy, sz);
+      // 横向きの小さな噴射口（回避ダッシュはこれで車体の真横へ出る。ADR-229）: 取り入れ口の後ろ、横の面から外へ開く
+      const side = cyl(0.09 * R, 0.15 * R, 0.2 * R, 10, chrome(METAL, 0.35));
+      side.rotation.x = (s * Math.PI) / 2;
+      put(side, sx - 0.42 * R, sy, sz + s * 0.12 * R);
+      const sideGlow = cyl(0.12 * R, 0.12 * R, 0.02 * R, 10, fire);
+      sideGlow.rotation.x = Math.PI / 2;
+      sideGlow.castShadow = false;
+      put(sideGlow, sx - 0.42 * R, sy, sz + s * 0.21 * R);
     }
   }
 }

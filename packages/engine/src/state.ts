@@ -84,6 +84,8 @@ export interface Machine {
   face?: number;
   /** 車体の向き（ラジアン、atan2(dy, dx)）。rules.drive があるときだけ持つ（ADR-205） */
   head?: number;
+  /** 背負い物（サブ武器）の回転台の向き。rules.body.subTurret があるときだけ持つ（ADR-229） */
+  sface?: number;
   /** 車体の後ろへ行きたい向きが続いている秒数（バックの長さ）と、車体を回し始めたときの回る向き */
   backT?: number;
   backSide?: number;
@@ -243,6 +245,8 @@ export interface Turret extends Placed {
   life: number;
   cd: number;
   dv: ResolvedPart;
+  /** 砲の向き（rules.body.turretTurn があるときだけ。ADR-229） */
+  face?: number;
 }
 
 /** 時間差で落ちる・爆発するもの（ボム・上空攻撃） */

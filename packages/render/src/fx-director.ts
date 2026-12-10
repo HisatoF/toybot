@@ -235,7 +235,7 @@ export function drawEffects(S: FxScene): FxOut {
       for (const tu of S.frames[S.i].tu as number[][]) {
         if (tu[2] !== e.from) continue;
         const near = nearFoe(S.snaps, e.from, tu[0], tu[1]);
-        const an = Math.atan2(near.y - tu[1], near.x - tu[0]);
+        const an = tu[3] ?? Math.atan2(near.y - tu[1], near.x - tu[0]);
         const gx = tu[0] + Math.cos(an) * 15,
           gy = tu[1] + Math.sin(an) * 15;
         if (a < 1) X.glow(gx, gy, 12, 20 * (1 - a * 0.5), '#FFF6C8', 1 - a);

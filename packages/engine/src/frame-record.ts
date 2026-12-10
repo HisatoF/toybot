@@ -54,7 +54,12 @@ export function recordFrame(ctx: World): void {
       // 砲の向き（向きと背後、ADR-169）と車体の向き（ADR-205）。規則がないときは入れない（今までの記録の形のまま）。
       // 車体の向きだけがある記録は、砲の向きの所を null で埋める
       ...(m.head !== undefined
-        ? [m.face !== undefined ? round3(m.face) : null, round3(m.head)]
+        ? [
+            m.face !== undefined ? round3(m.face) : null,
+            round3(m.head),
+            // 背負い物の回転台の向き（ADR-229）。回転台のない記録には入れない
+            ...(m.sface !== undefined ? [round3(m.sface)] : []),
+          ]
         : m.face !== undefined
           ? [round3(m.face)]
           : []),
@@ -63,7 +68,8 @@ export function recordFrame(ctx: World): void {
       a: snap(M[0]),
       b: snap(M[1]),
       m: ctx.mines.map((m) => [m.x, m.y, m.o]),
-      tu: ctx.turrets.map((x) => [x.x, x.y, x.o]),
+      // 砲台の砲の向き（ADR-229）は、あるときだけ 4 つ目に足す
+      tu: ctx.turrets.map((x) => (x.face !== undefined ? [x.x, x.y, x.o, round3(x.face)] : [x.x, x.y, x.o])),
       // 山なりに飛ぶ弾（主武器の砲撃・投げ込む爆弾）は、後ろに 投げた所 x, y・落ちるまでの秒数・弾の姿 を足す（ADR-208・209）
       bo: ctx.bombs.map((x) => [
         x.x,

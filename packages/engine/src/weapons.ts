@@ -4,10 +4,11 @@ import { hurt, launchUp, spawn } from './combat';
 import { lobSalvo } from './devices';
 import { clamp } from './geometry';
 import { aimPoint, bankAim, losOK } from './queries';
-import { facingOK, partArc, turnFace } from './facing';
+import { facingOK, partArc, subAng, turnFace, turnSub } from './facing';
 import { qmul } from './quirks';
 import { foe } from './team';
 import { takeGlare } from './kai';
+import type { Machine } from './state';
 import type { World } from './world';
 
 /** 各マシンの武器（近接・射撃・副武器）を撃つ */
@@ -41,10 +42,21 @@ export function fireWeapons(ctx: World): void {
     }
     if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile')) turnFace(ctx, me, me.aimX, me.aimY);
     else turnFace(ctx, me, tgM.x, tgM.y);
+    // 背負い物の回転台は、サブ武器の狙いへ回る（ADR-229）。溜めている間は溜め始めの狙いへ
+    if (me.windT > 0 && me.windAct === 'missile') turnSub(ctx, me, me.aimX, me.aimY);
+    else turnSub(ctx, me, tgS.x, tgS.y);
     // 砲撃態勢（ADR-216）の間は、向きに関係なく撃てる
     const sieging = !!me.tech && techOn(me, 'siege');
-    const aimed = sieging || facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w));
-    const subAimed = sieging || facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb));
+    // 撃つ主武器は、砲の線が相手の体（＋弾の大きさ・広がり）に乗ってから撃つ（ADR-229）。近接・山なりは別
+    const tolM = en.s.r + (w.sh?.size ?? 0) + d * Math.sin(Math.min(Math.PI / 2, (w.spread ?? w.sh?.spread ?? 0) / 2)),
+      lineM = w.melee ? armTouches(ctx, me, en, w.range) : w.radius || onBarrel(ctx, me, tgM.x, tgM.y, tolM);
+    const aimed = sieging || (facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w)) && lineM);
+    // サブ武器（背負い物）は車体に付いている（ADR-229）: 車体の向きの扇の内で撃つ。まっすぐ飛ぶ物は車体の前の線が相手に乗ってから
+    const sAng = subAng(ctx, me),
+      subAimed =
+        sieging ||
+        (facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb), sAng) &&
+          (!!sb.sh?.home || onLine(ctx, me, sAng, tgS.x, tgS.y, en.s.r + (sb.sh?.size ?? 0))));
     // 近接：当たり判定はそのまま（踏み込みで届く）
     const melee = () => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
@@ -63,20 +75,22 @@ export function fireWeapons(ctx: World): void {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
       if (w.beam) {
         // 狙いが相手を追う規則（beamLock）では、光線は予測線と同じく砲の向きへ出る
-        const byFace = ctx.beamLock !== null && me.face !== undefined,
+        // 物としての本来の動き（ADR-229）では、光線はいつも砲口から砲の向きへ出る
+        const byFace = (ctx.beamLock !== null || !!ctx.body) && me.face !== undefined,
+          [ox, oy] = muzzle(ctx, me),
           ax = byFace ? Math.cos(me.face!) : me.aimX - me.x,
           ay = byFace ? Math.sin(me.face!) : me.aimY - me.y,
           al = Math.hypot(ax, ay) || 1,
           ex = me.x + (ax / al) * w.range,
           ey = me.y + (ay / al) * w.range;
         me.shots++;
-        const vx = ex - me.x,
-          vy = ey - me.y,
-          L2 = vx * vx + vy * vy,
-          k = clamp(((en.x - me.x) * vx + (en.y - me.y) * vy) / L2, 0, 1),
-          qx = me.x + vx * k - en.x,
-          qy = me.y + vy * k - en.y;
-        if (rec) E.push({ f: ctx.fi, from: i, beam: true, sx: me.x, sy: me.y, ex, ey });
+        const vx = ex - ox,
+          vy = ey - oy,
+          L2 = vx * vx + vy * vy || 1,
+          k = clamp(((en.x - ox) * vx + (en.y - oy) * vy) / L2, 0, 1),
+          qx = ox + vx * k - en.x,
+          qy = oy + vy * k - en.y;
+        if (rec) E.push({ f: ctx.fi, from: i, beam: true, sx: ox, sy: oy, ex, ey });
         if (Math.hypot(qx, qy) < en.s.r + 5 && !(en.airT > 0))
           hurt(ctx, me, en, w.dmg * (0.9 + r() * 0.2), 'main', 0, true);
         else if (dodgedNow) {
@@ -90,19 +104,9 @@ export function fireWeapons(ctx: World): void {
         lobSalvo(ctx, me, tele ? me.aimX : tgM.x, tele ? me.aimY : tgM.y, w);
         return;
       }
-      spawn(
-        ctx,
-        me,
-        tele ? me.aimX : tgM.x,
-        tele ? me.aimY : tgM.y,
-        w,
-        w.dmg,
-        'main',
-        tele,
-        me.x,
-        me.y,
-        tele && dodgedNow,
-      );
+      const [mx, my] = muzzle(ctx, me),
+        [px, py] = alongBarrel(ctx, me, tele ? me.aimX : tgM.x, tele ? me.aimY : tgM.y);
+      spawn(ctx, me, px, py, w, w.dmg, 'main', tele, mx, my, tele && dodgedNow);
       if (w.sh.burst! > 1) {
         me.burstLeft = w.sh.burst! - 1;
         me.burstT = w.sh.bgap!;
@@ -118,11 +122,12 @@ export function fireWeapons(ctx: World): void {
     const fireSub = (tele: boolean) => {
       me.scd = sb.cd;
       const k = charge();
+      const [px, py] = alongBody(ctx, me, tele ? me.aimX : tgS.x, tele ? me.aimY : tgS.y);
       spawn(
         ctx,
         me,
-        tele ? me.aimX : tgS.x,
-        tele ? me.aimY : tgS.y,
+        px,
+        py,
         k > 1 && sb.kb ? { ...sb, kb: sb.kb * k } : sb,
         sb.dmg * k,
         sb.slow ? 'net' : sb.pull ? 'wire' : 'missile',
@@ -136,7 +141,9 @@ export function fireWeapons(ctx: World): void {
       me.burstT -= dt;
       // 連射の残弾も発射角を通る（ADR-211）。向きが合うまで残弾は保持する
       if (me.burstT <= 0 && !me.guard && me.dodgeT <= 0 && aimed) {
-        spawn(ctx, me, tgM.x, tgM.y, w, w.dmg, 'main', false, me.x, me.y);
+        const [mx, my] = muzzle(ctx, me),
+          [px, py] = alongBarrel(ctx, me, tgM.x, tgM.y);
+        spawn(ctx, me, px, py, w, w.dmg, 'main', false, mx, my);
         me.burstLeft--;
         me.burstT = w.sh.bgap!;
       }
@@ -155,16 +162,28 @@ export function fireWeapons(ctx: World): void {
           shoot(true);
         else me.cd = w.cd * 0.5;
       } else {
-        if (d <= sb.range * 1.1 && facingOK(ctx, me, me.aimX, me.aimY, partArc(ctx, sb)) && losOK(ctx, me, en))
+        if (
+          d <= sb.range * 1.1 &&
+          facingOK(ctx, me, me.aimX, me.aimY, partArc(ctx, sb), subAng(ctx, me)) &&
+          losOK(ctx, me, en)
+        )
           fireSub(true);
         else me.scd = sb.cd * 0.5;
       }
     }
     const free = !busy && !(me.dodgeT > 0 || me.lungeT > 0) && !(me.burstLeft > 0);
     const bank = w.bounce && !w.melee && me.cd <= 0 && !losOK(ctx, me, en) ? bankAim(ctx, me, en, w.range * 1.6) : null;
-    if (free && bank && me.cd <= 0 && facingOK(ctx, me, bank[0], bank[1], partArc(ctx, w))) {
+    if (
+      free &&
+      bank &&
+      me.cd <= 0 &&
+      facingOK(ctx, me, bank[0], bank[1], partArc(ctx, w)) &&
+      onBarrel(ctx, me, bank[0], bank[1], (w.sh?.size ?? 0) + 4)
+    ) {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
-      spawn(ctx, me, bank[0], bank[1], w, w.dmg, 'main', false, me.x, me.y);
+      const [mx, my] = muzzle(ctx, me),
+        [px, py] = alongBarrel(ctx, me, bank[0], bank[1]);
+      spawn(ctx, me, px, py, w, w.dmg, 'main', false, mx, my);
       if (rec) E.push({ f: ctx.fi, from: i, bank: true });
     } else if (
       free &&
@@ -224,4 +243,71 @@ export function fireWeapons(ctx: World): void {
     }
   }
   // 弾を動かす
+}
+
+/**
+ * 砲口（ADR-229）: 弾は車体の中心ではなく、砲の向きへ体の縁まで出た所から出る。向きの決まりがなければ車体の中心
+ */
+export function muzzle(ctx: World, me: Machine): [number, number] {
+  if (!ctx.body || me.face === undefined) return [me.x, me.y];
+  return [me.x + Math.cos(me.face) * me.s.r, me.y + Math.sin(me.face) * me.s.r];
+}
+
+/**
+ * 弾を砲の向きへ出すときの「狙う先」（ADR-229）: 砲口から砲の向きへ、狙う所までの距離だけ先。spawn はこの向きへ撃ち出す。
+ * 決まりがなければ狙う所そのもの（相手へまっすぐ）
+ */
+function alongBarrel(ctx: World, me: Machine, tx: number, ty: number): [number, number] {
+  if (!ctx.body || me.face === undefined) return [tx, ty];
+  const [mx, my] = muzzle(ctx, me),
+    L = Math.max(1, Math.hypot(tx - mx, ty - my));
+  return [mx + Math.cos(me.face) * L, my + Math.sin(me.face) * L];
+}
+
+/**
+ * 砲の線が狙う所を通るか（ADR-229）: 砲口から砲の向きへ伸ばした線と狙う所の隔たりが tol 以内で、狙う所が前にある。
+ * 引き金は砲が狙いに乗ってから引く（向いていないのに撃って外さない）。決まりがなければいつも通る
+ */
+function onBarrel(ctx: World, me: Machine, tx: number, ty: number, tol: number): boolean {
+  if (!ctx.body || me.face === undefined) return true;
+  const [mx, my] = muzzle(ctx, me),
+    dx = tx - mx,
+    dy = ty - my,
+    c = Math.cos(me.face),
+    s = Math.sin(me.face);
+  return dx * c + dy * s > 0 && Math.abs(-dx * s + dy * c) <= tol;
+}
+
+/**
+ * 近接の腕が相手の体に触れているか（ADR-229）: 腕は車体の縁から砲の向きへ、中心から reach の所まで伸びる棒。
+ * 相手の体（円）がその棒に触れたら当たる（腕がよそを向いていれば、近くても当たらない）。決まりがなければいつも通る
+ */
+function armTouches(ctx: World, me: Machine, en: Machine, reach: number): boolean {
+  if (!ctx.body || me.face === undefined) return true;
+  const c = Math.cos(me.face),
+    s = Math.sin(me.face),
+    dx = en.x - me.x,
+    dy = en.y - me.y,
+    t = clamp(dx * c + dy * s, me.s.r, reach),
+    qx = dx - c * t,
+    qy = dy - s * t;
+  return Math.hypot(qx, qy) <= en.s.r;
+}
+
+/** サブ武器（背負い物）を、背負い物の向き（回転台か車体）へ出すときの「狙う先」（ADR-229）。決まりがなければ狙う所そのもの */
+export function alongBody(ctx: World, me: Machine, tx: number, ty: number): [number, number] {
+  const a = ctx.body ? subAng(ctx, me) : undefined;
+  if (a === undefined) return [tx, ty];
+  const L = Math.max(1, Math.hypot(tx - me.x, ty - me.y));
+  return [me.x + Math.cos(a) * L, me.y + Math.sin(a) * L];
+}
+
+/** 車体の中心から向き a へ伸ばした線が、狙う所から tol 以内を通るか（ADR-229）。決まり・向きがなければいつも通る */
+function onLine(ctx: World, me: Machine, a: number | undefined, tx: number, ty: number, tol: number): boolean {
+  if (!ctx.body || a === undefined) return true;
+  const dx = tx - me.x,
+    dy = ty - me.y,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  return dx * c + dy * s > 0 && Math.abs(-dx * s + dy * c) <= tol;
 }

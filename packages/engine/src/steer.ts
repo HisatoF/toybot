@@ -2,6 +2,7 @@
 // 何をするかの判断は think.ts、どう動くかはここ
 import type { ActionKey, Obstacle } from '@toybot/types';
 import { clamp, segBlocked } from './geometry';
+import { backAng } from './facing';
 import { losOK } from './queries';
 import type { Machine } from './state';
 import type { World } from './world';
@@ -44,9 +45,11 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
   let vx = 0,
     vy = 0;
   // 向きと背後（ADR-169）: 回り込む・くっついて回るときは、相手の砲が向き直るのと逆の側へ回る（背後を取りに行く）
-  if (ctx.facing && en.face !== undefined && (mv === 'strafe' || mv === 'approach')) {
+  // 背後は車体のお尻（ADR-229）。決まりがなければ砲の向き
+  const enBack = backAng(ctx, en);
+  if (ctx.facing && enBack !== undefined && (mv === 'strafe' || mv === 'approach')) {
     const a = Math.atan2(me.y - en.y, me.x - en.x);
-    let df = (a - en.face) % (2 * Math.PI);
+    let df = (a - enBack) % (2 * Math.PI);
     if (df > Math.PI) df -= 2 * Math.PI;
     if (df < -Math.PI) df += 2 * Math.PI;
     // 一度変えたら少しの間は変えない・真正面の近くでは変えない（回る向きが行き来して震えないように。ADR-188）

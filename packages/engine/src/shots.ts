@@ -110,12 +110,15 @@ export function updateShots(ctx: World): void {
       p.vx = Math.cos(na) * sp;
       p.vy = Math.sin(na) * sp;
     }
-    const steps = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 8));
+    const steps = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 8)),
+      // 縮む柵（ADR-167）の内では、弾も寄った柵で止まる・跳ね返る（ADR-229）
+      lo = ctx.body && !ctx.fall ? ctx.edge : 0,
+      hi = 600 - lo;
     for (let k = 0; k < steps; k++) {
       p.x += (p.vx * dt) / steps;
       p.y += (p.vy * dt) / steps;
       p.dist += (Math.hypot(p.vx, p.vy) * dt) / steps;
-      if (p.x < 0 || p.x > 600 || p.y < 0 || p.y > 600) {
+      if (p.x < lo || p.x > hi || p.y < lo || p.y > hi) {
         // 跳ね返るのは壁かガードレールのある辺だけ（場外のあるステージの柵のない辺では、そのまま外へ飛んでいく）
         const RL = ctx.rails,
           wall =
@@ -123,13 +126,13 @@ export function updateShots(ctx: World): void {
             ((p.x >= 0 || RL.left) && (p.x <= 600 || RL.right) && (p.y >= 0 || RL.top) && (p.y <= 600 || RL.bottom));
         if ((p.bounce ?? 0) > 0 && wall) {
           p.bounce!--;
-          if (p.x < 0 || p.x > 600) {
+          if (p.x < lo || p.x > hi) {
             p.vx = -p.vx;
-            p.x = clamp(p.x, 0, 600);
+            p.x = clamp(p.x, lo, hi);
           }
-          if (p.y < 0 || p.y > 600) {
+          if (p.y < lo || p.y > hi) {
             p.vy = -p.vy;
-            p.y = clamp(p.y, 0, 600);
+            p.y = clamp(p.y, lo, hi);
           }
           if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
           continue;

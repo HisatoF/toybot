@@ -140,14 +140,15 @@ describe('車体の向きとバック（試合の中で）', () => {
   it('記録には車体の向きが入る（砲の向きの次）。規則がなければ入らない（今までの記録の形のまま）', () => {
     const on = sim(GAME_DATA, NPCS[0], NPCS[1], 'open', 3, true),
       off = sim(OFF, NPCS[0], NPCS[1], 'open', 3, true);
-    expect((on.F[0].a as unknown[]).length).toBe(21);
+    // 21 番目は背負い物の回転台の向き（ADR-229）
+    expect((on.F[0].a as unknown[]).length).toBe(22);
     // 始めは相手の方（左の台は右 = 0、右の台は左 = π）。最初のフレームで回るのは 1 フレーム分まで
     expect(Math.abs(on.F[0].a[20] as number)).toBeLessThan(0.4);
     expect(Math.PI - Math.abs(on.F[0].b[20] as number)).toBeLessThan(0.4);
     expect((off.F[0].a as unknown[]).length).toBe(20);
   });
 
-  it('基本は前進: 総当たりの一部で、バックの時間は試合のごく一部（5% 未満）。向きを変えずに下がるのはさらに少ない', () => {
+  it('基本は前進: 総当たりの一部で、バックの時間は試合のごく一部（10% 未満）。向きを変えずに下がるのはさらに少ない', () => {
     let back = 0,
       rev = 0,
       secs = 0;
@@ -161,7 +162,8 @@ describe('車体の向きとバック（試合の中で）', () => {
           secs += r.t;
         }
       }
-    expect(back / secs).toBeLessThan(0.05);
+    // 車輪は旋回半径でしか向きを変えられない（ADR-229）ので、向きを変え終わるまでのバックが少し長い
+    expect(back / secs).toBeLessThan(0.1);
     expect(rev / secs).toBeLessThan(0.03);
     // 廃止ではない: 短い直しのバックは起きている
     expect(rev).toBeGreaterThan(0);

@@ -1,6 +1,7 @@
 // サイズの技（ADR-216）: そのサイズにだけ付けられる特殊チップ。S クイックドリフト・L 砲撃態勢・M 適応。付けていないマシンには何もしない
 import type { Build, GameData, TechSpec } from '@toybot/types';
 import { cond } from './chips';
+import { backAng } from './facing';
 import type { DriveMode } from './drive';
 import type { Machine } from './state';
 import { techOn } from './tech-dmg';
@@ -15,7 +16,7 @@ export function techOf(data: GameData, b: Build): (TechSpec & { key: string }) |
 }
 
 /** 待ち時間と出ている残りを進める */
-export function techTick(me: Machine, dt: number, fi: number, rec: World['E'] | null): void {
+export function techTick(me: Machine, dt: number, fi: number, rec: World['E'] | null, bodyRule = false): void {
   if (!me.tech) return;
   if ((me.techT ?? 0) > 0) {
     me.techT! -= dt;
@@ -24,8 +25,8 @@ export function techTick(me: Machine, dt: number, fi: number, rec: World['E'] | 
       me.techT = 0;
       me.techCd = me.tech.cd;
       if (rec) rec.push({ f: fi, from: me.i, spEnd: me.tech.key });
-      // クイックドリフトの終わりに、砲を相手へ向け直す
-      if (me.tech.eff === 'drift' && me.face !== undefined && me.techTo) me.face = me.techTo;
+      // クイックドリフトの終わりに、砲を相手へ向け直す（物としての本来の動き ADR-229 では、砲は旋回の速さでしか回らないので一瞬では向かない）
+      if (me.tech.eff === 'drift' && me.face !== undefined && me.techTo && !bodyRule) me.face = me.techTo;
     }
   } else if ((me.techCd ?? 0) > 0) me.techCd! -= dt;
 }
@@ -55,6 +56,7 @@ export function techTrigger(ctx: World, me: Machine, en: Machine, d: number): vo
  * ドリフト: 相手の背後の、自分の射程の range 倍の距離へ回る。砲撃態勢: その場に止まる
  */
 export function techMove(
+  ctx: World,
   me: Machine,
   en: Machine,
   d: number,
@@ -66,7 +68,7 @@ export function techMove(
   if (tc.eff === 'siege') return [0, 0, 0, 'go'];
   if (tc.eff !== 'drift') return null;
   const w = me.s.p.main,
-    f = en.face ?? Math.atan2(-uy, -ux),
+    f = backAng(ctx, en) ?? Math.atan2(-uy, -ux),
     near = me.s.r + en.s.r + 20,
     rs = Math.max(near, w.melee ? 0 : w.range * (tc.range ?? 0.8)),
     px = en.x - Math.cos(f) * rs,
