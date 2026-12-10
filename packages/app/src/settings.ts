@@ -11,6 +11,8 @@ export interface Settings {
   shake: boolean;
   /** 試合中、足元にいまの動きの向き（詰める・保つ・回り込む・離れる）を出す（ADR-115） */
   intent: boolean;
+  /** 開発用: 試合中、主武器が向いている方向のガイドを出す（既定は切。?dev=1 でも出る、ADR-228） */
+  aimGuide: boolean;
   /**
    * 自分の試合で、自分のマシンの移動を自分で動かせる補助操作（既定は切。自分の試合を1試合終えると開く、ADR-210）。
    * 動かしている間だけ自分で動き、手を離すと作戦チップどおりに動く。動かせるのは移動だけで、攻撃・防御は作戦チップのまま。
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   motion: 'auto',
   shake: true,
   intent: true,
+  aimGuide: false,
   manual: false,
   manualPicked: false,
   master: 100,
@@ -55,6 +58,7 @@ export function sanitizeSettings(x: unknown): Settings {
     motion: o.motion === 'on' || o.motion === 'off' || o.motion === 'auto' ? o.motion : DEFAULT_SETTINGS.motion,
     shake: typeof o.shake === 'boolean' ? o.shake : DEFAULT_SETTINGS.shake,
     intent: typeof o.intent === 'boolean' ? o.intent : DEFAULT_SETTINGS.intent,
+    aimGuide: typeof o.aimGuide === 'boolean' ? o.aimGuide : DEFAULT_SETTINGS.aimGuide,
     manual: o.manualPicked === true && typeof o.manual === 'boolean' ? o.manual : DEFAULT_SETTINGS.manual,
     manualPicked: o.manualPicked === true,
     master: isStep(o.master) ? o.master : DEFAULT_SETTINGS.master,

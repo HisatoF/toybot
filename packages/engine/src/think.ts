@@ -252,7 +252,11 @@ export function thinkAndSteer(ctx: World): void {
       vy /= n;
     }
     // 車体の向きとバック（ADR-205）: 進む向きへ車体を回し、車体の後ろへ進む間は遅くなる
+    const h0 = me.head;
     sp *= drive(ctx, me, vx, vy, mode, ux, uy);
+    // 腕（砲）は車体に乗っている（ADR-228）: 車体が回ったぶん、腕も一緒に回る（腕の旋回はその上に足される）
+    if (ctx.facing?.carry && me.face !== undefined && h0 !== undefined && me.head !== undefined)
+      me.face += Math.atan2(Math.sin(me.head - h0), Math.cos(me.head - h0));
     // 慣性と脚の癖：回避・踏み込み・跳躍は一気に、それ以外は狙う速度へ加速・減速して近づく
     steer(
       ctx,

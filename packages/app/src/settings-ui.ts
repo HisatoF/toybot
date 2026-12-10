@@ -148,6 +148,16 @@ export class SettingsPanel {
         get: () => s.intent,
         set: (v) => put({ intent: v as boolean }),
       },
+      {
+        label: 'setAimGuide',
+        note: 'setAimGuideNote',
+        options: [
+          [true, t('optOn')],
+          [false, t('optOff')],
+        ],
+        get: () => s.aimGuide,
+        set: (v) => put({ aimGuide: v as boolean }),
+      },
       ...(['master', 'bgm', 'se'] as const).map((k): Row<string | boolean> => ({
         label: k === 'master' ? 'setMaster' : k === 'bgm' ? 'setBgm' : 'setSe',
         options: VOLUME_STEPS.map((v) => [String(v), v === 0 ? t('optOff') : String(v)]),

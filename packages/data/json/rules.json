@@ -137,7 +137,9 @@
     "sideDeg": 60,
     "backDeg": 120,
     "closeRange": 120,
-    "closeMul": 1.15
+    "closeMul": 1.15,
+    "armWait": 20,
+    "carry": true
   },
   "drive": {
     "back": 0.55,

@@ -11,6 +11,7 @@ import { ENGINE_VERSION, sim, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS, type Match } from '@toybot/render';
 import { PlaybackPace } from './playback-pace';
+import { aimGuideSpec } from './aim-guide';
 import { fillIntro, namesOf } from './battle-intro';
 import { HandInput } from './hand-input';
 import { LiveBattle, recordOf, type MatchInput } from './live-battle';
@@ -314,6 +315,7 @@ export class BattleScreen {
         events: E,
         win: rec.result.win,
         shrink: GAME_DATA.stages[stage].shrink,
+        guides: all.map(aimGuideSpec),
       }),
     );
     this.hud.load({
