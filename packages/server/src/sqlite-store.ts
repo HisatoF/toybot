@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SoloState } from '@toybot/economy';
 import { buildKeys, type BattleLog, type BuildKey, type BuildKeyKind } from '@toybot/record';
 import type { Build } from '@toybot/types';
+import { throwIfMissing } from './sim-runner';
 import type { Account, DailyRow, Ghost, Match, Rank, CupBout, CupRank, CupResult, Store, Ticket } from './store';
 
 const SCHEMA = `
@@ -151,6 +152,8 @@ export class SqliteStore implements Store {
     this.depth++;
     try {
       const r = fn();
+      // 計算待ちの試合が残っていれば書き込みを残さない（やり直しで書く、ADR-233）
+      throwIfMissing();
       this.db.exec('commit');
       return r;
     } catch (e) {

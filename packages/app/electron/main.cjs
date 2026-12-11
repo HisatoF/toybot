@@ -1,9 +1,38 @@
 'use strict';
 // Electron の殻（ADR-086）。画面は vite で作った dist/index.html をそのまま読む。
-// Steam への組み込み（steamworks）は段階2の次の手順で足す。
-const { app, BrowserWindow, net, protocol } = require('electron');
+// Steam とのつなぎは steam.cjs、セーブのファイルは save.cjs、画面への窓口は preload.cjs（ADR-233）
+const { app, BrowserWindow, ipcMain, net, protocol } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { saveStore } = require('./save.cjs');
+const { startSteam } = require('./steam.cjs');
+
+// 置き場所の名前を固定する（パッケージ名 @toybot/app のままだと分かりにくい）。
+// Steam のクラウドセーブ（Auto-Cloud）はこのフォルダーの save/toybot-save.json を指す
+app.setPath('userData', path.join(app.getPath('appData'), 'ToybotGambit'));
+const save = saveStore(path.join(app.getPath('userData'), 'save'));
+
+// Steam は窓を作る前に（オーバーレイのため）。つながらなければ何もしない
+const steam = startSteam(path.join(__dirname, '..'));
+if (steam && steam.restart) app.exit(0);
+ipcMain.on('host:lang', (e) => {
+  try {
+    e.returnValue = steam ? steam.lang() : '';
+  } catch {
+    e.returnValue = '';
+  }
+});
+ipcMain.on('steam:available', (e) => (e.returnValue = !!steam));
+ipcMain.handle('steam:unlock', (_e, name) => (steam ? steam.unlock(name) : false));
+ipcMain.handle('steam:ticket', () => (steam ? steam.webTicket() : null));
+ipcMain.on('save:load', (e) => (e.returnValue = save.load()));
+ipcMain.on('save:write', (_e, items) => {
+  try {
+    save.write(items);
+  } catch (err) {
+    console.error('[toybot] セーブを書けなかった', err);
+  }
+});
 
 // file:// では module の script が読めないので、dist を app:// で配る
 const DIST = path.join(__dirname, '..', 'dist');
@@ -27,7 +56,7 @@ function open() {
     backgroundColor: '#22303A',
     autoHideMenuBar: true,
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true },
+    webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
   });
   if (process.env.TOYBOT_SMOKE)
     win.webContents.on('console-message', (e) => console.log(`[page] ${e.level}: ${e.message}`));
@@ -54,3 +83,4 @@ app.whenReady().then(() => {
   open();
 });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => steam && !steam.restart && steam.stop());
