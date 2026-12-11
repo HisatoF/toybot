@@ -39,7 +39,8 @@ export interface Tally {
   hits: number;
   shots: number;
   ko: number;
-  tag: Record<MatchTag, [number, number]>;
+  /** 物差しごとの [勝ち, 試合数, 与えた傷, 受けた傷] */
+  tag: Record<MatchTag, number[]>;
   /** 見張るチップが1回でも発動した試合の数と、発動の合計 */
   firedMatches: number;
   fires: number;
@@ -106,9 +107,11 @@ export function tally(job: Job): Tally & { fresh: (MatchRes[] | null)[] } {
         if (f > 0) t.firedMatches++;
       }
       for (const g of [...tags, `stage.${st}`]) {
-        const c = (t.tag[g] ??= [0, 0]);
+        const c = (t.tag[g] ??= [0, 0, 0, 0]);
         c[0] += w;
         c[1]++;
+        c[2] += dealt;
+        c[3] += taken;
       }
     });
   });
@@ -123,14 +126,39 @@ export function tagOpponents(): Record<MatchTag, number> {
 }
 
 export const r2 = (x: number) => Math.round(x * 100) / 100;
-const rate = (c: [number, number] | undefined) => (c ? c[0] / c[1] : 0);
+const rate = (c: number[] | undefined) => (c ? c[0] / c[1] : 0);
+/** 傷の取り分 = 与えた傷 ÷（与えた傷 + 受けた傷）。勝ち負けが底や天井に張り付いても動く */
+const share = (dealt: number, taken: number) => dealt / Math.max(1, dealt + taken);
+const shareOf = (c: number[] | undefined) => (c ? share(c[2], c[3]) : 0.5);
 
-/** 比べる相手（基準）との差。lift = 勝率の差、byTag = 物差しごとの差 − lift（minOpp 体未満の物差しは除く） */
-export function diff(t: Tally, b: Tally, minOpp: number): { lift: number; byTag: Record<MatchTag, number> } {
+/**
+ * 標準の構成の勝率がこれより低い（または 1 − これより高い）物差しは、勝率では比べられない。
+ * どのパーツを積んでもほぼ全敗（全勝）なので、「物差しの伸び − 全体の伸び」が全体の伸びの裏返しになり、
+ * 全体で強いパーツほどその相手に弱く見える。そこでは勝率の代わりに傷の取り分の差で比べる。
+ */
+export const FLOOR = 0.1;
+
+/**
+ * 比べる相手（基準）との差。lift = 勝率の差、byTag = 物差しごとの差 − lift（minOpp 体未満の物差しは除く）。
+ * 基準がその物差しで底・天井に張り付いているときは、傷の取り分の差で比べ（shareTags に入れる）
+ */
+export function diff(
+  t: Tally,
+  b: Tally,
+  minOpp: number,
+): { lift: number; byTag: Record<MatchTag, number>; shareTags: MatchTag[] } {
   const opp = tagOpponents();
   const lift = t.w / t.n - b.w / b.n;
-  const byTag: Record<MatchTag, number> = {};
-  for (const g of Object.keys(t.tag).sort())
-    if ((opp[g] ?? Infinity) >= minOpp) byTag[g] = r2(rate(t.tag[g]) - rate(b.tag[g]) - lift);
-  return { lift: r2(lift), byTag };
+  const liftShare = share(t.dealt, t.taken) - share(b.dealt, b.taken);
+  const byTag: Record<MatchTag, number> = {},
+    shareTags: MatchTag[] = [];
+  for (const g of Object.keys(t.tag).sort()) {
+    if ((opp[g] ?? Infinity) < minOpp) continue;
+    const bw = rate(b.tag[g]);
+    if (bw < FLOOR || bw > 1 - FLOOR) {
+      byTag[g] = r2(shareOf(t.tag[g]) - shareOf(b.tag[g]) - liftShare);
+      shareTags.push(g);
+    } else byTag[g] = r2(rate(t.tag[g]) - bw - lift);
+  }
+  return { lift: r2(lift), byTag, shareTags };
 }

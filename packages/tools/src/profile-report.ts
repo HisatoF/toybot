@@ -13,7 +13,8 @@ const DIR = 'packages/data/json/analysis';
 const GAP = 0.05,
   BIG = 0.12;
 const pct = (x: number) => `${x > 0 ? '+' : ''}${Math.round(x * 100)}`;
-const tagList = (xs: [string, number][]) => xs.map(([g, v]) => `${g} ${pct(v)}`).join('<br>');
+const tagList = (xs: [string, number][], dmg: MatchTag[] = []) =>
+  xs.map(([g, v]) => `${g}${dmg.includes(g) ? '＊' : ''} ${pct(v)}`).join('<br>');
 
 interface PartFile {
   meta: {
@@ -62,6 +63,8 @@ function partReport(f: PartFile): number {
     '> 伸び＝同じ大きさの標準の構成との勝率の差（ポイント）。得意・苦手＝物差しごとの伸び − 全体の伸びを、同じ枠のパーツの平均からのずれにしたもの（標準の構成のパーツの癖を持ち込まないため）。',
     '> 要件との差: **違反** は見立て（要件）と逆に出ているもの＝数値・挙動を直す宿題。要件にない は大きな傾向（±12以上）で、要件に足すか直すかを hisato が決める。',
     '> 標準の構成に入っているパーツ（※印）の伸びは、同じ枠のほかのパーツに替えたときの平均の裏返し。',
+    '> ＊印の物差しは、標準の構成がその相手にほぼ全敗（全勝）で勝率が底（天井）に張り付くので、勝率の代わりに傷の取り分（与 ÷（与 + 被））の差で比べたもの。',
+    '> 「〜と組んで測る」は、見立ての measureWith のパーツを一緒に積んだ構成どうしで比べたもの（組まないと意味が出ないパーツ）。',
     `> 相手の顔ぶれが同じ物差し（どちらかの要件で足りる）: ${aliasNote || 'なし'}。相手が ${meta.minOpponents} 体より少なく測っていない物差し: ${few || 'なし'}。`,
     '',
     '## 得意・苦手と要件との差',
@@ -75,8 +78,11 @@ function partReport(f: PartFile): number {
     const pr = PART_PROFILES[key] ?? { goodVs: [], badVs: [] };
     const sorted = Object.entries(e.byTag).sort((a, b) => b[1] - a[1]);
     const off: string[] = [];
-    for (const g of pr.goodVs) if ((e.byTag[g] ?? 0) <= -GAP) off.push(`**違反** 得意 ${g} が ${pct(e.byTag[g])}`);
-    for (const g of pr.badVs) if ((e.byTag[g] ?? 0) >= GAP) off.push(`**違反** 苦手 ${g} が ${pct(e.byTag[g])}`);
+    const dmg = e.shareTags ?? [];
+    for (const g of pr.goodVs)
+      if ((e.byTag[g] ?? 0) <= -GAP) off.push(`**違反** 得意 ${g}${dmg.includes(g) ? '＊' : ''} が ${pct(e.byTag[g])}`);
+    for (const g of pr.badVs)
+      if ((e.byTag[g] ?? 0) >= GAP) off.push(`**違反** 苦手 ${g}${dmg.includes(g) ? '＊' : ''} が ${pct(e.byTag[g])}`);
     const claimed = (g: MatchTag) =>
       [g, ...(alias[g] ?? [])].some((x) => pr.goodVs.includes(x) || pr.badVs.includes(x));
     for (const [g, v] of sorted) if (Math.abs(v) >= BIG && !claimed(g)) off.push(`要件にない ${g} ${pct(v)}`);
@@ -85,15 +91,18 @@ function partReport(f: PartFile): number {
     if (s && want && (s.best < (want.min ?? 0) || s.best > (want.max ?? 100)))
       off.push(`**違反** 強さ ${s.best}（要件 ${want.min ?? 0}〜${want.max ?? 100}）`);
     gaps += off.length;
-    const name = `${GAME_DATA.parts[key.split('.')[0] as Slot][key.split('.')[1]].name}（${key}）${e.host ? '※' : ''}`;
+    const name = `${GAME_DATA.parts[key.split('.')[0] as Slot][key.split('.')[1]].name}（${key}）${e.host ? '※' : ''}${
+      e.measuredWith ? `<br>${e.measuredWith} と組んで測る` : ''
+    }`;
     md.push(
       `| ${name} | ${Math.round(e.win * 100)}% | ${pct(e.lift)} | ${e.dealt} | ${e.taken} | ${
         e.hitRate == null ? '-' : `${Math.round(e.hitRate * 100)}%`
-      } | ${tagList(sorted.filter(([, v]) => v >= GAP).slice(0, 3))} | ${tagList(
+      } | ${tagList(sorted.filter(([, v]) => v >= GAP).slice(0, 3), dmg)} | ${tagList(
         sorted
           .filter(([, v]) => v <= -GAP)
           .slice(-3)
           .reverse(),
+        dmg,
       )} | ${off.join('<br>')} |`,
     );
     const p = e.spec;

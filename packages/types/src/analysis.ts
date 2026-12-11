@@ -32,6 +32,11 @@ export interface PartProfile {
   concept?: string;
   /** 強さスコアの要件（0〜100）。外れたら調整の宿題 */
   score?: { min?: number; max?: number };
+  /**
+   * 測るときに一緒に積む別の枠のパーツ（{"main": "hammer"} など）。組んで初めて意味が出るパーツ（引き寄せワイヤーなど）を、
+   * 標準の構成のままでは測れないときに使う。比べる基準も同じものを積んだ構成になる
+   */
+  measureWith?: Partial<Record<'main' | 'sub' | 'device' | 'legs' | 'defense', string>>;
 }
 
 /** 自動対戦で測った根拠（道具が書き出す。手で直さない） */
@@ -51,6 +56,10 @@ export interface PartEvidence {
   host?: boolean;
   /** 相手・場面ごとの得意苦手。その物差しでの伸び − 全体の伸びを、同じ枠のパーツの平均からのずれにしたもの（正なら得意） */
   byTag: Record<MatchTag, number>;
+  /** 標準の構成の勝率が底・天井に張り付いていて、勝率ではなく傷の取り分（与 ÷（与 + 被））の差で比べた物差し */
+  shareTags?: MatchTag[];
+  /** 測るときに一緒に積んだ別の枠のパーツ（見立ての measureWith） */
+  measuredWith?: string;
   /** 平均からのずれにする前の値（標準の構成との差そのまま） */
   rawTag?: Record<MatchTag, number>;
   /** 机上のマシンスペック（そのパーツを積んだ構成） */
