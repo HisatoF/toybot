@@ -152,7 +152,17 @@ export function fireWeapons(ctx: World): void {
       const ps = me.pendingShot;
       me.pendingShot = null;
       me.evAtk = ctx.t;
-      if (ps === 'fire') {
+      if (ps === 'fire' && w.melee) {
+        // 振りかぶりのある近接（ADR-235）: 振り終わりに腕が届いていれば当たる。溜めの間に回避で抜けられたら空振り（読み勝ち）
+        if (armTouches(ctx, me, en, w.range)) melee();
+        else {
+          me.cd = w.cd * 0.5;
+          if (dodgedNow) {
+            en.reads++;
+            if (rec) E.push({ f: ctx.fi, from: en.i, read: true, tx: en.x, ty: en.y });
+          }
+        }
+      } else if (ps === 'fire') {
         // 溜め終わりの一発も発射角を通る（ADR-211）。溜め中は狙いへ向き直るので、通常は合っている
         if (
           d <= reach * 1.1 &&
@@ -192,7 +202,7 @@ export function fireWeapons(ctx: World): void {
       me.cd <= 0 &&
       (w.melee || w.beam || w.curve || w.radius || losOK(ctx, me, en))
     ) {
-      if (w.melee) melee();
+      if (w.melee && !w.aim) melee();
       else if (w.aim) {
         me.windT = w.aim + takeGlare(me);
         me.windAct = 'fire';

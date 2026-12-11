@@ -152,7 +152,7 @@ export const PART_DESC_EN: Record<string, string> = {
   laser:
     'Aims for 0.9s, then fires a piercing beam through cover. The aim tracks the foe until 0.35s before firing; moving after it locks makes it miss.',
   upper:
-    'Melee. Scoops the foe up for 0.9s and launches them — lighter foes fly farther, even over guard rails. Airborne foes cannot move, and ground-level shots miss them.',
+    'Melee. Winds up for 0.2s (a dodge during the wind-up makes it whiff), then scoops the foe up for 0.9s and launches them — lighter foes fly farther, even over guard rails. Airborne foes cannot move, and ground-level shots miss them.',
   hammer: 'Melee, 40 damage. Knocks the foe back on hit.',
   gatling: 'Spins up for 0.5s, then fires 6 small shots. Range 270.',
   drill: 'Melee. Lands many small hits in quick succession, building your combo.',
