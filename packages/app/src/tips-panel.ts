@@ -23,13 +23,8 @@ import {
   type TipId,
 } from './tips';
 import { tipArt } from './tips-art';
+import { h } from './dom';
 
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 const fmt = () => FMT[getLang()];
 const vals = (tip: Tip) => tip.vals?.(fmt()) ?? {};
 

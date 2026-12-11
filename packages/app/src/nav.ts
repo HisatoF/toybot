@@ -11,6 +11,7 @@
  * 行き先の画面の見出しは「戻る＋画面の名前」、右端にコインと⚙。画面の中の切り替え（タブ）は見出しの下の段に置く。
  */
 import { t, type UiKey } from './i18n';
+import { h } from './dom';
 
 export type Dest = 'play' | 'garage' | 'shop' | 'versus' | 'watch' | 'run' | 'team';
 export const DESTS: Dest[] = ['play', 'garage', 'shop'];
@@ -40,13 +41,6 @@ const ICON: Record<Dest | 'back', string> = {
 };
 export const navIcon = (d: Dest | 'back', size = 18) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[d]}</svg>`;
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 
 /** 行き先の画面の見出し（左側）: 戻るボタンと、画面の絵と名前。「対戦」の中の画面は、戻る先が「対戦」 */
 export function renderHead(el: HTMLElement, cur: Dest, back: () => void): void {

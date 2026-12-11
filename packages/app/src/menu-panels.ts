@@ -8,6 +8,7 @@ import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { PortraitMaker, SIDE } from '@toybot/render';
 import { frameName, leagueName, npcName, t } from './i18n';
 import type { StarView } from './star-view';
+import { h } from './dom';
 
 /** ガレージの下に出す次の試合（リーグの何人目か、制覇後はフリー対戦） */
 export interface NextMatch {
@@ -20,13 +21,6 @@ export interface NextMatch {
   retry: boolean;
   /** 星のリーグ（ADR-217）なら、その様子（star-board.ts） */
   stars?: StarView;
-}
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
 }
 
 /** マシンの絵（文字より絵、ADR-102・130）。px は絵の一辺（大きく出す所は大きく描く）。WebGL が使えなければ絵なしで続ける */

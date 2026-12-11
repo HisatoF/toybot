@@ -14,6 +14,7 @@ import { renderHead } from './nav';
 import { portrait } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
 import { npcName, partName, stageName, t } from './i18n';
+import { $, h } from './dom';
 
 /** チーム戦の 1 試合の顔ぶれ（me と mate は自分のマシン） */
 export interface TeamMatch {
@@ -35,13 +36,6 @@ export interface TeamHooks {
   garage: () => void;
 }
 
-const $ = (id: string) => document.getElementById(id)!;
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 const mainOf = (b: Build) => GAME_DATA.parts.main[b.main];
 
 export class TeamScreen {

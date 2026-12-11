@@ -9,8 +9,8 @@ import { pointShelf, predictWeekBoard } from './predict-week-ui';
 import { seasonStrip } from './ranked-season-ui';
 import type { GhostCard, SeasonInfo } from './online/predict-api';
 import type { CupHome } from './online/cup-api';
+import { $ } from './dom';
 
-const $ = (id: string) => document.getElementById(id)!;
 const DAY = 86_400_000;
 const NOW = CUP.epoch + 3 * DAY + 14 * 3600_000 + 5 * 60_000;
 

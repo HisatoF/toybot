@@ -15,6 +15,7 @@ import {
   drawPattern,
 } from '@toybot/render';
 import type { Build, FrameSize } from '@toybot/types';
+import { $ } from './dom';
 
 function el(tag: string, cls = '', text = ''): HTMLElement {
   const e = document.createElement(tag);
@@ -22,7 +23,6 @@ function el(tag: string, cls = '', text = ''): HTMLElement {
   if (text) e.textContent = text;
   return e;
 }
-const $ = (id: string) => document.getElementById(id)!;
 const parts = GAME_DATA.parts;
 const pm = new PortraitMaker(200, 2);
 const FRAMES = LOOK_KEYS.frame as readonly FrameSize[];

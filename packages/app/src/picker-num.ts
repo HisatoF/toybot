@@ -6,13 +6,7 @@ import { GAME_DATA } from '@toybot/data';
 import type { Entry, Num } from './part-detail';
 import { t, type UiKey } from './i18n';
 import { statIcon, statIconOf, statLabel } from './stat-icons';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+import { h } from './dom';
 
 export type ArmSlot = 'main' | 'sub' | 'device';
 const r1 = (x: number) => (Math.round(x * 10) / 10).toString();

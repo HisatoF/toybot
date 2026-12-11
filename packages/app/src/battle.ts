@@ -26,8 +26,7 @@ import { BattleAudio } from './audio/battle-audio';
 import { sound } from './audio/player';
 import type { MusicKey } from './audio/sounds';
 import type { CoachView } from './coach';
-
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+import { $ } from './dom';
 
 /** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
 const INTRO = 2.6;

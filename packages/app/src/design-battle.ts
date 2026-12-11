@@ -8,15 +8,7 @@ import { t } from './i18n';
 import { COACH_HINTS } from './i18n-coach';
 import { renderResult, type SideStats } from './result';
 import { AIM_GUIDE_COLORS } from '@toybot/render';
-
-const $ = (id: string) => document.getElementById(id)!;
-function h(tag: string, cls = '', text = '', parent?: HTMLElement): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  parent?.append(e);
-  return e;
-}
+import { $, h } from './dom';
 
 /** 上の帯（名札2つと時間）と、時間の真下に来た台の頭上ゲージ */
 function band(): void {

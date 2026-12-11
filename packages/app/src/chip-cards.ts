@@ -16,6 +16,7 @@ import { lastUse } from './review';
 import type { ShopAccess } from './shop-access';
 import { clearSpot, spotNow } from './tactics-memo';
 import { actUsable, needName } from './tactics-needs';
+import { h } from './dom';
 
 const ROLE_LABEL: Record<Role, UiKey> = { mv: 'roleMv', at: 'roleAt', df: 'roleDf' };
 const ROLE_DEFAULT: Record<Role, UiKey> = { mv: 'dfltMv', at: 'dfltAt', df: 'dfltDf' };
@@ -30,13 +31,6 @@ const GROUP_EN: Record<string, string> = {
 };
 /** 狙いの段の、積み木の名前の頭（役割の鍵と並べて使う） */
 const AIM = 'aim';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 
 /** 開いている選び窓（「役割.行.if|do」）。描き直しても開いたままにする */
 let openPick: string | null = null;

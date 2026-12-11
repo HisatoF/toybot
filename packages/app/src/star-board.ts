@@ -11,6 +11,7 @@ import { STAR_FIRST } from '@toybot/economy';
 import { promoOpen, type StarView } from './star-view';
 import { portrait } from './menu-panels';
 import { npcName, t, type UiKey } from './i18n';
+import { h } from './dom';
 
 /** 課題ごとの一言（i18n-stars.ts） */
 export const TASK_TEXT: Record<'first' | StarTask, UiKey> = {
@@ -42,13 +43,6 @@ const TASK_ICON: Record<'first' | StarTask, string> = {
 };
 
 const STAR_PATH = 'M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5-4.8-4.5 6.5-.8z';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 
 /** 星 1 つ（取った星は金、まだの星は線だけ。中に取り方の絵） */
 export function starIcon(kind: 'first' | StarTask | null, got: boolean, fresh = false, i = 0): HTMLElement {

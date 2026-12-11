@@ -36,13 +36,7 @@ import {
   t,
   type UiKey,
 } from './i18n';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+import { h } from './dom';
 
 export interface PickerHost {
   readonly build: Build;

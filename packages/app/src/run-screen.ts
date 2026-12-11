@@ -24,6 +24,7 @@ import {
   t,
   type UiKey,
 } from './i18n';
+import { $, h } from './dom';
 
 export interface RunHooks {
   /** 自分のマシン（名前と塗りを借りる） */
@@ -36,13 +37,6 @@ export interface RunHooks {
 const TOTAL = RUN_ROUNDS.length;
 const SLOT_LABEL: Partial<Record<Slot, UiKey>> = { main: 'slotMain', sub: 'slotSub', device: 'slotDevice' };
 const ENCH_LABEL = { dmg: 'runEnchDmg', range: 'runEnchRange', cd: 'runEnchCd' } as const;
-const $ = (id: string) => document.getElementById(id)!;
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 const button = (cls: string, text: string, on: () => void): HTMLButtonElement => {
   const b = h('button', cls, text) as HTMLButtonElement;
   b.onclick = on;
