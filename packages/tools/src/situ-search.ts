@@ -5,15 +5,12 @@
  *   new = 試合の流れを読む条件（behind・ahead・noreach・late）
  *   old = 今までの条件だけ（比べるための対照。hp50・ehp50・eguard・far など）
  */
-import { fork } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { battleResult, createBattle, stepBattle } from '@toybot/engine';
 import type { Build, Role } from '@toybot/types';
+import { isWorker, pool } from './pool';
 
-const SELF = fileURLToPath(import.meta.url);
 const SET = ['old', 'both'].includes(process.argv[2]) ? process.argv[2] : 'new';
 type Chip = { role: Role; if: string; do: string };
 const A = (c: string, acts: string[]): Chip[] =>
@@ -78,22 +75,12 @@ function measure(i: number, v: number): [number, number] {
   return [w / n, flat / n];
 }
 
-if (process.env.W) process.on('message', (m: [number, number]) => process.send!([m[0], m[1], ...measure(m[0], m[1])]));
-else {
+const situPool = pool<[number, number], [number, number]>('situ-search', ([i, v]) => measure(i, v));
+if (!isWorker) {
   const jobs: [number, number][] = [];
   for (let i = 0; i < NPCS.length; i++) for (let v = -1; v < C.length; v++) jobs.push([i, v]);
-  const res = new Map<string, [number, number]>();
-  let k = 0;
-  await Promise.all(
-    Array.from({ length: availableParallelism() }, () => {
-      const w = fork(SELF, process.argv.slice(2), { env: { ...process.env, W: '1' }, execArgv: process.execArgv });
-      return new Promise<void>((ok) => {
-        const feed = () => (k < jobs.length ? w.send(jobs[k++]) : (w.kill(), ok()));
-        w.on('message', (m: [number, number, number, number]) => (res.set(`${m[0]}:${m[1]}`, [m[2], m[3]]), feed()));
-        feed();
-      });
-    }),
-  );
+  const out = await situPool.run(jobs);
+  const res = new Map<string, [number, number]>(jobs.map(([i, v], k) => [`${i}:${v}`, out[k]]));
   const pick: Record<string, Chip[]> = {};
   const used: Record<string, number> = {};
   let dFlat = 0,

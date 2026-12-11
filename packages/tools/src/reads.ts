@@ -9,14 +9,11 @@
  * 同じ組（同じ二機）の中で、読み勝ちが多かった側が勝つ割合も出す（構成の強さを除いた、試合の中の効き）。
  * 環境変数 SWING_RULES・SWING_DATA は swing と同じ。READS_DROP=ewind のように渡すと、NPC からその条件のチップを外して測る。
  */
-import { fork } from 'node:child_process';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { battleResult, createBattle, stepBattle } from '@toybot/engine';
 import type { Build, GameData } from '@toybot/types';
+import { isWorker, pool, type PairJob, pairJobs } from './pool';
 
-const SELF = fileURLToPath(import.meta.url);
 const READ_CONDS = new Set(['ewind']);
 const PUNISH_CONDS = new Set(['ejustdodge', 'ejustatk', 'ejustguard']);
 
@@ -190,37 +187,13 @@ function one(D: GameData, i: number, j: number, st: string, seed: number): Row {
   return { i, j, st, win: battleResult(b).win, sides };
 }
 
-type Job = { i: number; j: number; st: string; seed: number };
-
-if (process.env.READS_WORKER) {
-  const D = data();
-  process.on('message', (jobs: Job[]) => process.send!(jobs.map((x) => one(D, x.i, x.j, x.st, x.seed))));
-} else main();
+let D: GameData | undefined;
+const readsPool = pool<PairJob, Row>('reads', (x) => one((D ??= data()), x.i, x.j, x.st, x.seed));
+if (!isWorker) void main();
 
 async function main() {
   const N = Number(process.argv[2]) || 1;
-  const jobs: Job[] = [];
-  for (let i = 0; i < NPCS.length; i++)
-    for (let j = 0; j < NPCS.length; j++)
-      if (i !== j)
-        for (const st of Object.keys(GAME_DATA.stages))
-          for (let s = 1; s <= N; s++) jobs.push({ i, j, st, seed: s * 7919 + i * 31 + j });
-  const W = Math.min(Number(process.env.WORKERS ?? availableParallelism()), 16);
-  const chunks: Job[][] = [];
-  for (let k = 0; k < jobs.length; k += 200) chunks.push(jobs.slice(k, k + 200));
-  const rows: Row[] = [];
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: W }, () => {
-      const w = fork(SELF, [], { env: { ...process.env, READS_WORKER: '1' }, execArgv: process.execArgv });
-      return new Promise<void>((res, rej) => {
-        const feed = () => (next < chunks.length ? w.send(chunks[next++]) : (w.kill(), res()));
-        w.on('message', (r: Row[]) => (rows.push(...r), feed()));
-        w.on('error', rej);
-        feed();
-      });
-    }),
-  );
+  const rows = await readsPool.run(pairJobs(NPCS.length, Object.keys(GAME_DATA.stages), N));
   report(rows);
 }
 

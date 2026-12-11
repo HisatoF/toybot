@@ -8,15 +8,12 @@
  *   npm run lessons -- --tune <NPC> … その NPC の作戦チップを1〜2枚いじる案のうち、狙いに近づく順に出す（パーツは替えない、ADR-168）
  * 解き方の数 = 最初の構成から1手（見本・チップ1枚・パーツ1つ）で勝てる手の数。多いほどやさしい。
  */
-import { fork } from 'node:child_process';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { DEFAULT_BUILD, GAME_DATA as D, LEAGUES, NPCS, PRESETS, presetChips } from '@toybot/data';
 import { LESSONS, type LessonBuild } from '@toybot/data/analysis';
 import { sim, stats } from '@toybot/engine';
 import type { ActionKey, Build, Chip, Role } from '@toybot/types';
+import { isWorker, pool } from './pool';
 
-const SELF = fileURLToPath(import.meta.url);
 const SEEDS = Number(process.env.SEEDS ?? 48);
 export const LOSE = 0.35;
 export const WIN = 0.7;
@@ -127,8 +124,8 @@ function edits(b: Build): { label: string; b: Build }[] {
   return out;
 }
 
-if (process.env.LESSON_WORKER) process.on('message', (m: { k: number; j: Job }) => process.send!({ k: m.k, r: rate(m.j) }));
-else void main();
+const lessonPool = pool<Job, number>('lessons', rate);
+if (!isWorker) void main();
 
 async function main() {
   const tune = process.argv.indexOf('--tune');
@@ -147,7 +144,7 @@ async function main() {
     for (const x of [...l.before, ...l.keys]) jobs.push({ a: buildOf(x), b: e, stage });
     for (const a of ones) jobs.push({ a, b: e, stage });
   }
-  const rs = await runAll(jobs);
+  const rs = await lessonPool.run(jobs);
   let k = 0,
     bad = 0;
   const pct = (r: number) => `${Math.round(r * 100)}%`;
@@ -172,7 +169,7 @@ async function tuneNpc(name: string | undefined) {
   const mine = [...l.before, ...l.keys].map(buildOf);
   const cands = [{ label: '今のまま', b: npcOf(l.npc) }, ...edits(npcOf(l.npc))];
   const jobs = cands.flatMap((c) => mine.map((a) => ({ a, b: c.b, stage })));
-  const rs = await runAll(jobs);
+  const rs = await lessonPool.run(jobs);
   const nb = l.before.length;
   const scored = cands.map((c, i) => {
     const r = rs.slice(i * mine.length, (i + 1) * mine.length);
@@ -184,24 +181,4 @@ async function tuneNpc(name: string | undefined) {
   console.log(`${l.npc}: 並び = 前の構成（${l.before.map((x) => x.label).join('・')}）／答え（${l.keys.map((x) => x.label).join('・')}）`);
   show(base);
   scored.slice(1).sort((a, b) => a.miss - b.miss).slice(0, 12).forEach(show);
-}
-
-function runAll(jobs: Job[]): Promise<number[]> {
-  const W = Math.max(1, Math.min(Number(process.env.WORKERS ?? availableParallelism()), 16, jobs.length));
-  const out: number[] = new Array(jobs.length);
-  let next = 0,
-    done = 0;
-  return new Promise((res, rej) => {
-    for (let x = 0; x < W; x++) {
-      const w = fork(SELF, [], { env: { ...process.env, LESSON_WORKER: '1' }, execArgv: process.execArgv });
-      const feed = () => (next < jobs.length ? w.send({ k: next, j: jobs[next++] }) : w.kill());
-      w.on('message', (m: { k: number; r: number }) => {
-        out[m.k] = m.r;
-        if (++done === jobs.length) res(out);
-        feed();
-      });
-      w.on('error', rej);
-      feed();
-    }
-  });
 }
