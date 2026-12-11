@@ -19,7 +19,7 @@ import { ENGINE_VERSION } from '@toybot/engine';
 import type { Build, Chip, ChipEvidence, FrameSize, PartEvidence, Role, Slot } from '@toybot/types';
 import base from '../../data/json/default-build.json' with { type: 'json' };
 import { chipJobs, chipKey, withChip } from './chip-jobs';
-import { runJobs } from './pool';
+import { isWorker, runJobs } from './pool';
 import { report } from './profile-report';
 import { type Job, diff, r2, spec, tagOpponents } from './strength';
 
@@ -155,7 +155,7 @@ const args = process.argv.slice(2);
 const want = args.filter((a) => !a.startsWith('--'));
 const read = <T>(f: string): T | null => (existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as T) : null);
 
-if (!args.includes('--report')) {
+if (!isWorker && !args.includes('--report')) {
   const all = profileKeys(GAME_DATA);
   const keys = want.length ? all.filter((k) => want.includes(k) || want.includes(k.split('.')[1])) : all;
   if (want.length && !keys.length) throw new Error(`パーツ ${want.join(' ')} がない`);
@@ -194,4 +194,4 @@ if (!args.includes('--report')) {
     JSON.stringify({ meta: { engine: ENGINE_VERSION, seeds: fresh && !args.includes('--chips') ? (oldChips!.meta as { seeds?: number }).seeds ?? CN : CN, minFire: MIN_FIRE }, chips }, null, 2) + '\n',
   );
 }
-console.log(report());
+if (!isWorker) console.log(report());

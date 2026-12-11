@@ -9,13 +9,7 @@ import type { Slot } from '@toybot/types';
 import { itemName, t, titleName } from './i18n';
 import { partIcon, partKind } from './part-icons';
 import type { PredictLine, PredictWeekView } from './online/predict-api';
-
-const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-};
+import { h } from './dom';
 
 /** 称号の札（鍵ごとに色が変わる。名前は i18n） */
 export function titleBadge(key: string): HTMLElement {

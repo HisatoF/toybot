@@ -11,8 +11,7 @@ import { ENGINE_VERSION, sim } from '@toybot/engine';
 import { BattleView, FPS } from '@toybot/render';
 import { t } from './i18n';
 import { logoSvg } from './logo';
-
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+import { $ } from './dom';
 
 export class TitleScreen {
   readonly view: BattleView;

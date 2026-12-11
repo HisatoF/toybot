@@ -26,6 +26,7 @@ import { scoutCard } from './scout';
 import { starCount } from './star-board';
 import { keyLabel, statLabel, type StatIcon } from './stat-icons';
 import { actionHelp, actionName, leagueName, npcName, partName, t, type UiKey } from './i18n';
+import { h } from './dom';
 
 /** ガレージ（組む）と店（買う） */
 export type Place = 'garage' | 'shop';
@@ -45,12 +46,6 @@ const icon = (k: Tab) =>
   `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICON[k]}</svg>`;
 
 /** 小さな要素づくり。文字は textContent で入れる（名前に記号が入っても安全） */
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 
 export class GarageScreen {
   readonly view: ShowroomView;

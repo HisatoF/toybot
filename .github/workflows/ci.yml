@@ -33,6 +33,20 @@ jobs:
       - run: npm test
       - name: 画面の組み立て（vite build）
         run: npm run app:build
-      # NPC 48人×ステージ4つで1組10戦だと15分を超えるので、参考の表は1組2戦×4ステージにする
-      - name: 総当たり勝率表（参考。偏りでは止めない）
-        run: npm run bal -- 2
+
+  bal:
+    # 点検とは別のジョブにして、同時に走らせる（待ち時間は長い方だけになる）
+    name: 総当たり勝率表（参考。偏りでは止めない）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      # NPC 60人×ステージ6つで1組2戦（約4.2万試合）。組ごとに子プロセスで並列に回す
+      - run: npm run bal -- 2

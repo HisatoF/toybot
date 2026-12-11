@@ -7,6 +7,7 @@ import { t } from './i18n';
 import type { ReviewView } from './review';
 import type { CoachView } from './coach';
 import { spotChip } from './tactics-memo';
+import { h } from './dom';
 
 /** 1台ぶんの成績（エンジンの結果から作る） */
 export interface SideStats {
@@ -40,13 +41,6 @@ export interface ResultInfo {
   reviewOpen?: boolean;
   /** リーグ前半で負けたときの一言と直すボタン（ADR-178）。なければ出さない */
   coach?: CoachView;
-}
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
 }
 
 /**

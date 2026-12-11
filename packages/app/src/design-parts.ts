@@ -16,8 +16,7 @@ import { starBoard, starCount, taskLines } from './star-board';
 import { starView } from './star-view';
 import { TipsPanel } from './tips-panel';
 import { GEAR_SVG } from './settings-ui';
-
-const $ = (id: string) => document.getElementById(id)!;
+import { $ } from './dom';
 
 /** 見本の拾い物: 化ける組が揃った物（エンチャント付き）、癖1つの物、癖2つの物 */
 const LOOT: Loot[] = [

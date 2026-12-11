@@ -15,13 +15,7 @@ import { quirkPanel } from './quirk-view';
 import { traitPanel } from './trait-ui';
 import { keyLabel } from './stat-icons';
 import { t, type UiKey } from './i18n';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+import { h } from './dom';
 
 /** 数値1つ: 見出し・表示・比べる値・高いほど良いなら 1・今の物より良い(1)悪い(-1)・棒の長さ(0〜1) */
 export interface Num {

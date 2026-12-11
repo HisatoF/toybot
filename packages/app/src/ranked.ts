@@ -12,6 +12,7 @@ import type { Build } from '@toybot/types';
 import { npcName, t, type UiKey } from './i18n';
 import type { Online } from './online/online';
 import type { RankedHome, RankedResult, RankView } from './online/predict-api';
+import { h } from './dom';
 
 export interface RankHooks {
   /** 今のマシン */
@@ -19,13 +20,6 @@ export interface RankHooks {
   /** 返ってきた試合を再生する。note は結果の下に出す一言（レートの動き） */
   watch: (r: RankedResult, note: string) => void;
 }
-
-const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-};
 
 /** 階級: レートがこの値以上（下から順）。絵は机の上のおもちゃの部品 */
 const TIERS: { at: number; key: UiKey; cls: string; icon: string }[] = [

@@ -10,13 +10,7 @@ import { actionName, npcName, partName, t, type UiKey } from './i18n';
 import { keyLabel } from './stat-icons';
 import { portrait } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+import { h } from './dom';
 
 /** 得意な距離: 主武器の射程から（近接は密着） */
 function rangeOf(b: Build): string {

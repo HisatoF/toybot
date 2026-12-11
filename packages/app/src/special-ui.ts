@@ -22,13 +22,7 @@ import type { ShopAccess } from './shop-access';
 import { statIcon } from './stat-icons';
 import { unlockTag } from './unlock-tag';
 import { effFamily, effIcon, fxParts, subFx, specialDesc, specialFrame, specialName, type Fx } from './special-text';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+import { h } from './dom';
 
 /** 引いている間、絵をぱらぱら切り替える時間（ミリ秒）と、その間隔。結果がすぐ返っても、決まる前のためを作る */
 const SHUFFLE_MS = 700;

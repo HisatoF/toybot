@@ -1,3 +1,4 @@
+import { $ } from './dom';
 /**
  * デザインの見本ページ（design.html、開発用）。値の一覧は tokens.css の :root から読むので、
  * tokens.css を直せばここもそのまま変わる（名前の一覧を二重に持たない）。
@@ -27,7 +28,6 @@ function el(tag: string, cls = '', text = ''): HTMLElement {
   if (text) e.textContent = text;
   return e;
 }
-const $ = (id: string) => document.getElementById(id)!;
 
 const all = tokens();
 const pick = (re: RegExp) => all.filter(([n]) => re.test(n));

@@ -12,16 +12,13 @@
  * SWING_NPC_CHIPS=ファイル名 は、NPC の名前ごとのチップ（{"ピョンタ":[{"role":"mv","if":"miss","do":"approach"}]}）を一番上に足して測る。
  * SWING_HPMUL='{"ドスコイ":1.1}' は、NPC ごとに耐久を倍にして測る（地力をそろえたときの上限の目安。データは変えない）。
  */
-import { fork } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { battleResult, createBattle, stepBattle } from '@toybot/engine';
 import type { Build, GameData, Role } from '@toybot/types';
+import { isWorker, pool, type PairJob, pairJobs } from './pool';
 import { flatReport, type Row } from './swing-flat';
 
-const SELF = fileURLToPath(import.meta.url);
 const LEAD = 0.1;
 
 function data(): GameData {
@@ -96,39 +93,13 @@ function one(D: GameData, i: number, j: number, st: string, seed: number): Row {
   };
 }
 
-type Job = { i: number; j: number; st: string; seed: number };
-
-if (process.env.SWING_WORKER) {
-  const D = data();
-  process.on('message', (jobs: Job[]) => {
-    process.send!(jobs.map((x) => one(D, x.i, x.j, x.st, x.seed)));
-  });
-} else main();
+let D: GameData | undefined;
+const swingPool = pool<PairJob, Row>('swing', (x) => one((D ??= data()), x.i, x.j, x.st, x.seed));
+if (!isWorker) void main();
 
 async function main() {
   const N = Number(process.argv[2]) || 1;
-  const jobs: Job[] = [];
-  for (let i = 0; i < NPCS.length; i++)
-    for (let j = 0; j < NPCS.length; j++)
-      if (i !== j)
-        for (const st of Object.keys(GAME_DATA.stages))
-          for (let s = 1; s <= N; s++) jobs.push({ i, j, st, seed: s * 7919 + i * 31 + j });
-  const W = Math.min(Number(process.env.WORKERS ?? availableParallelism()), 16);
-  const chunks: Job[][] = [];
-  for (let k = 0; k < jobs.length; k += 200) chunks.push(jobs.slice(k, k + 200));
-  const rows: Row[] = [];
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: W }, () => {
-      const w = fork(SELF, [], { env: { ...process.env, SWING_WORKER: '1' }, execArgv: process.execArgv });
-      return new Promise<void>((res, rej) => {
-        const feed = () => (next < chunks.length ? w.send(chunks[next++]) : (w.kill(), res()));
-        w.on('message', (r: Row[]) => (rows.push(...r), feed()));
-        w.on('error', rej);
-        feed();
-      });
-    }),
-  );
+  const rows = await swingPool.run(pairJobs(NPCS.length, Object.keys(GAME_DATA.stages), N));
   report(rows);
 }
 

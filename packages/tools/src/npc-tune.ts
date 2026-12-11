@@ -5,14 +5,11 @@
  * ほかの NPC 全員との総当たり（左右入れ替え・全ステージ）の勝率が上がる順に 8 件出す。
  * 弱すぎる NPC を組み方で引き上げるための道具（尖った NPC を数字で削らない、ADR-168）。SWING_RULES は swing と同じ。
  */
-import { fork } from 'node:child_process';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { sim, stats } from '@toybot/engine';
 import type { ActionKey, Build, Chip, GameData, Role } from '@toybot/types';
+import { isWorker, pool } from './pool';
 
-const SELF = fileURLToPath(import.meta.url);
 const D: GameData = {
   ...GAME_DATA,
   rules: { ...GAME_DATA.rules, ...(process.env.SWING_RULES ? JSON.parse(process.env.SWING_RULES) : {}) },
@@ -73,8 +70,8 @@ function rate(i: number, b: Build): number {
   return w / n;
 }
 
-if (process.env.TUNE_WORKER) process.on('message', (m: { i: number; b: Build; k: number }) => process.send!({ k: m.k, r: rate(m.i, m.b) }));
-else main();
+const tunePool = pool<[number, Build], number>('npc-tune', ([i, b]) => rate(i, b));
+if (!isWorker) void main();
 
 async function main() {
   const names = process.argv.slice(2);
@@ -83,7 +80,7 @@ async function main() {
     const i = NPCS.findIndex((x) => x.name === name);
     if (i < 0) throw new Error(`NPC が見つかりません: ${name}`);
     const vs = variants(NPCS[i]);
-    const rs = await runAll(i, vs);
+    const rs = await tunePool.run(vs.map((v) => [i, v.b]));
     const base = rs[0];
     const top = vs
       .map((v, k) => ({ v, r: rs[k] }))
@@ -93,24 +90,4 @@ async function main() {
     console.log(`\n${name}（今 ${(base * 100).toFixed(1)}%、${vs.length - 1} 案）`);
     for (const t of top) console.log(`  ${((t.r - base) * 100).toFixed(1).padStart(5)} 点  ${(t.r * 100).toFixed(1)}%  ${t.v.label}`);
   }
-}
-
-function runAll(i: number, vs: Variant[]): Promise<number[]> {
-  const W = Math.min(Number(process.env.WORKERS ?? availableParallelism()), 16, vs.length);
-  const out: number[] = new Array(vs.length);
-  let next = 0,
-    done = 0;
-  return new Promise((res, rej) => {
-    for (let x = 0; x < W; x++) {
-      const w = fork(SELF, [], { env: { ...process.env, TUNE_WORKER: '1' }, execArgv: process.execArgv });
-      const feed = () => (next < vs.length ? w.send({ i, b: vs[next].b, k: next++ }) : w.kill());
-      w.on('message', (m: { k: number; r: number }) => {
-        out[m.k] = m.r;
-        if (++done === vs.length) res(out);
-        feed();
-      });
-      w.on('error', rej);
-      feed();
-    }
-  });
 }

@@ -9,13 +9,7 @@ import { GAME_DATA } from '@toybot/data';
 import { comboOf, quirkList } from '@toybot/engine';
 import type { Loot } from '@toybot/economy';
 import { comboName, quirkText, t, type UiKey } from './i18n';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+import { h } from './dom';
 
 /** いつ効くか・何が変わるか（文の前半と後半） */
 const WHEN: Record<string, UiKey> = {
