@@ -6,7 +6,7 @@
 //   物としての本来の動き（ADR-229）では、滑ってきた物はマシンを押し、マシンが押す強さはマシンの重さで変わる
 // - 位置は ctx.obs の中の値を書き換える。見通し・弾・隠れる・ぶつかりは ctx.obs を読むので、動いた先でそのまま効く
 import type { Obstacle } from '@toybot/types';
-import { clamp } from './geometry';
+import { beyond, clamp } from './geometry';
 import { planted } from './kai';
 import type { Loose, Machine } from './state';
 import type { World } from './world';
@@ -70,8 +70,9 @@ export function moveProps(ctx: World): void {
     // ほかの障害物・マシン: 重なったら、動く物の側が外へ出る
     const out = (cx: number, cy: number, cr: number, m?: Machine) => {
       const dx = o[0] - cx,
-        dy = o[1] - cy,
-        d = Math.hypot(dx, dy) || 1;
+        dy = o[1] - cy;
+      if (beyond(dx, dy, cr + r)) return;
+      const d = Math.hypot(dx, dy) || 1;
       if (d >= cr + r) return;
       const ux = dx / d,
         uy = dy / d,

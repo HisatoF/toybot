@@ -2,6 +2,13 @@ import type { Obstacle } from '@toybot/types';
 
 export const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
+/**
+ * (dx,dy) の長さが R 以上と、平方根を使わずに言えるか（縦か横の差だけで R に届く）。
+ * Math.hypot(dx, dy) < R を確かめる前の早い見切りに使う。Math.hypot は縦横の大きい方より小さくならないので、
+ * これが true なら Math.hypot(dx, dy) < R は必ず false（結果は変わらない）
+ */
+export const beyond = (dx: number, dy: number, R: number): boolean => dx >= R || -dx >= R || dy >= R || -dy >= R;
+
 /** 線分 (ax,ay)-(bx,by) が障害物のどれかに遮られるか */
 export function segBlocked(ax: number, ay: number, bx: number, by: number, obs: readonly Obstacle[]): boolean {
   for (const [cx, cy, r] of obs) {

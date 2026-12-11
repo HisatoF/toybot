@@ -1,5 +1,5 @@
 // フェーズ2：引き寄せと位置の更新
-import { clamp } from './geometry';
+import { beyond, clamp } from './geometry';
 import { shoveProp } from './loose';
 import { pinCheck, pushShare } from './push';
 import type { Machine } from './state';
@@ -104,8 +104,9 @@ export function moveMachines(ctx: World): void {
       if (ctx.body && me.airT > 0) break;
       const [cx, cy, cr] = o,
         ox = nx - cx,
-        oy = ny - cy,
-        od = Math.hypot(ox, oy) || 1;
+        oy = ny - cy;
+      if (beyond(ox, oy, cr + R)) continue;
+      const od = Math.hypot(ox, oy) || 1;
       if (od < cr + R) {
         const ux = ox / od,
           uy = oy / od,
@@ -152,8 +153,9 @@ function settle(ctx: World, me: Machine): void {
   if (me.airT > 0) return;
   for (const [cx, cy, cr] of ctx.obs) {
     const qx = me.x - cx,
-      qy = me.y - cy,
-      od = Math.hypot(qx, qy) || 1;
+      qy = me.y - cy;
+    if (beyond(qx, qy, cr + R)) continue;
+    const od = Math.hypot(qx, qy) || 1;
     if (od < cr + R) {
       me.x = cx + (qx / od) * (cr + R);
       me.y = cy + (qy / od) * (cr + R);
@@ -250,8 +252,9 @@ function moveOpen(ctx: World, me: Machine, kbKeep: number): void {
   for (const [cx, cy, cr] of obs) {
     if (ctx.body && me.airT > 0) break;
     const qx = nx - cx,
-      qy = ny - cy,
-      od = Math.hypot(qx, qy) || 1;
+      qy = ny - cy;
+    if (beyond(qx, qy, cr + R)) continue;
+    const od = Math.hypot(qx, qy) || 1;
     if (od < cr + R) {
       const ux = qx / od,
         uy = qy / od;

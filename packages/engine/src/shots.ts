@@ -1,6 +1,6 @@
 // フェーズ4：弾の移動と当たり
 import { blast, hurt, piercesDodge, readOut } from './combat';
-import { clamp } from './geometry';
+import { beyond, clamp } from './geometry';
 import { hitProp } from './loose';
 import { hurtProp } from './breakable';
 import { qmul } from './quirks';
@@ -144,7 +144,7 @@ export function updateShots(ctx: World): void {
       if (!p.lob)
         for (const o of obs) {
           const [cx, cy, cr] = o;
-          if (Math.hypot(p.x - cx, p.y - cy) < cr + p.size) {
+          if (!beyond(p.x - cx, p.y - cy, cr + p.size) && Math.hypot(p.x - cx, p.y - cy) < cr + p.size) {
             // 衝撃で動く物（消しゴムなど）は、弾が当たった勢いで少し滑る
             if (ctx.loose.length) hitProp(ctx, o, p.vx, p.vy, p.dmg);
             // 壊れる物（積み木の塔など）は、弾の傷で削れる（爆発する弾は、爆風の側で削る。ADR-181）
@@ -176,7 +176,12 @@ export function updateShots(ctx: World): void {
       const through = piercesDodge(ctx, p);
       for (const m of ctx.foes[p.o]) {
         if (ctx.team && m.hp <= 0) continue;
-        if (!((!(m.airT > 0) || p.aa) && Math.hypot(m.x - p.x, m.y - p.y) < m.s.r + p.size)) continue;
+        if (!(
+          (!(m.airT > 0) || p.aa) &&
+          !beyond(m.x - p.x, m.y - p.y, m.s.r + p.size) &&
+          Math.hypot(m.x - p.x, m.y - p.y) < m.s.r + p.size
+        ))
+          continue;
         if (m.dodgeT > 0 && !through) {
           if (!p.dodged) {
             p.dodged = true;
