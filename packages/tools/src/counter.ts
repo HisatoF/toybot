@@ -16,6 +16,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { GAME_DATA, NPCS, validateBuild } from '@toybot/data';
+import { matchTags, PART_PROFILES } from '@toybot/data/analysis';
 import { ENGINE_VERSION, sim, stats } from '@toybot/engine';
 import type { Build, GameData, Slot } from '@toybot/types';
 import { SLOTS } from '@toybot/types';
@@ -164,16 +165,33 @@ async function main() {
         } else if ((v[a]?.[b] ?? 0) >= ONESIDED) made++;
       }
     const king = NPCS.map((_, x) => x).filter((x) => v[x] && NPCS.every((_, y) => y === x || v[x]![y] >= ANSWER));
-    const gain = NPCS.map((_, x) => x)
+    const gains = NPCS.map((_, x) => x)
       .filter((x) => v[x])
       .map((x) => ({ x, d: v[x]!.reduce((s, c) => s + c, 0) / (N - 1) - strength[x] }))
-      .sort((p, q) => q.d - p.d)
-      .slice(0, 5);
+      .sort((p, q) => q.d - p.d);
+    const gain = gains.slice(0, 5);
+    const avg = gains.reduce((s, g) => s + g.d, 0) / Math.max(1, gains.length);
     console.log(`返し手の数 最少／中央: ${Math.min(...before)} / ${mid(before)} → ${Math.min(...aft)} / ${mid(aft)}`);
     const none = (xs: number[]) => NPCS.filter((_, t) => xs[t] === 0).map((n) => n.name).join('・') || 'なし';
     console.log(`返し手のいない NPC: ${none(before)} → ${none(aft)}`);
     console.log(`一方的な組 ${lop} のうち、負ける側が積めば崩れる: ${broken}（${pct(broken / Math.max(1, lop))}）`);
     console.log(`積んだ側が新しく一方的に勝つ組: ${made}`);
+    console.log(`積んだときの伸びの平均: ${avg >= 0 ? '+' : ''}${(avg * 100).toFixed(1)}点（差せた NPC 全員）`);
+    // 見立て（goodVs・badVs）の物差しの相手ごとの伸び: 狙いの相手に効いているかを見る
+    const prof = PART_PROFILES[`${slot}.${key}`];
+    const tagsOf = NPCS.map((n) => matchTags(D, n));
+    const byTag = (g: string) => {
+      let s = 0,
+        c = 0;
+      for (const x of gains)
+        for (let y = 0; y < N; y++)
+          if (y !== x.x && tagsOf[y].includes(g as never)) (s += v[x.x]![y] - m[x.x][y]), c++;
+      return c ? `${s / c >= 0 ? '+' : ''}${((s / c) * 100).toFixed(1)}点` : '相手なし';
+    };
+    if (prof)
+      console.log(
+        `見立ての相手ごとの伸び: 得意 ${prof.goodVs.map((g) => `${g} ${byTag(g)}`).join('・')}／苦手 ${prof.badVs.map((g) => `${g} ${byTag(g)}`).join('・')}`,
+      );
     console.log(`積んで伸びる NPC: ${gain.map((g) => `${NPCS[g.x].name} ${g.d >= 0 ? '+' : ''}${(g.d * 100).toFixed(0)}点`).join('・')}`);
     console.log(`全員に 6 割以上勝つ構成（一強）: ${king.map((x) => `${NPCS[x].name}+${key}`).join('・') || 'なし'}`);
   }

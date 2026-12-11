@@ -159,7 +159,7 @@ export const PART_DESC_EN: Record<string, string> = {
   bow: 'Aims for 0.45s, then fires a fast arrow that bounces once off walls and cover.',
   curve: 'Shots curve sideways toward the foe, reaching around cover.',
   peagun: '10-round burst of tiny, very fast pellets. Full damage vs unarmored (S) foes, half vs armored ones.',
-  pile: 'Melee. Winds up 0.55s, lunges, and drives in a stake for 100 damage. Guard and reflector cannot block it. Miss, and it cannot fire for 3s.',
+  pile: 'Melee. Winds up 0.55s, lunges, and drives in a stake for 70 damage. Guard and reflector cannot block it. Miss, and it cannot fire for 3s.',
   mortar:
     'Lobs 3 shells in an arc that land around the target from 0.9s later (spread radius 55, blast radius 38). Clears cover. Landing spots show on the floor — keep moving to dodge.',
   fireball:
