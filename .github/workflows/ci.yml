@@ -35,10 +35,13 @@ jobs:
         run: npm run app:build
 
   bal:
-    # 点検とは別のジョブにして、同時に走らせる（待ち時間は長い方だけになる）
-    name: 総当たり勝率表（参考。偏りでは止めない）
+    # 点検とは別のジョブ。総当たりを 4 つに分けて同時に回し、bal-table でまとめる（待ち時間は 1 つ分になる）
+    name: 総当たり ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,5 +51,30 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
-      # NPC 60人×ステージ6つで1組2戦（約4.2万試合）。組ごとに子プロセスで並列に回す
-      - run: npm run bal -- 2
+      # NPC 60人×ステージ6つで1組2戦（約4.2万試合）の 4 分の 1。組ごとに子プロセスで並列に回す
+      - run: npm run bal -- 2 --shard ${{ matrix.shard }}/4 --out bal-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bal-${{ matrix.shard }}
+          path: bal-${{ matrix.shard }}.json
+          retention-days: 1
+
+  bal-table:
+    name: 総当たり勝率表（参考。偏りでは止めない）
+    needs: bal
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bal-*
+          merge-multiple: true
+      - run: npm run bal -- --merge bal-1.json bal-2.json bal-3.json bal-4.json
