@@ -73,25 +73,23 @@ const DMG_OF = (b: ReturnType<typeof createBattle>, i: number, act: string): num
 function one(D: GameData, i: number, j: number, st: string, seed: number): Row {
   const b = createBattle(D, build(i), build(j), st, seed, true);
   const M = b.ctx.M;
-  const sides = [0, 1].map(
-    (): Side => ({
-      tele: {},
-      teleDmg: 0,
-      readDodgeAim: 0,
-      readDodgeLuck: 0,
-      readGuardAim: 0,
-      readGuardLuck: 0,
-      saved: 0,
-      bonus: 0,
-      punish: 0,
-      guardSec: 0,
-      win2: { faced: 0, read: 0, cd: 0, busy: 0, hitAnyway: 0, other: 0 },
-      readKind: {},
-      byKind: {},
-      dealt: 0,
-      hp: M[0].s.hp,
-    }),
-  ) as [Side, Side];
+  const sides = [0, 1].map((): Side => ({
+    tele: {},
+    teleDmg: 0,
+    readDodgeAim: 0,
+    readDodgeLuck: 0,
+    readGuardAim: 0,
+    readGuardLuck: 0,
+    saved: 0,
+    bonus: 0,
+    punish: 0,
+    guardSec: 0,
+    win2: { faced: 0, read: 0, cd: 0, busy: 0, hitAnyway: 0, other: 0 },
+    readKind: {},
+    byKind: {},
+    dealt: 0,
+    hp: M[0].s.hp,
+  })) as [Side, Side];
   sides[1].hp = M[1].s.hp;
   const prevWind = [0, 0],
     prevDodge = [M[0].evDodge, M[1].evDodge],
@@ -123,7 +121,14 @@ function one(D: GameData, i: number, j: number, st: string, seed: number): Row {
         if (hasRead[1 - s] && m.windAct !== 'place') {
           const busy = o.windT > 0 || o.lungeT > 0 || o.airT > 0 || o.dodgeT > 0;
           const cd = hasRead[1 - s] === 'dodge' ? o.dodgeCd > 0 || (b.ctx.slowNoDodge && o.slowT > 0) : o.guardCd > 0;
-          wins.push({ s: 1 - s, end: b.ctx.t + m.windT + 0.8, st: busy ? 'busy' : cd ? 'cd' : 'ok', r0: o.reads, acted: false, key: `${hasRead[1 - s]}←${m.windAct === 'fire' ? M[s].b.main : m.windAct === 'missile' ? M[s].b.sub : m.windAct}` });
+          wins.push({
+            s: 1 - s,
+            end: b.ctx.t + m.windT + 0.8,
+            st: busy ? 'busy' : cd ? 'cd' : 'ok',
+            r0: o.reads,
+            acted: false,
+            key: `${hasRead[1 - s]}←${m.windAct === 'fire' ? M[s].b.main : m.windAct === 'missile' ? M[s].b.sub : m.windAct}`,
+          });
         }
       }
       prevWind[s] = m.windT;
@@ -266,8 +271,8 @@ function report(rows: Row[]) {
     与えた傷_1機1試合_耐久比: pc(avg(all.map((s) => s.dealt)) / sumHp),
     構えている時間_秒: f2(avg(all.map((s) => s.guardSec))),
     読み勝ちが多い側の勝率: pc(moreWon / Math.max(1, more.length)),
-    同じ組の中_読み勝ちが多い試合と少ない試合の勝率差: `${(inGain / Math.max(1, inN) * 100).toFixed(1)}点（${inN}組）`,
-    拮抗した組の中_同じ差: `${(flip / Math.max(1, flipN) * 100).toFixed(1)}点（${flipN}組）`,
+    同じ組の中_読み勝ちが多い試合と少ない試合の勝率差: `${((inGain / Math.max(1, inN)) * 100).toFixed(1)}点（${inN}組）`,
+    拮抗した組の中_同じ差: `${((flip / Math.max(1, flipN)) * 100).toFixed(1)}点（${flipN}組）`,
     読む機が相手の溜めを見たとき: (() => {
       const X = { faced: 0, read: 0, cd: 0, busy: 0, hitAnyway: 0, other: 0 };
       for (const s of all) for (const k of Object.keys(X) as (keyof typeof X)[]) X[k] += s.win2[k];
@@ -287,8 +292,18 @@ function report(rows: Row[]) {
     })(),
     読む手と相手の溜めごと_見た_読めた_動いた: (() => {
       const K: Record<string, [number, number, number]> = {};
-      for (const s of all) for (const [k, v] of Object.entries(s.byKind)) { const a = (K[k] ??= [0, 0, 0]); a[0] += v[0]; a[1] += v[1]; a[2] += v[2]; }
-      return Object.fromEntries(Object.entries(K).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, `${v[0]} / ${pc(v[1] / v[0])} / ${pc(v[2] / v[0])}`]));
+      for (const s of all)
+        for (const [k, v] of Object.entries(s.byKind)) {
+          const a = (K[k] ??= [0, 0, 0]);
+          a[0] += v[0];
+          a[1] += v[1];
+          a[2] += v[2];
+        }
+      return Object.fromEntries(
+        Object.entries(K)
+          .sort((a, b) => b[1][0] - a[1][0])
+          .map(([k, v]) => [k, `${v[0]} / ${pc(v[1] / v[0])} / ${pc(v[2] / v[0])}`]),
+      );
     })(),
     読み勝ち0回の試合: pc(all.filter((s) => reads(s) === 0).length / all.length),
   };
@@ -317,7 +332,16 @@ function perNpc(rows: Row[]) {
       b = NPCS[k];
     const rc = [...b.chips.df, ...b.chips.at].filter((c) => READ_CONDS.has(c.if) || PUNISH_CONDS.has(c.if));
     console.log(
-      [b.name, b.main, pc(a.w / a.n), f2(a.tele / a.n), f2(a.vsTele / a.n), f2(a.reads / a.n), f2(a.aim / a.n), rc.map((c) => `${c.if}→${c.do}`).join(' ')].join('\t'),
+      [
+        b.name,
+        b.main,
+        pc(a.w / a.n),
+        f2(a.tele / a.n),
+        f2(a.vsTele / a.n),
+        f2(a.reads / a.n),
+        f2(a.aim / a.n),
+        rc.map((c) => `${c.if}→${c.do}`).join(' '),
+      ].join('\t'),
     );
   }
 }

@@ -92,7 +92,11 @@ async function measureParts(pan: Chip[], keys: string[]): Promise<Record<string,
   const jobs: Job[] = frames.map((f) => ({ build: { ...(base as Build), frame: f }, seeds: N }));
   for (const key of keys) {
     const me = variant(...(key.split('.') as [Slot, string]));
-    jobs.push({ build: me, seeds: N }, { build: me, seeds: SN }, ...pan.map((c) => ({ build: withChip(me, c), seeds: SN })));
+    jobs.push(
+      { build: me, seeds: N },
+      { build: me, seeds: SN },
+      ...pan.map((c) => ({ build: withChip(me, c), seeds: SN })),
+    );
   }
   const ts = await runJobs(jobs, progress('パーツ'));
   const per = 2 + pan.length;
@@ -103,7 +107,9 @@ async function measureParts(pan: Chip[], keys: string[]): Promise<Record<string,
     const t = ts[at],
       b = ts[frames.indexOf(me.frame)];
     const { lift, byTag } = diff(t, b, MIN_OPP);
-    const sc = ts.slice(at + 1, at + per).map((x, j) => [j ? chipKey(pan[j - 1]) : 'なし', Math.round((x.w / x.n) * 100)] as const);
+    const sc = ts
+      .slice(at + 1, at + per)
+      .map((x, j) => [j ? chipKey(pan[j - 1]) : 'なし', Math.round((x.w / x.n) * 100)] as const);
     const best = sc.reduce((a, x) => (x[1] > a[1] ? x : a));
     evidence[key] = {
       win: r2(t.w / t.n),
@@ -191,7 +197,18 @@ if (!isWorker && !args.includes('--report')) {
   writeFileSync(`${DIR}/part-evidence.json`, JSON.stringify({ meta, parts: ordered }, null, 2) + '\n');
   writeFileSync(
     `${DIR}/chip-evidence.json`,
-    JSON.stringify({ meta: { engine: ENGINE_VERSION, seeds: fresh && !args.includes('--chips') ? (oldChips!.meta as { seeds?: number }).seeds ?? CN : CN, minFire: MIN_FIRE }, chips }, null, 2) + '\n',
+    JSON.stringify(
+      {
+        meta: {
+          engine: ENGINE_VERSION,
+          seeds: fresh && !args.includes('--chips') ? ((oldChips!.meta as { seeds?: number }).seeds ?? CN) : CN,
+          minFire: MIN_FIRE,
+        },
+        chips,
+      },
+      null,
+      2,
+    ) + '\n',
   );
 }
 if (!isWorker) console.log(report());

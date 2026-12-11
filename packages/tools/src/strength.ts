@@ -10,7 +10,9 @@ import type { Build, MachineSpec, MatchTag, Part, Role } from '@toybot/types';
 function weaponDps(p: Part): number {
   if (!p.dmg || !p.cd) return 0;
   const shots =
-    (p.salvo ?? p.sh?.n ?? 1) * (p.sh?.burst ?? 1) + (p.sh?.cluster?.n ?? 0) + (p.bomblets ? p.bomblets.n * p.bomblets.k : 0);
+    (p.salvo ?? p.sh?.n ?? 1) * (p.sh?.burst ?? 1) +
+    (p.sh?.cluster?.n ?? 0) +
+    (p.bomblets ? p.bomblets.n * p.bomblets.k : 0);
   return (p.dmg * shots) / (p.cd + (p.aim ?? 0) + (p.lwind ?? 0) + (p.delay ?? 0));
 }
 

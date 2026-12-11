@@ -41,7 +41,9 @@ const picked = (process.env.SITU_PICKED ?? '')
 CANDS.both = [...CANDS.new, ...CANDS.old].filter((c) => !picked.length || picked.includes(`${c.role}:${c.if}>${c.do}`));
 const C = CANDS[SET];
 /** SITU_BASE=ファイル名 で、先に選んだチップ（この道具の書き出し）を足した NPC から 2 枚目を探す */
-const BASE: Record<string, Chip[]> = process.env.SITU_BASE ? JSON.parse(readFileSync(process.env.SITU_BASE, 'utf8')) : {};
+const BASE: Record<string, Chip[]> = process.env.SITU_BASE
+  ? JSON.parse(readFileSync(process.env.SITU_BASE, 'utf8'))
+  : {};
 const withChips = (b: Build, add: Chip[]): Build => {
   const chips = { mv: [...b.chips.mv], at: [...b.chips.at], df: [...b.chips.df] };
   for (const c of [...add].reverse()) chips[c.role] = [{ if: c.if, do: c.do }, ...chips[c.role]].slice(0, 6);
@@ -92,7 +94,7 @@ if (!isWorker) {
       bestF = bf;
     for (let v = 0; v < C.length; v++) {
       const [w, f] = res.get(`${i}:${v}`)!;
-      if (w >= bw - 0.01 && f < bestF - 0.005) (best = v), (bestF = f);
+      if (w >= bw - 0.01 && f < bestF - 0.005) ((best = v), (bestF = f));
     }
     if (best < 0) {
       if (BASE[NPCS[i].name]) pick[NPCS[i].name] = BASE[NPCS[i].name];

@@ -122,7 +122,7 @@ function typeOf(p: Pair, fav: number, shotRate: number[], str: number[]): (typeo
     uDealt += r.m[u][2];
     fBlocked += r.m[1 - u][3];
     secs += r.dur;
-    if (r.win === 1 - u) (readDiff += r.readsW - r.readsL), favWins++;
+    if (r.win === 1 - u) ((readDiff += r.readsW - r.readsL), favWins++);
   }
   if (uShots / Math.max(1, secs) < shotRate[und] * 0.6) return '届かない';
   if (uHits / Math.max(1, uShots) < 0.6) return '当たらない';

@@ -13,7 +13,18 @@ if (process.env.MOTION) Object.assign(GAME_DATA.rules.motion, JSON.parse(process
 const FPS = 30;
 const WIN = 8 * FPS; // 8秒の窓で見る
 const TOL = 12; // 位置のずれの平均がこれ未満なら「同じ所に戻った」
-type Row = { a: string; b: string; st: string; seed: number; t0: number; per: number; len: number; dmg: number; T: number; acts: string };
+type Row = {
+  a: string;
+  b: string;
+  st: string;
+  seed: number;
+  t0: number;
+  per: number;
+  len: number;
+  dmg: number;
+  T: number;
+  acts: string;
+};
 const rows: Row[] = [];
 type Cls = { n: number; dmg: number; blocked: number; corner: number; oneStill: number; pairs: Record<string, number> };
 const mkC = (): Cls => ({ n: 0, dmg: 0, blocked: 0, corner: 0, oneStill: 0, pairs: {} });
@@ -68,7 +79,19 @@ for (let i = 0; i < NPCS.length; i++)
               hpB = (F[f0].b as number[])[2] - (F[f0 + WIN].b as number[])[2];
             if (!best || bestErr < 1e9) {
               const acts = `${(F[f0].a as unknown[])[3]}/${(F[f0].b as unknown[])[3]}`;
-              if (!best) best = { a: NPCS[i].name, b: NPCS[j].name, st, seed, t0: f0 / FPS, per: bestPer / FPS, len: 0, dmg: hpA + hpB, T: F.length / FPS, acts };
+              if (!best)
+                best = {
+                  a: NPCS[i].name,
+                  b: NPCS[j].name,
+                  st,
+                  seed,
+                  t0: f0 / FPS,
+                  per: bestPer / FPS,
+                  len: 0,
+                  dmg: hpA + hpB,
+                  T: F.length / FPS,
+                  acts,
+                };
             }
           }
         }
@@ -85,7 +108,8 @@ for (let i = 0; i < NPCS.length; i++)
           if (segBlocked(a[0], a[1], b[0], b[1], obs)) c.blocked++;
           const corner = (x: number, y: number) => (x < 70 || x > 530) && (y < 70 || y > 530);
           if (corner(a[0], a[1]) || corner(b[0], b[1])) c.corner++;
-          const still = (p: ArrayLike<unknown>, q: number[]) => Math.hypot((p[0] as number) - q[0], (p[1] as number) - q[1]) * FPS < 8;
+          const still = (p: ArrayLike<unknown>, q: number[]) =>
+            Math.hypot((p[0] as number) - q[0], (p[1] as number) - q[1]) * FPS < 8;
           if (still(a, pa) || still(b, pb)) c.oneStill++;
           const pair = [a[3], b[3]].sort().join('/');
           c.pairs[pair] = (c.pairs[pair] || 0) + 1;
@@ -102,11 +126,15 @@ for (let i = 0; i < NPCS.length; i++)
         }
       }
   }
-console.log(`${games} 試合・繰り返しのある試合 ${loopGames}（${((100 * loopGames) / games).toFixed(1)}%）・繰り返しの時間 ${((100 * loopSecs) / totSecs).toFixed(1)}%`);
+console.log(
+  `${games} 試合・繰り返しのある試合 ${loopGames}（${((100 * loopGames) / games).toFixed(1)}%）・繰り返しの時間 ${((100 * loopSecs) / totSecs).toFixed(1)}%`,
+);
 rows.sort((x, y) => y.len - x.len);
 console.log('| A | B | ステージ | 始まり | 周期 | 長さ | 試合 | 8秒の与ダメ | 移動 |');
 for (const r of rows.slice(0, 40))
-  console.log(`| ${r.a} | ${r.b} | ${r.st} | ${r.t0}s | ${r.per.toFixed(2)}s | ${r.len.toFixed(1)}s | ${r.T.toFixed(1)}s | ${r.dmg.toFixed(0)} | ${r.acts} |`);
+  console.log(
+    `| ${r.a} | ${r.b} | ${r.st} | ${r.t0}s | ${r.per.toFixed(2)}s | ${r.len.toFixed(1)}s | ${r.T.toFixed(1)}s | ${r.dmg.toFixed(0)} | ${r.acts} |`,
+  );
 
 for (const [k, c] of Object.entries(cls)) {
   const pct = (v: number) => `${((100 * v) / c.n).toFixed(0)}%`;
@@ -115,7 +143,21 @@ for (const [k, c] of Object.entries(cls)) {
     .slice(0, 5)
     .map(([p, v]) => `${p} ${pct(v)}`)
     .join(', ');
-  console.log(`${k}: 与ダメ/秒 ${((c.dmg / c.n) * FPS).toFixed(1)}・見通しなし ${pct(c.blocked)}・隅 ${pct(c.corner)}・片方停止 ${pct(c.oneStill)}・移動の組 ${top}`);
+  console.log(
+    `${k}: 与ダメ/秒 ${((c.dmg / c.n) * FPS).toFixed(1)}・見通しなし ${pct(c.blocked)}・隅 ${pct(c.corner)}・片方停止 ${pct(c.oneStill)}・移動の組 ${top}`,
+  );
 }
-console.log('ステージ別の繰り返しの時間: ' + Object.keys(stageAll).map((s) => `${s} ${((100 * stageLoop[s]) / stageAll[s]).toFixed(1)}%`).join(', '));
-console.log('NPC別（関わった繰り返しの秒数）: ' + Object.entries(byNpc).sort((x, y) => y[1] - x[1]).slice(0, 15).map(([n, v]) => `${n} ${v.toFixed(0)}`).join(', '));
+console.log(
+  'ステージ別の繰り返しの時間: ' +
+    Object.keys(stageAll)
+      .map((s) => `${s} ${((100 * stageLoop[s]) / stageAll[s]).toFixed(1)}%`)
+      .join(', '),
+);
+console.log(
+  'NPC別（関わった繰り返しの秒数）: ' +
+    Object.entries(byNpc)
+      .sort((x, y) => y[1] - x[1])
+      .slice(0, 15)
+      .map(([n, v]) => `${n} ${v.toFixed(0)}`)
+      .join(', '),
+);

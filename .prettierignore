@@ -4,5 +4,5 @@ packages/engine/test/*.json
 node_modules/
 package-lock.json
 *.md
-tools/
+/tools/
 packages/app/dist/

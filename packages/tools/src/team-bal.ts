@@ -213,7 +213,9 @@ async function main() {
     say(`| ${r.name} | ${cell(r.solo)} | ${cell(r.both)} |`);
   }
   say();
-  say('## 狙いの札の効き目を、残り耐久の差で見る（試合の終わりの、A の残り耐久の割合 − B の残り耐久の割合。札なしとの差、ポイント）');
+  say(
+    '## 狙いの札の効き目を、残り耐久の差で見る（試合の終わりの、A の残り耐久の割合 − B の残り耐久の割合。札なしとの差、ポイント）',
+  );
   say();
   say('| 狙いの札 | 1 台だけ | 2 台とも |');
   say('| --- | ---: | ---: |');
@@ -285,9 +287,11 @@ async function main() {
       );
     say();
   }
-  say(`${((Date.now() - t0) / 1000).toFixed(1)} 秒・狙い方の名前: ${Object.values(AIMS)
-    .map((a) => a.name)
-    .join('／')}`);
+  say(
+    `${((Date.now() - t0) / 1000).toFixed(1)} 秒・狙い方の名前: ${Object.values(AIMS)
+      .map((a) => a.name)
+      .join('／')}`,
+  );
   console.log(lines.join('\n'));
   if (jsonAt)
     writeFileSync(

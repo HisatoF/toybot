@@ -76,6 +76,7 @@ export function pairJobs(npcCount: number, stages: readonly string[], n: number)
   const jobs: PairJob[] = [];
   for (let i = 0; i < npcCount; i++)
     for (let j = 0; j < npcCount; j++)
-      if (i !== j) for (const st of stages) for (let s = 1; s <= n; s++) jobs.push({ i, j, st, seed: s * 7919 + i * 31 + j });
+      if (i !== j)
+        for (const st of stages) for (let s = 1; s <= n; s++) jobs.push({ i, j, st, seed: s * 7919 + i * 31 + j });
   return jobs;
 }

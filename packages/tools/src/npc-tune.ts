@@ -14,7 +14,19 @@ const D: GameData = {
   ...GAME_DATA,
   rules: { ...GAME_DATA.rules, ...(process.env.SWING_RULES ? JSON.parse(process.env.SWING_RULES) : {}) },
 };
-const CONDS = ['always', 'near', 'far', 'hp50', 'ehp50', 'ewind', 'ejustatk', 'ejustdodge', 'ejustguard', 'nolos', 'eguard'];
+const CONDS = [
+  'always',
+  'near',
+  'far',
+  'hp50',
+  'ehp50',
+  'ewind',
+  'ejustatk',
+  'ejustdodge',
+  'ejustguard',
+  'nolos',
+  'eguard',
+];
 const ACTS: Record<Role, ActionKey[]> = {
   mv: ['approach', 'keep', 'strafe', 'retreat', 'hide'],
   at: ['focus', 'lunge', 'jump', 'sub', 'place', 'finish'],
@@ -49,7 +61,10 @@ function variants(b: Build): Variant[] {
       if (can(b, act))
         for (const c of CONDS) {
           const chip: Chip = { if: c, do: act };
-          out.push({ label: `足す ${role}:${c}→${act}`, b: { ...b, chips: { ...b.chips, [role]: [chip, ...b.chips[role]] } } });
+          out.push({
+            label: `足す ${role}:${c}→${act}`,
+            b: { ...b, chips: { ...b.chips, [role]: [chip, ...b.chips[role]] } },
+          });
         }
   }
   return out;
@@ -88,6 +103,7 @@ async function main() {
       .sort((a, b) => b.r - a.r)
       .slice(0, 8);
     console.log(`\n${name}（今 ${(base * 100).toFixed(1)}%、${vs.length - 1} 案）`);
-    for (const t of top) console.log(`  ${((t.r - base) * 100).toFixed(1).padStart(5)} 点  ${(t.r * 100).toFixed(1)}%  ${t.v.label}`);
+    for (const t of top)
+      console.log(`  ${((t.r - base) * 100).toFixed(1).padStart(5)} 点  ${(t.r * 100).toFixed(1)}%  ${t.v.label}`);
   }
 }

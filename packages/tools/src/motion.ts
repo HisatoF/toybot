@@ -11,7 +11,8 @@ const N = Number(process.argv[2]) || 2;
 const FPS = 30;
 type Acc = { frames: number; stop: number; turns: number; speed: number; wall: number; long: number; flip: number };
 const by = new Map<string, Acc>();
-const acc = (k: string) => by.get(k) ?? (by.set(k, { frames: 0, stop: 0, turns: 0, speed: 0, wall: 0, long: 0, flip: 0 }), by.get(k)!);
+const acc = (k: string) =>
+  by.get(k) ?? (by.set(k, { frames: 0, stop: 0, turns: 0, speed: 0, wall: 0, long: 0, flip: 0 }), by.get(k)!);
 let secs = 0,
   games = 0;
 for (let i = 0; i < NPCS.length; i++)
@@ -75,7 +76,9 @@ for (let i = 0; i < NPCS.length; i++)
       }
   }
 console.log(`${games} 試合・平均 ${(secs / games).toFixed(1)} 秒`);
-console.log('| | 止まっている | 1秒以上の止まり（回/分） | 急な折り返し（回/分） | 作戦の行き来（回/分） | 平均の速さ（px/秒） | 壁際 |');
+console.log(
+  '| | 止まっている | 1秒以上の止まり（回/分） | 急な折り返し（回/分） | 作戦の行き来（回/分） | 平均の速さ（px/秒） | 壁際 |',
+);
 console.log('|---|---:|---:|---:|---:|---:|---:|');
 for (const [k, x] of by) {
   const min = x.frames / FPS / 60;
