@@ -4,6 +4,7 @@
  *   npm run parts:profile                 … パーツ全部（数分）。チップ1枚ずつの結果は前回のものを使う
  *   npm run parts:profile -- --chips      … チップ1枚ずつも測り直す（条件や行動を足したとき・エンジンの版が上がったとき）
  *   npm run parts:profile -- --report     … 測らず、見立てを直したあと表だけ作り直す
+ *   試合の結果は match-cache.ts に保存して使い回す（数値を変えたパーツを積んだ側の試合だけ測り直す。途中で止まっても続きから）
  *   N=2（得意苦手のシード）、CN=1（チップのシード）、SN=1（強さスコアのシード）、WORKERS（並列の数）
  * 書き出し: packages/data/json/analysis/ の part-evidence.json・chip-evidence.json と、表の .md
  *
@@ -19,7 +20,8 @@ import { ENGINE_VERSION } from '@toybot/engine';
 import type { Build, Chip, ChipEvidence, FrameSize, PartEvidence, Role, Slot } from '@toybot/types';
 import base from '../../data/json/default-build.json' with { type: 'json' };
 import { chipJobs, chipKey, withChip } from './chip-jobs';
-import { isWorker, runJobs } from './pool';
+import { compactCache, runCached } from './match-cache';
+import { isWorker } from './pool';
 import { report } from './profile-report';
 import { type Job, diff, r2, spec, tagOpponents } from './strength';
 
@@ -58,7 +60,7 @@ const progress = (label: string) => (d: number, all: number) => {
 async function measureChips(): Promise<Record<string, ChipEvidence>> {
   const { hosts, chips } = chipJobs(CN);
   const hostKeys = Object.keys(hosts);
-  const ts = await runJobs([...hostKeys.map((a) => hosts[a]), ...chips.map(([, j]) => j)], progress('チップ'));
+  const ts = await runCached([...hostKeys.map((a) => hosts[a]), ...chips.map(([, j]) => j)], progress('チップ'));
   const hostT = Object.fromEntries(hostKeys.map((a, i) => [a, ts[i]]));
   const out: Record<string, ChipEvidence> = {};
   chips.forEach(([c, j, hk], i) => {
@@ -98,7 +100,7 @@ async function measureParts(pan: Chip[], keys: string[]): Promise<Record<string,
       ...pan.map((c) => ({ build: withChip(me, c), seeds: SN })),
     );
   }
-  const ts = await runJobs(jobs, progress('パーツ'));
+  const ts = await runCached(jobs, progress('パーツ'));
   const per = 2 + pan.length;
   const evidence: Record<string, PartEvidence> = {};
   keys.forEach((key, i) => {
@@ -210,5 +212,7 @@ if (!isWorker && !args.includes('--report')) {
       2,
     ) + '\n',
   );
+  // 全部を測り直したときは、保存した試合の結果を今回使った分だけに絞る（古い版の結果を捨てる）
+  if (!want.length && (args.includes('--chips') || !fresh)) compactCache();
 }
 if (!isWorker) console.log(report());

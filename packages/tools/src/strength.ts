@@ -45,42 +45,74 @@ export interface Tally {
   fires: number;
 }
 
-/** 1つの対戦ジョブ：構成を全 NPC × 全ステージ × seeds で戦わせる。watch は発動を数えるチップ */
+/** 1 試合の結果: [勝ち(1/0.5/0), KO 勝ち(1/0), 与えた傷, 受けた傷, 当てた数, 撃った数, 見張るチップの発動数] */
+export type MatchRes = number[];
+
+/**
+ * 1つの対戦ジョブ：構成を全 NPC × 全ステージ × seeds で戦わせる。watch は発動を数えるチップ。
+ * known[k] があれば、k 番目の NPC との試合は測らずにそれを使う（前に測った結果。match-cache.ts）
+ */
 export interface Job {
   build: Build;
   seeds: number;
   watch?: { role: Role; i: number };
+  known?: (MatchRes[] | null)[];
 }
 
-export function tally({ build: me, seeds, watch }: Job): Tally {
+/** k 番目の NPC との試合（全ステージ × seeds）。シードは k より前の試合の数で決まる */
+export function playNpc({ build: me, seeds, watch }: Job, k: number): MatchRes[] {
+  const stages = Object.keys(GAME_DATA.stages),
+    out: MatchRes[] = [];
+  let n = k * stages.length * seeds;
+  for (const st of stages)
+    for (let s = 1; s <= seeds; s++) {
+      const x = sim(GAME_DATA, me, NPCS[k], st, s * 7919 + n, false);
+      const m = x.M[0];
+      out.push([
+        x.win === 0 ? 1 : x.win === -1 ? 0.5 : 0,
+        x.win === 0 && x.ko ? 1 : 0,
+        m.dealt,
+        m.taken,
+        m.hits,
+        m.shots,
+        watch ? (m.fired[watch.role][watch.i] ?? 0) : 0,
+      ]);
+      n++;
+    }
+  return out;
+}
+
+/** ジョブを集計する。fresh = 今回測った NPC ごとの結果（保存用。known から使った分は null） */
+export function tally(job: Job): Tally & { fresh: (MatchRes[] | null)[] } {
   const t: Tally = { w: 0, n: 0, dealt: 0, taken: 0, hits: 0, shots: 0, ko: 0, tag: {}, firedMatches: 0, fires: 0 };
-  for (const npc of NPCS) {
+  const stages = Object.keys(GAME_DATA.stages),
+    fresh: (MatchRes[] | null)[] = [];
+  NPCS.forEach((npc, k) => {
+    const known = job.known?.[k];
+    const rs = known ?? playNpc(job, k);
+    fresh.push(known ? null : rs);
     const tags = matchTags(GAME_DATA, npc);
-    for (const st of Object.keys(GAME_DATA.stages))
-      for (let s = 1; s <= seeds; s++) {
-        const x = sim(GAME_DATA, me, npc, st, s * 7919 + t.n, false);
-        const w = x.win === 0 ? 1 : x.win === -1 ? 0.5 : 0;
-        const m = x.M[0];
-        t.w += w;
-        t.n++;
-        t.dealt += m.dealt;
-        t.taken += m.taken;
-        t.hits += m.hits;
-        t.shots += m.shots;
-        if (x.win === 0 && x.ko) t.ko++;
-        if (watch) {
-          const f = m.fired[watch.role][watch.i] ?? 0;
-          t.fires += f;
-          if (f > 0) t.firedMatches++;
-        }
-        for (const g of [...tags, `stage.${st}`]) {
-          const c = (t.tag[g] ??= [0, 0]);
-          c[0] += w;
-          c[1]++;
-        }
+    rs.forEach(([w, ko, dealt, taken, hits, shots, f], x) => {
+      const st = stages[Math.floor(x / job.seeds)];
+      t.w += w;
+      t.n++;
+      t.dealt += dealt;
+      t.taken += taken;
+      t.hits += hits;
+      t.shots += shots;
+      t.ko += ko;
+      if (job.watch) {
+        t.fires += f;
+        if (f > 0) t.firedMatches++;
       }
-  }
-  return t;
+      for (const g of [...tags, `stage.${st}`]) {
+        const c = (t.tag[g] ??= [0, 0]);
+        c[0] += w;
+        c[1]++;
+      }
+    });
+  });
+  return { ...t, fresh };
 }
 
 /** 物差しごとの相手の数（ステージは数えない） */

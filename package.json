@@ -20,7 +20,7 @@
     "bal": "node scripts/run-fast.mjs bal",
     "team:bal": "tsx packages/tools/src/team-bal.ts",
     "parts": "tsx packages/tools/src/parts.ts",
-    "parts:profile": "tsx packages/tools/src/profile.ts",
+    "parts:profile": "node scripts/run-fast.mjs profile",
     "parts:counter": "node scripts/run-fast.mjs counter",
     "parts:similar": "tsx packages/tools/src/similar.ts",
     "quirks": "tsx packages/tools/src/quirks.ts",
