@@ -145,6 +145,8 @@
     <div id="cup" hidden></div>
     <div id="padHints" hidden></div>
     <div id="dev" hidden></div>
+    <!-- デスクトップ版のセーブのファイルを先に読む（ADR-233） -->
+    <script type="module" src="./src/save-file.ts"></script>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

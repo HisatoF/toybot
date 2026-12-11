@@ -21,6 +21,7 @@ import { boutReplay, cupHome, enterCup, leaveCup, seenCup } from './cup';
 import { runCupRound } from './cup-round';
 import type { Store } from './store';
 import { verifyRecord } from './verify';
+import { throwIfMissing, withSims, type SimBatch } from './sim-runner';
 
 export interface Req {
   method: string;
@@ -50,12 +51,41 @@ export interface ApiEnv {
 export function handle(env: ApiEnv, req: Req): Res {
   return env.store.transaction(() => {
     try {
-      return { status: 200, body: route(env, req) };
+      const body = route(env, req);
+      throwIfMissing();
+      return { status: 200, body };
     } catch (e) {
+      // 計算待ちの試合があれば、断る場合も含めて書き込みを全部捨ててやり直す（ADR-233）
+      throwIfMissing();
       if (e instanceof ServerError) return { status: e.status, body: { error: e.message } };
       if (e instanceof RecordFormatError) return { status: 400, body: { error: e.message } };
       throw e;
     }
+  });
+}
+
+/** 並びを覚えて、やり直しで同じ順に同じ値を返す（やり直しで相手や種が変わらないように） */
+function replaying<T>(make: () => T): () => T {
+  const seen: T[] = [];
+  let i = 0;
+  const f = () => (i < seen.length ? seen[i++]! : (seen.push(make()), seen[i++]!));
+  return Object.assign(f, { rewind: () => (i = 0) });
+}
+
+/**
+ * handle と同じ結果を返すが、試合の計算は batch（別のスレッド）で済ませる（ADR-233）。
+ * 足りない試合があればその回の書き込みを捨て、計算を待ってから同じ要求をやり直す。
+ * やり直しでも時刻・乱数・トークンは1回目と同じ値を使う
+ */
+export async function handleAsync(env: ApiEnv, req: Req, batch: SimBatch): Promise<Res> {
+  const now = env.now();
+  const rand = replaying(env.rand),
+    token = replaying(env.makeToken);
+  const fixed: ApiEnv = { ...env, now: () => now, rand, makeToken: token };
+  return withSims(batch, () => {
+    (rand as unknown as { rewind: () => void }).rewind();
+    (token as unknown as { rewind: () => void }).rewind();
+    return handle(fixed, req);
   });
 }
 

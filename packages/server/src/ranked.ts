@@ -8,7 +8,8 @@
 // - 勝つとフリー対戦と同じコインが入るが、1 日の最初の数勝だけ（ADR-221。主な報酬はレートと勲章）
 import { CUP, GAME_DATA, LEAGUES, NPCS, SHOP, validateBuild } from '@toybot/data';
 import { dayOf, missingItem, prize, rankCoins, rankCoinsLeft, seasonStep } from '@toybot/economy';
-import { ENGINE_VERSION, sim } from '@toybot/engine';
+import { ENGINE_VERSION } from '@toybot/engine';
+import { runSim } from './sim-runner';
 import type { Build } from '@toybot/types';
 import { ServerError } from './accounts';
 import { logBattle } from './battle-log';
@@ -214,7 +215,7 @@ export function playRanked(
     seed,
     builds: [build, foe.build],
     owners: [account, foe.owner],
-    run: sim(GAME_DATA, build, foe.build, stage, seed, false),
+    run: runSim(GAME_DATA, build, foe.build, stage, seed, false),
   });
   const card = ghostCard({
     owner: foe.owner,

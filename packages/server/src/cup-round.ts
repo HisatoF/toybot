@@ -6,7 +6,8 @@
 // - 開催の回が変わっていたら、先に前の回を締めて、順位の報酬と勲章を配る（スコアは最初から、エントリーはそのまま）
 import { CUP, GAME_DATA, SHOP } from '@toybot/data';
 import { cupOf, dayOf, dayRewardFor, eloDelta, grantPrize, rewardFor, roundIndex } from '@toybot/economy';
-import { ENGINE_VERSION, rngF, sim } from '@toybot/engine';
+import { ENGINE_VERSION, rngF } from '@toybot/engine';
+import { runSim } from './sim-runner';
 import type { Build } from '@toybot/types';
 import { logBattle } from './battle-log';
 import { houseNpcs } from './house';
@@ -142,7 +143,7 @@ export function runCupRound(store: Store, now: number, seed: number): CupBout[] 
   return pairs.map(([a, b], k) => {
     const stage = stages[Math.floor(r() * stages.length) % stages.length]!;
     const bseed = Math.floor(r() * 2 ** 32) >>> 0;
-    const run = sim(GAME_DATA, a.build, b.build, stage, bseed, false);
+    const run = runSim(GAME_DATA, a.build, b.build, stage, bseed, false);
     const score = run.win === 0 ? 1 : run.win === 1 ? 0 : 0.5;
     const after: [number, number] = [a.rating, b.rating];
     if (a.human) after[0] = Math.max(0, a.rating + eloDelta(a.rating, b.rating, score, CUP.k));

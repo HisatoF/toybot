@@ -11,6 +11,8 @@ import { nextRoundAt } from '@toybot/economy';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { SqliteStore } from './sqlite-store';
+import { startSimPool } from './sim-pool';
+import { withSims } from './sim-runner';
 
 const port = Number(process.env.PORT ?? 8787);
 const every = Number(process.env.SCHEDULE_MS ?? 5 * 60_000);
@@ -24,7 +26,10 @@ const env = {
   rand: () => randomInt(0, 2 ** 32 - 1),
   dev: true,
 };
-startHttp(env, port);
+// 試合の計算は別のスレッドで（ADR-233）。SIM_THREADS で数を変えられる（0 でその場で計算）
+const threads = process.env.SIM_THREADS === undefined ? undefined : Number(process.env.SIM_THREADS);
+const pool = threads === 0 ? undefined : startSimPool(threads);
+startHttp(env, port, pool?.batch);
 
 // 決まった間隔で試合を組み、締め切りを過ぎたものを片づける
 setInterval(() => {
@@ -39,10 +44,12 @@ setInterval(() => {
   }
 }, every);
 // 世界大会（ADR-183）: 決まった間隔の区切りごとに、エントリー中の人どうしで試合を組む（開催の回の締めと報酬も）
-function cupRound() {
+async function cupRound() {
   const now = Date.now();
+  const seed = randomInt(0, 2 ** 32 - 1);
+  const run = () => store.transaction(() => runCupRound(store, now, seed).length);
   try {
-    const n = store.transaction(() => runCupRound(store, now, randomInt(0, 2 ** 32 - 1)).length);
+    const n = pool ? await withSims(pool.batch, run) : run();
     if (n) console.log(`世界大会: ${n} 試合`);
   } catch (e) {
     console.error('世界大会の組み合わせに失敗', e);

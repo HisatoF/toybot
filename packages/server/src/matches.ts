@@ -3,7 +3,8 @@
 // 持ち主には勝ち負けに関係なくコインの報酬（ADR-008）
 import { GAME_DATA, NPCS, SHOP } from '@toybot/data';
 import { votePoints } from '@toybot/economy';
-import { ENGINE_VERSION, rngF, sim } from '@toybot/engine';
+import { ENGINE_VERSION, rngF } from '@toybot/engine';
+import { runSim } from './sim-runner';
 import { addCoins, addPoints, ServerError } from './accounts';
 import { logBattle } from './battle-log';
 import { ghostCard, type GhostCard } from './ghosts';
@@ -118,7 +119,7 @@ export function settleMatch(store: Store, matchId: string, now: number): Match {
   if (!m) throw new ServerError(404, '試合がない');
   if (m.result) return m;
   if (now < m.closesAt) throw new ServerError(409, 'まだ締め切り前');
-  const x = sim(GAME_DATA, m.builds[0], m.builds[1], m.stage, m.seed, false);
+  const x = runSim(GAME_DATA, m.builds[0], m.builds[1], m.stage, m.seed, false);
   m.result = { win: x.win, t: x.t, ko: x.ko };
   const pay: Record<string, number> = {};
   if (x.win !== -1) {
