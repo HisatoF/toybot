@@ -1,17 +1,24 @@
 /**
  * 総当たりの勝率表。使い方: npm run bal -- [試合数=20]
+ *   分けて回す（CI で別々のジョブに）: npm run bal -- 2 --shard 1/4 --out bal-1.json
+ *   分けた結果をまとめて表にする:      npm run bal -- --merge bal-1.json bal-2.json …
  * NPC どうしを両ステージで戦わせ、行の NPC が列の NPC に勝つ割合（%）を出す。
  * GitHub Actions では表をジョブの要約にも書き出す。
  * 数値の偏りは今は判断材料にしない（パーツが揃ってからまとめて調整する）。
  * 組ごとに子プロセスで並列に回す（WORKERS で数を変えられる）。npm run bal は esbuild で束ねて node で走らせる。
  */
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
 import type { Build } from '@toybot/types';
 import { isWorker, pool } from './pool';
 
-const N = Number(process.argv[2]) || 20;
+const args = process.argv.slice(2);
+const opt = (name: string) => {
+  const k = args.indexOf(name);
+  return k < 0 ? undefined : args[k + 1];
+};
+const N = Number(args[0]) || 20;
 const stages = Object.keys(GAME_DATA.stages);
 
 function winRate(a: Build, b: Build, salt: number): number {
@@ -31,15 +38,50 @@ const balPool = pool<[number, number], number>('bal', ([i, j]) => winRate(NPCS[i
 
 if (!isWorker) await main();
 
+/** 分けて回したときの書き出し。rates は組（行・列）ごとの勝率 */
+type Part = { n: number; npcs: number; rates: Record<string, number>; sec: number };
+
 async function main() {
   const t0 = Date.now();
   const ij: [number, number][] = NPCS.flatMap((_, i) =>
     NPCS.flatMap((__, j): [number, number][] => (i === j ? [] : [[i, j]])),
   );
-  const rates = await balPool.run(ij, (d, all) => {
-    if (d % 200 === 0 || d === all) process.stderr.write(`\r${d}/${all} 組`);
-    if (d === all) process.stderr.write('\n');
-  });
+  const merge = args.includes('--merge');
+  let rates: number[], n: number, sec: number;
+  if (merge) {
+    // 分けた結果をまとめる（対戦はしない）。組の抜け・試合数の食い違いは止める
+    const parts = args.filter((a) => a.endsWith('.json')).map((f) => JSON.parse(readFileSync(f, 'utf8')) as Part);
+    if (!parts.length) throw new Error('まとめる結果がない');
+    n = parts[0].n;
+    if (parts.some((p) => p.n !== n || p.npcs !== NPCS.length))
+      throw new Error('試合数か NPC の数が違う結果が混ざっている');
+    const all: Record<string, number> = Object.assign({}, ...parts.map((p) => p.rates));
+    const miss = ij.filter(([i, j]) => all[`${i},${j}`] === undefined);
+    if (miss.length) throw new Error(`組が ${miss.length} 個抜けている`);
+    rates = ij.map(([i, j]) => all[`${i},${j}`]);
+    sec = Math.max(...parts.map((p) => p.sec));
+  } else {
+    // --shard k/m: 組を m 個に分けた k 番目だけ回す（組の番号を m で割った余りで分け、重さを揃える）
+    const [k, m] = (opt('--shard') ?? '1/1').split('/').map(Number);
+    if (!(k >= 1 && k <= m)) throw new Error('--shard は 1/4 のように書く');
+    const mine = ij.filter((_, x) => x % m === k - 1);
+    const got = await balPool.run(mine, (d, all) => {
+      if (d % 200 === 0 || d === all) process.stderr.write(`\r${d}/${all} 組`);
+      if (d === all) process.stderr.write('\n');
+    });
+    n = N;
+    sec = (Date.now() - t0) / 1000;
+    const out = opt('--out');
+    if (out) {
+      const part: Part = { n, npcs: NPCS.length, rates: {}, sec };
+      mine.forEach(([i, j], x) => (part.rates[`${i},${j}`] = got[x]));
+      writeFileSync(out, JSON.stringify(part));
+      console.log(`${mine.length} 組を ${out} に書き出した（${sec.toFixed(1)}秒）`);
+      return;
+    }
+    if (m !== 1) throw new Error('--shard のときは --out で書き出す');
+    rates = got;
+  }
   let k = 0;
   const table = NPCS.map((_, i) => NPCS.map((__, j) => (i === j ? null : rates[k++])));
   const avg = table.map((row) => row.reduce<number>((s, v) => s + (v ?? 0), 0) / (NPCS.length - 1));
@@ -57,7 +99,7 @@ async function main() {
     row.slice(i + 1).filter((v): v is number => v != null && (v >= 0.85 || v <= 0.15)),
   ).length;
   const pairs = (NPCS.length * (NPCS.length - 1)) / 2;
-  const summary = `一方的（85%以上）な組: ${lopsided}/${pairs}（${Math.round((lopsided / pairs) * 100)}%）・各組 ${N}戦×${stages.length}ステージ・${((Date.now() - t0) / 1000).toFixed(1)}秒`;
+  const summary = `一方的（85%以上）な組: ${lopsided}/${pairs}（${Math.round((lopsided / pairs) * 100)}%）・各組 ${n}戦×${stages.length}ステージ・${sec.toFixed(1)}秒${merge ? '（分けて回した中で一番長いもの）' : ''}`;
 
   console.log(lines.join('\n'));
   console.log('\n' + summary);
