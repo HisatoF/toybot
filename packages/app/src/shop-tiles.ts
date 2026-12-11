@@ -12,13 +12,7 @@ import { partIcon } from './part-icons';
 import { statIcon, statIconOf, statLabel } from './stat-icons';
 import { t } from './i18n';
 import { traitTag } from './trait-ui';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+import { h } from './dom';
 
 export interface TileHost {
   readonly build: Build;

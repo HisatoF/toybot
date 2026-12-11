@@ -24,15 +24,9 @@ import { clearSpot, keepOwnChips, ownChips } from './tactics-memo';
 import { deviceWithoutPlaceChip, lackingActs, needName } from './tactics-needs';
 import { traitStrip } from './trait-ui';
 import { unlockTag } from './unlock-tag';
+import { h } from './dom';
 
 export { closeChipPicker } from './chip-cards';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 
 const total = (c: ChipSet) => ROLES.reduce((n, r) => n + c[r].length, 0);
 const copy = (c: ChipSet): ChipSet => ({ mv: [...c.mv], at: [...c.at], df: [...c.df] });

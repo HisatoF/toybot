@@ -13,6 +13,7 @@ import { focusEl } from './pad';
 import type { Online } from './online/online';
 import { isNpcOwner, type GhostCard, type MatchView, type PredictWeekView, type Replay } from './online/predict-api';
 import { pointShelf, predictWeekBoard, titleBadge } from './predict-week-ui';
+import { h } from './dom';
 
 export interface PredictHooks {
   /** 今のマシン（ゴーストに出す） */
@@ -20,13 +21,6 @@ export interface PredictHooks {
   /** 終わった試合を観戦する。note は結果の下に出す一言 */
   watch: (r: Replay, note: string | undefined) => void;
 }
-
-const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-};
 
 /** 札の情報から、姿を描くための構成を作る（作戦は要らない） */
 const lookOf = (c: GhostCard): Build => ({

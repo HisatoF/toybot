@@ -10,6 +10,7 @@ import type { Build } from '@toybot/types';
 import { EMBLEM_KEYS, PATTERN_KEYS, emblemName, patternName, t, type UiKey } from './i18n';
 import { NAME_MAX, nameFor } from './machines';
 import type { LookAccess } from './reward-access';
+import { h } from './dom';
 
 /** 買う前の 1 回目に押した見た目の品（もう一度押すと買う） */
 let armed: string | null = null;
@@ -30,13 +31,6 @@ const PAINTS = [
 
 /** 選ぶ札の絵の高さ（画素。表示はこの半分で、細かい画面でもにじまない） */
 const TILE = 112;
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 
 export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks?: LookAccess): HTMLElement[] {
   const p = b.paint!;

@@ -6,7 +6,8 @@
  * - いちばん下に最高レートと試合の数の棒、もらった物
  */
 import { t } from './i18n';
-import { h, medalIcon } from './online-ui';
+import { h } from './dom';
+import { medalIcon } from './online-ui';
 import type { SeasonInfo, SeasonMedal } from './online/predict-api';
 
 interface Step {

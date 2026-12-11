@@ -19,6 +19,7 @@ import { bracket } from './bracket';
 import { starBoard, starCount, taskLines } from './star-board';
 import { modeShown } from './modes';
 import { leagueName, npcName, stageName, t } from './i18n';
+import { $, h } from './dom';
 
 export type MenuPlace = 'home' | 'play' | 'versus' | 'watch';
 
@@ -53,14 +54,6 @@ export interface MenuHooks {
 /** フリー対戦の絵（コインの山） */
 const FREE_ICON =
   '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/><path d="M5 14v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/></svg>';
-
-const $ = (id: string) => document.getElementById(id)!;
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 
 /** 札の絵の窓 */
 function art(cls: string, ...xs: HTMLElement[]): HTMLElement {

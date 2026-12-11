@@ -8,6 +8,7 @@ import { GAME_DATA } from '@toybot/data';
 import type { ShopAccess } from './shop-access';
 import { isSeen, markSeen } from './list-prefs';
 import { t, type UiKey } from './i18n';
+import { h } from './dom';
 
 export type ShopTab = 'chassis' | 'arms' | 'cond';
 export const SHOP_TABS: [ShopTab, UiKey][] = [
@@ -15,13 +16,6 @@ export const SHOP_TABS: [ShopTab, UiKey][] = [
   ['arms', 'tabArms'],
   ['cond', 'shopCond'],
 ];
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 
 /** 店で扱う品の鍵（車体・武装・読む条件・特殊チップ） */
 function allKeys(): string[] {

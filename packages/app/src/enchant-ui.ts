@@ -11,13 +11,7 @@ import { heldByOthers, machines } from './machines';
 import type { Build, Ench } from '@toybot/types';
 import type { ShopAccess } from './shop-access';
 import { leagueName, quirkText, t, type UiKey } from './i18n';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+import { h } from './dom';
 
 /** 札を描く側（武装の一覧） */
 export interface EnchantHost {

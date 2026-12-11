@@ -8,13 +8,7 @@ import type { Build, CupMedal, Prize } from '@toybot/types';
 import { t, type UiKey } from './i18n';
 import { makerOf } from './menu-panels';
 import type { GhostCard } from './online/predict-api';
-
-export const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-};
+import { h } from './dom';
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 

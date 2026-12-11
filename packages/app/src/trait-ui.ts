@@ -8,13 +8,7 @@ import { buildTraits, GAME_DATA } from '@toybot/data';
 import type { Build, Slot, Trait } from '@toybot/types';
 import { chassisName, partName, t } from './i18n';
 import { traitText } from './i18n-traits';
-
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
+import { h } from './dom';
 
 /** タグ 1 つの札。手がかりは吹き出し（title）にも入れる */
 export function traitTag(tr: Trait): HTMLElement {

@@ -56,9 +56,9 @@ import { PredictPanel } from './predict';
 import { onlinePanels } from './online-panels';
 import { rngF, type BattleResult } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
+import { $ } from './dom';
 
 const q = new URLSearchParams(location.search);
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const dev = q.has('dev');
 // デバッグ用の表示: 場外のあるステージの「ふち」（自分からは入らない帯）をマットに描く
 debugView.rim = dev;

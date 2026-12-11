@@ -2,14 +2,11 @@
  * 試し: 条件チップを 1 枚足すと勝率がどれだけ上がるか（最善の 1 枚を選んだとき）。
  * 使い方: SWING_RULES=... npx tsx packages/tools/src/swing-chip.ts <条件>
  */
-import { fork } from 'node:child_process';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
 import type { Build, GameData } from '@toybot/types';
+import { isWorker, pool } from './pool';
 
-const SELF = fileURLToPath(import.meta.url);
 const COND = process.argv[2] ?? 'late';
 const ACTS = ['approach', 'keep', 'hide', 'retreat', 'strafe'];
 const D: GameData = {
@@ -34,22 +31,12 @@ function rate(i: number, v: number): number {
       }
   return w / n;
 }
-if (process.env.W) process.on('message', (m: [number, number]) => process.send!([m[0], m[1], rate(m[0], m[1])]));
-else {
+const chipPool = pool<[number, number], number>('swing-chip', ([i, v]) => rate(i, v));
+if (!isWorker) {
   const jobs: [number, number][] = [];
   for (let i = 0; i < NPCS.length; i++) for (let v = -1; v < ACTS.length; v++) jobs.push([i, v]);
-  const res = new Map<string, number>();
-  let k = 0;
-  await Promise.all(
-    Array.from({ length: availableParallelism() }, () => {
-      const w = fork(SELF, [COND], { env: { ...process.env, W: '1' }, execArgv: process.execArgv });
-      return new Promise<void>((ok) => {
-        const feed = () => (k < jobs.length ? w.send(jobs[k++]) : (w.kill(), ok()));
-        w.on('message', (m: [number, number, number]) => (res.set(`${m[0]}:${m[1]}`, m[2]), feed()));
-        feed();
-      });
-    }),
-  );
+  const rates = await chipPool.run(jobs);
+  const res = new Map<string, number>(jobs.map(([i, v], k) => [`${i}:${v}`, rates[k]]));
   let gain = 0,
     big = 0;
   const pick = new Map<string, number>();

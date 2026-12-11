@@ -10,14 +10,11 @@
  * - 傷のない時間: 1 秒窓のうち、どちらにも傷が入らなかった割合
  * 環境変数 SWING_RULES・SWING_DATA・SWING_CHIPS は swing と同じ。
  */
-import { fork } from 'node:child_process';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { createBattle, stepBattle } from '@toybot/engine';
 import type { Build, GameData, Role } from '@toybot/types';
+import { isWorker, pool, type PairJob, pairJobs } from './pool';
 
-const SELF = fileURLToPath(import.meta.url);
 const FPS = 30;
 
 function data(): GameData {
@@ -122,36 +119,13 @@ function one(D: GameData, i: number, j: number, st: string, seed: number): Row {
   };
 }
 
-type Job = { i: number; j: number; st: string; seed: number };
-if (process.env.TEMPO_WORKER) {
-  const D = data();
-  process.on('message', (jobs: Job[]) => process.send!(jobs.map((x) => one(D, x.i, x.j, x.st, x.seed))));
-} else main();
+let D: GameData | undefined;
+const tempoPool = pool<PairJob, Row>('tempo', (x) => one((D ??= data()), x.i, x.j, x.st, x.seed));
+if (!isWorker) void main();
 
 async function main() {
   const N = Number(process.argv[2]) || 1;
-  const jobs: Job[] = [];
-  for (let i = 0; i < NPCS.length; i++)
-    for (let j = 0; j < NPCS.length; j++)
-      if (i !== j)
-        for (const st of Object.keys(GAME_DATA.stages))
-          for (let s = 1; s <= N; s++) jobs.push({ i, j, st, seed: s * 7919 + i * 31 + j });
-  const W = Math.min(Number(process.env.WORKERS ?? availableParallelism()), 16);
-  const chunks: Job[][] = [];
-  for (let k = 0; k < jobs.length; k += 200) chunks.push(jobs.slice(k, k + 200));
-  const rows: Row[] = [];
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: W }, () => {
-      const w = fork(SELF, [], { env: { ...process.env, TEMPO_WORKER: '1' }, execArgv: process.execArgv });
-      return new Promise<void>((res, rej) => {
-        const feed = () => (next < chunks.length ? w.send(chunks[next++]) : (w.kill(), res()));
-        w.on('message', (r: Row[]) => (rows.push(...r), feed()));
-        w.on('error', rej);
-        feed();
-      });
-    }),
-  );
+  const rows = await tempoPool.run(pairJobs(NPCS.length, Object.keys(GAME_DATA.stages), N));
   const avg = (f: (r: Row) => number) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
   console.log(

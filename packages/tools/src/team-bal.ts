@@ -12,15 +12,12 @@
  *
  * 試合は決定的なので、同じ引数なら同じ表になる。数値の偏りは、狙い方や条件の線（rules.team）を直す材料に使う。
  */
-import { fork } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { AIMS, GAME_DATA, NPCS } from '@toybot/data';
 import { ENGINE_VERSION, createBattle, battleResult, rngF, sim, stepBattle, teamCond } from '@toybot/engine';
 import type { AimChip, Build, Chip, Role } from '@toybot/types';
+import { isWorker, pool } from './pool';
 
-const SELF = fileURLToPath(import.meta.url);
 const STAGES = Object.keys(GAME_DATA.stages);
 export const TEAM_CONDS = Object.keys(GAME_DATA.conditions).filter((c) => GAME_DATA.conditions[c].g === 'チーム');
 
@@ -135,38 +132,7 @@ function runJob({ k, chips }: Job): JobOut {
   };
 }
 
-if (process.env.TEAM_WORKER) {
-  process.on('message', (m: { id: number; job: Job }) => process.send!({ id: m.id, out: runJob(m.job) }));
-}
-
-function runAll(jobs: Job[], onDone: (done: number) => void): Promise<JobOut[]> {
-  const n = Math.max(1, Math.min(Number(process.env.WORKERS ?? availableParallelism()), jobs.length));
-  const out: JobOut[] = new Array(jobs.length);
-  let next = 0,
-    done = 0;
-  return new Promise((resolve, reject) => {
-    for (let w = 0; w < n; w++) {
-      const p = fork(SELF, [], { env: { ...process.env, TEAM_WORKER: '1' }, execArgv: process.execArgv });
-      const feed = () => {
-        if (next < jobs.length) {
-          const id = next++;
-          p.send({ id, job: jobs[id] });
-        } else p.kill();
-      };
-      p.on('message', (m: { id: number; out: JobOut }) => {
-        out[m.id] = m.out;
-        onDone(++done);
-        if (done === jobs.length) resolve(out);
-        feed();
-      });
-      p.on('error', reject);
-      p.on('exit', (code) => {
-        if (code && done < jobs.length) reject(new Error(`子プロセスが止まった（${code}）`));
-      });
-      feed();
-    }
-  });
-}
+const teamPool = pool<Job, JobOut>('team-bal', runJob);
 
 const pct = (v: number, d = 0) => (v * 100).toFixed(d);
 const signed = (v: number) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}`;
@@ -186,7 +152,7 @@ async function main() {
       ? TEAM_CONDS.flatMap((c) => Object.keys(GAME_DATA.actions).map((a) => ({ if: c, do: a })))
       : [];
   const t0 = Date.now();
-  const outs = await runAll(
+  const outs = await teamPool.run(
     Array.from({ length: N }, (_, k) => ({ k, chips })),
     (done) => {
       if (done % 50 === 0 || done === N) process.stderr.write(`\r${done}/${N} 組`);
@@ -330,4 +296,4 @@ async function main() {
     );
 }
 
-if (!process.env.TEAM_WORKER && process.argv[1] === SELF) void main();
+if (!isWorker) void main();

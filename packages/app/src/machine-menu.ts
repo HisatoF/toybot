@@ -21,16 +21,11 @@ import {
 import { portrait } from './menu-panels';
 import { focusEl } from './pad';
 import { partIcon, partKind } from './part-icons';
+import { h } from './dom';
 
 // main.ts は、組み替えの保存（keepMachine）もここから受け取る
 export { keepMachine } from './machines';
 
-function h(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-}
 const svg = (d: string, size = 18) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 /** 入れ替え・鉛筆・ごみ箱・足す の線の絵 */

@@ -11,6 +11,7 @@
  */
 import { t, type UiKey } from './i18n';
 import { focusEl, focusables, moveFocus, pressFocused, type Dir, type PadButton } from './pad';
+import { $ } from './dom';
 
 export type PadScreen = 'title' | 'home' | 'play' | 'versus' | 'watch' | 'run' | 'team' | 'garage' | 'battle';
 
@@ -30,7 +31,6 @@ export interface PadContext {
   fight: () => void;
 }
 
-const $ = (id: string) => document.getElementById(id)!;
 const isDir = (b: PadButton): b is Dir => b === 'up' || b === 'down' || b === 'left' || b === 'right';
 /** 試合の画面にはキーの押下として渡す（同じ処理を通す） */
 const key = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
