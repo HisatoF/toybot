@@ -38,7 +38,10 @@ function rate(me: Build): number {
   return w / n;
 }
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const rows = ['| 持ち主 | 癖A＋癖B | なし | Aだけ | Bだけ | 両方 | 上乗せ | 出力 |', '|---|---|---:|---:|---:|---:|---:|---:|'];
+const rows = [
+  '| 持ち主 | 癖A＋癖B | なし | Aだけ | Bだけ | 両方 | 上乗せ | 出力 |',
+  '|---|---|---:|---:|---:|---:|---:|---:|',
+];
 const COMBOS = COMBOS_ALL.filter(([n]) => !ONLY || ONLY.split(',').includes(n));
 for (const [name, slot, qa, qb] of COMBOS) {
   const base = field.find((n) => n.name === name)!;

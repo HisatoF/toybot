@@ -36,7 +36,24 @@ function reqSim(a: PartProfile, b: PartProfile): number {
 }
 
 /** どのパーツにもある項目（数の大小は数値の近さで見る） */
-const COMMON = new Set(['name', 'd', 'bt', 'fit', 'bonus', 'w', 'o', 'range', 'dmg', 'cd', 'spd', 'n', 'size', 'acc', 'sh', 'shape']);
+const COMMON = new Set([
+  'name',
+  'd',
+  'bt',
+  'fit',
+  'bonus',
+  'w',
+  'o',
+  'range',
+  'dmg',
+  'cd',
+  'spd',
+  'n',
+  'size',
+  'acc',
+  'sh',
+  'shape',
+]);
 
 /** 仕組みの近さ：持っている仕組みの項目と弾の形の重なり */
 function mechSim(a: Part, b: Part): number {
@@ -92,17 +109,32 @@ function playSim(a: PartEvidence, b: PartEvidence): number {
   return aa && bb ? (1 + ab / Math.sqrt(aa * bb)) / 2 : 0.5;
 }
 
-export function similarity(a: string, b: string, evidence: Record<string, PartEvidence> = PART_EVIDENCE.parts): Similarity {
+export function similarity(
+  a: string,
+  b: string,
+  evidence: Record<string, PartEvidence> = PART_EVIDENCE.parts,
+): Similarity {
   const slot = a.split('.')[0] as Slot;
   const pa = GAME_DATA.parts[slot][a.split('.')[1]],
     pb = GAME_DATA.parts[slot][b.split('.')[1]];
-  const req = reqSim(PART_PROFILES[a] ?? { goodVs: [], badVs: [] }, PART_PROFILES[b] ?? { goodVs: [], badVs: [] }) as number;
+  const req = reqSim(
+    PART_PROFILES[a] ?? { goodVs: [], badVs: [] },
+    PART_PROFILES[b] ?? { goodVs: [], badVs: [] },
+  ) as number;
   const num = numSim(slot, pa, pb),
     mech = mechSim(pa, pb);
   const play = evidence[a] && evidence[b] ? playSim(evidence[a], evidence[b]) : null;
   const xs = [req, mech, num, ...(play == null ? [] : [play])];
   const r = (x: number) => Math.round(x * 100) / 100;
-  return { a, b, req: r(req), mech: r(mech), num: r(num), play: play == null ? null : r(play), total: r(xs.reduce((s, x) => s + x, 0) / xs.length) };
+  return {
+    a,
+    b,
+    req: r(req),
+    mech: r(mech),
+    num: r(num),
+    play: play == null ? null : r(play),
+    total: r(xs.reduce((s, x) => s + x, 0) / xs.length),
+  };
 }
 
 /** そのパーツと同じ枠のほかのパーツを、似ている順に */
@@ -131,7 +163,10 @@ export function tooClose(evidence?: Record<string, PartEvidence>): Similarity[] 
 const name = (k: string) => GAME_DATA.parts[k.split('.')[0] as Slot][k.split('.')[1]].name;
 export const simRow = (s: Similarity) =>
   `| ${name(s.a)}（${s.a}） | ${name(s.b)}（${s.b}） | **${s.total}** | ${s.req} | ${s.mech} | ${s.num} | ${s.play ?? '-'} |`;
-export const SIM_HEAD = ['| パーツ | 似ているパーツ | 総合 | 要件 | 仕組み | 数値 | 戦い方 |', '|---|---|---:|---:|---:|---:|---:|'];
+export const SIM_HEAD = [
+  '| パーツ | 似ているパーツ | 総合 | 要件 | 仕組み | 数値 | 戦い方 |',
+  '|---|---|---:|---:|---:|---:|---:|',
+];
 
 // コマンドとして呼ばれたとき
 if (process.argv[1]?.endsWith('similar.ts')) {

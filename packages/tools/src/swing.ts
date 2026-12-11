@@ -35,7 +35,6 @@ function merge(a: unknown, b: unknown): unknown {
   return o;
 }
 
-
 const ADD: { role: Role; if: string; do: string }[] = JSON.parse(process.env.SWING_CHIPS ?? '[]');
 const HPMUL: Record<string, number> = JSON.parse(process.env.SWING_HPMUL ?? '{}');
 const PER: Record<string, typeof ADD> = process.env.SWING_NPC_CHIPS
@@ -56,7 +55,7 @@ function one(D: GameData, i: number, j: number, st: string, seed: number): Row {
   const M = b.ctx.M;
   for (const [k, n] of [i, j].entries()) {
     const m = HPMUL[NPCS[n].name];
-    if (m) (M[k].s = { ...M[k].s, hp: M[k].s.hp * m }), (M[k].hp *= m);
+    if (m) ((M[k].s = { ...M[k].s, hp: M[k].s.hp * m }), (M[k].hp *= m));
   }
   do d.push(Math.max(0, M[0].hp) / M[0].s.hp - Math.max(0, M[1].hp) / M[1].s.hp);
   while (stepBattle(b));

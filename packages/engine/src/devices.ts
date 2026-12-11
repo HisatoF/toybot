@@ -220,7 +220,7 @@ export function updateDevices(ctx: World): void {
   // 回避の無敵の間・浮いている間は受けない。装甲と構えでは減らない（combat.ts の hurt）
   if (ctx.fires.length) {
     // 間隔はフレームの数で数える（秒の足し算の誤差で、間隔が 1 フレームずれないように）
-    const gap = Math.max(1, Math.round(ctx.burn!.every / dt));
+    const gap = Math.max(1, Math.round(ctx.burn.every / dt));
     for (const m of M) {
       if (m.hp <= 0 || m.dodgeT > 0 || m.airT > 0 || ctx.fi < (m.burnAt ?? 0)) continue;
       // 浮いているホバーは燃える地面の上を通れる（ぬかるみ・地雷と同じ。ADR-229）

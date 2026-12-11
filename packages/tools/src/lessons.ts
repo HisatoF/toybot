@@ -50,7 +50,10 @@ export function buildOf(x: LessonBuild): Build {
 /** 最初の構成から1手で作れる構成（解き方の数を数える物） */
 function oneSteps(): Build[] {
   const B = DEFAULT_BUILD;
-  const add = (role: Role, c: string, a: string): Build => ({ ...B, chips: { ...B.chips, [role]: [{ if: c, do: a } as Chip, ...B.chips[role]] } });
+  const add = (role: Role, c: string, a: string): Build => ({
+    ...B,
+    chips: { ...B.chips, [role]: [{ if: c, do: a } as Chip, ...B.chips[role]] },
+  });
   const out: Build[] = [];
   for (const p of PRESETS) {
     const c = presetChips(p);
@@ -89,7 +92,25 @@ function npcOf(name: string): Build {
   return n;
 }
 
-const CONDS = ['always', 'near', 'far', 'hp50', 'hp30', 'ehp50', 'ewind', 'ejustatk', 'ejustdodge', 'ejustguard', 'nolos', 'eguard', 'eslow', 'emelee', 'eair', 'wall', 'ewall'];
+const CONDS = [
+  'always',
+  'near',
+  'far',
+  'hp50',
+  'hp30',
+  'ehp50',
+  'ewind',
+  'ejustatk',
+  'ejustdodge',
+  'ejustguard',
+  'nolos',
+  'eguard',
+  'eslow',
+  'emelee',
+  'eair',
+  'wall',
+  'ewall',
+];
 const ACTS: Record<Role, ActionKey[]> = {
   mv: ['approach', 'keep', 'strafe', 'retreat', 'hide'],
   at: ['focus', 'lunge', 'jump', 'sub', 'place'],
@@ -112,14 +133,28 @@ function edits(b: Build): { label: string; b: Build }[] {
   for (const role of ['mv', 'at', 'df'] as Role[]) {
     const cur = b.chips[role];
     cur.forEach((c, k) => {
-      out.push({ label: `外す ${role}:${c.if}→${c.do}`, b: set(role, cur.filter((_, x) => x !== k)) });
+      out.push({
+        label: `外す ${role}:${c.if}→${c.do}`,
+        b: set(
+          role,
+          cur.filter((_, x) => x !== k),
+        ),
+      });
       for (const cond of CONDS)
-        if (cond !== c.if) out.push({ label: `替える ${role}:${c.if}→${cond}（${c.do}）`, b: set(role, cur.map((x, i) => (i === k ? { if: cond, do: c.do } : x))) });
+        if (cond !== c.if)
+          out.push({
+            label: `替える ${role}:${c.if}→${cond}（${c.do}）`,
+            b: set(
+              role,
+              cur.map((x, i) => (i === k ? { if: cond, do: c.do } : x)),
+            ),
+          });
     });
     if (total >= D.rules.maxChips) continue;
     for (const act of ACTS[role])
       if (can(b, act))
-        for (const cond of CONDS) out.push({ label: `足す ${role}:${cond}→${act}`, b: set(role, [{ if: cond, do: act } as Chip, ...cur]) });
+        for (const cond of CONDS)
+          out.push({ label: `足す ${role}:${cond}→${act}`, b: set(role, [{ if: cond, do: act } as Chip, ...cur]) });
   }
   return out;
 }
@@ -134,7 +169,8 @@ async function main() {
   for (const lg of new Set(LESSONS.map((l) => l.league))) {
     const want = LESSONS.filter((l) => l.league === lg).map((l) => l.npc);
     const have = LEAGUES.find((l) => l.key === lg)!.npcs.slice(0, want.length);
-    if (want.join() !== have.join()) console.log(`！ ${lg} の並びが leagues.json と違う: 狙い ${want.join('・')} / 今 ${have.join('・')}`);
+    if (want.join() !== have.join())
+      console.log(`！ ${lg} の並びが leagues.json と違う: 狙い ${want.join('・')} / 今 ${have.join('・')}`);
   }
   const ones = oneSteps();
   const jobs: Job[] = [];
@@ -155,10 +191,16 @@ async function main() {
     const ok = bs.every((r) => r <= LOSE) && ks[0] >= WIN;
     if (!ok) bad++;
     console.log(`\n${ok ? '○' : '×'} ${i + 1}. ${l.npc}（${l.league}）${l.concept}  解き方 ${solved}/${ones.length}`);
-    l.before.forEach((x, n) => console.log(`   前の構成 ${x.label}: ${pct(bs[n])}${bs[n] > LOSE ? '  ← 勝ててしまう' : ''}`));
-    l.keys.forEach((x, n) => console.log(`   答え   ${x.label}: ${pct(ks[n])}${n === 0 && ks[n] < WIN ? '  ← 勝てない' : ''}`));
+    l.before.forEach((x, n) =>
+      console.log(`   前の構成 ${x.label}: ${pct(bs[n])}${bs[n] > LOSE ? '  ← 勝ててしまう' : ''}`),
+    );
+    l.keys.forEach((x, n) =>
+      console.log(`   答え   ${x.label}: ${pct(ks[n])}${n === 0 && ks[n] < WIN ? '  ← 勝てない' : ''}`),
+    );
   }
-  console.log(`\n狙いどおり ${LESSONS.length - bad}/${LESSONS.length}（前の構成 ${pct(LOSE)} 以下・答え ${pct(WIN)} 以上、シード ${SEEDS}）`);
+  console.log(
+    `\n狙いどおり ${LESSONS.length - bad}/${LESSONS.length}（前の構成 ${pct(LOSE)} 以下・答え ${pct(WIN)} 以上、シード ${SEEDS}）`,
+  );
 }
 
 /** 1枚変えた案を全部測り、狙いからのずれ（前の構成が勝ちすぎ＋答えが勝てなさすぎ）が小さい順に出す */
@@ -173,12 +215,22 @@ async function tuneNpc(name: string | undefined) {
   const nb = l.before.length;
   const scored = cands.map((c, i) => {
     const r = rs.slice(i * mine.length, (i + 1) * mine.length);
-    const miss = r.slice(0, nb).reduce((s, x) => s + Math.max(0, x - LOSE), 0) + Math.max(0, WIN - r[nb]) * 2 + r.slice(nb + 1).reduce((s, x) => s + Math.max(0, WIN - x) * 0.5, 0);
+    const miss =
+      r.slice(0, nb).reduce((s, x) => s + Math.max(0, x - LOSE), 0) +
+      Math.max(0, WIN - r[nb]) * 2 +
+      r.slice(nb + 1).reduce((s, x) => s + Math.max(0, WIN - x) * 0.5, 0);
     return { c, r, miss };
   });
   const base = scored[0];
-  const show = (s: (typeof scored)[number]) => console.log(`  ずれ ${s.miss.toFixed(2)}  [${s.r.map((x) => Math.round(x * 100)).join(' ')}]  ${s.c.label}`);
-  console.log(`${l.npc}: 並び = 前の構成（${l.before.map((x) => x.label).join('・')}）／答え（${l.keys.map((x) => x.label).join('・')}）`);
+  const show = (s: (typeof scored)[number]) =>
+    console.log(`  ずれ ${s.miss.toFixed(2)}  [${s.r.map((x) => Math.round(x * 100)).join(' ')}]  ${s.c.label}`);
+  console.log(
+    `${l.npc}: 並び = 前の構成（${l.before.map((x) => x.label).join('・')}）／答え（${l.keys.map((x) => x.label).join('・')}）`,
+  );
   show(base);
-  scored.slice(1).sort((a, b) => a.miss - b.miss).slice(0, 12).forEach(show);
+  scored
+    .slice(1)
+    .sort((a, b) => a.miss - b.miss)
+    .slice(0, 12)
+    .forEach(show);
 }

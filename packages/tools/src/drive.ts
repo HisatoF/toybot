@@ -116,7 +116,9 @@ for (const s of Object.keys(on).sort()) {
     `| ${s} | ${pct(a.back, a.move)} → ${pct(b.back, b.move)} | ${num(a.back / FPS / a.runs)} → ${num(b.back / FPS / b.runs)} | ${num(a.longest, 1)} → ${num(b.longest, 1)} |`,
   );
 }
-console.log('\n| 大きさ | エンジンが数えたバック: 1 台 1 試合の回数 | 秒 | 試合の時間のうち | うち向きを変えずに下がった秒 | 試合の時間のうち |');
+console.log(
+  '\n| 大きさ | エンジンが数えたバック: 1 台 1 試合の回数 | 秒 | 試合の時間のうち | うち向きを変えずに下がった秒 | 試合の時間のうち |',
+);
 console.log('|---|---:|---:|---:|---:|---:|');
 for (const s of Object.keys(on).sort()) {
   const b = on[s];

@@ -44,13 +44,18 @@ if (!isWorker) {
     const base = res.get(`${i}:-1`)!;
     let best = -1,
       bv = base;
-    for (let v = 0; v < ACTS.length; v++) if (res.get(`${i}:${v}`)! > bv) (bv = res.get(`${i}:${v}`)!, (best = v));
+    for (let v = 0; v < ACTS.length; v++) if (res.get(`${i}:${v}`)! > bv) ((bv = res.get(`${i}:${v}`)!), (best = v));
     gain += bv - base;
     if (bv - base >= 0.05) big++;
     const nm = best < 0 ? 'なし' : ACTS[best];
     pick.set(nm, (pick.get(nm) ?? 0) + 1);
   }
   console.log(
-    JSON.stringify({ 条件: COND, 最善の1枚で上がる勝率_平均: ((gain / NPCS.length) * 100).toFixed(1), 五点以上上がるNPC: `${big}/${NPCS.length}`, 選ばれた行動: Object.fromEntries(pick) }),
+    JSON.stringify({
+      条件: COND,
+      最善の1枚で上がる勝率_平均: ((gain / NPCS.length) * 100).toFixed(1),
+      五点以上上がるNPC: `${big}/${NPCS.length}`,
+      選ばれた行動: Object.fromEntries(pick),
+    }),
   );
 }

@@ -171,7 +171,7 @@ export function hurt(
   const telegraphed =
     !!tele ||
     (kind === 'main' && src.lungeT > 0) ||
-    (!!ctx.readThreat && kind === 'main' && !!src.s.p.main.melee && ctx.t - (src.lungeEnd ?? -99) <= 0.3);
+    (kind === 'main' && !!src.s.p.main.melee && ctx.t - (src.lungeEnd ?? -99) <= 0.3);
   if (tgt.dodgeT > 0 && !through) {
     if (telegraphed) {
       tgt.reads++;

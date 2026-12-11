@@ -36,7 +36,7 @@ export function fireWeapons(ctx: World): void {
     // 撃つ物（主・サブの射撃）は、そのパーツの arc の内に狙いがあるときだけ撃てる
     // 溜めている間は溜め始めの狙いへ向いたまま（溜め終わりの一発はその向きへ出る）
     // 光線（rules.beamLock）: 発射の beamLock 秒前までは狙いが相手を追い、そこで止まる（予測線は砲の向きに付いて動く）
-    if (me.windT > 0 && me.windAct === 'fire' && w.beam && ctx.beamLock !== null && me.windT > ctx.beamLock) {
+    if (me.windT > 0 && me.windAct === 'fire' && w.beam && me.windT > ctx.beamLock) {
       me.aimX = tgM.x;
       me.aimY = tgM.y;
     }
@@ -76,7 +76,7 @@ export function fireWeapons(ctx: World): void {
       if (w.beam) {
         // 狙いが相手を追う規則（beamLock）では、光線は予測線と同じく砲の向きへ出る
         // 物としての本来の動き（ADR-229）では、光線はいつも砲口から砲の向きへ出る
-        const byFace = (ctx.beamLock !== null || !!ctx.body) && me.face !== undefined,
+        const byFace = me.face !== undefined,
           [ox, oy] = muzzle(ctx, me),
           ax = byFace ? Math.cos(me.face!) : me.aimX - me.x,
           ay = byFace ? Math.sin(me.face!) : me.aimY - me.y,
@@ -202,7 +202,7 @@ export function fireWeapons(ctx: World): void {
       } else shoot(false);
     }
     // ため撃ち: 撃てる状態で待っている間、たまっていく
-    if (me.subHold && ctx.subCharge && me.scd <= 0 && sb.range && !sb.noAuto)
+    if (me.subHold && me.scd <= 0 && sb.range && !sb.noAuto)
       me.subCharge = Math.min(ctx.subCharge.max, (me.subCharge ?? 0) + ctx.subCharge.perSec * dt);
     // サブ武器: ふだんは射程に入ると自動で撃つ。使いどころを作戦で決める構成（行動 sub のチップがある）は、そのチップが選ばれたときだけ撃つ
     const subGo = !me.subHold || me.act.at === 'sub';

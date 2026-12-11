@@ -33,7 +33,9 @@ const N = NPCS.length;
 const score = (win: number, side: 0 | 1) => (win === side ? 1 : win === -1 ? 0.5 : 0);
 
 /** NPC どうしの 1 試合（左 i の得点） */
-const pairPool = pool<PairJob, number>('counter-pair', (j) => score(sim(D, NPCS[j.i], NPCS[j.j], j.st, j.seed, false).win, 0));
+const pairPool = pool<PairJob, number>('counter-pair', (j) =>
+  score(sim(D, NPCS[j.i], NPCS[j.j], j.st, j.seed, false).win, 0),
+);
 
 /** 差し替えた構成 b（もとは x 番の NPC）と y 番の NPC の 1 試合（b の得点） */
 type VarJob = { b: Build; x: number; y: number; st: number; seed: number };
@@ -55,7 +57,8 @@ function findPart(name: string): [Slot, string] {
     return [a as Slot, b];
   }
   const hits = SLOTS.filter((s) => D.parts[s][name] || Object.values(D.parts[s]).some((p) => p.name === name));
-  if (hits.length !== 1) throw new Error(`パーツが見つからないか、枠が決まりません: ${name}（「枠.鍵」で渡してください）`);
+  if (hits.length !== 1)
+    throw new Error(`パーツが見つからないか、枠が決まりません: ${name}（「枠.鍵」で渡してください）`);
   const s = hits[0];
   const key = D.parts[s][name] ? name : Object.keys(D.parts[s]).find((k) => D.parts[s][k].name === name)!;
   return [s, key];
@@ -149,7 +152,9 @@ async function main() {
         b = answersOf(t, after);
       const fresh = b.filter((x) => !a.includes(x)).map((x) => `${NPCS[x].name} ${pct(v[x]![t])}`);
       const more = fresh.length > 6 ? ` ほか ${fresh.length - 6}` : '';
-      console.log(`  ${NPCS[t].name} ${pct(strength[t])}: ${a.length} → ${b.length}  ${fresh.slice(0, 6).join('・')}${more}`);
+      console.log(
+        `  ${NPCS[t].name} ${pct(strength[t])}: ${a.length} → ${b.length}  ${fresh.slice(0, 6).join('・')}${more}`,
+      );
     }
     const before = NPCS.map((_, t) => answersOf(t, (x, y) => m[x][y]).length);
     const aft = NPCS.map((_, t) => answersOf(t, after).length);
@@ -172,7 +177,10 @@ async function main() {
     const gain = gains.slice(0, 5);
     const avg = gains.reduce((s, g) => s + g.d, 0) / Math.max(1, gains.length);
     console.log(`返し手の数 最少／中央: ${Math.min(...before)} / ${mid(before)} → ${Math.min(...aft)} / ${mid(aft)}`);
-    const none = (xs: number[]) => NPCS.filter((_, t) => xs[t] === 0).map((n) => n.name).join('・') || 'なし';
+    const none = (xs: number[]) =>
+      NPCS.filter((_, t) => xs[t] === 0)
+        .map((n) => n.name)
+        .join('・') || 'なし';
     console.log(`返し手のいない NPC: ${none(before)} → ${none(aft)}`);
     console.log(`一方的な組 ${lop} のうち、負ける側が積めば崩れる: ${broken}（${pct(broken / Math.max(1, lop))}）`);
     console.log(`積んだ側が新しく一方的に勝つ組: ${made}`);
@@ -185,14 +193,16 @@ async function main() {
         c = 0;
       for (const x of gains)
         for (let y = 0; y < N; y++)
-          if (y !== x.x && tagsOf[y].includes(g as never)) (s += v[x.x]![y] - m[x.x][y]), c++;
+          if (y !== x.x && tagsOf[y].includes(g as never)) ((s += v[x.x]![y] - m[x.x][y]), c++);
       return c ? `${s / c >= 0 ? '+' : ''}${((s / c) * 100).toFixed(1)}点` : '相手なし';
     };
     if (prof)
       console.log(
         `見立ての相手ごとの伸び: 得意 ${prof.goodVs.map((g) => `${g} ${byTag(g)}`).join('・')}／苦手 ${prof.badVs.map((g) => `${g} ${byTag(g)}`).join('・')}`,
       );
-    console.log(`積んで伸びる NPC: ${gain.map((g) => `${NPCS[g.x].name} ${g.d >= 0 ? '+' : ''}${(g.d * 100).toFixed(0)}点`).join('・')}`);
+    console.log(
+      `積んで伸びる NPC: ${gain.map((g) => `${NPCS[g.x].name} ${g.d >= 0 ? '+' : ''}${(g.d * 100).toFixed(0)}点`).join('・')}`,
+    );
     console.log(`全員に 6 割以上勝つ構成（一強）: ${king.map((x) => `${NPCS[x].name}+${key}`).join('・') || 'なし'}`);
   }
 }

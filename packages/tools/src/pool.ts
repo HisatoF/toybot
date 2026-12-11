@@ -6,7 +6,7 @@
  */
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-import { type Job, type Tally, tally } from './strength';
+import { type Job, type MatchRes, type Tally, tally } from './strength';
 
 /** この子プロセスが受け持つ pool の名前（親なら undefined） */
 const ROLE = process.env.POOL_WORKER;
@@ -15,7 +15,11 @@ export const isWorker = ROLE !== undefined;
 
 export type Pool<J, R> = {
   /** ジョブを全部回して、同じ順で結果を返す。onDone は進み具合の表示用 */
-  run(jobs: readonly J[], onDone?: (done: number, all: number) => void): Promise<R[]>;
+  run(
+    jobs: readonly J[],
+    onDone?: (done: number, all: number) => void,
+    onResult?: (id: number, r: R) => void,
+  ): Promise<R[]>;
 };
 
 /**
@@ -25,7 +29,7 @@ export type Pool<J, R> = {
 export function pool<J, R>(name: string, work: (job: J) => R): Pool<J, R> {
   if (ROLE === name) process.on('message', (m: { id: number; job: J }) => process.send!({ id: m.id, r: work(m.job) }));
   return {
-    run(jobs, onDone) {
+    run(jobs, onDone, onResult) {
       const n = Math.max(1, Math.min(Number(process.env.WORKERS ?? availableParallelism()), 16, jobs.length));
       const out: R[] = new Array(jobs.length);
       let next = 0,
@@ -47,6 +51,7 @@ export function pool<J, R>(name: string, work: (job: J) => R): Pool<J, R> {
           };
           w.on('message', (m: { id: number; r: R }) => {
             out[m.id] = m.r;
+            onResult?.(m.id, m.r);
             busy = false;
             done++;
             onDone?.(done, jobs.length);
@@ -65,7 +70,7 @@ export function pool<J, R>(name: string, work: (job: J) => R): Pool<J, R> {
   };
 }
 
-const analysis = pool<Job, Tally>('analysis', tally);
+const analysis = pool<Job, Tally & { fresh: (MatchRes[] | null)[] }>('analysis', tally);
 /** 強さの分析のジョブ（strength.ts の tally）を並列で回す */
 export const runJobs = analysis.run;
 
@@ -76,6 +81,7 @@ export function pairJobs(npcCount: number, stages: readonly string[], n: number)
   const jobs: PairJob[] = [];
   for (let i = 0; i < npcCount; i++)
     for (let j = 0; j < npcCount; j++)
-      if (i !== j) for (const st of stages) for (let s = 1; s <= n; s++) jobs.push({ i, j, st, seed: s * 7919 + i * 31 + j });
+      if (i !== j)
+        for (const st of stages) for (let s = 1; s <= n; s++) jobs.push({ i, j, st, seed: s * 7919 + i * 31 + j });
   return jobs;
 }
