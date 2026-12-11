@@ -65,12 +65,12 @@ export function thinkAndSteer(ctx: World): void {
           me.airMax = J.air;
           me.launched = false;
           // 届く距離の外から跳ぶときは跳び込み：遠くまで跳ぶが、次に跳べるまでが長い（ADR-144）
-          const far = !!ctx.leap && d >= J.dist + 40;
-          me.jumpCd = far ? J.cd * ctx.leap!.cd : J.cd;
+          const far = d >= J.dist + 40;
+          me.jumpCd = far ? J.cd * ctx.leap.cd : J.cd;
           const L = Math.hypot(dx, dy) || 1;
           me.jx = dx / L;
           me.jy = dy / L;
-          me.jv = Math.min(far ? d - en.s.r - me.s.r : d, J.dist * (far ? ctx.leap!.mul : 1)) / J.air;
+          me.jv = Math.min(far ? d - en.s.r - me.s.r : d, J.dist * (far ? ctx.leap.mul : 1)) / J.air;
         } else if (me.windAct === 'place') {
           placeDevice(ctx, me, en, ux, uy, d);
           me.evAtk = ctx.t;
@@ -166,7 +166,7 @@ export function thinkAndSteer(ctx: World): void {
           const [fx, fy] = alongBody(ctx, me, en.x, en.y);
           spawn(ctx, me, fx, fy, sb, sb.dmg + sb.perChain * ch, 'finish', false, me.x, me.y);
           // 見通しがないときは山なり：障害物を越えるが遅い（ADR-144）
-          if (ctx.lob && !losOK(ctx, me, en)) {
+          if (!losOK(ctx, me, en)) {
             const q = ctx.shots[ctx.shots.length - 1];
             q.lob = true;
             q.vx *= ctx.lob.spd;
@@ -254,7 +254,7 @@ export function thinkAndSteer(ctx: World): void {
         sp *= 0.25;
         // 踏み込み・跳躍の溜めの間に、車体を相手へ向け直す
         if (me.windAct === 'lunge' || me.windAct === 'jump') mode = 'brace';
-      } else if (ctx.pace && !hand) sp *= paceMul(ctx.pace, me, en, d);
+      } else if (!hand) sp *= paceMul(ctx.pace, me, en, d);
       // 盾は車体の前に付いている（ADR-229）: 構えている間は、車体を相手へ向けたまま動く（後ろへ動くならバックの速さ）
       if (ctx.body && me.guard) mode = 'brace';
       [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);

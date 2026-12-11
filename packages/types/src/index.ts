@@ -362,24 +362,23 @@ export interface Rules {
    * 網や妨害で回避を読み返す手を作るため。無しなら回避は何でもかわす
    */
   dodgeThrough?: ('net' | 'hack' | 'splash')[];
-  /** 燃える地面（ADR-208）。無しなら燃えない */
-  burn?: BurnRule;
+  /** 燃える地面（ADR-208） */
+  burn: BurnRule;
   /** 網やワイヤーで鈍っている間は回避ダッシュを出せない（ADR-143）。無しなら出せる */
   slowNoDodge?: boolean;
   /** 読みの時機（ADR-172）: 「敵が溜め中」を、溜めた攻撃が届き終えるまで成り立たせる。回避は届く dodgeAt 秒前まで待つ */
-  readThreat?: { dodgeAt: number };
-  /** 光線（beam）の狙いが止まる発射の何秒前か。それまで狙いは相手を追い、光線は砲の向きへ出る（ADR-214）。無しなら溜め始めで止まる */
-  beamLock?: number;
+  readThreat: { dodgeAt: number };
+  /** 光線（beam）の狙いが止まる発射の何秒前か。それまで狙いは相手を追い、光線は砲の向きへ出る（ADR-214） */
+  beamLock: number;
   /**
    * 跳び込み（ADR-144）：敵が射程外のとき、ジャンプの届く距離を越えていても跳べる。
-   * 跳ぶ距離はふだんの mul 倍まで伸び、次に跳べるまでの待ちは cd 倍になる。無しなら届く距離の内でしか跳べない
+   * 跳ぶ距離はふだんの mul 倍まで伸び、次に跳べるまでの待ちは cd 倍になる
    */
-  leap?: { mul: number; cd: number };
+  leap: { mul: number; cd: number };
   /**
-   * 物陰越しの締め（ADR-144）：見通しがないときも締めの一発を山なりに撃てる。山なりの弾は障害物を越えるが、速さは spd 倍に落ちる。
-   * 無しなら見通しが要る
+   * 物陰越しの締め（ADR-144）：見通しがないときも締めの一発を山なりに撃てる。山なりの弾は障害物を越えるが、速さは spd 倍に落ちる
    */
-  lob?: { spd: number };
+  lob: { spd: number };
   /**
    * クリティカル: kinds の命中（自分で撃った・殴った分）は chance の確率で、与える傷が mul 倍になり、相手の装甲を無視する。
    * 構えて受けた分（盾・はねかえし板）は無視しない。置いた物（地雷・砲台）・着地の衝撃・はね返した弾は対象外。無しなら出ない。
@@ -390,9 +389,9 @@ export interface Rules {
   /**
    * ため撃ち: サブ武器の使いどころを作戦で決めている構成（行動 sub のチップがある）は、撃てるのに撃たずに待った分だけ、次の一発が強くなる。
    * 1 秒待つごとに傷と押す距離が perSec 増え、max まで（max = 1 なら最大 2 倍）。自動で撃つ構成には付かない（待たないので）。
-   * ねらい: 連射して削るか、ためて決めるか、を作戦で選べるようにする（おもちゃのぜんまいを巻いておく感じ）。無しなら付かない
+   * ねらい: 連射して削るか、ためて決めるか、を作戦で選べるようにする（おもちゃのぜんまいを巻いておく感じ）
    */
-  subCharge?: { perSec: number; max: number };
+  subCharge: { perSec: number; max: number };
   specialSub?: number; // 特殊チップの副の効き目の強さ（主に対する割合。0.3 = 30%）。無しなら副は効かない
   armorMin?: number; // 装甲で引いても元の傷のこの割合は必ず通る（小さい弾が効かなくなるのを防ぐ）。無しは 0
   /**
@@ -405,8 +404,8 @@ export interface Rules {
   facing?: FacingRule; // 向きと背後（ADR-169）
   body?: import('./body').BodyRule; // 物としての本来の動き（ADR-229）
   push?: PushRule; // 押し込みと壁ばさみ（ADR-171）
-  counter?: import('./counter').CounterRule; // 撃ち返し（ADR-174）
-  pace?: import('./pace').PaceRule; // 動きの緩急（ADR-175）
+  counter: import('./counter').CounterRule; // 撃ち返し（ADR-174）
+  pace: import('./pace').PaceRule; // 動きの緩急（ADR-175）
   drive?: import('./drive').DriveRule; // 車体の向きとバック（ADR-205）
   situ?: Partial<import('./situ').SituRule>; // 試合の流れを読む条件の線（ADR-187）
   team?: Partial<import('./team').TeamRule>; // チーム向けの条件の線（ADR-201）

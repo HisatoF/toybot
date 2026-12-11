@@ -26,10 +26,9 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
     return !!sb.range && !sb.noAuto && me.scd <= 0 && d <= sb.range && (!!sb.radius || losOK(ctx, me, foe(ctx, me.i)));
   }
   // 物陰越しの締め：見通しがなくても山なりに撃てる（rules.lob、ADR-144）
-  if (act === 'finish')
-    return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range && (!!ctx.lob || losOK(ctx, me, foe(ctx, me.i)));
+  if (act === 'finish') return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range;
   // 跳び込み：敵が射程外なら届く距離の外からでも跳べる（rules.leap、ADR-144）
-  if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && (d < me.s.jump.dist + 40 || (!!ctx.leap && !!me.farOn));
+  if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && (d < me.s.jump.dist + 40 || !!me.farOn);
   return true;
 }
 /** 壁（場外のあるステージでは、ふちの内側の線）から 60 以内にいるか */
@@ -68,7 +67,7 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
     case 'nolos':
       return !losOK(ctx, me, en);
     case 'ewind':
-      return ctx.readThreat ? threat(ctx, me, en, Infinity) : en.windT > 0;
+      return threat(ctx, me, en, Infinity);
     case 'ejustdodge':
       return ctx.t - en.evDodge <= ctx.justWindow;
     case 'ejustatk':
@@ -150,9 +149,9 @@ export function pick(
     if (k === 0 && me.hackT) continue;
     const c = list[k];
     // 「敵が溜め中→回避」は、溜めた攻撃が届く直前まで待って出す（早く出すと無敵が届く前に切れる。ADR-172）
-    const late = !!ctx.readThreat && c.if === 'ewind' && c.do === 'dodge',
+    const late = c.if === 'ewind' && c.do === 'dodge',
       holds = (e: Machine, dd: number, raw: boolean) =>
-        late ? threat(ctx, me, e, ctx.readThreat!.dodgeAt) : cond(ctx, c.if, me, e, dd, raw);
+        late ? threat(ctx, me, e, ctx.readThreat.dodgeAt) : cond(ctx, c.if, me, e, dd, raw);
     let by = en,
       ok = holds(en, d, false);
     if (!ok && alt && ctx.teamRule.wary!.includes(c.if)) {

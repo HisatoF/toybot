@@ -59,29 +59,29 @@ export interface World {
   lead: number;
   /** 回避の無敵でもかわせない弾（rules.dodgeThrough、ADR-143） */
   dodgeThrough: { net: boolean; hack: boolean; splash: boolean };
-  /** 燃える地面の決まり（rules.burn、ADR-208）。無しなら燃えない */
-  burn: { every: number; margin: number } | null;
+  /** 燃える地面の決まり（rules.burn、ADR-208） */
+  burn: { every: number; margin: number };
   /** 鈍っている間は回避を出せない（rules.slowNoDodge、ADR-143） */
   slowNoDodge: boolean;
-  /** 読みの時機（rules.readThreat、ADR-172）。無しなら「敵が溜め中」は溜めている間だけ */
-  readThreat: { dodgeAt: number } | null;
-  /** 光線の狙いが止まる、発射の何秒前か（rules.beamLock）。それまでは狙いが相手を追う。無しなら溜め始めで止まる */
-  beamLock: number | null;
-  /** 読み勝ちの後の反撃の隙（rules.counter）。無しなら何も起きない */
-  counter: CounterRule | null;
-  /** 動きの緩急（rules.pace、ADR-175）。無しなら今までどおり */
-  pace: PaceRule | null;
+  /** 読みの時機（rules.readThreat、ADR-172） */
+  readThreat: { dodgeAt: number };
+  /** 光線の狙いが止まる、発射の何秒前か（rules.beamLock）。それまでは狙いが相手を追う */
+  beamLock: number;
+  /** 読み勝ちの後の反撃の隙（rules.counter） */
+  counter: CounterRule;
+  /** 動きの緩急（rules.pace、ADR-175） */
+  pace: PaceRule;
   /** 試合の流れを読む条件の線（rules.situ に既定の値を重ねたもの、ADR-187） */
   situ: SituRule;
   /** チーム向けの条件と狙いの線（rules.team に既定の値を重ねたもの、ADR-201） */
   teamRule: import('@toybot/types').TeamRule;
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */
-  leap: { mul: number; cd: number } | null;
-  lob: { spd: number } | null;
+  leap: { mul: number; cd: number };
+  lob: { spd: number };
   /** クリティカル（rules.crit）。無しなら出ない */
   crit: { chance: number; mul: number; kinds: string[]; read?: number } | null;
-  /** ため撃ち（rules.subCharge）。無しなら付かない */
-  subCharge: { perSec: number; max: number } | null;
+  /** ため撃ち（rules.subCharge） */
+  subCharge: { perSec: number; max: number };
   /** 装甲で引いても通る割合（rules.armorMin） */
   armorMin: number;
   /** 場外のあるステージの「ふち」の幅（stage.fall。0 = 場外なし）。マシンは自分からはふちに入らない */

@@ -9,9 +9,9 @@ import type { World } from './world';
 export const viaOf = (kind: string): Fire['via'] =>
   kind === 'main' || kind === 'mortar' ? 'main' : kind === 'turret' ? 'device' : 'sub';
 
-/** (x, y) に火を付ける。o = 撃ったマシンの番号。決まり（rules.burn）がないとき・燃やさない弾のときは何もしない */
+/** (x, y) に火を付ける。o = 撃ったマシンの番号。燃やさない弾のときは何もしない */
 export function ignite(ctx: World, o: number, x: number, y: number, b: BurnSpec | undefined, via: Fire['via']): void {
-  if (!b || !ctx.burn) return;
+  if (!b) return;
   ctx.fires.push({ x, y, o, life: b.t, rad: b.r, dmg: b.dmg, via });
   if (ctx.rec) ctx.E.push({ f: ctx.fi, from: o, ignite: true, tx: x, ty: y, rad: b.r });
 }
@@ -36,7 +36,7 @@ export function avoidFire(ctx: World, me: Machine, en: Machine, vx: number, vy: 
     rush = !!w.melee && me.act.mv === 'approach',
     // 横へ進めない車輪・履帯（ADR-229）は、曲がり切れるよう早めに避け始める（旋回半径＋体の大きさの分だけ遠くから）
     WR = ctx.body?.wheelR?.[me.b.legs],
-    B = ctx.burn!.margin + (ctx.body && !me.s.p.legs.hover ? me.s.r * (1 + (WR && me.s.size !== 'L' ? WR : 0)) : 0),
+    B = ctx.burn.margin + (ctx.body && !me.s.p.legs.hover ? me.s.r * (1 + (WR && me.s.size !== 'L' ? WR : 0)) : 0),
     lim = me.s.r + ctx.fall + ctx.edge + 1;
   for (const f of ctx.fires) {
     if (sameTeam(f.o, me.i)) continue;
