@@ -2,9 +2,10 @@
  * 近接の主武器の「発動」の演出（hisato 指摘 2026-12-08: くいうちバンカーなど発動が見えづらい）。
  * 弾や光の出ない近接は、当たっても外れても振った瞬間が分かりにくい。振った・打ち込んだ瞬間に、武器ごとの形で一瞬だけ見せる。
  * - くいうちバンカー: 砲口から相手へ白い杭の光が突き抜け、先で衝撃の輪が二重に開く（盾も貫く一撃らしく大きく）
- * - ぶんぶんハンマー: 体の前に弧を描く光と、床に広がる輪
- * - ぐりぐりドリル: 先で回る火花の渦
- * - そのほか（うちあげアームなど）: 砲口から短い光
+ * - ぶんぶんハンマー: 砲口から相手までの光と、腕が届いた所に弧を描く光、床に広がる輪
+ * - ぐりぐりドリル: 砲口から先までの光と、先で回る火花の渦
+ * - そのほか（うちあげアームなど）: 砲口から相手までの光
+ * どれも光は砲口から相手まで届く長さ（近接の射程は見た目の腕より長いので、届いた分が見えるように。hisato 2026-12-11）
  * 記録の出来事（近接の主武器の当たり・外れ）と再生位置だけから決める（ADR-111）。形は主武器の見た目の表（MAIN_LOOKS の strike）で引く。
  */
 import * as THREE from 'three';
@@ -68,10 +69,15 @@ export function meleeFx(S: FxScene): number {
         shake = Math.max(shake, 0.55 * Math.max(0, 1 - ago / 7));
       } else if (main === 'hammer') {
         // 弧を描いて振り下ろす: 体の前に扇の形の光を、短い光を何本か並べて描く
+        // 弧は腕が届いた所（相手の体の手前）に描く。射程が長いと弧も遠くまで振られる（hisato 2026-12-11: 射程ぶん見えること）
+        const reach = Math.max(R * 1.6, Math.hypot(e.tx - me.x, e.ty - me.y) - R * 0.6),
+          sw = 0.32 * Math.min(1, (R * 1.6) / reach);
+        if (ago < 6)
+          X.streak(mx + Math.cos(ang) * d, my + Math.sin(ang) * d, h, ang, d, R * 0.22 * (1 - ago / 6), HAMMER);
         if (ago < 8) {
           for (let k = -2; k <= 2; k++) {
-            const an = ang + k * 0.32 * (1 - a * 0.5),
-              r = R * 1.6;
+            const an = ang + k * sw * (1 - a * 0.5),
+              r = reach;
             X.streak(
               me.x + Math.cos(an) * r,
               me.y + Math.sin(an) * r,
@@ -87,7 +93,9 @@ export function meleeFx(S: FxScene): number {
         X.flare(e.tx, e.ty, h + 10, HAMMER, Math.max(0, 1 - ago / 6) * 0.8);
         shake = Math.max(shake, 0.3 * Math.max(0, 1 - ago / 6));
       } else if (main === 'drill') {
-        // 先で回る火花の渦
+        // 先で回る火花の渦。砲口から先まで、ドリルが伸びた跡の光（射程ぶん見える）
+        if (ago < 5)
+          X.streak(mx + Math.cos(ang) * d, my + Math.sin(ang) * d, h, ang, d, R * 0.18 * (1 - ago / 5), DRILL);
         if (ago < 8)
           for (let k = 0; k < 3; k++) {
             const an = ago * 0.9 + k * 2.09 + hash01(seed) * 6;
@@ -95,9 +103,8 @@ export function meleeFx(S: FxScene): number {
           }
         X.glow(e.tx, e.ty, h, R * 2.6, DRILL, Math.max(0, 1 - ago / 8) * 0.7);
       } else if (ago < 6) {
-        // そのほかの近接: 砲口から相手へ短い光
-        const L = Math.min(d, R * 1.6);
-        X.streak(mx + Math.cos(ang) * L, my + Math.sin(ang) * L, h, ang, L, R * 0.2 * (1 - ago / 6), HAMMER);
+        // そのほかの近接: 砲口から相手まで、腕が届いた長さの光（射程ぶん見える）
+        X.streak(mx + Math.cos(ang) * d, my + Math.sin(ang) * d, h, ang, d, R * 0.2 * (1 - ago / 6), HAMMER);
       }
     }
   return shake;
