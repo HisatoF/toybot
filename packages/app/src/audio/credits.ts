@@ -197,7 +197,7 @@ export const SOUND_CREDITS: SoundCredit[] = [
     credit: false,
   },
   {
-    // CC0 ではない（著作権は株式会社しくみデザイン）。商用のゲームに使え、加工もでき、クレジットは任意。素材としての再配布は禁止（ADR-237）
+    // CC0 ではない（著作権は株式会社しくみデザイン）。商用のゲームに使え、加工もでき、クレジットは任意。素材としての再配布は禁止（ADR-239）
     title: "Springin' Sound Stock / 笛1",
     author: '株式会社しくみデザイン',
     url: 'https://www.springin.org/sound-stock/subcategory/whistle/',

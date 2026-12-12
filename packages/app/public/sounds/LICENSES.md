@@ -6,8 +6,8 @@ ADR-116（商用可のフリー素材・CC0 優先・クレジットが必要な
 - 義務はないが、作者への感謝としてクレジット画面に Kenney と各曲の作者名を載せる。
 - Kenney の音は配布元の .ogg をそのまま使っている（名前だけ変更）。BGM の battle.ogg は配布元の .wav（ループ版）を Vorbis q5 に変換した。title・garage・kai・final.ogg は配布元の .wav（ループ版ではない）を 44.1kHz・Vorbis q4 に変換した（ADR-173、hisato の選曲）。menu.ogg は配布元の .ogg をそのまま使っている。
 - ADR-180 で足した効果音（se/ の 29 個）と環境音（amb/ の 6 個）は、配布元のファイルを切り出し・重ね・つなぎ・ループ化して Vorbis に変換した（効果音は 44.1kHz モノラル q4、環境音はステレオ q1。時計の音だけモノラル）。どれも CC0 なので改変してよい。作り方の手順は ADR-180。
-- ADR-237 で、合成の電子音だった9音のうち8音を木の音とぜんまいの音に替え（音の大きさは前の音にそろえた。44.1kHz モノラル Vorbis q4）、特殊チップの効き終わりの音（chip-end.ogg）はなくした。
-- se/go.ogg（試合開始のホイッスル）だけは Springin' Sound Stock（株式会社しくみデザイン）の素材で、CC0 ではない。規約（https://www.springin.org/sound-stock/guideline/ 、2026-12-12 に確認）: 商用のゲームに使える・加工できる・クレジットは任意。著作権は譲られない。素材として（加工した物も）再配布・販売しない、効果音集のような使い方をしない、個々の音のファイルへ直リンクしない。ゲームの配布物ではファイルを目立ちにくく置く。このため toybot のリポジトリは非公開にする（ADR-237。非公開にするのは後回し）。
+- ADR-239 で、合成の電子音だった9音のうち8音を木の音とぜんまいの音に替え（音の大きさは前の音にそろえた。44.1kHz モノラル Vorbis q4）、特殊チップの効き終わりの音（chip-end.ogg）はなくした。
+- se/go.ogg（試合開始のホイッスル）だけは Springin' Sound Stock（株式会社しくみデザイン）の素材で、CC0 ではない。規約（https://www.springin.org/sound-stock/guideline/ 、2026-12-12 に確認）: 商用のゲームに使える・加工できる・クレジットは任意。著作権は譲られない。素材として（加工した物も）再配布・販売しない、効果音集のような使い方をしない、個々の音のファイルへ直リンクしない。ゲームの配布物ではファイルを目立ちにくく置く。このため toybot のリポジトリは非公開にする（ADR-239。非公開にするのは後回し）。
 - 素材を差し替えたら、この表と packages/app/src/audio/credits.ts の両方を直すこと。
 
 | ファイル | 素材名（元のファイル名） | 作者 | 配布元URL | ライセンス | 取得日 | クレジット要否 |
@@ -79,4 +79,4 @@ ADR-116（商用可のフリー素材・CC0 優先・クレジットが必要な
 ## 配布元に書かれているライセンス
 
 - Kenney の各パック付属 License.txt: 「License: (Creative Commons Zero, CC0) … This content is free to use in personal, educational and commercial projects. Support us by crediting Kenney or www.kenney.nl (this is not mandatory)」
-- OpenGameArt の各ページ: License 欄が CC0 のみ（2026-11-25 に確認。ADR-173 で足した4曲は 2026-12-02 に確認。ADR-180 で足した素材は 2026-12-03 に確認。ADR-237 で使った素材（25 CC0 bang / firework SFX ほか）は 2026-12-12 に確認。Crickets と Mechanical Sounds は「クレジットは任意」と書かれている）。
+- OpenGameArt の各ページ: License 欄が CC0 のみ（2026-11-25 に確認。ADR-173 で足した4曲は 2026-12-02 に確認。ADR-180 で足した素材は 2026-12-03 に確認。ADR-239 で使った素材（25 CC0 bang / firework SFX ほか）は 2026-12-12 に確認。Crickets と Mechanical Sounds は「クレジットは任意」と書かれている）。
