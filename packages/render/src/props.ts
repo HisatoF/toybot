@@ -8,6 +8,7 @@ import type { ShotView } from './shots';
 import { reticleTex } from './tex';
 import { Pool } from './pool';
 import { MudPools } from './props-mud';
+import { SnarePools, hookLook, netLook } from './props-snare';
 
 export { Pool };
 
@@ -40,7 +41,8 @@ const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
     }
     return lying(m);
   },
-  net: () => box(2, 0.2, 2, mat('#F3F1EA')),
+  // ネットとワイヤーの鉤爪は props-snare.ts（飛び方・かぶさり・綱もそこ）
+  net: netLook,
   cluster: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat(METAL)),
   bomblet: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat(GLOW)),
   bouncer: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat('#7FE0B0')),
@@ -52,7 +54,7 @@ const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
     m.add(band);
     return m;
   },
-  hook: () => box(2, 0.4, 1.2, mat('#F3F1EA')),
+  hook: hookLook,
   aa: () => box(3, 0.4, 0.4, mat('#B8F0FF', { emissive: '#2A6A80' })),
   shell: () => {
     const m = cyl(0.6, 0.6, 2.2, 8, chrome(METAL, 0.35));
@@ -100,6 +102,8 @@ export class Props {
   private fireFloors: Pool;
   /** ぬかるみの床（ADR-218） */
   private muds: MudPools;
+  /** ネットのかぶさりとワイヤーの綱（props-snare.ts） */
+  readonly snares: SnarePools;
   private lobFloors: Pool;
   private lobs: Pool;
 
@@ -211,6 +215,7 @@ export class Props {
       return m;
     });
     this.muds = new MudPools(g);
+    this.snares = new SnarePools(g);
     this.fireFloors = new Pool(g, () => {
       const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32), fade('#E0621C', 0.3));
       m.rotation.x = -Math.PI / 2;
@@ -260,6 +265,7 @@ export class Props {
   beginFrame(): void {
     for (const p of this.shots.values()) p.begin();
     this.muds.begin();
+    this.snares.begin();
     for (const p of [
       this.mines,
       this.turrets,
@@ -282,6 +288,7 @@ export class Props {
   endFrame(): void {
     for (const p of this.shots.values()) p.end();
     this.muds.end();
+    this.snares.end();
     for (const p of [
       this.mines,
       this.turrets,
@@ -310,6 +317,8 @@ export class Props {
     const s = Math.max(2, size as number);
     m.scale.setScalar(s);
     if (shape === 'dot') (m as THREE.Mesh).material = sideMats[(o as number) & 1];
+    else if (shape === 'net') SnarePools.flyingNet(m, o as number, s, v.room, a as number);
+    else if (shape === 'hook') SnarePools.flyingHook(m, o as number);
   }
   /** 地雷 [x, y, 陣営]。f はフレーム（灯の点滅に使う） */
   mine([x, y, o]: Tuple, f = 0): void {
@@ -444,14 +453,6 @@ export class Props {
     const m = b.material as THREE.MeshBasicMaterial;
     m.color.copy(hue(color));
     m.opacity = a;
-  }
-  /** 網の綱など、床と平行な線 */
-  line(sx: number, sy: number, ex: number, ey: number, color: string): void {
-    const b = this.lines.take() as THREE.Mesh;
-    this.span(b, tmpA.set(sx - 300, 10, sy - 300), ex, ey, 10, 0.8);
-    const m = b.material as THREE.MeshBasicMaterial;
-    m.color.copy(hue(color));
-    m.opacity = 0.7;
   }
   /** 箱を from から (ex, ey, eh) まで伸ばす（高さの違う2点も結べる） */
   private span(m: THREE.Mesh, from: THREE.Vector3, ex: number, ey: number, eh: number, w: number): void {
