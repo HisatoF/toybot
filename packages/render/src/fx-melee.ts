@@ -3,7 +3,7 @@
  * 弾や光の出ない近接は、当たっても外れても振った瞬間が分かりにくい。振った・打ち込んだ瞬間に、武器ごとの形で一瞬だけ見せる。
  * - くいうちバンカー: 砲口から相手へ白い杭の光が突き抜け、先で衝撃の輪が二重に開く（盾も貫く一撃らしく大きく）
  * - ぶんぶんハンマー: 砲口から相手までの光と、腕が届いた所に弧を描く光、床に広がる輪
- * - ぐりぐりドリル: 砲口から先までの光と、先で回る火花の渦
+ * - ぐりぐりドリル: 刃先が食い込む相手の体の縁で、回る光の渦と左右へ削り散る火花（刃そのものも回る。view.ts）
  * - そのほか（うちあげアームなど）: 砲口から相手までの光
  * どれも光は砲口から相手まで届く長さ（近接の射程は見た目の腕より長いので、届いた分が見えるように。hisato 2026-12-11）
  * 記録の出来事（近接の主武器の当たり・外れ）と再生位置だけから決める（ADR-111）。形は主武器の見た目の表（MAIN_LOOKS の strike）で引く。
@@ -13,6 +13,8 @@ import { hash01 } from './fx';
 import type { FxEvent, FxScene } from './fx-event';
 import { muzzleAt } from './shots';
 import { MAIN_LOOKS } from './vehicle-arms';
+import { hitOf } from './team';
+import type { VehicleRig } from './vehicle';
 
 /** 発動の演出を出しておく長さ（フレーム） */
 const SPAN = 12;
@@ -26,6 +28,17 @@ const strikeOf = (e: FxEvent, S: FxScene) =>
   e.from !== undefined && e.kind === 'main' && !e.boom && !e.fire && S.builds[e.from]
     ? MAIN_LOOKS[S.builds[e.from].main]?.strike
     : undefined;
+
+/** 近接の武器を振った瞬間に砲身を前へ突き出す量（view.ts）。腕の先（砲口）が相手の体に届くまで（当たりは腕の先が触れたとき。ADR-229）。最小でも少し出す */
+export const thrustOf = (rig: VehicleRig, d: number, foeR: number): number =>
+  Math.max(0.48, (d - foeR - rig.muzzles[0].x) / rig.R) / 0.3;
+
+/** k 番のマシンが、i フレームまでの 0.4 秒に近接の主武器を振ったか（ドリルの刃を速く回す。view.ts） */
+export function grinding(evAt: Pick<FxEvent, 'from' | 'kind' | 'fire' | 'boom'>[][], i: number, k: number): boolean {
+  for (let f = Math.max(0, i - 23); f <= i; f++)
+    for (const e of evAt[f] ?? []) if (e.from === k && e.kind === 'main' && !e.fire && !e.boom) return true;
+  return false;
+}
 
 /** 近接の発動の演出を積む。返り値は画面の揺れ（0〜1） */
 export function meleeFx(S: FxScene): number {
@@ -93,15 +106,47 @@ export function meleeFx(S: FxScene): number {
         X.flare(e.tx, e.ty, h + 10, HAMMER, Math.max(0, 1 - ago / 6) * 0.8);
         shake = Math.max(shake, 0.3 * Math.max(0, 1 - ago / 6));
       } else if (main === 'drill') {
-        // 先で回る火花の渦。砲口から先まで、ドリルが伸びた跡の光（射程ぶん見える）
-        if (ago < 5)
-          X.streak(mx + Math.cos(ang) * d, my + Math.sin(ang) * d, h, ang, d, R * 0.18 * (1 - ago / 5), DRILL);
-        if (ago < 8)
-          for (let k = 0; k < 3; k++) {
-            const an = ago * 0.9 + k * 2.09 + hash01(seed) * 6;
-            X.sparkBurst(e.tx, e.ty, h, Math.cos(an), Math.sin(an), a, seed + k, 4, DRILL);
+        // ドリルの刃先が相手の体に食い込む所（体の縁）で、ぐりぐり回る光の渦と、左右へ削り散る火花（hisato 2026-12-12: 見えない）。
+        // ふつうの命中の光は相手の中心に出るので、縁に出して見分ける。外れは渦だけ小さく出す
+        const from = Math.atan2(e.ty - (e.sy ?? me.y), e.tx - (e.sx ?? me.x)),
+          fr = S.rigs[hitOf(e, S.rigs.length)]?.R ?? R,
+          cx = e.tx - Math.cos(from) * fr * 0.9,
+          cy = e.ty - Math.sin(from) * fr * 0.9,
+          hit = !!e.hit,
+          k1 = Math.max(0, 1 - ago / 10);
+        if (k1 > 0) {
+          const arms = 3,
+            rr = R * (hit ? 0.9 : 0.55) * (0.6 + 0.4 * k1);
+          for (let k = 0; k < arms; k++) {
+            const an = ago * 1.4 + (k * Math.PI * 2) / arms + hash01(seed) * 6;
+            X.streak(
+              cx + Math.cos(an) * rr,
+              cy + Math.sin(an) * rr,
+              h,
+              an + Math.PI / 2,
+              rr * 1.3,
+              R * 0.16 * k1,
+              DRILL,
+            );
+            X.streak(
+              cx + Math.cos(an) * rr,
+              cy + Math.sin(an) * rr,
+              h,
+              an + Math.PI / 2,
+              rr * 0.8,
+              R * 0.07 * k1,
+              '#FFFFFF',
+            );
           }
-        X.glow(e.tx, e.ty, h, R * 2.6, DRILL, Math.max(0, 1 - ago / 8) * 0.7);
+        }
+        if (hit) {
+          // 刃に沿って左右へ削り散る火花（2方向）と、食い込む所の熱い光
+          for (const side of [1, -1])
+            X.sparkBurst(cx, cy, h, -Math.sin(from) * side, Math.cos(from) * side, ago / 12, seed + side * 5, 7, DRILL);
+          X.sparkBurst(cx, cy, h, -Math.cos(from), -Math.sin(from), ago / 10, seed + 17, 4, '#FFF3C4');
+          X.glow(cx, cy, h, R * 2.2, DRILL, k1 * 0.95);
+          if (ago < 4) X.flash(tmp.set(cx - 300, h, cy - 300), R * 0.6, ago / 4, '#FFF3C4');
+        }
       } else if (ago < 6) {
         // そのほかの近接: 砲口から相手まで、腕が届いた長さの光（射程ぶん見える）
         X.streak(mx + Math.cos(ang) * d, my + Math.sin(ang) * d, h, ang, d, R * 0.2 * (1 - ago / 6), HAMMER);
