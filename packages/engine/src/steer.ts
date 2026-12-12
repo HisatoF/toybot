@@ -1,7 +1,8 @@
 // 動かし方（ADR-115）：作戦の移動が向かいたい向きと、狙う速度へ脚ごとの加速の癖（legs.acc）で近づける速度の決め方。
 // 何をするかの判断は think.ts、どう動くかはここ
 import type { ActionKey, Obstacle } from '@toybot/types';
-import { clamp, segBlocked } from './geometry';
+import { clamp } from './geometry';
+import { navDir } from './nav';
 import { backAng } from './facing';
 import { losOK } from './queries';
 import type { Machine } from './state';
@@ -62,13 +63,15 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
       me.sideT = S.faceHold;
     }
   }
-  // 見通しのない相手には、射程を保つ・回り込むは横へ回って見通しを取りに行く（障害物越しに撃てない武器だけ。ADR-128）
+  // 見通しのない相手には、射程を保つ・回り込むは見通しを取りに行く（障害物越しに撃てない武器だけ。ADR-128）。
+  // 経路探索があれば、相手への道をたどって見通せる所まで出る（ADR-241）。なければ横へ回る
   if (
     (mv === 'keep' || mv === 'strafe') &&
     MO.flank &&
     !(w.beam || w.curve || w.bounce || w.radius) &&
     !losOK(ctx, me, en)
   ) {
+    if (MO.detour) return navDir(ctx, me, en.x, en.y, ux, uy);
     const k = d > w.range * 0.6 ? MO.flank : 0;
     return [-uy * me.dir + ux * k, ux * me.dir + uy * k];
   }
@@ -78,8 +81,8 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     if (d > me.s.r + en.s.r + 6 || shove) {
       vx = ux;
       vy = uy;
-      // 障害物で相手が見えないときは、真っすぐ押し付けず、障害物の縁を回って近づく（ADR-128）
-      if (MO.detour) [vx, vy] = detour(ctx, me, en, ux, uy);
+      // 体ごとまっすぐ行けないときは、押し付けずに相手までの最短の道をたどる（ADR-128 → 経路探索 ADR-241）
+      if (MO.detour) [vx, vy] = navDir(ctx, me, en.x, en.y, ux, uy);
     } else if (MO.closeDrift) {
       // くっついたら押し合って止まらず、相手の周りを横へ回る（張り付いたまま同じ踏み込みを繰り返さない。ADR-128）
       // 近接主武器は、自分の腕が相手へ向いている間だけ回る（腕より速く回って、腕が相手から外れたまま張り付かない。ADR-228）
@@ -129,43 +132,15 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
       // 障害物の縁に沿って陰を移る間は、周りを見ながらゆっくり動く（柱を挟んで追う側と同じ速さで回り続けないように。ADR-129）
       const slow =
         MO.hideCreep && Math.hypot(best[0] - me.x, best[1] - me.y) < best[2] + me.s.r + 24 ? MO.hideCreep : 1;
-      vx = ((tx - me.x) / tl) * slow;
-      vy = ((ty - me.y) / tl) * slow;
+      // 陰の点へ体ごと行けないときは、道をたどる（ADR-241）
+      [vx, vy] = MO.detour
+        ? navDir(ctx, me, tx, ty, (tx - me.x) / tl, (ty - me.y) / tl)
+        : [(tx - me.x) / tl, (ty - me.y) / tl];
+      vx *= slow;
+      vy *= slow;
     }
   }
   return [vx, vy];
-}
-
-/**
- * 相手との間をふさぐ障害物のうち一番近いものの縁を、相手のいる側へ回り込む向き（長さ 1 以下）。
- * ふさぐものがなければ (ux, uy) をそのまま返す。障害物に近いほど縁に沿う向きが強くなる
- */
-export function detour(ctx: World, me: Machine, en: Machine, ux: number, uy: number): [number, number] {
-  let best: Obstacle | null = null,
-    bd = 1e9;
-  // 動かせる障害物は回らずに押しのけて詰める（ADR-181）
-  for (const o of ctx.solid) {
-    if (!segBlocked(me.x, me.y, en.x, en.y, [o])) continue;
-    const dd = Math.hypot(o[0] - me.x, o[1] - me.y) - o[2];
-    if (dd < bd) {
-      bd = dd;
-      best = o;
-    }
-  }
-  if (!best) return [ux, uy];
-  const ox = me.x - best[0],
-    oy = me.y - best[1],
-    ol = Math.hypot(ox, oy) || 1;
-  // 縁に沿う向きは2つ。相手のいる側（相手の向きと内積が大きい方）へ、ほぼ同じならいつもの回る向きへ
-  let side = Math.sign(-oy * ux + ox * uy) || me.dir;
-  if (Math.abs(-oy * ux + ox * uy) / ol < 0.05) side = me.dir;
-  const tx = (-oy / ol) * side,
-    ty = (ox / ol) * side,
-    w = clamp(1 - (bd - me.s.r) / 80, 0, 1),
-    vx = ux * (1 - w) + tx * w,
-    vy = uy * (1 - w) + ty * w,
-    n = Math.hypot(vx, vy) || 1;
-  return [vx / n, vy / n];
 }
 
 /** 相手から真後ろへ下がったとき、壁（場外のあるステージではふちの内側の線）に当たるまでの距離 */

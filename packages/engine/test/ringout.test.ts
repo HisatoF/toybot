@@ -89,9 +89,11 @@ describe('場外とふち', () => {
     chips: { mv: [{ if: 'always', do: 'approach' }], at: [], df: [] },
   };
   const light: Build = { ...npc('イレカエ'), chips: { mv: [{ if: 'always', do: 'retreat' }], at: [], df: [] } };
+  /** 掬い上げの相手（S の車体）。入れ替え（イレカエ）は場外へ運ぶ前に位置が飛び、落ちる試合がまれで測りにくい（ADR-241 の経路探索で 40 試合に 0 になった） */
+  const scoopee: Build = { ...npc('モチモチ号'), chips: { mv: [{ if: 'always', do: 'retreat' }], at: [], df: [] } };
 
   it('場外になったら、落ちた側の負けで、その場で試合が終わる', () => {
-    const x = findOut(withRails([]), scooper, light);
+    const x = findOut(withRails([]), scooper, scoopee);
     expect(x).not.toBeNull();
     const { r, o } = x!;
     expect(o.f).toBe(r.F.length - 1);
@@ -108,7 +110,7 @@ describe('場外とふち', () => {
     // 四辺ともガードレールの場: 押し出しでは落とせない（ふちへ押し込めても、レールで止まる）
     expect(findOut(withRails([...ALL]), pusher, light)).toBeNull();
     // 四辺ともガードレールでも、掬い上げれば上を越えて落とせる。越えた瞬間、落ちた側は浮いている
-    const x = findOut(withRails([...ALL]), scooper, light);
+    const x = findOut(withRails([...ALL]), scooper, scoopee);
     expect(x).not.toBeNull();
     expect(x!.r.M[x!.o.from].airT).toBeGreaterThan(0);
   });

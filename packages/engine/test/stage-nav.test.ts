@@ -1,0 +1,96 @@
+// ステージの点検と経路探索（ADR-241）。
+// hisato:「ステージのマシンが入りこまないエリアなどをちゃんと設計したほうがよい」
+// 決まり: 障害物どうし・障害物と柵の隙間は「0（くっついて一枚の壁）」か「一番大きいマシン（L）が通れる幅」のどちらか。
+// 細い隙間は、弾と見通しは通るのに体は通れず、向こう側の相手を一方的に撃つ所になるため。
+// どの大きさのマシンにも、入り込めない袋小路（置ける所が 2 つ以上に分かれる）がないこと。
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_BUILD, GAME_DATA, NPCS } from '@toybot/data';
+import type { Obstacle } from '@toybot/types';
+import { createBattle, stepBattle } from '../src';
+import { findPath, freeGrid, navDir, regions } from '../src/nav';
+import { segBlocked } from '../src/geometry';
+
+const D = GAME_DATA;
+const RADII = Object.values(D.frames).map((f) => f.r);
+const R_MAX = Math.max(...RADII);
+/** L が通れる幅（直径＋ゆとり） */
+const PASS = 2 * R_MAX + 4;
+
+/** 体をふさぐ障害物（押してどかせる物を除く。壊れる物は壊れるまで壁なので含める） */
+function walls(key: string): Obstacle[] {
+  const st = D.stages[key as keyof typeof D.stages];
+  return st.obs.filter((_, i) => !D.props?.[st.props?.[i] ?? '']?.mass);
+}
+
+describe('ステージの点検', () => {
+  for (const key of Object.keys(D.stages)) {
+    const st = D.stages[key as keyof typeof D.stages],
+      obs = walls(key),
+      rim = st.fall ?? 0;
+    it(`${key}: 隙間は 0 か L が通れる幅`, () => {
+      const bad: string[] = [];
+      for (let a = 0; a < obs.length; a++)
+        for (let b = a + 1; b < obs.length; b++) {
+          const [x1, y1, r1] = obs[a],
+            [x2, y2, r2] = obs[b],
+            g = Math.hypot(x1 - x2, y1 - y2) - r1 - r2;
+          // 間に別の障害物があれば、その 2 つの間は隙間ではない
+          if (g <= 0 || g >= PASS) continue;
+          if (
+            segBlocked(
+              x1,
+              y1,
+              x2,
+              y2,
+              obs.filter((_, k) => k !== a && k !== b),
+            )
+          )
+            continue;
+          bad.push(`${a}-${b}: ${g.toFixed(1)}`);
+        }
+      obs.forEach(([x, y, r], a) => {
+        for (const g of [x - r - rim, 600 - x - r - rim, y - r - rim, 600 - y - r - rim])
+          if (g > 0 && g < PASS) bad.push(`${a}-柵: ${g.toFixed(1)}`);
+      });
+      expect(bad).toEqual([]);
+    });
+    it(`${key}: どの大きさでも置ける所がひとつながり`, () => {
+      for (const R of RADII) expect(regions(freeGrid(obs, R, rim)), `半径 ${R}`).toBe(1);
+    });
+  }
+});
+
+describe('経路探索', () => {
+  it('袋小路の格子では道がない・ひらけた格子では道がある', () => {
+    const open = freeGrid([], 17, 0);
+    expect(findPath(open, 5 * 60 + 5, 50 * 60 + 50)?.length).toBeGreaterThan(0);
+    // 真ん中を横切る壁（隙間なし）で上下に割る
+    const wall: Obstacle[] = [];
+    for (let x = 0; x <= 600; x += 30) wall.push([x, 300, 20]);
+    const g = freeGrid(wall, 17, 0);
+    expect(regions(g)).toBe(2);
+    expect(findPath(g, 5 * 60 + 5, 50 * 60 + 50)).toBeNull();
+  });
+
+  it('鉛筆の列の向こうの相手へ、列の端か戸口を回る向きに進む（押し付けない）', () => {
+    const b = createBattle(D, DEFAULT_BUILD, NPCS[0], 'corridor', 1, false),
+      [me, en] = b.ctx.M;
+    // 列（y = 190）の真下から、真上の相手へ。まっすぐは鉛筆（195, 190）にふさがれる
+    me.x = 195;
+    me.y = 260;
+    en.x = 195;
+    en.y = 100;
+    const [vx, vy] = navDir(b.ctx, me, en.x, en.y, 0, -1);
+    expect(Math.abs(vx)).toBeGreaterThan(0.3);
+    expect(vy).toBeLessThan(0.9);
+  });
+
+  it('同じ入力なら同じ結果（経路探索を使う通路の試合）', () => {
+    const run = () => {
+      const b = createBattle(D, NPCS[3], NPCS[9], 'corridor', 7, false);
+      while (stepBattle(b));
+      return b.ctx.M.map((m) => [m.x, m.y, m.hp]);
+    };
+    expect(run()).toEqual(run());
+  });
+});
