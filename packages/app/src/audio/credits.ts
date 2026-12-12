@@ -174,7 +174,6 @@ export const SOUND_CREDITS: SoundCredit[] = [
       'se/fire-2.ogg',
       'se/counter.ogg',
       'se/read.ogg',
-      'se/go.ogg',
       'se/swap.ogg',
     ],
     credit: false,
@@ -185,7 +184,7 @@ export const SOUND_CREDITS: SoundCredit[] = [
     url: 'https://opengameart.org/content/mechanical-sounds',
     license: 'CC0 1.0',
     got: '2026-12-03',
-    files: ['se/sputter.ogg', 'amb/factory.ogg', 'se/charge.ogg', 'se/intro.ogg', 'se/go.ogg'],
+    files: ['se/sputter.ogg', 'amb/factory.ogg', 'se/charge.ogg', 'se/intro.ogg'],
     credit: false,
   },
   {
@@ -195,6 +194,16 @@ export const SOUND_CREDITS: SoundCredit[] = [
     license: 'CC0 1.0',
     got: '2026-12-12',
     files: ['se/launch.ogg'],
+    credit: false,
+  },
+  {
+    // CC0 ではない（著作権は株式会社しくみデザイン）。商用のゲームに使え、加工もでき、クレジットは任意。素材としての再配布は禁止（ADR-237）
+    title: "Springin' Sound Stock / 笛1",
+    author: '株式会社しくみデザイン',
+    url: 'https://www.springin.org/sound-stock/subcategory/whistle/',
+    license: "Springin' Sound Stock 利用規約",
+    got: '2026-12-12',
+    files: ['se/go.ogg'],
     credit: false,
   },
   {

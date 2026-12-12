@@ -2,11 +2,12 @@
 
 ADR-116（商用可のフリー素材・CC0 優先・クレジットが必要なものはクレジット画面へ・出どころとライセンスと取得日を記録）に従う。
 
-- ここにある音はすべて CC0 1.0（パブリックドメイン相当、https://creativecommons.org/publicdomain/zero/1.0/ ）。商用利用・改変・再配布が可能で、クレジットの義務はない。
+- ここにある音は、se/go.ogg を除いてすべて CC0 1.0（パブリックドメイン相当、https://creativecommons.org/publicdomain/zero/1.0/ ）。商用利用・改変・再配布が可能で、クレジットの義務はない。
 - 義務はないが、作者への感謝としてクレジット画面に Kenney と各曲の作者名を載せる。
 - Kenney の音は配布元の .ogg をそのまま使っている（名前だけ変更）。BGM の battle.ogg は配布元の .wav（ループ版）を Vorbis q5 に変換した。title・garage・kai・final.ogg は配布元の .wav（ループ版ではない）を 44.1kHz・Vorbis q4 に変換した（ADR-173、hisato の選曲）。menu.ogg は配布元の .ogg をそのまま使っている。
 - ADR-180 で足した効果音（se/ の 29 個）と環境音（amb/ の 6 個）は、配布元のファイルを切り出し・重ね・つなぎ・ループ化して Vorbis に変換した（効果音は 44.1kHz モノラル q4、環境音はステレオ q1。時計の音だけモノラル）。どれも CC0 なので改変してよい。作り方の手順は ADR-180。
 - ADR-237 で、合成の電子音だった9音のうち8音を木の音とぜんまいの音に替え（音の大きさは前の音にそろえた。44.1kHz モノラル Vorbis q4）、特殊チップの効き終わりの音（chip-end.ogg）はなくした。
+- se/go.ogg（試合開始のホイッスル）だけは Springin' Sound Stock（株式会社しくみデザイン）の素材で、CC0 ではない。規約（https://www.springin.org/sound-stock/guideline/ 、2026-12-12 に確認）: 商用のゲームに使える・加工できる・クレジットは任意。著作権は譲られない。素材として（加工した物も）再配布・販売しない、効果音集のような使い方をしない、個々の音のファイルへ直リンクしない。ゲームの配布物ではファイルを目立ちにくく置く。このため toybot のリポジトリは非公開にする（ADR-237。非公開にするのは後回し）。
 - 素材を差し替えたら、この表と packages/app/src/audio/credits.ts の両方を直すこと。
 
 | ファイル | 素材名（元のファイル名） | 作者 | 配布元URL | ライセンス | 取得日 | クレジット要否 |
@@ -28,7 +29,7 @@ ADR-116（商用可のフリー素材・CC0 優先・クレジットが必要な
 | se/bounce.ogg | Interface Sounds / pluck_002.ogg | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | 2026-11-25 | 不要（任意） |
 | se/ko.ogg | Sci-Fi Sounds / explosionCrunch_003.ogg | Kenney | https://kenney.nl/assets/sci-fi-sounds | CC0 1.0 | 2026-11-25 | 不要（任意） |
 | se/intro.ogg | Mechanical Sounds / mechanical1.wav（2回つないだ） | Brian MacIntosh (BMacZero) | https://opengameart.org/content/mechanical-sounds | CC0 1.0 | 2026-12-12 | 不要（任意） |
-| se/go.ogg | Mechanical Sounds / mechanical1.wav（頭を切り出し）＋ 100 CC0 metal and wood SFX / wood_hit_03.ogg（1.2 倍の高さ）・wood_hit_07.ogg（重ねた） | Brian MacIntosh (BMacZero) ＋ rubberduck | https://opengameart.org/content/mechanical-sounds ・ https://opengameart.org/content/100-cc0-metal-and-wood-sfx | CC0 1.0 | 2026-12-12 | 不要（任意） |
+| se/go.ogg | Springin' Sound Stock / 笛1.mp3（モノラル） | 株式会社しくみデザイン | https://www.springin.org/sound-stock/subcategory/whistle/ | Springin' Sound Stock 利用規約（CC0 ではない） | 2026-12-12 | 不要（任意。載せるなら「効果音：Springin' Sound Stock」） |
 | jingle/win.ogg | Music Jingles / jingles_STEEL02.ogg | Kenney | https://kenney.nl/assets/music-jingles | CC0 1.0 | 2026-11-25 | 不要（任意） |
 | jingle/lose.ogg | Music Jingles / jingles_STEEL01.ogg | Kenney | https://kenney.nl/assets/music-jingles | CC0 1.0 | 2026-11-25 | 不要（任意） |
 | jingle/end.ogg | Music Jingles / jingles_STEEL03.ogg | Kenney | https://kenney.nl/assets/music-jingles | CC0 1.0 | 2026-11-25 | 不要（任意） |
