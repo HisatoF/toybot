@@ -35,7 +35,6 @@ export type SoundKey =
   | 'chipShield'
   | 'chipWind'
   | 'chipHeal'
-  | 'chipEnd'
   | 'bounce'
   | 'fall'
   // マシンの動き（フレームの状態の変わり目、battle-audio.ts）
@@ -77,6 +76,7 @@ export interface SoundDef {
 const se = (files: string[], gain = 0.8, gap = 0.05): SoundDef => ({ files, gain, gap });
 
 export const SOUNDS: Record<SoundKey, SoundDef> = {
+  // 合成の電子音（ピッ・ポッ）はおもちゃの世界に合わないので、木の音とぜんまいの音に替えた（ADR-239）
   // 撃つ音は武器の弾の形で分ける（cues.ts の FIRE_FAMILY）。小さな弾ほど軽く、置き砲台はさらに小さく
   fire: se(['se/fire-1.ogg', 'se/fire-2.ogg'], 0.45, 0.06),
   fireRocket: se(['se/fire-rocket-1.ogg', 'se/fire-rocket-2.ogg'], 0.5, 0.1),
@@ -104,13 +104,12 @@ export const SOUNDS: Record<SoundKey, SoundDef> = {
   quirk: se(['se/quirk.ogg'], 0.6, 0.15),
   swap: se(['se/swap.ogg'], 0.6, 0.15),
   hack: se(['se/hack.ogg'], 0.55, 0.15),
-  // 特殊チップの効き始め: 演出の種類（special-looks.ts の SpecialFx）ごとの音。効き終わりは小さく下がる音
+  // 特殊チップの効き始め: 演出の種類（special-looks.ts の SpecialFx）ごとの音。効き終わりは鳴らさない（ADR-239）
   chipFlame: se(['se/chip-flame.ogg'], 0.55, 0.3),
   chipSpark: se(['se/chip-spark.ogg'], 0.5, 0.3),
   chipShield: se(['se/chip-shield.ogg'], 0.55, 0.3),
   chipWind: se(['se/chip-wind.ogg'], 0.55, 0.3),
   chipHeal: se(['se/chip-heal.ogg'], 0.5, 0.3),
-  chipEnd: se(['se/chip-end.ogg'], 0.3, 0.3),
   bounce: se(['se/bounce.ogg'], 0.35, 0.06),
   fall: se(['se/fall.ogg'], 0.8, 1),
   charge: se(['se/charge.ogg'], 0.35, 0.25),

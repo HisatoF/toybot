@@ -36,7 +36,7 @@ describe('出来事から鳴らす音', () => {
     expect(keys({ out: true })).toEqual(['fall']);
     expect(keys({ special: 'x', quiet: true })).toEqual([]);
     expect(cuesOf({ special: 'x', sub: true })[0][1]).toBe(0.6);
-    expect(keys({ spEnd: 'x' })).toEqual(['chipEnd']);
+    expect(keys({ spEnd: 'x' })).toEqual([]);
   });
   it('撃つ音は渡された係（組の武器）で決める', () => {
     expect(cuesOf({ fire: true, from: 0, kind: 'sub' }, () => ['fireRocket', 1])).toEqual([['fireRocket', 1]]);
