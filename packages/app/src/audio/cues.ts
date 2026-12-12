@@ -82,7 +82,6 @@ const ORDER: SoundKey[] = [
   'throw',
   'zap',
   'fire',
-  'chipEnd',
   'bounce',
 ];
 
@@ -145,7 +144,6 @@ export function cuesOf(e: CueEvent, fire?: FireSound): Array<[SoundKey, number]>
   else if (e.swap) out.push(['swap', 1]);
   else if (e.hack) out.push(['hack', 1]);
   else if (e.special && !e.quiet) out.push([CHIP_SOUND[specialFxOf(e.special)], e.sub ? 0.6 : 1]);
-  else if (e.spEnd) out.push(['chipEnd', e.sub ? 0.6 : 1]);
   else if (e.boom) {
     const r = e.rad ?? 0;
     if (e.kind && GUARD_KINDS.has(e.kind)) out.push(['guard', 1]);
