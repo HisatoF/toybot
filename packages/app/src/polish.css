@@ -515,7 +515,7 @@ strong {
   line-height: 1.5;
   color: var(--muted);
 }
-.rvrow.stop:not(.hit) .rvbar {
+.rvrow.stop:not(.s-hit) .rvbar {
   background: linear-gradient(90deg, var(--muted) calc(var(--w) * 100%), var(--fill-2) 0);
 }
 .rvnone {

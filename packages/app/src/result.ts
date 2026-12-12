@@ -191,7 +191,7 @@ function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number
   if (v.stop?.length) {
     const stop = h('div', 'rvstop');
     stop.append(h('b', '', t('rvStop')));
-    for (const s of v.stop) stop.append(bar('stop ' + s.kind, s.name, s.share));
+    for (const s of v.stop) stop.append(bar('stop s-' + s.kind, s.name, s.share));
     box.append(stop);
   }
   return box;
