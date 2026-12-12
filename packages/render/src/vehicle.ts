@@ -43,6 +43,8 @@ export interface VehicleRig {
   turret: THREE.Group;
   /** 砲身（撃つと後ろへ下がる） */
   barrel: THREE.Group;
+  /** 砲身の中で回る部品（ドリルの刃。rotation.x で回す）。なければ null */
+  spin: THREE.Object3D | null;
   /** 回る車輪（向きは z 軸） */
   wheels: THREE.Object3D[];
   /** 履帯の上を流れる爪 */
@@ -331,7 +333,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   cap.position.y = 0.35 * R;
   const hatch = cyl(0.06 * R, 0.06 * R, 0.04 * R, 6, steel);
   hatch.position.y = 0.4 * R;
-  const barrel = barrelFor(b.main, R);
+  const barrel = barrelFor(b.main, R, b.frame);
   barrel.position.y = 0.19 * R;
   turret.add(collar, dome, cap, hatch, barrel);
   if (antenna) {
@@ -363,17 +365,21 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   if (subPack) moving.push(subPack);
   bake(body, moving);
   bake(turret, antenna ? [barrel, antenna] : [barrel]);
-  bake(barrel);
+  // ドリルの刃のように回す部品（名前 spin）は、砲身とは別にまとめる
+  const spin = barrel.getObjectByName('spin') ?? null;
+  bake(barrel, spin ? [spin] : []);
+  if (spin) bake(spin as THREE.Group);
   bake(key);
   if (guardPart) bake(guardPart);
   if (subPack) bake(subPack);
 
-  const muzzles = muzzlesOf(b.main, R);
+  const muzzles = muzzlesOf(b.main, R, b.frame);
   return {
     root,
     body,
     turret,
     barrel,
+    spin,
     wheels: legs.wheels,
     treads: legs.treads,
     key,

@@ -5,6 +5,9 @@
 import * as THREE from 'three';
 import { GLOW, INK, METAL, box, chrome, cyl, mat, rbox } from './look';
 
+/** ドリルの溝（刃の銀と見分ける明るい橙。回ると流れて見える） */
+const GLOW_DRILL = '#F2A65A';
+
 /** 砲身を組むときの道具（R を掛けた寸法で置く） */
 interface Kit {
   R: number;
@@ -17,6 +20,8 @@ interface Kit {
   tube: (r1: number, r2: number, len: number, seg: number, m: THREE.Material) => THREE.Mesh;
   /** そのほかの形を足す入れ物 */
   g: THREE.Group;
+  /** 先の位置（中心から、R に対する割合）。look に reach があるときだけ大きさごとの値が入る */
+  tip?: number;
 }
 
 /**
@@ -28,6 +33,12 @@ export interface MainLook {
   muzzle: { x: number; z?: number[] };
   /** 近接の武器の、振った・打ち込んだ瞬間の演出の形（fx-melee.ts）。弾の出ない武器だけ */
   strike?: 'pile' | 'hammer' | 'drill' | 'jab';
+  /**
+   * 近接の武器で、見た目の先を当たりの届く所に合わせる物だけ: 大きさごとの「中心から先までの長さ ÷ 車体の半径」。
+   * エンジンの届く距離（射程 × 大きさの倍率）÷ 車体の半径と同じ値（app の looks.test.ts が突き合わせる）。
+   * あるときは砲口もこの位置になる
+   */
+  reach?: Record<'S' | 'M' | 'L', number>;
   build: (k: Kit) => void;
 }
 
@@ -199,22 +210,37 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       add(rbox(0.36 * R, 0.26 * R, 0.22 * R, mat('#8A91AD', { rough: 0.45 }), 0.04 * R), 0.5 * R, -0.02 * R, 0.38 * R);
     },
   },
+  // ぐりぐりドリル: 先が届く所まで伸びた長い円すいの刃（当たり＝見た目の先、hisato 2026-12-12）。
+  // 刃（らせんの溝ごと）は spin の入れ物に入れ、打ち込むたびに回す（view.ts）
   drill: {
     strike: 'drill',
-    muzzle: { x: 1.6 },
-    build: ({ R, ink, steel, add }) => {
-      add(rbox(0.7 * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), 0.5 * R);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28 * R, 0.8 * R, 6), steel);
-      tip.rotation.z = -Math.PI / 2;
-      tip.castShadow = true;
-      add(tip, 1.2 * R);
-      // らせんの溝（斜めの輪を3つ）
-      for (let k = 0; k < 3; k++) {
-        const r = 0.24 - k * 0.07;
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(r * R, 0.025 * R, 4, 8), mat(METAL, { rough: 0.4 }));
-        ring.rotation.set(0, Math.PI / 2 + 0.35, 0);
-        add(ring, (0.92 + k * 0.22) * R);
+    muzzle: { x: 2.82 },
+    reach: { S: 3, M: 2.82, L: 2.49 },
+    build: ({ R, ink, steel, add, g, tip }) => {
+      const T = tip ?? 2.82,
+        base = 0.85,
+        L = T - base;
+      add(rbox(0.6 * R, 0.22 * R, 0.22 * R, ink, 0.04 * R), 0.55 * R);
+      add(cyl(0.27 * R, 0.27 * R, 0.1 * R, 10, mat(METAL, { rough: 0.4 })), base * R).rotation.z = -Math.PI / 2;
+      const spin = new THREE.Group();
+      spin.name = 'spin';
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3 * R, L * R, 6), steel);
+      cone.rotation.z = -Math.PI / 2;
+      cone.position.x = (L / 2) * R;
+      cone.castShadow = true;
+      spin.add(cone);
+      // らせんの溝（斜めの輪を刃の長さに合わせて並べる。回ると溝が流れて見える）
+      const n = Math.max(3, Math.round(L / 0.3));
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n,
+          r = 0.3 * (1 - u) + 0.02;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(r * R, 0.03 * R, 4, 8), mat(GLOW_DRILL, { rough: 0.4 }));
+        ring.rotation.set(0, Math.PI / 2 + 0.45, 0);
+        ring.position.x = u * L * R;
+        spin.add(ring);
       }
+      spin.position.x = base * R;
+      g.add(spin);
     },
   },
   curve: {
@@ -284,13 +310,15 @@ const PLAIN_MAIN: MainLook = {
 };
 
 /** 主武器の砲口（砲身から見た位置）。口が2つある武器は2つ返す */
-export function muzzlesOf(main: string, R: number): THREE.Vector3[] {
-  const m = (MAIN_LOOKS[main] ?? PLAIN_MAIN).muzzle;
-  return (m.z ?? [0]).map((z) => new THREE.Vector3(m.x * R, 0, z * R));
+export function muzzlesOf(main: string, R: number, frame: 'S' | 'M' | 'L' = 'M'): THREE.Vector3[] {
+  const look = MAIN_LOOKS[main] ?? PLAIN_MAIN,
+    m = look.muzzle,
+    x = look.reach?.[frame] ?? m.x;
+  return (m.z ?? [0]).map((z) => new THREE.Vector3(x * R, 0, z * R));
 }
 
 /** 主武器の砲身（+x が砲口）。形は MAIN_LOOKS の表から */
-export function barrelFor(main: string, R: number): THREE.Group {
+export function barrelFor(main: string, R: number, frame: 'S' | 'M' | 'L' = 'M'): THREE.Group {
   const g = new THREE.Group();
   const add = <T extends THREE.Object3D>(m: T, x: number, y = 0, z = 0): T => (m.position.set(x, y, z), g.add(m), m);
   const tube = (r1: number, r2: number, len: number, seg: number, m: THREE.Material) => {
@@ -300,7 +328,8 @@ export function barrelFor(main: string, R: number): THREE.Group {
   };
   // 付け根の箱（砲塔とのつなぎ目）は全武器で共通
   add(rbox(0.34 * R, 0.3 * R, 0.5 * R, mat(METAL, { rough: 0.5 }), 0.06 * R), 0.3 * R);
-  (MAIN_LOOKS[main] ?? PLAIN_MAIN).build({ R, ink: mat(INK, { rough: 0.6 }), steel: chrome(), add, tube, g });
+  const look = MAIN_LOOKS[main] ?? PLAIN_MAIN;
+  look.build({ R, ink: mat(INK, { rough: 0.6 }), steel: chrome(), add, tube, g, tip: look.reach?.[frame] });
   return g;
 }
 

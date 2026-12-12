@@ -15,6 +15,7 @@ import { finaleFx, machineFx, paintsOf, specialFx } from './fx-machines';
 import { fxMotion } from './motion';
 import { quirkFx } from './fx-quirks';
 import { meleeFx } from './fx-melee';
+import { MAIN_LOOKS } from './vehicle-arms';
 import type { FxEvent, FxOut, FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
@@ -72,11 +73,15 @@ export function drawEffects(S: FxScene): FxOut {
         Math.min(18, 4 + Math.floor(e.dmg / 3)),
         col,
       );
-      // 命中の星: 「バン！」と開いて縮む。大きいほど大きく長く
-      X.star(e.tx, e.ty, h + 2, Math.min(30, 7 + e.dmg * 0.45), ago / (big ? 9 : 6), seed, col);
-      const a = ago / (big ? 6 : 4);
-      if (a < 1) X.glow(e.tx, e.ty, h, R * (big ? 4.6 : 2.8), col, (1 - a) * 0.9);
-      X.flare(e.tx, e.ty, h + 12, col, Math.min(1, 0.25 + e.dmg / 50) * Math.max(0, 1 - ago / 5));
+      // 命中の星: 「バン！」と開いて縮む。大きいほど大きく長く。
+      // ドリルの命中は、刃先の渦と削り火花（fx-melee.ts）で見せるので、中心の星と光は出さない（重なって見えなくなるため）
+      const drill = e.kind === 'main' && e.from !== undefined && MAIN_LOOKS[S.builds[e.from]?.main]?.strike === 'drill';
+      if (!drill) {
+        X.star(e.tx, e.ty, h + 2, Math.min(30, 7 + e.dmg * 0.45), ago / (big ? 9 : 6), seed, col);
+        const a = ago / (big ? 6 : 4);
+        if (a < 1) X.glow(e.tx, e.ty, h, R * (big ? 4.6 : 2.8), col, (1 - a) * 0.9);
+        X.flare(e.tx, e.ty, h + 12, col, Math.min(1, 0.25 + e.dmg / 50) * Math.max(0, 1 - ago / 5));
+      }
       // からめ取る弾（網と綱そのものは props-snare.ts）: 網は白い輪が体へ縮んで閉じる。
       // ワイヤーは引かれている間、体の後ろから引く側へ速い線が流れる
       if (e.kind === 'net') X.ring(e.tx, e.ty, R * (3.4 - 2 * Math.min(1, ago / 5)), ago / 8, '#F6F0DC', h * 0.4);

@@ -20,6 +20,15 @@ describe('見た目の型', () => {
     // 砲口は付け根より前。口が複数ある武器は左右に並ぶ
     for (const [k, look] of Object.entries(MAIN_LOOKS)) expect([k, look.muzzle.x > 0.5]).toEqual([k, true]);
   });
+  it('近接の武器で見た目の先を合わせる物（MAIN_LOOKS の reach）: 先の位置がエンジンの届く距離と同じ', () => {
+    // エンジンの届く距離 = 射程 × 大きさの倍率（stats.ts の sized）。中心からの長さを車体の半径で割った値
+    for (const [k, look] of Object.entries(MAIN_LOOKS))
+      for (const [f, tip] of Object.entries(look.reach ?? {})) {
+        const fz = f as keyof typeof GAME_DATA.frames,
+          want = (parts.main[k].range! * GAME_DATA.sizeScale[fz].size) / GAME_DATA.frames[fz].r;
+        expect([k, f, tip.toFixed(2)]).toEqual([k, f, want.toFixed(2)]);
+      }
+  });
   it('サブ武器・装置: どれにも背負い物がある（PACK_LOOKS）', () => {
     expect([...LOOK_KEYS.pack].sort()).toEqual([...named('sub'), ...named('device')].sort());
   });

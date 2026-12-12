@@ -9,6 +9,7 @@ import { ROOM, applyMood, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
 import { Effects } from './fx';
 import { drawEffects, type FxEvent, type FxScene } from './fx-director';
+import { grinding, thrustOf } from './fx-melee';
 import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { AimGuide, type AimGuideSpec } from './aim-guide';
@@ -349,14 +350,11 @@ export class BattleView {
         this.match!.radii[fo],
         R,
       );
-      // 撃った反動・被弾の光り
+      // 撃った反動・被弾の光り。近接の武器（見た目の表の strike）は振った瞬間に砲身ごと前へ突き出す（thrustOf）
       let recoil = 0,
         flash = 0;
-      // 近接の武器（見た目の表の strike）は、振った瞬間に砲身ごと前へ突き出す。長さは腕の先が相手の体に届くまで（当たりは腕の先が触れたとき。ADR-229）
-      const look = MAIN_LOOKS[this.match!.builds[k].main],
-        strike = !!look?.strike,
-        reachOut =
-          Math.max(0.48, (Math.hypot(o.x - x, o.y - y) - this.match!.radii[fo]) / R - (look?.muzzle.x ?? 1.5)) / 0.3;
+      const strike = !!MAIN_LOOKS[this.match!.builds[k].main]?.strike,
+        reachOut = thrustOf(rig, Math.hypot(o.x - x, o.y - y), this.match!.radii[fo]);
       this.recent(i, 6, (e, age) => {
         if (e.from === k && e.fire && (e.kind === 'main' || !e.kind)) recoil = Math.max(recoil, 1 - age);
         if (strike && e.from === k && e.kind === 'main' && !e.fire && !e.boom)
@@ -364,6 +362,8 @@ export class BattleView {
         if (e.hit && hitOf(e, N) === k) flash = Math.max(flash, 1 - age);
       });
       rig.barrel.position.x = -recoil * R * 0.3;
+      // ドリルの刃: ふだんはゆっくり、打ち込んでいる間は速く回る（負けた方は止まる）
+      if (rig.spin) rig.spin.rotation.x = (lost ? still : t) * (grinding(this.evAt, i, k) ? 38 : 3);
       rig.body.rotation.z += recoil * 0.05;
       // 足元の動きの向き（作戦の移動）。大きな動きの最中と試合後は出さない
       const busy = s.dodging || s.lunging || s.height > 0 || post > 0 || intro > 0 || gone;
