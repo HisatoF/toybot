@@ -2,7 +2,7 @@
 // 再生に要る動き（フレーム・出来事）と、結果の画面の数字だけを渡す
 import { GAME_DATA } from '@toybot/data';
 import { runSim } from './sim-runner';
-import type { BattleEvent, Build, FrameRecord, StageKey, Winner } from '@toybot/types';
+import type { BattleEvent, Build, FrameRecord, StageKey, StopTally, Winner } from '@toybot/types';
 import { ServerError } from './accounts';
 import type { Store } from './store';
 
@@ -12,6 +12,8 @@ export interface SideStats {
   shots: number;
   chain: number;
   reads: number;
+  /** 撃った側の攻撃が止められた内訳（振り返り、ADR-237） */
+  stop?: StopTally;
 }
 
 export interface Replay {
@@ -51,6 +53,7 @@ export function runReplay(
     shots: r.M[k]!.shots,
     chain: r.M[k]!.maxChain ?? 0,
     reads: reads[k]!,
+    ...(r.M[k]!.stop ? { stop: r.M[k]!.stop } : {}),
   });
   return {
     builds: [show[0] ? builds[0] : hideChips(builds[0]), show[1] ? builds[1] : hideChips(builds[1])],

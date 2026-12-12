@@ -45,3 +45,19 @@ export interface BattleEvent {
   from: number;
   [k: string]: unknown;
 }
+
+/**
+ * 自分の攻撃が止められた内訳（試合の振り返り「なぜ通らなかったか」、ADR-237）。
+ * 対戦の結果は変えず、エンジンが数えるだけ。撃った側のマシンに 1 つずつ持つ。
+ * - shot: 撃った弾・振った腕・光線の行方の数（hit = 当たり、dodge = 回避でかわされた、range = 届かずに消えた、
+ *   out = 場の外へ出た、wall = 障害物に当たった、prop = チャフ・磁石ブイ・おとり人形に止められた、air = 浮いた相手の下を抜けた、aim = 狙いがそれた）
+ * - cut: 当たったのに減らされた傷（guard = 相手の構え、armor = 相手の装甲）
+ * - idle: 主武器が撃てる状態なのに撃てなかった秒数（far = 射程の外、turn = 砲の向き直り・発射角の外、los = 見通しがない）
+ */
+export type StopShot = 'hit' | 'dodge' | 'range' | 'out' | 'wall' | 'prop' | 'air' | 'aim';
+export type StopIdle = 'far' | 'turn' | 'los';
+export interface StopTally {
+  shot: Partial<Record<StopShot, number>>;
+  cut: { guard: number; armor: number };
+  idle: Partial<Record<StopIdle, number>>;
+}
