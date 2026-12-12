@@ -426,8 +426,8 @@ export class BattleView {
           s.aimLocked ? 1.8 + Math.sin(t * 40) * 0.5 : 1.1,
           s.aimLocked ? 0.95 : 0.75,
         );
-      if (s.pulled) P.line(o.x, o.y, s.x, s.y, '#F3F1EA');
     }
+    P.snares.draw({ shots: f.pr, evAt: this.evAt, snapAt: this.snapAt, snaps, rigs: this.rigs, i, pos, t });
     this.recent(i, 8, (e, age) => {
       if (e.beam && this.rigs[e.from]) {
         const foe = foeOf(snaps, e.from);

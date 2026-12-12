@@ -77,6 +77,25 @@ export function drawEffects(S: FxScene): FxOut {
       const a = ago / (big ? 6 : 4);
       if (a < 1) X.glow(e.tx, e.ty, h, R * (big ? 4.6 : 2.8), col, (1 - a) * 0.9);
       X.flare(e.tx, e.ty, h + 12, col, Math.min(1, 0.25 + e.dmg / 50) * Math.max(0, 1 - ago / 5));
+      // からめ取る弾（網と綱そのものは props-snare.ts）: 網は白い輪が体へ縮んで閉じる。
+      // ワイヤーは引かれている間、体の後ろから引く側へ速い線が流れる
+      if (e.kind === 'net') X.ring(e.tx, e.ty, R * (3.4 - 2 * Math.min(1, ago / 5)), ago / 8, '#F6F0DC', h * 0.4);
+      const by = S.snaps[e.from ?? 0],
+        me = S.snaps[tgt];
+      if (e.kind === 'wire' && ago < 9 && by && me) {
+        const an = Math.atan2(by.y - me.y, by.x - me.x),
+          L = R * 1.6 * (1 - ago / 9);
+        for (const off of [-0.6, 0, 0.6])
+          X.streak(
+            me.x - Math.cos(an) * R * 1.3 - Math.sin(an) * off * R,
+            me.y - Math.sin(an) * R * 1.3 + Math.cos(an) * off * R,
+            h * 0.7,
+            an,
+            L * (off ? 0.7 : 1),
+            R * 0.08,
+            '#FFFFFF',
+          );
+      }
       // 盾で受けた: 紫の輪が体の前に立つ
       if (e.g) X.ring(e.tx, e.ty, R * 2.2, ago / 8, READ, h * 0.6);
       // クリティカル: 装甲を抜いた印に、赤みのある輪を二重に開く
