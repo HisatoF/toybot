@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
-import { keepReview, lastUse, reviewOf, reviewView } from './review';
+import { keepReview, lastUse, reviewOf, reviewView, stopRows } from './review';
 
 describe('試合の振り返り', () => {
   const a = NPCS.find((n) => n.name === 'カタメ')!,
@@ -51,5 +51,28 @@ describe('試合の振り返り', () => {
   it('画面に出す形には、どの札か（役割と上から何枚目か）が入る（押すと作戦タブのその札へ）', () => {
     const v = reviewView(rv[0], b);
     expect(v.chips.map((c) => [c.key, c.n])).toEqual(rv[0].chips.map((c) => [c.role, c.n]));
+  });
+});
+
+describe('攻撃が止められた所（ADR-237）', () => {
+  it('当たり・多い外れ 2 つ・減った傷・いちばん長く撃てなかった理由を出す', () => {
+    const rows = stopRows(
+      {
+        shot: { hit: 40, range: 30, out: 20, wall: 8, dodge: 2 },
+        cut: { guard: 50, armor: 50 },
+        idle: { far: 9, turn: 3 },
+      },
+      300,
+      30,
+    );
+    expect(rows.map((r) => r.key)).toEqual(['hit', 'range', 'out', 'cut', 'far']);
+    expect(rows[0].share).toBeCloseTo(0.4);
+    expect(rows[3].share).toBeCloseTo(0.25);
+    expect(rows[4].share).toBeCloseTo(0.3);
+  });
+
+  it('小さい割合（5% 未満）は出さない', () => {
+    const rows = stopRows({ shot: { hit: 99, aim: 1 }, cut: { guard: 1, armor: 0 }, idle: { los: 0.5 } }, 500, 30);
+    expect(rows.map((r) => r.key)).toEqual(['hit']);
   });
 });

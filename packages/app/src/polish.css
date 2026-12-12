@@ -502,6 +502,22 @@ strong {
 .rvrow.idle .rvnum {
   color: var(--b-fg);
 }
+/* 攻撃が止められた所（ADR-237）: 2 列の下の別の欄。行は 2 つずつ並べる。当たりは自分の色、外れ・減った傷・撃てなかった時間は灰の棒 */
+.rvstop {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.rvstop > b {
+  grid-column: 1 / -1;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.rvrow.stop:not(.s-hit) .rvbar {
+  background: linear-gradient(90deg, var(--muted) calc(var(--w) * 100%), var(--fill-2) 0);
+}
 .rvnone {
   grid-column: 1 / -1;
   margin: 0;

@@ -1290,7 +1290,7 @@
           "do": "jump"
         },
         {
-          "if": "chain3",
+          "if": "charged",
           "do": "sub"
         },
         {
@@ -1422,7 +1422,7 @@
           "do": "retreat"
         },
         {
-          "if": "shrink",
+          "if": "mydev",
           "do": "retreat"
         },
         {
@@ -1832,7 +1832,7 @@
     "chips": {
       "mv": [
         {
-          "if": "shrink",
+          "if": "edev",
           "do": "approach"
         },
         {

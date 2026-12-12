@@ -1,5 +1,5 @@
 import type { ActionKey, BattleEvent, Build, FrameRecord, Obstacle, Role, StageKey, Winner } from '@toybot/types';
-import type { BurnSpec, ClusterSpec, Quirk, TechSpec } from '@toybot/types';
+import type { BurnSpec, ClusterSpec, Quirk, StopTally, TechSpec } from '@toybot/types';
 import type { MachineStats, ResolvedPart } from './stats';
 
 /**
@@ -26,6 +26,8 @@ export interface Machine {
   fired: Record<Role, number[]>;
   /** 行動ごとの時間 */
   tally: Record<string, number>;
+  /** 自分の攻撃が止められた内訳（振り返り用、ADR-237）。結果には効かない。何も撃っていなければない */
+  stop?: StopTally;
   dir: number;
   dirT: number;
   uses: number;

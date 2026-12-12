@@ -7,6 +7,7 @@ import { qmul } from './quirks';
 import type { Machine } from './state';
 import { foe, nearestFoe, sameTeam } from './team';
 import { decoyOf } from './queries';
+import { stopBullet } from './stops';
 import type { World } from './world';
 
 /** 入れ替えビーコン：撃った側と当たった側の位置を入れ替える */
@@ -63,6 +64,7 @@ export function updateShots(ctx: World): void {
       if (Math.hypot(p.x - cf.x, p.y - cf.y) < cf.rad) {
         if (rec && r() < 0.3)
           E.push({ f: ctx.fi, from: cf.o, hit: true, boom: true, kind: 'chaff', tx: p.x, ty: p.y, rad: 5, dmg: 0 });
+        stopBullet(M[p.o], p, 'prop');
         readOut(ctx, p);
         return false;
       }
@@ -75,6 +77,7 @@ export function updateShots(ctx: World): void {
       if (gd < 12) {
         if (rec)
           E.push({ f: ctx.fi, from: g.o, hit: true, boom: true, kind: 'absorb', tx: g.x, ty: g.y, rad: 8, dmg: 0 });
+        stopBullet(M[p.o], p, 'prop');
         readOut(ctx, p);
         return false;
       }
@@ -95,6 +98,7 @@ export function updateShots(ctx: World): void {
       if (!sameTeam(dc.o, p.o) && Math.hypot(p.x - dc.x, p.y - dc.y) < 12 + p.size) {
         if (rec)
           E.push({ f: ctx.fi, from: dc.o, hit: true, boom: true, kind: 'decoy', tx: dc.x, ty: dc.y, rad: 8, dmg: 0 });
+        stopBullet(M[p.o], p, 'prop');
         readOut(ctx, p);
         return false;
       }
@@ -137,6 +141,7 @@ export function updateShots(ctx: World): void {
           if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
           continue;
         }
+        stopBullet(M[p.o], p, 'out');
         readOut(ctx, p);
         return false;
       }
@@ -166,8 +171,9 @@ export function updateShots(ctx: World): void {
           }
         }
       if (hitObs) {
-        if (p.splash) blast(ctx, p, p.x, p.y);
-        else readOut(ctx, p);
+        // 爆風が届いて当たれば「当たり」、届かなければ「障害物」
+        stopBullet(M[p.o], p, p.splash && blast(ctx, p, p.x, p.y) ? 'hit' : 'wall');
+        if (!p.splash) readOut(ctx, p);
         return false;
       }
       // 当たり: 敵の全員を見る（味方には当たらない）。回避でかわされた弾は、そのまま飛び続ける
@@ -195,6 +201,7 @@ export function updateShots(ctx: World): void {
       }
       if (hit) {
         const tg = hit;
+        stopBullet(M[p.o], p, 'hit');
         if (p.splash) blast(ctx, p, p.x, p.y);
         else {
           hurt(
@@ -231,8 +238,8 @@ export function updateShots(ctx: World): void {
       }
       if (slipped) continue;
       if (p.dist >= p.max) {
-        if (p.splash) blast(ctx, p, p.x, p.y);
-        else readOut(ctx, p);
+        stopBullet(M[p.o], p, p.splash && blast(ctx, p, p.x, p.y) ? 'hit' : 'range');
+        if (!p.splash) readOut(ctx, p);
         return false;
       }
     }

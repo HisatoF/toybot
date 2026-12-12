@@ -163,7 +163,8 @@
   "situ": {
     "lead": 0.15,
     "reach": 3,
-    "late": 12
+    "late": 12,
+    "devNear": 40
   },
   "team": {
     "mateFar": 280,
