@@ -64,6 +64,8 @@ export function recordOf(
       shots: sum((x) => x.shots),
       chain: Math.max(...ms.map((x) => x.maxChain ?? 0)),
       reads: reads[k],
+      // 止められた内訳（ADR-237）は 1 対 1 の振り返りだけで使う
+      ...(ms.length === 1 && ms[0].stop ? { stop: ms[0].stop } : {}),
     };
   }) as [SideStats, SideStats];
   return { rec, stats, maxHp: r.M.map((x) => x.s.hp) };

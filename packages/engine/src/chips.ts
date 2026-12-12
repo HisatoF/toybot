@@ -31,6 +31,9 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
   if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && (d < me.s.jump.dist + 40 || !!me.farOn);
   return true;
 }
+/** 自分が置いて、いま場に残っている装置（地雷・砲台・チャフ・磁石ブイ・おとり人形・ぬかるみ） */
+const mine = (ctx: World, me: Machine): readonly { x: number; y: number; o: number; rad?: number }[] =>
+  me.s.p.device.max ? devList(ctx, me.s.p.device).filter((o) => o.o === me.i) : [];
 /** 壁（場外のあるステージでは、ふちの内側の線）から 60 以内にいるか */
 const nearWall = (ctx: World, m: Machine, band = 0) => {
   const W = 60 + band + ctx.fall + ctx.edge;
@@ -99,6 +102,16 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return me.farSince !== undefined && ctx.t - me.farSince >= ctx.situ.reach;
     case 'late':
       return ctx.t >= ctx.situ.late;
+    // 自分の置き物・ため撃ちを読む条件（ADR-238）。置く・ためる作戦をつなげて書けるように
+    case 'mydev':
+      return mine(ctx, me).length > 0;
+    case 'edev':
+      // 広がる物（ぬかるみ・チャフ）は、その広がりの内にいても「近く」
+      return mine(ctx, me).some(
+        (o) => Math.hypot(en.x - o.x, en.y - o.y) <= en.s.r + Math.max(ctx.situ.devNear, o.rad ?? 0),
+      );
+    case 'charged':
+      return !!me.subHold && (me.subCharge ?? 0) >= ctx.subCharge.max;
   }
   // チーム向けの条件（分類「チーム」、ADR-201）。1 対 1 ではどれも成り立たない
   return teamCond(ctx, c, me);

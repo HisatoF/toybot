@@ -251,7 +251,7 @@ export class BattleScreen {
       this.seek.max = String(r.F.length - 1);
     } else this.load(rec, maxHp, stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
-    this.review = m.mine && !m.mates ? keepReview(reviewOf(r.F, r.E, m.a, 0)) : null;
+    this.review = m.mine && !m.mates ? keepReview(reviewOf(r.F, r.E, m.a, 0, stats[0].stop, r.t)) : null;
     const out = m.onResult?.(r.win, rec, r);
     this.note = typeof out === 'string' ? out : out?.note;
     this.promo = typeof out === 'object' ? out.promo : undefined;
@@ -288,7 +288,7 @@ export class BattleScreen {
       { frames: r.frames, events: r.events },
     );
     this.load(rec, r.maxHp, r.stats);
-    this.review = mine ? keepReview(reviewOf(r.frames, r.events, r.builds[0], 0)) : null;
+    this.review = mine ? keepReview(reviewOf(r.frames, r.events, r.builds[0], 0, r.stats[0].stop, r.t)) : null;
     this.note = note;
   }
 

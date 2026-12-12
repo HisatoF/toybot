@@ -69,6 +69,26 @@ function result(): void {
       stats: [s(212, 18, 44, 6, 0), s(400, 21, 30, 4, 1)],
       note: '昇格まで 3人',
       coach: { text: COACH_HINTS['モチモチ号']!.ja, btn: { label: '付けて再戦', run: () => {} } },
+      // 振り返り: 何に削られたか・攻撃が止められた所（ADR-237）・作戦の働き
+      review: {
+        hurt: [
+          { name: 'とりもちネット', share: 0.58 },
+          { name: 'ポップブラスター', share: 0.42 },
+        ],
+        stop: [
+          { kind: 'hit', name: t('rvsHit'), share: 0.41 },
+          { kind: 'miss', name: t('rvsRange'), share: 0.27 },
+          { kind: 'miss', name: t('rvsOut'), share: 0.14 },
+          { kind: 'cut', name: t('rvsCut'), share: 0.22 },
+          { kind: 'idle', name: t('rvsFar'), share: 0.36 },
+        ],
+        chips: [
+          { role: t('roleMv'), key: 'mv', n: 0, text: '敵が射程外 → 接近する', share: 0.62 },
+          { role: t('roleMv'), key: 'mv', n: 1, text: '常に → 射程を保つ', share: 0.38 },
+          { role: t('roleDf'), key: 'df', n: 0, text: '敵が近い → シールド', share: 0 },
+        ],
+      },
+      reviewOpen: true,
     },
     () => {},
     () => {},

@@ -2,10 +2,11 @@
  * 試合の振り返り（結果の札に出す）。負けた理由が分かって組み直せるように、記録から2つを取り出す:
  * - 何にやられたか: 受けたダメージを、相手のどのパーツ・行動から受けたかで分ける
  * - 作戦の働き: 自分のチップ1枚ずつが、試合の何割の時間で選ばれたか（一度も当てはまらなかったチップが分かる）
+ * - 攻撃が止められた所（ADR-237）: 撃った弾の行方・構えと装甲で減った傷・撃てなかった時間。エンジンが数えた内訳（stop）から
  * 対戦の計算はしない。記録（毎フレームの「いま当てはまっているチップの番号」と命中の出来事）だけを読む。
  */
 import { GAME_DATA } from '@toybot/data';
-import type { BattleEvent, Build, FrameRecord, Role } from '@toybot/types';
+import type { BattleEvent, Build, FrameRecord, Role, StopIdle, StopShot, StopTally } from '@toybot/types';
 import { ROLES } from '@toybot/types';
 import { actionName, condName, partName, t } from './i18n';
 
@@ -26,9 +27,48 @@ export interface ChipUse {
   /** 試合の時間のうち、このチップが選ばれていた割合（0〜1） */
   share: number;
 }
+/**
+ * 攻撃が止められた所の 1 行（ADR-237）。kind ごとに割合の分母が違う:
+ * hit・miss = 撃った物の数のうち、cut = 当てた傷（減らされる前）のうち、idle = 試合の時間のうち
+ */
+export interface StopRow {
+  kind: 'hit' | 'miss' | 'cut' | 'idle';
+  key: StopShot | StopIdle | 'cut';
+  share: number;
+}
 export interface Review {
   hurt: Hurt[];
   chips: ChipUse[];
+  /** 攻撃が止められた所。エンジンの内訳がない記録（古い記録など）にはない */
+  stop?: StopRow[];
+}
+
+/** 外れ・撃てない時間は、これより小さい割合なら出さない（目立つ所だけ） */
+const STOP_MIN = 0.05;
+/** 外れの理由は多い順にいくつまで出すか */
+const STOP_MISSES = 2;
+
+/**
+ * 止められた内訳を、結果の札に出す行にする: 当たり・多い外れ 2 つ・構えと装甲で減った傷・いちばん長く撃てなかった理由。
+ * dealt = 実際に通った傷、t = 試合の秒数
+ */
+export function stopRows(st: StopTally, dealt: number, t: number): StopRow[] {
+  const shots = Object.values(st.shot).reduce((n, x) => n + (x ?? 0), 0);
+  const rows: StopRow[] = [];
+  if (shots) {
+    rows.push({ kind: 'hit', key: 'hit', share: (st.shot.hit ?? 0) / shots });
+    const misses = (Object.entries(st.shot) as [StopShot, number][])
+      .filter(([k, n]) => k !== 'hit' && n / shots >= STOP_MIN)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, STOP_MISSES);
+    for (const [key, n] of misses) rows.push({ kind: 'miss', key, share: n / shots });
+  }
+  const cut = st.cut.guard + st.cut.armor;
+  if (cut > 0 && cut / (dealt + cut) >= STOP_MIN) rows.push({ kind: 'cut', key: 'cut', share: cut / (dealt + cut) });
+  const idle = (Object.entries(st.idle) as [StopIdle, number][]).sort((a, b) => b[1] - a[1])[0];
+  if (idle && t > 0 && idle[1] / t >= STOP_MIN)
+    rows.push({ kind: 'idle', key: idle[0], share: Math.min(1, idle[1] / t) });
+  return rows;
 }
 
 /** 命中の種類（記録の kind）が、相手のどこから来たか。ここにない種類はサブ武器 */
@@ -55,6 +95,9 @@ export function reviewOf(
   events: BattleEvent[] | undefined,
   me: Build,
   side: 0 | 1,
+  /** エンジンが数えた、自分の攻撃が止められた内訳と試合の秒数（ADR-237）。なければ「止められた所」は出さない */
+  stop?: StopTally,
+  t = 0,
 ): Review {
   const by = new Map<Hurt['from'], number>();
   let total = 0;
@@ -85,7 +128,10 @@ export function reviewOf(
     }
     me.chips[role].forEach((c, i) => chips.push({ role, n: i, if: c.if, do: c.do, share: n ? count[i] / n : 0 }));
   }
-  return { hurt, chips };
+  let dealt = 0;
+  for (const e of (events ?? []) as (BattleEvent & { hit?: boolean; dmg?: number })[])
+    if (e.hit && e.dmg && e.from === side) dealt += e.dmg;
+  return { hurt, chips, ...(stop ? { stop: stopRows(stop, dealt, t) } : {}) };
 }
 
 /** 最後の自分の試合の振り返り（ガレージの作戦タブで、チップごとの出番を出す。chip-cards.ts） */
@@ -101,7 +147,24 @@ export interface ReviewView {
   hurt: { name: string; share: number }[];
   /** key・n = どの札か（役割と、その中で上から何枚目か。押すと作戦タブのその札へ） */
   chips: { role: string; key: Role; n: number; text: string; share: number }[];
+  /** 攻撃が止められた所（kind で棒の色を変える）。なければ出さない */
+  stop?: { kind: StopRow['kind']; name: string; share: number }[];
 }
+/** 止められた所の行の名前（i18n-play.ts の鍵） */
+const STOP_NAME = {
+  hit: 'rvsHit',
+  dodge: 'rvsDodge',
+  range: 'rvsRange',
+  out: 'rvsOut',
+  wall: 'rvsWall',
+  prop: 'rvsProp',
+  air: 'rvsAir',
+  aim: 'rvsAim',
+  cut: 'rvsCut',
+  far: 'rvsFar',
+  turn: 'rvsTurn',
+  los: 'rvsLos',
+} as const;
 
 /** 振り返りを、画面に出す名前にする。opp は相手の構成（どのパーツに削られたかの名前に使う） */
 export function reviewView(rv: Review, opp: Build): ReviewView {
@@ -118,5 +181,6 @@ export function reviewView(rv: Review, opp: Build): ReviewView {
       text: `${condName(c.if, conditions[c.if]?.name ?? c.if)} → ${actionName(c.do, actions[c.do]?.name ?? c.do)}`,
       share: c.share,
     })),
+    ...(rv.stop ? { stop: rv.stop.map((s) => ({ kind: s.kind, name: t(STOP_NAME[s.key]), share: s.share })) } : {}),
   };
 }

@@ -2,7 +2,7 @@
  * 試合の結果カード: 勝ち負け・決まり方・2台の成績・賞金と進み、次の一手（ADR-102 の 5: 大きなボタン1つ）。
  * 成績は「読み合い」を振り返る材料（読み勝ち・最大連続HIT・命中率）を並べ、組み直しのきっかけにする。
  */
-import type { Role, Winner } from '@toybot/types';
+import type { Role, StopTally, Winner } from '@toybot/types';
 import { t } from './i18n';
 import type { ReviewView } from './review';
 import type { CoachView } from './coach';
@@ -16,6 +16,8 @@ export interface SideStats {
   shots: number;
   chain: number;
   reads: number;
+  /** 自分の攻撃が止められた内訳（振り返り「なぜ通らなかったか」、ADR-237）。古い記録・チーム戦にはない */
+  stop?: StopTally;
 }
 
 export interface ResultInfo {
@@ -184,5 +186,13 @@ function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number
   }
   cols.append(hurt, chips);
   box.append(cols);
+  // 攻撃が止められた所（ADR-237）: 左右の段をずらさないよう、2 列の下に別の欄として 2 つずつ並べる。
+  // 当たりは自分の色、外れ・減った傷・撃てなかった時間は灰の棒
+  if (v.stop?.length) {
+    const stop = h('div', 'rvstop');
+    stop.append(h('b', '', t('rvStop')));
+    for (const s of v.stop) stop.append(bar('stop ' + s.kind, s.name, s.share));
+    box.append(stop);
+  }
   return box;
 }

@@ -6,6 +6,7 @@ import { clamp } from './geometry';
 import { aimPoint, bankAim, losOK } from './queries';
 import { facingOK, partArc, subAng, turnFace, turnSub } from './facing';
 import { qmul } from './quirks';
+import { stopIdle, stopShot } from './stops';
 import { foe } from './team';
 import { takeGlare } from './kai';
 import type { Machine } from './state';
@@ -62,12 +63,17 @@ export function fireWeapons(ctx: World): void {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
       me.shots++;
       if (en.airT > 0) {
+        stopShot(me, 'air');
         if (rec) E.push({ f: ctx.fi, from: i, hit: false, kind: 'main', tx: en.x, ty: en.y });
       } else if (r() < 0.95) {
         const dg = en.dodgeT > 0;
+        stopShot(me, dg ? 'dodge' : 'hit');
         hurt(ctx, me, en, w.dmg * (0.9 + r() * 0.2), 'main', w.kb);
         if (w.launch && !dg) launchUp(ctx, me, en, w.launch);
-      } else if (rec) E.push({ f: ctx.fi, from: i, hit: false, kind: 'main', tx: en.x, ty: en.y });
+      } else {
+        stopShot(me, 'aim');
+        if (rec) E.push({ f: ctx.fi, from: i, hit: false, kind: 'main', tx: en.x, ty: en.y });
+      }
     };
     // 溜めのある弾は、溜め始めに相手がいた場所へ撃つ（溜め中に避ければ外れる）
     const dodgedNow = en.evDodge >= me.windStart;
@@ -91,8 +97,9 @@ export function fireWeapons(ctx: World): void {
           qx = ox + vx * k - en.x,
           qy = oy + vy * k - en.y;
         if (rec) E.push({ f: ctx.fi, from: i, beam: true, sx: ox, sy: oy, ex, ey });
-        if (Math.hypot(qx, qy) < en.s.r + 5 && !(en.airT > 0))
-          hurt(ctx, me, en, w.dmg * (0.9 + r() * 0.2), 'main', 0, true);
+        const beamHit = Math.hypot(qx, qy) < en.s.r + 5 && !(en.airT > 0);
+        stopShot(me, beamHit ? 'hit' : en.airT > 0 ? 'air' : dodgedNow ? 'dodge' : 'aim');
+        if (beamHit) hurt(ctx, me, en, w.dmg * (0.9 + r() * 0.2), 'main', 0, true);
         else if (dodgedNow) {
           en.reads++;
           if (rec) E.push({ f: ctx.fi, from: en.i, read: true, tx: en.x, ty: en.y });
@@ -210,7 +217,9 @@ export function fireWeapons(ctx: World): void {
         me.aimY = tgM.y;
         me.windStart = ctx.t;
       } else shoot(false);
-    }
+    } else if (free && me.cd <= 0 && !bank)
+      // 撃てる状態なのに撃てなかった（振り返り、ADR-237）: 射程の外・砲の向き直り・見通しのどれで止まったか
+      stopIdle(me, d > reach ? 'far' : !aimed ? 'turn' : 'los', dt);
     // ため撃ち: 撃てる状態で待っている間、たまっていく
     if (me.subHold && me.scd <= 0 && sb.range && !sb.noAuto)
       me.subCharge = Math.min(ctx.subCharge.max, (me.subCharge ?? 0) + ctx.subCharge.perSec * dt);

@@ -6,6 +6,7 @@ import { blastProps } from './loose';
 import { blastBreak } from './breakable';
 import { ignite, viaOf } from './fire';
 import { qmul } from './quirks';
+import { stopCut } from './stops';
 import { foe } from './team';
 import { planted, spongeMul, underdogMul } from './kai';
 import type { Machine, Shot } from './state';
@@ -76,8 +77,10 @@ export function readOut(ctx: World, p: Shot) {
   p.readMiss = false;
   if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
 }
-export function blast(ctx: World, p: Shot, x: number, y: number) {
+/** 爆発させる。届く所の敵に 1 台でも当たったら true（振り返りの数え、ADR-237） */
+export function blast(ctx: World, p: Shot, x: number, y: number): boolean {
   const src = ctx.M[p.o];
+  let any = false;
   // 爆風は、届く所にいる敵の全員に当たる（味方には当たらない）
   for (const tg of ctx.foes[p.o])
     if (
@@ -85,14 +88,17 @@ export function blast(ctx: World, p: Shot, x: number, y: number) {
       !(tg.airT > 0) &&
       Math.hypot(tg.x - x, tg.y - y) <= p.splash + tg.s.r &&
       !(ctx.body && blastShadow(x, y, tg.x, tg.y, ctx.obs))
-    )
+    ) {
+      any = true;
       hurt(ctx, src, tg, p.dmg * (0.9 + ctx.r() * 0.2), p.kind, 0, p.tele, ctx.dodgeThrough.splash, [x, y], true);
+    }
   if (ctx.loose.length) blastProps(ctx, x, y, p.splash);
   if (ctx.brk.length) blastBreak(ctx, x, y, p.splash, p.dmg, p.o);
   if (ctx.rec)
     ctx.E.push({ f: ctx.fi, from: p.o, hit: true, boom: true, kind: p.kind, tx: x, ty: y, rad: p.splash, dmg: 0 });
   // 燃やす弾は、爆発した所に火を残す（ADR-208）
   ignite(ctx, p.o, x, y, p.burn, viaOf(p.kind));
+  return any;
 }
 /**
  * 向き (ux, uy) へ、合計 dist だけ滑るように押す（毎フレーム exp(-kbDecay·dt) 倍に減る速さ）。
@@ -286,6 +292,7 @@ export function hurt(
   src.dealt += dmg;
   tgt.taken += dmg;
   tgt.blocked += blk;
+  if (!burn && kind !== 'reflected') stopCut(src, blk, raw - dmg);
   if (!burn) src.hits++;
   // 連続ヒット：1.5秒以内に次を当てると数が増える
   if (dmg > 0 && kind !== 'finish' && !burn) {
