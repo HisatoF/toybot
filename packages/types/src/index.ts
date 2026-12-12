@@ -439,7 +439,7 @@ export interface MotionRules {
   flank?: number;
   /** 詰める動きで相手にくっついたとき、横へ回る速さ（移動速度に対する割合。0 か無しなら止まる。ADR-128） */
   closeDrift?: number;
-  /** 詰める動きで、障害物にふさがれたら縁を回って近づく（ADR-128） */
+  /** 詰める・見通しを取る・隠れる動きで、体ごと行けなければ最短の道をたどる（経路探索、ADR-128・ADR-241） */
   detour?: boolean;
   /** 被弾の押し：押す距離(px) = kind[種類] × perDmg × 傷 × clamp(refWeight ÷ 重さ, minMul, maxMul)。詰めている間は × charge（ADR-129） */
   knock?: {

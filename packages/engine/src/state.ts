@@ -161,6 +161,8 @@ export interface Machine {
   /** 壁沿いに逃げている向き（x の壁に沿うときの y の向き・y の壁に沿うときの x の向き。離れたら忘れる） */
   slideY?: number;
   slideX?: number;
+  /** 経路探索の今の通り道の点と、それを決めたフレーム（nav.ts、ADR-241） */
+  nav?: { f: number; x: number; y: number };
 }
 
 /** 場に置かれるものの共通部分。o は持ち主（0 = 先手、1 = 後手） */
