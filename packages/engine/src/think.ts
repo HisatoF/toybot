@@ -4,6 +4,7 @@ import { hurt, spawn } from './combat';
 import { blastShadow, clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
+import { avoidBlast } from './avoid-blast';
 import { avoidFire } from './fire';
 import { blastProps } from './loose';
 import { losOK } from './queries';
@@ -261,6 +262,8 @@ export function thinkAndSteer(ctx: World): void {
       // 燃える地面（ADR-208）: 作戦で動くマシンは、敵の火を避けて通り、中にいたら出る
       // 浮いているホバーには火が効かないので避けない（ADR-229）
       if (!hand && ctx.fires.length && !(ctx.body && me.s.p.legs.hover)) [vx, vy] = avoidFire(ctx, me, en, vx, vy);
+      // 時間差の爆弾（ADR-235）: 敵の爆弾の輪の中にいたら外へ出る
+      if (!hand && ctx.bombs.length) [vx, vy] = avoidBlast(ctx, me, vx, vy);
     }
     // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
     [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);

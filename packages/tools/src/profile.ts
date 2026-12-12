@@ -5,7 +5,7 @@
  *   npm run parts:profile -- --chips      … チップ1枚ずつも測り直す（条件や行動を足したとき・エンジンの版が上がったとき）
  *   npm run parts:profile -- --report     … 測らず、見立てを直したあと表だけ作り直す
  *   試合の結果は match-cache.ts に保存して使い回す（数値を変えたパーツを積んだ側の試合だけ測り直す。途中で止まっても続きから）
- *   N=2（得意苦手のシード）、CN=1（チップのシード）、SN=1（強さスコアのシード）、WORKERS（並列の数）
+ *   N=6（得意苦手のシード。2 では差 5〜7 点のゆらぎが違反に出た）、CN=1（チップのシード）、SN=1（強さスコアのシード）、WORKERS（並列の数）
  * 書き出し: packages/data/json/analysis/ の part-evidence.json・chip-evidence.json と、表の .md
  *
  * 1. AIチップ1枚ずつ（条件 × 行動）: 標準の構成のその役割の一番上に足し、足さないときとの差を測る（chip-jobs.ts）
@@ -15,7 +15,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { GAME_DATA, NPCS } from '@toybot/data';
-import { profileKeys } from '@toybot/data/analysis';
+import { PART_PROFILES, profileKeys } from '@toybot/data/analysis';
 import { ENGINE_VERSION } from '@toybot/engine';
 import type { Build, Chip, ChipEvidence, FrameSize, PartEvidence, Role, Slot } from '@toybot/types';
 import base from '../../data/json/default-build.json' with { type: 'json' };
@@ -25,7 +25,7 @@ import { isWorker } from './pool';
 import { report } from './profile-report';
 import { type Job, diff, r2, spec, tagOpponents } from './strength';
 
-const N = Number(process.env.N ?? 2),
+const N = Number(process.env.N ?? 6),
   CN = Number(process.env.CN ?? 1),
   SN = Number(process.env.SN ?? 1);
 /** 相手がこれより少ない物差しは測らない（数体の癖で大きく振れるため） */
@@ -36,10 +36,9 @@ const PANEL = 2,
 const DIR = 'packages/data/json/analysis';
 const parts = GAME_DATA.parts;
 
-/** 差し替えた構成。仕組みに要るチップを足す */
-function variant(slot: Slot, key: string): Build {
+/** 仕組みに要るチップを足す（置く・踏み込み・締めの一発・回避） */
+function withNeeds(b: Build, slot: Slot, key: string): Build {
   const p = parts[slot][key];
-  const b: Build = { ...(base as Build), frame: p.fit ?? (base.frame as FrameSize), [slot]: key };
   const at = [...b.chips.at],
     df = [...b.chips.df];
   if (slot === 'device') at.push({ if: 'always', do: 'place' });
@@ -47,8 +46,21 @@ function variant(slot: Slot, key: string): Build {
   if (slot === 'sub' && p.act === 'finish') at.push({ if: 'chain3', do: 'finish' });
   if (slot === 'legs' && p.act === 'dodge') df.unshift({ if: 'near', do: 'dodge' });
   if (slot === 'defense' && !p.act) df.splice(0, df.length);
-  b.chips = { ...b.chips, at, df };
+  return { ...b, chips: { ...b.chips, at, df } };
+}
+
+/** 比べる基準: 標準の構成をその大きさにし、見立ての measureWith があれば一緒に積む */
+function hostOf(slot: Slot, key: string): Build {
+  const p = parts[slot][key];
+  let b: Build = { ...(base as Build), frame: p.fit ?? (base.frame as FrameSize) };
+  for (const [s, k] of Object.entries(PART_PROFILES[`${slot}.${key}`]?.measureWith ?? {}))
+    b = withNeeds({ ...b, [s]: k }, s as Slot, k);
   return b;
+}
+
+/** 差し替えた構成。仕組みに要るチップを足す */
+function variant(slot: Slot, key: string): Build {
+  return withNeeds({ ...hostOf(slot, key), [slot]: key }, slot, key);
 }
 
 const progress = (label: string) => (d: number, all: number) => {
@@ -90,8 +102,17 @@ function panel(chips: Record<string, ChipEvidence>): Chip[] {
 
 /** 2〜4. パーツ */
 async function measureParts(pan: Chip[], keys: string[]): Promise<Record<string, PartEvidence>> {
-  const frames: FrameSize[] = ['S', 'M', 'L'];
-  const jobs: Job[] = frames.map((f) => ({ build: { ...(base as Build), frame: f }, seeds: N }));
+  // 比べる基準（大きさごとの標準の構成と、measureWith を積んだもの）
+  const hosts: Build[] = [];
+  const hostAt = (b: Build) => {
+    const j = JSON.stringify(b);
+    let i = hosts.findIndex((h) => JSON.stringify(h) === j);
+    if (i < 0) i = hosts.push(b) - 1;
+    return i;
+  };
+  for (const f of ['S', 'M', 'L'] as FrameSize[]) hostAt({ ...(base as Build), frame: f });
+  const hostIx = keys.map((key) => hostAt(hostOf(...(key.split('.') as [Slot, string]))));
+  const jobs: Job[] = hosts.map((h) => ({ build: h, seeds: N }));
   for (const key of keys) {
     const me = variant(...(key.split('.') as [Slot, string]));
     jobs.push(
@@ -104,11 +125,13 @@ async function measureParts(pan: Chip[], keys: string[]): Promise<Record<string,
   const per = 2 + pan.length;
   const evidence: Record<string, PartEvidence> = {};
   keys.forEach((key, i) => {
-    const me = variant(...(key.split('.') as [Slot, string]));
-    const at = frames.length + i * per;
+    const [slot, k] = key.split('.') as [Slot, string];
+    const me = variant(slot, k);
+    const at = hosts.length + i * per;
     const t = ts[at],
-      b = ts[frames.indexOf(me.frame)];
-    const { lift, byTag } = diff(t, b, MIN_OPP);
+      b = ts[hostIx[i]];
+    const { lift, byTag, shareTags } = diff(t, b, MIN_OPP);
+    const mw = PART_PROFILES[key]?.measureWith;
     const sc = ts
       .slice(at + 1, at + per)
       .map((x, j) => [j ? chipKey(pan[j - 1]) : 'なし', Math.round((x.w / x.n) * 100)] as const);
@@ -122,6 +145,14 @@ async function measureParts(pan: Chip[], keys: string[]): Promise<Record<string,
       hitRate: t.shots ? r2(t.hits / t.shots) : null,
       koWin: r2(t.ko / t.n),
       byTag: { ...byTag },
+      ...(shareTags.length ? { shareTags } : {}),
+      ...(mw
+        ? {
+            measuredWith: Object.entries(mw)
+              .map(([s, x]) => `${s}.${x}`)
+              .join(' '),
+          }
+        : {}),
       spec: spec(me),
       strength: {
         best: best[1],
@@ -146,8 +177,11 @@ function relate(evidence: Record<string, PartEvidence>): void {
   for (const key of keys) {
     const [slot, k] = key.split('.') as [Slot, string];
     const me = variant(slot, k);
-    const isHost = JSON.stringify(me) === JSON.stringify({ ...(base as Build), frame: me.frame });
-    const mates = keys.filter((o) => o.startsWith(`${slot}.`)).map((o) => evidence[o]);
+    const isHost = JSON.stringify(me) === JSON.stringify(hostOf(slot, k));
+    // 別の構成（measureWith）で測ったパーツは、ほかのパーツの平均には入れない
+    const mates = keys
+      .filter((o) => o.startsWith(`${slot}.`) && (o === key || !evidence[o].measuredWith))
+      .map((o) => evidence[o]);
     const e = evidence[key];
     if (isHost) {
       const others = mates.filter((x) => x !== e);

@@ -680,7 +680,10 @@
       "pull",
       "range",
       "cd"
-    ]
+    ],
+    "measureWith": {
+      "main": "hammer"
+    }
   },
   "sub.aa": {
     "role": "空中の相手に1.6倍で当たる対空連射",
