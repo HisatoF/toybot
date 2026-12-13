@@ -48,6 +48,7 @@
   flex: none;
   display: grid;
   place-items: center;
+  color: var(--fg);
 }
 .slot .stx {
   display: flex;

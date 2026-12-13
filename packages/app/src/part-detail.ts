@@ -9,7 +9,7 @@
 import type { Build, Trait } from '@toybot/types';
 import type { Loot } from '@toybot/economy';
 import { enchantRows, type EnchantHost } from './enchant-ui';
-import { partIcon, type PartKind } from './part-icons';
+import { partIcon, type PartMark } from './part-icons';
 import { radarChart, type Axis } from './part-spec';
 import { quirkPanel } from './quirk-view';
 import { traitPanel } from './trait-ui';
@@ -33,7 +33,7 @@ export interface Entry {
   /** 持っている／並んでいる（買える）／まだ並ばない */
   state: 'owned' | 'sale' | 'locked';
   on: boolean;
-  icon: PartKind;
+  icon: PartMark;
   title: string;
   nums: Num[];
   cost: Num[];

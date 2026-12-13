@@ -14,7 +14,7 @@ import { comboOf, stats } from '@toybot/engine';
 import { equipLoot, equipPlain, wearing, type Loot } from '@toybot/economy';
 import type { ShopAccess } from './shop-access';
 import { addedQuirks, enchOutput, enchTag, lockBadge, shardBadge } from './enchant-ui';
-import { partIcon, partKind } from './part-icons';
+import { chassisKind, partIcon, partKind } from './part-icons';
 import { keyLabel } from './stat-icons';
 import { arrange, flipSort, nextSort, sortOf } from './list-prefs';
 import { isFav, isSeen, prefs, savePrefs, toggleFav, type Cats } from './list-prefs';
@@ -134,7 +134,7 @@ export class PartPicker {
           .map((a) => actionName(a, GAME_DATA.actions[a]?.name ?? a));
         const e = this.shopEntry(`chassis.${k}`, {
           on: k === cur,
-          icon: partKind('legs', lg),
+          icon: chassisKind(c, GAME_DATA.parts),
           title: chassisName(k, c.name),
           nums: compare(chassisNums(s), baseNums),
           cost: [],
