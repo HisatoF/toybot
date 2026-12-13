@@ -7,8 +7,13 @@ import { foe, teamCond } from './team';
 import type { Machine } from './state';
 import type { World } from './world';
 
+/** 待ち続けられない決まり（rules.stall、ADR-242）が掛かっているか: どのマシンにも傷が入らない時間が続いた */
+export const restless = (ctx: World): boolean => !!ctx.stall && ctx.t - ctx.hurtAt >= ctx.stall.after;
+
 export function usable(ctx: World, me: Machine, act: ActionKey, d: number): boolean {
   const p = me.s.p;
+  // 待ち続けられない決まりが掛かったら、傷が入るまで 隠れる・距離をとる などは選べない
+  if (restless(ctx) && ctx.stall!.acts.includes(act)) return false;
   if (act === 'guard') return !!p.defense.guard && me.guardCd <= 0;
   if (act === 'dodge') return !!p.legs.dodgeCd && me.dodgeCd <= 0 && !(ctx.slowNoDodge && me.slowT > 0);
   if (act === 'lunge') return !!p.main.melee && me.lungeCd <= 0 && d < 200;
@@ -173,7 +178,9 @@ export function pick(
     }
     if (ctx.acts[c.do].role === role && ok && usable(ctx, me, c.do, d)) return [c.do, k, by];
   }
-  return [ctx.defaultAction[role], -1, en];
+  // 選べるチップがないとき: 既定の行動。待ち続けられない決まりが掛かっていて既定の行動も選べないなら、決まりの then
+  const def = ctx.defaultAction[role];
+  return [role === 'mv' && def && restless(ctx) && ctx.stall!.acts.includes(def) ? ctx.stall!.then : def, -1, en];
 }
 export function setRule(ctx: World, me: Machine, role: Role, k: number, act: ActionKey | null) {
   if (k !== me.rule[role] && k >= 0) me.fired[role][k]++;

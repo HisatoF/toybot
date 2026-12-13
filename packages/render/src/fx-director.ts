@@ -16,16 +16,13 @@ import { fxMotion } from './motion';
 import { quirkFx } from './fx-quirks';
 import { meleeFx } from './fx-melee';
 import { MAIN_LOOKS } from './vehicle-arms';
-import type { FxEvent, FxOut, FxScene } from './fx-event';
+import { CRIT, READ, type FxEvent, type FxOut, type FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
 import { foeOf, hitOf, nearFoe } from './team';
 import { FX_COLOR, specialFxOf } from './special-looks';
 import { TOY_COLORS } from './stationery';
 
-const READ = '#9B8CFF';
-/** クリティカル（装甲を抜いた深い当たり）の朱 */
-const CRIT = '#FF8A5C';
 /** 横・背後からの当たり（ADR-169）: 体のまわりに、来た向きへ開く白黄の輪 */
 const FLANK = '#FFE46A';
 /** 回復の特殊チップの演出を出しておく長さ（フレーム。1.2 秒） */
@@ -62,21 +59,24 @@ export function drawEffects(S: FxScene): FxOut {
         h = R * 1.3;
       const col = e.crit ? CRIT : sparkColor(!!e.g, e.kind === 'reflected');
       const big = e.dmg >= 20 || !!e.crit;
-      X.sparkBurst(
-        e.tx,
-        e.ty,
-        h,
-        e.tx - e.sx,
-        e.ty - e.sy,
-        ago / 11,
-        seed,
-        Math.min(18, 4 + Math.floor(e.dmg / 3)),
-        col,
-      );
-      // 命中の星: 「バン！」と開いて縮む。大きいほど大きく長く。
-      // ドリルの命中は、刃先の渦と削り火花（fx-melee.ts）で見せるので、中心の星と光は出さない（重なって見えなくなるため）
-      const drill = e.kind === 'main' && e.from !== undefined && MAIN_LOOKS[S.builds[e.from]?.main]?.strike === 'drill';
-      if (!drill) {
+      // 近接の主武器の命中は、武器が触れた所の演出（fx-melee.ts）で見せるので、中心の星と光は出さない（二重にしない）。
+      // 腕や杭が相手の体まで動く武器（move）は、火花と白い輪も触れた所に出す
+      const melee = e.kind === 'main' && e.from !== undefined ? MAIN_LOOKS[S.builds[e.from]?.main] : undefined,
+        own = !!melee?.move;
+      if (!own)
+        X.sparkBurst(
+          e.tx,
+          e.ty,
+          h,
+          e.tx - e.sx,
+          e.ty - e.sy,
+          ago / 11,
+          seed,
+          Math.min(18, 4 + Math.floor(e.dmg / 3)),
+          col,
+        );
+      // 命中の星: 「バン！」と開いて縮む。大きいほど大きく長く
+      if (!melee?.strike) {
         X.star(e.tx, e.ty, h + 2, Math.min(30, 7 + e.dmg * 0.45), ago / (big ? 9 : 6), seed, col);
         const a = ago / (big ? 6 : 4);
         if (a < 1) X.glow(e.tx, e.ty, h, R * (big ? 4.6 : 2.8), col, (1 - a) * 0.9);
@@ -119,7 +119,7 @@ export function drawEffects(S: FxScene): FxOut {
         }
       }
       if (big) {
-        X.ring(e.tx, e.ty, 26 + e.dmg * 0.7, ago / 9, '#FFFFFF');
+        if (!own) X.ring(e.tx, e.ty, 26 + e.dmg * 0.7, ago / 9, '#FFFFFF');
         X.debris(e.tx, e.ty, h, ago / 26, seed, Math.min(6, 2 + Math.floor(e.dmg / 12)), paintsOf(S.builds[tgt]), 2.6);
         // とても大きな当たりは、ねじが飛ぶ
         if (e.dmg >= 32) X.parts(e.tx, e.ty, h, ago / 30, 0.53, seed + 9, 2, R * 0.16, 0.7);

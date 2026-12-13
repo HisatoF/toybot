@@ -32,14 +32,54 @@ interface Kit {
 export interface MainLook {
   muzzle: { x: number; z?: number[] };
   /** 近接の武器の、振った・打ち込んだ瞬間の演出の形（fx-melee.ts）。弾の出ない武器だけ */
-  strike?: 'pile' | 'hammer' | 'drill' | 'jab';
+  strike?: 'pile' | 'hammer' | 'drill' | 'upper';
   /**
    * 近接の武器で、見た目の先を当たりの届く所に合わせる物だけ: 大きさごとの「中心から先までの長さ ÷ 車体の半径」。
    * エンジンの届く距離（射程 × 大きさの倍率）÷ 車体の半径と同じ値（app の looks.test.ts が突き合わせる）。
-   * あるときは砲口もこの位置になる
+   * move がない武器（ドリル）は、ふだんからこの長さで、砲口もこの位置になる
    */
   reach?: Record<'S' | 'M' | 'L', number>;
+  /**
+   * 振る瞬間だけ reach まで伸びる近接の武器の、動きの型（melee-track.ts・melee-pose.ts）。ふだんの先は muzzle の位置のまま。
+   * 動かす部品は名前つきの入れ物に入れる（ARM_PARTS）
+   */
+  move?: 'hammer' | 'pile' | 'upper';
   build: (k: Kit) => void;
+}
+
+/**
+ * 砲身の中で動かす部品の名前（入れ物の name）。view が毎フレーム動かすので、砲身とは別にまとめる（vehicle.ts）。
+ * spin = 回る刃（ドリル）、swing = 付け根を軸に上下へ振る腕、slide・slide2 = 伸び縮みする柄の 2 段、stake = 前後に走る杭
+ */
+export const ARM_PARTS = ['spin', 'swing', 'slide', 'slide2', 'stake'] as const;
+/** 振る腕の軸（付け根の箱の真ん中。R に対する割合） */
+export const ARM_PIVOT = 0.3;
+/** 名前つきの入れ物を parent の下に作る（x は R を掛けた位置） */
+function part(name: (typeof ARM_PARTS)[number], parent: THREE.Object3D, x = 0): THREE.Group {
+  const o = new THREE.Group();
+  o.name = name;
+  o.position.x = x;
+  parent.add(o);
+  return o;
+}
+/** 入れ物に部品を置く */
+function put<T extends THREE.Object3D>(into: THREE.Object3D, m: T, x: number, y = 0, z = 0): T {
+  m.position.set(x, y, z);
+  into.add(m);
+  return m;
+}
+/**
+ * 振る腕の骨組み（ハンマー・うちあげアーム）: 付け根の軸 swing の下に、外の筒（動かない）と、伸び縮みする 2 段（slide・slide2）。
+ * 位置は軸からの長さ。2 段は、ふだんは外の筒の中に重なっていて、振る瞬間に同じ量ずつ前へ出る。返すのは先の段（頭・爪を付ける所）
+ */
+function telescope({ R, ink }: Kit, g: THREE.Group, sleeve: number): THREE.Group {
+  const swing = part('swing', g, ARM_PIVOT * R),
+    s1 = part('slide', swing),
+    s2 = part('slide2', s1);
+  put(swing, rbox(sleeve * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), (sleeve / 2 + 0.02) * R);
+  put(s1, rbox(1.2 * R, 0.15 * R, 0.15 * R, mat(METAL, { rough: 0.45 }), 0.03 * R), 0.3 * R);
+  put(s2, rbox(1.25 * R, 0.11 * R, 0.11 * R, ink, 0.02 * R), 0.275 * R);
+  return s2;
 }
 
 /** 主武器の見た目の表（data の parts.json の main と同じ名前）。足すときはここに1つ足す */
@@ -174,26 +214,40 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     },
   },
   // ここから近接（弾は撃たない。砲口は先端の位置）
+  // うちあげアーム: 伸びる腕の先に、すくい上げる四角すいの爪。振りかぶりで腕を下げて伸ばし、下から振り上げる（melee-pose.ts）
   upper: {
-    strike: 'jab',
+    strike: 'upper',
     muzzle: { x: 1.5 },
-    build: ({ R, ink, steel, add, tube }) => {
-      add(rbox(0.9 * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), 0.6 * R);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.35 * R, 0.5 * R, 4), steel);
+    reach: { S: 3.125, M: 2.94, L: 2.6 },
+    move: 'upper',
+    build: (k) => {
+      const { R, steel, tube, g } = k,
+        end = telescope(k, g, 0.78),
+        tip = new THREE.Mesh(new THREE.ConeGeometry(0.35 * R, 0.5 * R, 4), steel);
       tip.rotation.z = -Math.PI / 2;
       tip.castShadow = true;
-      add(tip, 1.25 * R);
-      add(tube(0.2, 0.2, 0.1, 8, steel), 0.98 * R);
+      put(end, tip, (1.25 - ARM_PIVOT) * R);
+      put(g.getObjectByName('swing')!, tube(0.2, 0.2, 0.1, 8, steel), (0.98 - ARM_PIVOT) * R);
     },
   },
+  // ぶんぶんハンマー: 伸びる柄の先に、横に広い鉄の頭。振りかぶって、柄を伸ばしながら弧を描いて振り下ろす（melee-pose.ts）
   hammer: {
     strike: 'hammer',
     muzzle: { x: 1.47 },
-    build: ({ R, ink, steel, add }) => {
-      add(rbox(1.1 * R, 0.18 * R, 0.18 * R, ink, 0.04 * R), 0.65 * R);
-      add(rbox(0.42 * R, 0.5 * R, 0.84 * R, steel, 0.07 * R), 1.26 * R);
+    reach: { S: 3.44, M: 3.24, L: 2.86 },
+    move: 'hammer',
+    build: (k) => {
+      const { R, steel, g } = k,
+        end = telescope(k, g, 0.8);
+      put(end, rbox(0.42 * R, 0.5 * R, 0.84 * R, steel, 0.07 * R), (1.26 - ARM_PIVOT) * R);
       for (const z of [-0.43, 0.43])
-        add(rbox(0.3 * R, 0.38 * R, 0.04 * R, mat(METAL, { rough: 0.4 }), 0.01 * R), 1.26 * R, 0, z * R);
+        put(
+          end,
+          rbox(0.3 * R, 0.38 * R, 0.04 * R, mat(METAL, { rough: 0.4 }), 0.01 * R),
+          (1.26 - ARM_PIVOT) * R,
+          0,
+          z * R,
+        );
     },
   },
   // ガトリング: 輪に束ねた6本の砲身と、横の弾の箱
@@ -285,18 +339,23 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       }
     },
   },
-  // 近接（くいうちバンカー）: 四角い筒から長い杭が突き出る。筒の輪は打ち込む仕掛け
+  // 近接（くいうちバンカー）: 四角い筒から長い杭が突き出る。筒の輪は打ち込む仕掛け。
+  // 杭（stake）は筒を貫く 1 本の棒で、溜めで後ろへ引かれ（赤い尻が砲塔の後ろに出る）、打つと前へ飛び出す（melee-pose.ts）
   pile: {
     strike: 'pile',
     muzzle: { x: 1.75 },
-    build: ({ R, ink, steel, add, tube }) => {
+    reach: { S: 3.125, M: 2.94, L: 2.6 },
+    move: 'pile',
+    build: ({ R, ink, steel, add, tube, g }) => {
       add(rbox(0.95 * R, 0.34 * R, 0.34 * R, ink, 0.05 * R), 0.75 * R);
       for (const x of [0.45, 0.75, 1.05]) add(tube(0.22, 0.22, 0.06, 4, mat('#E04F4F', { rough: 0.4 })), x * R);
-      add(tube(0.07, 0.07, 0.6, 8, steel), 1.4 * R);
+      const stake = part('stake', g);
+      put(stake, tube(0.07, 0.07, 1.85, 8, steel), 0.675 * R);
       const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07 * R, 0.16 * R, 8), steel);
       tip.rotation.z = -Math.PI / 2;
       tip.castShadow = true;
-      add(tip, 1.75 * R);
+      put(stake, tip, 1.67 * R);
+      put(stake, tube(0.11, 0.11, 0.1, 8, mat('#E04F4F', { rough: 0.4 })), -0.25 * R);
     },
   },
 };
@@ -313,7 +372,7 @@ const PLAIN_MAIN: MainLook = {
 export function muzzlesOf(main: string, R: number, frame: 'S' | 'M' | 'L' = 'M'): THREE.Vector3[] {
   const look = MAIN_LOOKS[main] ?? PLAIN_MAIN,
     m = look.muzzle,
-    x = look.reach?.[frame] ?? m.x;
+    x = (look.move ? undefined : look.reach?.[frame]) ?? m.x;
   return (m.z ?? [0]).map((z) => new THREE.Vector3(x * R, 0, z * R));
 }
 
@@ -331,6 +390,16 @@ export function barrelFor(main: string, R: number, frame: 'S' | 'M' | 'L' = 'M')
   const look = MAIN_LOOKS[main] ?? PLAIN_MAIN;
   look.build({ R, ink: mat(INK, { rough: 0.6 }), steel: chrome(), add, tube, g, tip: look.reach?.[frame] });
   return g;
+}
+
+/** 砲身の中の、動かす部品（ARM_PARTS の名前の入れ物）。無い名前は入らない */
+export function armParts(barrel: THREE.Object3D): Partial<Record<(typeof ARM_PARTS)[number], THREE.Object3D>> {
+  const out: Partial<Record<(typeof ARM_PARTS)[number], THREE.Object3D>> = {};
+  for (const n of ARM_PARTS) {
+    const o = barrel.getObjectByName(n);
+    if (o) out[n] = o;
+  }
+  return out;
 }
 
 /** 防御の見た目の仲間: なし・構えで前に出す板（盾・反射板）・車体の左右に張る追加装甲 */

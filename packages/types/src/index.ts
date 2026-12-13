@@ -45,6 +45,7 @@ import type { BombletSpec } from './bomblets';
 export type { BombletSpec } from './bomblets';
 export type { Trait } from './trait';
 export { SITU_DEFAULT, type SituRule } from './situ';
+export type { StallRule } from './stall';
 import type { AimChip } from './team';
 export { AIM_KEYS, AIM_MAX, TEAM_DEFAULT, type AimChip, type AimKey, type TeamRule } from './team';
 export type ActionKey = string;
@@ -394,13 +395,6 @@ export interface Rules {
   subCharge: { perSec: number; max: number };
   specialSub?: number; // 特殊チップの副の効き目の強さ（主に対する割合。0.3 = 30%）。無しなら副は効かない
   armorMin?: number; // 装甲で引いても元の傷のこの割合は必ず通る（小さい弾が効かなくなるのを防ぐ）。無しは 0
-  /**
-   * 押し出しの道具（場外のあるステージで効いてくる。飛ぶこと自体はどのステージでも起きる）。無しなら今までどおり。
-   * throw = 打ち上げ（掬い上げ）で相手が飛ぶ距離: base ×（打ち上げた側の重さ ÷ 相手の重さ。min〜max に収める）。向きは打ち上げた側から離れる向き。
-   *   打ち上げた側が軽いときは、反動で自分が下がる（base × recoil ×（重さの比の逆数 − 1））。ばね床は重さ refWeight の物として数え、反動はない
-   * 押し出し用の弾（スーパーボール）は、パーツの kb（決まった距離を押す）で持つ。対空の武器は押さない（浮いている相手への特攻＝傷が増えるだけ）。
-   * hisato:「例えば対空するようなパーツ、相手を弾く弾、相手を浮かす時に重量差などに応じて、方向/距離が変わるなど」「対空バルカンは、対空時の敵にヒットした場合に特攻的にダメージが入る武装のイメージ。押し出し用の武装は別で用意したほうがいい」
-   */
   facing?: FacingRule; // 向きと背後（ADR-169）
   body?: import('./body').BodyRule; // 物としての本来の動き（ADR-229）
   push?: PushRule; // 押し込みと壁ばさみ（ADR-171）
@@ -409,7 +403,8 @@ export interface Rules {
   drive?: import('./drive').DriveRule; // 車体の向きとバック（ADR-205）
   situ?: Partial<import('./situ').SituRule>; // 試合の流れを読む条件の線（ADR-187）
   team?: Partial<import('./team').TeamRule>; // チーム向けの条件の線（ADR-201）
-  ringOut?: { throw: { base: number; min: number; max: number; recoil: number } };
+  stall?: import('./stall').StallRule; // 待ち続けられない決まり
+  ringOut?: import('./ringout').RingOutRule; // 押し出しの道具
   /**
    * 衝撃で動く障害物（props の mass が付いた物）の動き方。無しなら、どの障害物も動かない。
    * friction = 滑りの止まりやすさ（1/秒）、push = 体当たりの速さがどれだけ伝わるか、blast = 爆発の真ん中で付く速さ（px/秒）、
@@ -441,6 +436,8 @@ export interface MotionRules {
   closeDrift?: number;
   /** 詰める・見通しを取る・隠れる動きで、体ごと行けなければ最短の道をたどる（経路探索、ADR-128・ADR-241） */
   detour?: boolean;
+  /** 射程を保つ・回り込むが見通しを取りに行くとき、見通しの線ではなく「弾の太さ＋この幅(px)」の帯が通るまで出る。無しなら線だけ */
+  clearShot?: number;
   /** 被弾の押し：押す距離(px) = kind[種類] × perDmg × 傷 × clamp(refWeight ÷ 重さ, minMul, maxMul)。詰めている間は × charge（ADR-129） */
   knock?: {
     perDmg: number;

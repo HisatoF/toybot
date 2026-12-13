@@ -27,7 +27,7 @@ import {
   ownMat,
   rbox,
 } from './look';
-import { DEFENSE_LOOKS, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
+import { DEFENSE_LOOKS, armParts, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
 import { backPack } from './vehicle-packs';
 import { buildHover } from './vehicle-hover';
 import { buildLegs, legLook, trackEdge, type Tread } from './vehicle-legs';
@@ -45,6 +45,8 @@ export interface VehicleRig {
   barrel: THREE.Group;
   /** 砲身の中で回る部品（ドリルの刃。rotation.x で回す）。なければ null */
   spin: THREE.Object3D | null;
+  /** 砲身の中で動かす部品（振る腕 swing・伸びる柄 slide と slide2・杭 stake。melee-move.ts が動かす）。ない武器は空 */
+  arm: ReturnType<typeof armParts>;
   /** 回る車輪（向きは z 軸） */
   wheels: THREE.Object3D[];
   /** 履帯の上を流れる爪 */
@@ -365,10 +367,16 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   if (subPack) moving.push(subPack);
   bake(body, moving);
   bake(turret, antenna ? [barrel, antenna] : [barrel]);
-  // ドリルの刃のように回す部品（名前 spin）は、砲身とは別にまとめる
-  const spin = barrel.getObjectByName('spin') ?? null;
-  bake(barrel, spin ? [spin] : []);
-  if (spin) bake(spin as THREE.Group);
+  // ドリルの刃・振る腕・伸びる柄・杭のように動かす部品（名前つきの入れ物）は、砲身とは別に、入れ物ごとにまとめる
+  const arm = armParts(barrel),
+    armList = Object.values(arm),
+    spin = arm.spin ?? null;
+  bake(barrel, armList);
+  for (const o of armList)
+    bake(
+      o as THREE.Group,
+      armList.filter((c) => c !== o),
+    );
   bake(key);
   if (guardPart) bake(guardPart);
   if (subPack) bake(subPack);
@@ -380,6 +388,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     turret,
     barrel,
     spin,
+    arm,
     wheels: legs.wheels,
     treads: legs.treads,
     key,

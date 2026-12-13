@@ -9,9 +9,10 @@ import { ROOM, applyMood, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
 import { Effects } from './fx';
 import { drawEffects, type FxEvent, type FxScene } from './fx-director';
-import { grinding, thrustOf } from './fx-melee';
 import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
+import { crushOf, meleeMove } from './melee-move';
+import { armTrack, type ArmTrack } from './melee-track';
 import { AimGuide, type AimGuideSpec } from './aim-guide';
 import { BIG_HIT, RelayCam, koTarget } from './relay-cam';
 import { foeOf, hitOf, nearFoe } from './team';
@@ -22,7 +23,6 @@ import { Props } from './props';
 import { headings, lerpAngle, rolls } from './track';
 import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
 import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
-import { MAIN_LOOKS } from './vehicle-arms';
 
 /** 再生に渡すもの */
 export interface Match {
@@ -116,6 +116,8 @@ export class BattleView {
   private head: number[][] = [];
   private roll: number[][] = [];
   private evAt: Ev[][] = [];
+  /** 近接の武器の振りの並び（melee-track.ts。動きのある近接でなければ null） */
+  private arms: (ArmTrack | null)[] = [];
   /** 場外に落ちたフレーム（マシンの番号の順。落ちていなければ -1） */
   private fell: number[] = [];
   /** チーム戦で、マシンが倒れたフレーム（まだなら Infinity）。1 対 1 は使わない（決着の後の秒数で動かす） */
@@ -206,6 +208,7 @@ export class BattleView {
     // 車体の向きがエンジンの記録にあるときは、バックの間だけ車輪を逆に転がす（ADR-205）
     this.roll = first.map((s, k) => rolls(F, k, s.head !== null ? this.head[k] : undefined));
     this.pose = first.map((_, k) => poses(F, k, this.head[k], evs, first.length));
+    this.arms = match.builds.map((b, k) => armTrack(b.main, b.frame, k, this.snapAt, evs, this.rigs, F));
     this.evAt = F.map(() => []);
     for (const e of evs) if (e.f >= 0 && e.f < F.length) this.evAt[e.f].push(e);
     this.fell = first.map((_, k) => evs.find((e) => e.out && e.from === k)?.f ?? -1);
@@ -301,7 +304,7 @@ export class BattleView {
         p1 = this.pose[k][j];
       const pitch = p0.pitch + (p1.pitch - p0.pitch) * u,
         lean = p0.roll + (p1.roll - p0.roll) * u,
-        sq = post > 0 ? 0 : p0.squat + (p1.squat - p0.squat) * u;
+        sq = (post > 0 ? 0 : p0.squat + (p1.squat - p0.squat) * u) + crushOf(this.arms, k, pos);
       rig.body.position.y = hgt * R * 3 + bounce - Math.max(0, sq) * R * 0.22;
       rig.body.scale.set(1 + 0.07 * sq, 1 - 0.16 * sq, 1 + 0.07 * sq);
       // 向き → 前後の傾き（z）→ 左右の傾き（x）の順に、車体から見た軸で回す
@@ -350,20 +353,15 @@ export class BattleView {
         this.match!.radii[fo],
         R,
       );
-      // 撃った反動・被弾の光り。近接の武器（見た目の表の strike）は振った瞬間に砲身ごと前へ突き出す（thrustOf）
+      // 撃った反動・被弾の光り。近接の武器の動き（振る腕・杭・ドリルの刃。負けた方の刃は止まる）は melee-move.ts
       let recoil = 0,
         flash = 0;
-      const strike = !!MAIN_LOOKS[this.match!.builds[k].main]?.strike,
-        reachOut = thrustOf(rig, Math.hypot(o.x - x, o.y - y), this.match!.radii[fo]);
       this.recent(i, 6, (e, age) => {
         if (e.from === k && e.fire && (e.kind === 'main' || !e.kind)) recoil = Math.max(recoil, 1 - age);
-        if (strike && e.from === k && e.kind === 'main' && !e.fire && !e.boom)
-          recoil = Math.min(recoil, -(1 - age) * reachOut);
         if (e.hit && hitOf(e, N) === k) flash = Math.max(flash, 1 - age);
       });
+      recoil += meleeMove(this.arms[k], this.rigs, this.snapAt, this.evAt, k, fo, pos + post * FPS, lost ? still : t);
       rig.barrel.position.x = -recoil * R * 0.3;
-      // ドリルの刃: ふだんはゆっくり、打ち込んでいる間は速く回る（負けた方は止まる）
-      if (rig.spin) rig.spin.rotation.x = (lost ? still : t) * (grinding(this.evAt, i, k) ? 38 : 3);
       rig.body.rotation.z += recoil * 0.05;
       // 足元の動きの向き（作戦の移動）。大きな動きの最中と試合後は出さない
       const busy = s.dodging || s.lunging || s.height > 0 || post > 0 || intro > 0 || gone;
@@ -459,6 +457,7 @@ export class BattleView {
       rigs: this.rigs,
       head: this.head,
       evAt: this.evAt as unknown as FxEvent[][],
+      arms: this.arms,
       snaps,
       snapAt: this.snapAt,
       down: this.down,
