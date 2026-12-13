@@ -11,12 +11,17 @@
  * | 塗りの模様     | Build.paint.pat           | livery.ts の PATTERNS           |
  * | エンブレム     | Build.paint.em            | livery.ts の EMBLEMS            |
  * | 特殊チップ     | specials                  | special-looks.ts の SPECIAL_LOOKS（絵と、効いている間の演出の種類） |
+ * | マップ・小物   | stages・props             | mat-print.ts の THEMES・stationery.ts の OBSTACLE_LOOKS |
+ * | 弾の形と出所   | parts の sh.shape         | props.ts の SHOT_MAKERS・shots.ts の SUB_SHAPES |
  *
  * render はデータを知らない（依存の向き）ので、表とデータが揃っているかは app のテスト
  * （app/src/looks.test.ts）が見る。足し方の手順は packages/render/README.md。
  * 見本は開発用の looks.html（vite で開いて /looks.html）。表から描くので、足した物はそのまま並ぶ
  */
 import { EMBLEMS, PATTERNS } from './livery';
+import { THEMES } from './mat-print';
+import { SHOT_MAKERS } from './props';
+import { SUB_SHAPES } from './shots';
 import { SPECIAL_LOOKS } from './special-looks';
 import { OBSTACLE_LOOKS } from './stationery';
 import { BODY } from './vehicle';
@@ -34,6 +39,9 @@ export const LOOK_KEYS = {
   pattern: Object.keys(PATTERNS),
   emblem: Object.keys(EMBLEMS),
   special: Object.keys(SPECIAL_LOOKS),
+  stage: Object.keys(THEMES),
+  shot: Object.keys(SHOT_MAKERS),
+  subShot: [...SUB_SHAPES],
   /** 場の障害物（机の上の物。stationery.ts） */
   obstacle: Object.keys(OBSTACLE_LOOKS),
 } as const;

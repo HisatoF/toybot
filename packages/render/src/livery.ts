@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { INK } from './look';
 import { paint } from './tex';
+import { TextureCache } from './texture-cache';
 
 type Ctx = CanvasRenderingContext2D;
 const CREAM = '#F6F1E4';
@@ -196,21 +197,9 @@ export function drawPattern(c: Ctx, w: number, h: number, pat: string, c1: strin
 const TH = 256,
   TM = 128;
 
-const liveries = new Map<string, THREE.Texture>();
-/** 車体に刷る模様の絵（同じ組み合わせは使い回す）。aspect は車体の 長さ÷幅 */
-function liveryTex(pat: string, c1: string, c2: string, aspect: number): THREE.Texture {
-  const tw = Math.round(TH * aspect);
-  const key = `${pat}|${c1}|${c2}|${tw}`;
-  let t = liveries.get(key);
-  if (!t) {
-    t = paint(tw + TM * 2, TH + TM * 2, (c) => {
-      c.translate(TM, TM);
-      drawPattern(c, tw, TH, pat, c1, c2, TM);
-    });
-    liveries.set(key, t);
-  }
-  return t;
-}
+// 模様はシールより 1 枚が大きい（最大約 770 × 512）。最近使った組み合わせだけ残す。
+const liveries = new TextureCache(24);
+const stickers = new TextureCache(64);
 
 /**
  * 車体（長さ L・幅 W、中心が原点）に模様を刷る。包み紙のように上から当てて、前後と左右の面へ折り返す。
@@ -257,7 +246,12 @@ export function printLivery(
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   mesh.geometry = g;
-  mesh.material.map = liveryTex(pat, c1, c2, L / W);
+  liveries.bind(mesh.material, `${pat}|${c1}|${c2}|${tw}`, () =>
+    paint(cw, chh, (c) => {
+      c.translate(TM, TM);
+      drawPattern(c, tw, TH, pat, c1, c2, TM);
+    }),
+  );
 }
 
 /**
@@ -445,13 +439,9 @@ export function drawEmblem(c: Ctx, size: number, em: string, c2: string, ch = ''
   c.restore();
 }
 
-const stickers = new Map<string, THREE.Texture>();
-/** エンブレムのシールの絵（同じ組み合わせは使い回す） */
-function stickerTex(em: string, c2: string, ch: string): THREE.Texture {
-  const key = `${em}|${c2}|${em === 'initial' ? ch : ''}`;
-  let t = stickers.get(key);
-  if (!t) stickers.set(key, (t = paint(128, 128, (c) => drawEmblem(c, 128, em, c2, ch))));
-  return t;
+/** 名前のうち実際にシールに描く部分だけを、絵と車体のキャッシュの鍵に使う。 */
+export function emblemInitial(em: string, name: string): string {
+  return em === 'initial' ? ([...name][0] ?? '?') : '';
 }
 
 /**
@@ -465,16 +455,11 @@ export function emblem(em: string, c2: string, r: number, name: string): THREE.M
   g.rotateX(-Math.PI / 2);
   // 絵の上を車体の後ろ（-x）へ向ける（前から見て、ハートや王冠が逆さにならない）
   g.rotateY(Math.PI / 2);
-  const m = new THREE.Mesh(
-    g,
-    new THREE.MeshStandardMaterial({
-      map: stickerTex(em, c2, [...name][0] ?? '?'),
-      // 切り抜き（透けない所だけ描く。半透明の並べ替えに入れない）
-      alphaTest: 0.5,
-      roughness: 0.32,
-      metalness: 0,
-    }),
-  );
+  // 切り抜き（透けない所だけ描く。半透明の並べ替えに入れない）
+  const material = new THREE.MeshStandardMaterial({ alphaTest: 0.5, roughness: 0.32, metalness: 0 });
+  const ch = emblemInitial(em, name);
+  stickers.bind(material, `${em}|${c2}|${ch}`, () => paint(128, 128, (c) => drawEmblem(c, 128, em, c2, ch)));
+  const m = new THREE.Mesh(g, material);
   m.position.y = 0.45;
   return m;
 }

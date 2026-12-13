@@ -10,17 +10,39 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { INK, blobTex, box, chrome, cyl, mat, rbox } from './look';
+import { INK, blobTex, box, chrome, cyl, mat, rbox, turned } from './look';
+import { craft, star } from './room-craft';
+import { hash01 } from './tex';
+import { TOY_COLORS as TOY } from './stationery';
 
 /** 机の面の高さ（arena.ts の机と同じ） */
 export const DESK_Y = -6;
 const WOOD = '#EBCB95';
 const PAPER = '#F6F1E4';
 const GOLD = '#E9B949';
-/** 積み木・クレヨンの色（柵の積み木と同じ並び。陣営の色と溜めの黄は避ける） */
-const TOY = ['#E05A4F', '#3C7BD9', '#F1EDE2', '#7A5CC9', '#3BA55C'];
 
-type Spot = [x: number, z: number, rx: number, rz: number];
+/** 場外のある机では、箱から滑り落ちたマシンが着地する場所を空ける。 */
+const CLEAR = 76;
+
+/** 観客の座席。机の影と跳ねる人形が同じ場所を使う。 */
+export function seats(raised: boolean): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  const gap = raised ? CLEAR : 0;
+  for (let i = 0; i < 12; i++) {
+    const x = (i - 5.5) * 46 + ((i % 3) - 1) * 8;
+    out.push([x, DESK_Y, -342 - gap - hash01(i * 1.25) * 5]);
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 9; i++) {
+      const z = (i - 4) * 57 + ((i % 3) - 1) * 13;
+      out.push([side * (341 + gap + hash01(z + side) * 4), DESK_Y, z]);
+    }
+  }
+  for (let i = 0; i < 5; i++) out.push([-246 + i * 34, DESK_Y + 68, -486 + (i % 2) * 22 - gap]);
+  return out;
+}
+
+type Spot = [x: number, z: number, rx: number, rz: number, angle?: number, height?: number];
 
 /** 置く: 机の面からの高さ y に、向き ry で */
 function put<T extends THREE.Object3D>(g: THREE.Group, o: T, x: number, y: number, z: number, ry = 0): T {
@@ -45,6 +67,20 @@ function book(w: number, h: number, d: number, color: string): THREE.Group {
   const pages = box(w - 8, h - 6, d - 6, mat(PAPER, { rough: 0.9 }));
   pages.position.x = 2;
   g.add(pages);
+  // 小口の紙の束、背に沿う飾り罫、別冊で位置の違う栞
+  for (const side of [-1, 1]) {
+    const stripe = box(w - 9, 0.65, d - 5.5, mat('#D3B98B', { rough: 0.85 }));
+    stripe.position.set(2, side * h * 0.13, 0);
+    g.add(stripe);
+    const line = box(w - 18, 0.4, 1.8, mat(WOOD));
+    line.position.set(0, h / 2 + 0.05, side * (d / 2 - 10));
+    g.add(line);
+  }
+  const foil = box(2.4, 0.55, d - 18, mat(WOOD));
+  foil.position.set(-w / 2 + 14, h / 2, 0);
+  const bookmark = box(14, 1, 18, mat(color));
+  bookmark.position.set((220 - w) * 2.25, 1, d / 2 + 3);
+  g.add(foil, bookmark);
   return g;
 }
 
@@ -60,6 +96,7 @@ function pencil(len: number, color: string, r = 5.5): THREE.Group {
   lay(cyl(r * 0.3, r, r * 2.6, 6, mat(WOOD, { rough: 0.7 })), len / 2 + r * 1.3);
   lay(cyl(0.2, r * 0.3, r * 0.9, 6, mat(INK)), len / 2 + r * 3.05);
   lay(cyl(r * 1.04, r * 1.04, r * 1.6, 8, chrome()), -len / 2 - r * 0.8);
+  for (const a of [0.35, 1.25]) lay(cyl(r * 1.1, r * 1.1, r * 0.2, 8, mat('#6A7585')), -len / 2 - r * a);
   lay(cyl(r, r, r * 1.8, 8, mat('#F2A7C3', { rough: 0.8 })), -len / 2 - r * 2.5);
   return g;
 }
@@ -74,6 +111,7 @@ function crayon(color: string): THREE.Group {
   };
   lay(cyl(7, 7, 80, 8, mat(color, { rough: 0.55 })), 0);
   lay(cyl(7.4, 7.4, 46, 8, mat(PAPER, { rough: 0.9 })), -4);
+  for (const a of [-21, -16, 9, 14]) lay(cyl(7.65, 7.65, 2.1, 8, mat(color)), a);
   lay(cyl(2.4, 6.4, 16, 8, mat(color, { rough: 0.55 })), 48);
   return g;
 }
@@ -83,14 +121,33 @@ function coins(n: number, seed: number): THREE.Group {
   const g = new THREE.Group();
   const gold = mat(GOLD, { rough: 0.32, metal: 0.85 });
   for (let k = 0; k < n; k++) {
-    const c = cyl(14, 14, 3.2, 14, gold);
-    c.position.set(Math.sin(seed + k * 2.4) * 1.6, 1.6 + k * 3.3, Math.cos(seed * 1.7 + k * 1.9) * 1.6);
+    const c = cyl(14, 14, 3.1, 14, gold);
+    c.position.set(Math.sin(seed + k * 2.4) * 1.25, 1.55 + k * 3.1, Math.cos(seed * 1.7 + k * 1.9) * 1.25);
+    const edge = turned(
+      14.18,
+      1,
+      [
+        [1, -0.4],
+        [1, 0.4],
+      ],
+      14,
+      mat('#A6642B'),
+    );
+    edge.position.y = -0.65;
+    c.add(edge);
+    if (k === n - 1) {
+      const inset = cyl(11, 11, 0.5, 14, mat('#BE7A32'));
+      inset.position.y = 1.58;
+      const stamp = star(9, '#F9D99B');
+      stamp.position.y = 1.95;
+      c.add(inset, stamp);
+    }
     g.add(c);
   }
   return g;
 }
 
-/** サイコロ（中心が原点）: 上と手前2面に目 */
+/** サイコロ（中心が原点）。上と手前、左右に目を入れる。 */
 function die(size: number, top: number): THREE.Group {
   const g = new THREE.Group();
   g.add(rbox(size, size, size, mat(PAPER, { rough: 0.35 }), size * 0.16));
@@ -105,6 +162,12 @@ function die(size: number, top: number): THREE.Group {
       [0, 0],
       [1, 1],
     ],
+    4: [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ],
     5: [
       [-1, -1],
       [1, -1],
@@ -117,143 +180,254 @@ function die(size: number, top: number): THREE.Group {
     ink = mat(INK);
   const face = (n: number, turn: (p: THREE.Mesh, u: number, v: number) => void) => {
     for (const [u, v] of PIPS[n]) {
-      const p = cyl(size * 0.085, size * 0.085, 0.8, 8, n === 1 ? red : ink);
-      p.castShadow = false;
+      const p = new THREE.Mesh(new THREE.CircleGeometry(size * 0.085, 8), n === 1 ? red : ink);
       turn(p, u * size * 0.25, v * size * 0.25);
       g.add(p);
     }
   };
-  face(top, (p, u, v) => p.position.set(u, size / 2, v));
-  face(top === 5 ? 1 : 2, (p, u, v) => {
-    p.rotation.x = Math.PI / 2;
-    p.position.set(u, v, size / 2);
+  const surface = size / 2 + 0.22;
+  face(top, (p, u, v) => {
+    p.rotation.x = -Math.PI / 2;
+    p.position.set(u, surface, v);
   });
-  face(3, (p, u, v) => {
-    p.rotation.z = Math.PI / 2;
-    p.position.set(size / 2, u, v);
+  face(1, (p, u, v) => {
+    p.position.set(u, v, surface);
   });
+  const right = top === 5 ? 4 : 2;
+  for (const side of [-1, 1]) {
+    face(side > 0 ? right : 7 - right, (p, u, v) => {
+      p.rotation.y = (side * Math.PI) / 2;
+      p.position.set(side * surface, u, v);
+    });
+  }
   return g;
 }
 
 /** 小物の下のぼかした影を1枚の形にまとめる */
 function shadows(spots: Spot[]): THREE.Mesh {
-  const geos = spots.map(([x, z, rx, rz]) => {
+  const geos = spots.map(([x, z, rx, rz, angle = 0, height = DESK_Y]) => {
     const p = new THREE.PlaneGeometry(rx * 2, rz * 2);
     p.rotateX(-Math.PI / 2);
-    p.translate(x, DESK_Y + 0.25, z);
+    p.rotateY(angle);
+    p.translate(x, height + 0.25, z);
     return p;
   });
   const m = new THREE.Mesh(
     mergeGeometries(geos),
-    new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: 0.38, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: 0.48, depthWrite: false }),
   );
   m.renderOrder = -1;
   return m;
 }
 
+/** 各ステージに合わせて、工作の台紙と揃いの色をアクセントにする。 */
+const COVERS: Record<string, string> = {
+  open: '#2D638C',
+  blocks: '#749352',
+  corridor: '#B35A52',
+  factory: '#355674',
+  desk: '#506482',
+  town: '#985E45',
+};
+
 /** 机の上の小物ひとそろい */
-export function buildRoom(): THREE.Group {
+export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
   const g = new THREE.Group();
   const sh: Spot[] = [];
+  const cover = COVERS[key] ?? COVERS.open;
 
-  // 奥の左: 積んだ本（観客席。上に人形が立つ、crowd.ts）
-  put(g, book(250, 26, 170, '#3C7BD9'), -175, 13, -480, 0.06);
-  put(g, book(222, 22, 158, '#E05A4F'), -168, 37, -476, -0.1);
-  put(g, book(196, 20, 142, '#3BA55C'), -180, 58, -482, 0.16);
-  sh.push([-172, -470, 170, 125]);
+  // 奥の左。積んだ本の表紙が観客席になる。
+  put(g, book(250, 26, 170, '#426591'), -175, 13, -480, 0.06);
+  put(g, book(222, 22, 158, '#B4534A'), -168, 37, -476, -0.1);
+  put(g, book(196, 20, 142, cover), -180, 58, -482, 0.16);
+  sh.push([-172, -466, 193, 143]);
 
-  // 奥の右: 鉛筆立てと、ささった鉛筆
-  put(g, cyl(46, 42, 96, 14, mat('#7A5CC9', { rough: 0.5 })), 215, 48, -455);
-  const lip = put(g, cyl(47.5, 47.5, 6, 14, mat('#8F72DA', { rough: 0.45 })), 215, 97, -455);
-  lip.castShadow = false;
-  const inCup: [string, number, number, number][] = [
-    ['#E05A4F', -14, 0.2, 0.5],
-    ['#3BA55C', 12, -0.24, 2.2],
-    ['#F1EDE2', 2, 0.3, 4.1],
-    ['#3C7BD9', -4, -0.16, 5.4],
-  ];
-  for (const [color, dx, tilt, turn] of inCup) {
-    const p = pencil(120, color);
-    p.rotation.z = Math.PI / 2 + tilt;
+  // 奥の右。上から見たときに筒の中が見えるように、内壁まで断面を回す。
+  put(
+    g,
+    turned(
+      1,
+      1,
+      [
+        [0, 0],
+        [40, 0],
+        [43, 4],
+        [46, 90],
+        [48, 92],
+        [48, 97],
+        [46, 99],
+        [42, 99],
+        [40, 96],
+        [39, 65],
+      ],
+      16,
+      mat(cover),
+    ),
+    215,
+    0,
+    -455,
+  );
+  put(g, cyl(40, 40, 1, 16, mat('#3E3D50', { rough: 0.9 })), 215, 65, -455);
+  for (const h of [10, 84])
+    put(
+      g,
+      turned(
+        h < 40 ? 44 : 46.4,
+        1,
+        [
+          [1, -2],
+          [1, 2],
+        ],
+        16,
+        mat(PAPER),
+      ),
+      215,
+      h,
+      -455,
+    );
+  const label = put(g, star(18, '#F3DAA7'), 215, 47, -410);
+  label.rotation.x = 0.035;
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 + 0.2;
+    const p = pencil(118 + 13 * (i % 3), TOY[(i + 2) % TOY.length]);
+    p.rotation.z = Math.PI / 2 - 0.14 - (i % 2) * 0.09;
     const hold = new THREE.Group();
     hold.add(p);
-    put(g, hold, 215 + dx, 96, -455 + Math.sin(turn) * 12, turn);
+    put(g, hold, 215 + Math.cos(a) * 19, 90, -455 - Math.sin(a) * 19, a);
   }
-  sh.push([215, -450, 78, 70]);
+  sh.push([215, -449, 82, 76]);
 
-  // 奥の右すみ: 積み木の塔と、転がった積み木
-  put(g, rbox(46, 46, 46, mat(TOY[0], { rough: 0.4 }), 5), 395, 23, -400, 0.2);
-  put(g, rbox(44, 44, 44, mat(TOY[1], { rough: 0.4 }), 5), 392, 68, -398, -0.25);
-  put(g, cyl(0.1, 30, 30, 4, mat(TOY[4], { rough: 0.4 })), 392, 105, -398, 0.52);
-  put(g, cyl(20, 20, 44, 14, mat(TOY[3], { rough: 0.4 })), 452, 22, -330, 0);
-  put(g, rbox(60, 22, 30, mat(TOY[2], { rough: 0.4 }), 4), 468, 11, -420, 0.7);
+  // 奥の右すみ。面に星を刷った木のブロックと屋根。
+  for (const k of [0, 1]) {
+    const block = put(
+      g,
+      rbox(44, 44, 44, mat(k ? cover : '#BC5C54'), 4),
+      395 - k * 3,
+      22 + 44 * k,
+      -400 + 2 * k,
+      k ? -0.25 : 0.2,
+    );
+    const emblem = star(13, PAPER);
+    emblem.position.z = 22.4;
+    emblem.rotation.x = 0;
+    block.add(emblem);
+  }
+  put(g, cyl(0.1, 30, 30, 4, mat('#578454')), 392, 103, -398, 0.52);
+  put(g, cyl(20, 20, 44, 14, mat(cover)), 452, 22, -330);
+  put(g, rbox(60, 22, 30, mat(TOY[2]), 4), 468, 11, -420, 0.7);
   sh.push([394, -396, 60, 56], [452, -328, 34, 32], [468, -418, 46, 34]);
 
-  // 左: 定規（目盛りつき）・消しゴム・手札・コインの山
-  const ruler = put(g, rbox(36, 2.6, 440, mat('#DCC48C', { rough: 0.35 }), 1), -388, 1.3, 10, 0.035);
+  // 左。薄い定規の長短の目盛り、端にひも穴。
+  const ruler = put(g, rbox(36, 2.6, 428, mat('#D3B576'), 1), -381, 1.3, 10, 0.025);
   ruler.castShadow = false;
-  for (let k = 0; k <= 21; k++) {
-    const long = k % 5 === 0;
-    const t = box(long ? 14 : 8, 0.5, 1.2, mat(INK));
-    t.castShadow = false;
-    t.position.set(11 - (long ? 7 : 4), 1.5, -210 + k * 20);
+  const guide = box(2.4, 0.45, 418, mat('#A88047'));
+  guide.position.set(-13, 1.3, 0);
+  ruler.add(guide);
+  for (let k = 0; k <= 80; k++) {
+    const w = k % 20 === 0 ? 15 : k % 4 === 0 ? 10 : k % 2 === 0 ? 6 : 3;
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(w, k % 4 === 0 ? 1.4 : 0.8), mat('#463E3E'));
+    t.rotation.x = -Math.PI / 2;
+    t.position.set(16 - w / 2, 1.5, -204 + k * 5);
     ruler.add(t);
   }
-  sh.push([-388, 10, 30, 232]);
-  put(g, rbox(70, 26, 40, mat(PAPER, { rough: 0.8 }), 6), -452, 13, -250, 0.5);
-  put(g, rbox(44, 27, 41, mat('#3C7BD9', { rough: 0.6 }), 4), -446, 13.5, -253.5, 0.5);
-  sh.push([-450, -250, 52, 40]);
-  [0.32, 0.05, -0.2].forEach((ry, k) => {
+  const hole = cyl(3.8, 3.8, 0.6, 10, mat('#825637'));
+  hole.position.set(-6, 1.4, 204);
+  ruler.add(hole);
+  sh.push([-381, 10, 40, 278, 0.025]);
+
+  // 消しゴムの紙のスリーブと手札。
+  put(g, rbox(70, 26, 40, mat(PAPER, { rough: 0.8 }), 6), -445, 13, -250, 0.5);
+  const sleeve = put(g, rbox(44, 27, 41, mat(cover, { rough: 0.6 }), 4), -439, 13.5, -253.5, 0.5);
+  for (const x of [-16, 16]) {
+    const stripe = box(2, 27.2, 41.2, mat(PAPER));
+    stripe.position.x = x;
+    sleeve.add(stripe);
+  }
+  const seal = star(10, PAPER);
+  seal.position.y = 13.8;
+  sleeve.add(seal);
+  sh.push([-442, -250, 55, 42, 0.5]);
+  for (let k = 0; k < 3; k++) {
     const card = put(
       g,
-      rbox(46, 0.9, 64, mat(k === 1 ? '#E05A4F' : PAPER, { rough: 0.5 }), 0.4),
-      -456 + k * 20,
-      0.6 + k * 0.9,
+      rbox(46, 1.4, 64, mat(PAPER, { rough: 0.7 }), 0.6),
+      -485 + k * 22,
+      0.7 + k * 1.4,
       96,
-      ry,
+      0.32 - k * 0.27,
     );
     card.castShadow = false;
-    const pip = cyl(9, 9, 0.4, k === 1 ? 4 : 5, mat(k === 1 ? PAPER : TOY[k ? 3 : 1]));
-    pip.castShadow = false;
-    pip.position.y = 0.6;
-    card.add(pip);
-  });
-  sh.push([-436, 96, 54, 44]);
-  put(g, coins(7, 1), -430, 0, 250);
-  put(g, coins(4, 2), -462, 0, 270);
-  put(g, coins(2, 3), -440, 0, 290);
-  put(g, coins(1, 4), -398, 0, 286);
-  sh.push([-440, 268, 46, 40]);
+    const panel = box(40, 0.4, 58, mat([TOY[1], '#B64D55', cover][k]));
+    panel.position.y = 0.7;
+    const pip = star(12, PAPER);
+    pip.position.y = 1.1;
+    card.add(panel, pip);
+    for (const side of [-1, 1]) {
+      const dot = cyl(2.8, 2.8, 0.4, 4, mat(PAPER));
+      dot.position.set(side * 14, 1, side * 22);
+      card.add(dot);
+    }
+  }
+  sh.push([-461, 96, 72, 58]);
 
-  // 右: クレヨン・ビー玉・サイコロ・コイン
-  put(g, crayon(TOY[3]), 420, 7, -210, 0.5);
-  put(g, crayon(TOY[4]), 448, 7, -170, -0.3);
-  put(g, crayon(TOY[0]), 414, 7, -140, 1.9);
-  sh.push([428, -175, 66, 56]);
+  // 右。工作台紙の手前に紙巻きクレヨン、ビー玉、サイコロ。
+  put(g, craft(key, cover), 413, 0, -154, 0.12);
+  sh.push([413, -153, 79, 104, 0.12]);
+  for (const i of [0, 1]) {
+    const x = 411 + i * 21,
+      z = -16 - i * 5;
+    put(g, crayon(i ? '#B36A92' : '#62984F'), x, 7, z, 1.52 - i * 0.09);
+    sh.push([x, z, 70, 15, 1.52 - i * 0.09]);
+  }
   const glass: [string, number, number, number][] = [
-    ['#4FA3C4', 374, 40, 11],
-    ['#D2799B', 392, 62, 8.5],
-    ['#62B257', 410, 30, 9.5],
+    ['#4FA3C4', 381, 52, 11],
+    ['#D2799B', 397, 74, 8.5],
+    ['#62B257', 422, 59, 9.5],
   ];
   for (const [color, x, z, r] of glass) {
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), mat(color, { rough: 0.12, metal: 0.3 }));
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(color, { rough: 0.12 }));
     m.castShadow = true;
     put(g, m, x, r, z);
-    sh.push([x, z, r * 1.3, r * 1.3]);
+    const glint = cyl(r * 0.21, r * 0.21, 0.5, 7, mat(PAPER));
+    glint.position.set(-r * 0.4, r * 0.9, r * 0.24);
+    glint.rotation.z = 0.42;
+    m.add(glint);
+    sh.push([x, z, r * 1.9, r * 1.9]);
   }
-  put(g, die(30, 5), 416, 15, 258, 0.5);
-  put(g, die(30, 3), 456, 15, 226, -0.3);
-  sh.push([416, 258, 26, 26], [456, 226, 26, 26]);
-  put(g, coins(5, 5), 372, 0, 196);
-  put(g, coins(2, 6), 392, 0, 220);
-  sh.push([380, 206, 36, 32]);
+  put(g, die(33, 5), 411, 16.5, 266, 0.5);
+  put(g, die(31, 3), 455, 15.5, 226, -0.3);
+  sh.push([411, 266, 39, 39], [455, 226, 37, 37]);
 
-  // 手前: 低い物だけ（鉛筆1本とコイン。車体を隠さない）
-  put(g, pencil(260, '#E05A4F'), -110, 5.5, 362, 0.05);
-  put(g, coins(1, 7), 150, 0, 368);
-  put(g, coins(1, 8), 176, 0, 352);
-  sh.push([-110, 362, 150, 14], [162, 360, 30, 22]);
+  // 手前は低い物だけ。コインは少しずつずらし、てっぺんの星を見せる。
+  put(g, pencil(260, cover), -110, 5.5, 362, 0.05);
+  sh.push([-110, 362, 196, 14, 0.05]);
+  const piles: [number, number, number][] = [
+    [-430, 250, 6],
+    [-464, 270, 4],
+    [-438, 294, 2],
+    [-398, 286, 1],
+    [375, 180, 5],
+    [402, 209, 2],
+    [150, 368, 1],
+    [178, 350, 1],
+  ];
+  piles.forEach(([x, z, n], i) => {
+    put(g, coins(n, i + 1), x, 0, z);
+    sh.push([x, z, 27, 27]);
+  });
 
+  if (raised) {
+    const offset = (v: number) => (Math.abs(v) > 320 ? v + Math.sign(v) * CLEAR : v);
+    for (const m of g.children) {
+      m.position.x = offset(m.position.x);
+      m.position.z = offset(m.position.z);
+    }
+    for (const p of sh) {
+      p[0] = offset(p[0]);
+      p[1] = offset(p[1]);
+    }
+  }
+  for (const [x, y, z] of seats(raised)) sh.push([x, z, 14, 14, 0, y]);
   g.add(shadows(sh));
   return g;
 }

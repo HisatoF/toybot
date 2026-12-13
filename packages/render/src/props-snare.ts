@@ -14,7 +14,7 @@ import type { MachineSnapshot } from '@toybot/record';
 import { CHROME, METAL, SIDE, chrome, cyl, mat } from './look';
 import { Pool } from './pool';
 import { hitOf } from './team';
-import { bodyHeight, portAt, shotView, type ShotView } from './shots';
+import { bodyHeight, portAt, type VisibleShot } from './shots';
 import type { VehicleRig } from './vehicle';
 
 const CORD = '#F6F0DC';
@@ -124,7 +124,7 @@ function wrapLook(): THREE.Group {
 /** 毎フレームの描き込みに要る物（view.ts が渡す） */
 export interface SnareScene {
   /** 今のフレームの弾 */
-  shots: readonly unknown[];
+  shots: readonly VisibleShot[];
   /** フレームごとの出来事 */
   evAt: readonly (readonly { hit?: boolean; kind?: string; from?: number; to?: number; f: number }[])[];
   /** マシンごと・フレームごとの姿（足止めが切れるまでの残りを見る） */
@@ -146,7 +146,8 @@ export class SnarePools {
   private ropes: Pool;
   private wraps: Pool;
   private claws: Pool;
-  private sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
+  private readonly lastNet: number[] = [];
+  private readonly netFrom: number[] = [];
   constructor(g: THREE.Group) {
     const ropeMat = mat(ROPE, { rough: 0.8 });
     this.ropes = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ropeMat));
@@ -179,16 +180,15 @@ export class SnarePools {
     const { snaps, rigs } = S;
     const frac = S.pos - S.i;
     // 飛んでいる鉤爪: 口から綱がのびる（少したるむ）
-    for (const q of S.shots as unknown[][]) {
+    for (const { q, x, y, h } of S.shots) {
       if (q[4] !== 'hook') continue;
-      const o = q[2] as number;
-      const v = shotView(q, snaps as MachineSnapshot[], rigs as VehicleRig[], this.sv);
-      if (!v || !rigs[o]) continue;
-      this.rope(portAt(rigs[o], tmpA), v.x, v.y, v.h, 0.08);
+      const rig = rigs[q[2]];
+      if (rig) this.rope(portAt(rig, tmpA), x, y, h, 0.08);
     }
     // 当たった鉤爪と網
-    const lastNet = snaps.map(() => -1),
-      netFrom = snaps.map(() => 0);
+    const { lastNet, netFrom } = this;
+    lastNet.length = netFrom.length = snaps.length;
+    lastNet.fill(-1);
     for (let f = Math.max(0, S.i - NET_LOOKBACK); f <= S.i; f++)
       for (const e of S.evAt[f] ?? []) {
         if (!e.hit) continue;

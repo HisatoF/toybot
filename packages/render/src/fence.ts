@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import type { ShrinkRule } from '@toybot/types';
-import { INK, mat } from './look';
+import { ARENA, INK, bake, cyl, mat, rbox } from './look';
+import { fxMotion } from './motion';
 
 /** 定規の幅（場の内へ向く面が柵の線）と高さ */
 const T = 14,
@@ -18,51 +19,77 @@ export function shrinkEdge(rule: ShrinkRule | undefined, t: number): number {
   return rule && t >= rule.t ? rule.inset * Math.min(1, (t - rule.t) / rule.ramp) : 0;
 }
 
+/** 目盛り・金具を木の定規と一体に焼く。4辺で形を共用し、動くのは位置と長さだけ。 */
+function rulers(): THREE.InstancedMesh {
+  const g = new THREE.Group();
+  const wood = mat('#DBA863'),
+    ink = mat(INK),
+    brass = mat('#9A562F'),
+    paper = mat('#FFEBC0');
+  // 両端の金具が木口を覆う。側面は少し奥に引き、重なりによるちらつきを防ぐ。
+  const body = rbox(ARENA - 36, H, T - 0.4, wood, 1.5);
+  body.position.y = H / 2;
+  g.add(body);
+  for (let s = -1; s <= 1; s += 2) {
+    const cap = rbox(20, H + 0.35, T, brass, 1.3);
+    cap.position.set(s * (ARENA / 2 - 10), H / 2, 0);
+    const pin = cyl(2.2, 2.2, 0.5, 10, paper);
+    pin.position.set(cap.position.x, H + 0.24, 0);
+    g.add(cap, pin);
+  }
+  // 目盛りは木の上面に印刷し、隠れる裏・側面を作らない。
+  function mark(w: number, d: number, color: THREE.Material, x: number, z: number): void {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(w, d), color);
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(x, H + 0.1, z);
+    g.add(strip);
+  }
+  for (let j = -27; j <= 27; j++) {
+    const long = j % 5 === 0;
+    mark(long ? 2.6 : 1.65, long ? 6.3 : 3.6, ink, j * 10, long ? 2 : 3.3);
+  }
+  mark(548, 1.45, paper, 0, -3.6);
+  const part = bake(g, { oneRough: 0.55 }).children[0] as THREE.Mesh;
+  const bars = new THREE.InstancedMesh(part.geometry, part.material, 4);
+  bars.frustumCulled = false;
+  bars.castShadow = true;
+  bars.receiveShadow = true;
+  return bars;
+}
+
 export class Fence {
   readonly group = new THREE.Group();
-  private bars: THREE.Group[] = [];
+  private bars?: THREE.InstancedMesh;
+  private pose = new THREE.Object3D();
 
   constructor(private rule: ShrinkRule | undefined) {
     if (!rule) return;
-    const wood = mat('#E2BF7E', { rough: 0.6 }),
-      ink = mat(INK);
-    for (let k = 0; k < 4; k++) {
-      const bar = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1, H, T), wood);
-      body.position.y = H / 2;
-      body.castShadow = true;
-      body.receiveShadow = true;
-      bar.add(body);
-      // 目盛り（1 単位の長さに対する位置で並べ、長さに合わせて伸ばす）
-      for (let s = 1; s < 20; s++) {
-        const tick = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.6, s % 5 ? T * 0.3 : T * 0.55), ink);
-        tick.position.set(s / 20 - 0.5, H + 0.3, (s % 5 ? T * 0.35 : T * 0.22) - T / 2);
-        bar.add(tick);
-      }
-      bar.rotation.y = (k * Math.PI) / 2;
-      this.bars.push(bar);
-      this.group.add(bar);
-    }
+    this.bars = rulers();
+    this.bars.visible = false;
+    this.group.add(this.bars);
   }
 
-  /** t = 試合の経過秒 */
+  /** t = 試合の経過秒。外柵の上に現れ、内側に出たところでマットの高さに降りる。 */
   update(t: number): void {
-    if (!this.rule) return;
+    const bars = this.bars;
+    if (!this.rule || !bars) return;
+    const lead = this.rule.t - t;
+    bars.visible = lead < WARN;
+    if (!bars.visible) return;
     const e = shrinkEdge(this.rule, t),
-      len = 600 - 2 * e + 2 * T,
-      lead = this.rule.t - t,
-      hop = lead > 0 && lead < WARN ? Math.abs(Math.sin((WARN - lead) * Math.PI * 3)) * 3 : 0;
-    this.bars.forEach((bar, k) => {
-      // 内へ向く面が柵の線（端から e）になる位置。k=0 が上（y=0 側）、時計回り
-      const d = 300 - e + T / 2;
-      const [x, z] = [
-        [0, -d],
-        [d, 0],
-        [0, d],
-        [-d, 0],
-      ][k];
-      bar.position.set(x, hop, z);
-      bar.scale.set(len, 1, 1);
-    });
+      d = (ARENA + T) / 2 - e;
+    const hop = lead > 0 && !fxMotion.calm ? Math.abs(Math.sin((WARN - lead) * Math.PI * 3)) * 3 : 0;
+    // 奥側の縁まで外柵を越えてから、定規1本の幅を使って下ろす。
+    const h = 0.4 + 16 * THREE.MathUtils.clamp(2 - e / T, 0, 1) + hop;
+    for (let k = 0; k < 4; k++) {
+      const o = this.pose;
+      // 上下は端まで、左右は間に収める。内面はどちらも記録上の境界に合わせる。
+      o.position.set(k === 1 ? d : k === 3 ? -d : 0, h, k === 0 ? -d : k === 2 ? d : 0);
+      o.rotation.y = (-k * Math.PI) / 2;
+      o.scale.set((ARENA - 2 * e + (k % 2 ? 0 : 2 * T)) / ARENA, 1, 1);
+      o.updateMatrix();
+      bars.setMatrixAt(k, o.matrix);
+    }
+    bars.instanceMatrix.needsUpdate = true;
   }
 }

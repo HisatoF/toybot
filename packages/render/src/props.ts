@@ -1,10 +1,10 @@
 /**
- * 対戦場の小物: 弾・地雷・タレット・ボム・チャフ・磁石・爆発・光線。
+ * 対戦場の小物: 弾・地雷・タレット・ボム・チャフ・磁石・光線。
  * 毎フレーム作り直さず、種類ごとに使い回す（Deck で60fps を保つため、ADR-095）。
  */
 import * as THREE from 'three';
 import { GLOW, INK, METAL, SIDE, bake, box, chrome, cyl, hue, mat, rbox } from './look';
-import type { ShotView } from './shots';
+import type { ShotRow, ShotView } from './shots';
 import { reticleTex } from './tex';
 import { Pool } from './pool';
 import { MudPools } from './props-mud';
@@ -20,9 +20,9 @@ const fade = (color: string, opacity: number) =>
 /** 向きを持つ形（ロケット・砲弾）は入れ物に入れて返す（shot が入れ物の向きを毎フレーム決めるため） */
 const lying = (m: THREE.Mesh): THREE.Group => {
   m.rotation.z = -Math.PI / 2;
-  return bake(new THREE.Group().add(m), [], 0.4);
+  return bake(new THREE.Group().add(m), { oneRough: 0.4 });
 };
-const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
+export const SHOT_MAKERS: Record<string, () => THREE.Object3D> = {
   dot: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), sideMats[0]),
   pellet: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mat('#FFE08A', { emissive: '#5A4A10' })),
   needle: () => box(6, 0.5, 0.5, mat('#FFF6C8', { emissive: '#8A7A30' })),
@@ -87,13 +87,13 @@ export type Tuple = readonly unknown[];
 export class Props {
   readonly group = new THREE.Group();
   private shots = new Map<string, Pool>();
+  private readonly pools: Pick<Pool, 'begin' | 'end'>[] = [];
   private mines: Pool;
   private turrets: Pool;
   private zones: Pool;
   private skyMarks: Pool;
   private chaffs: Pool;
   private magnets: Pool;
-  private booms: Pool;
   private beams: Pool;
   private cores: Pool;
   private lines: Pool;
@@ -107,9 +107,16 @@ export class Props {
   private lobFloors: Pool;
   private lobs: Pool;
 
+  /** 作ったときに登録して、フレームの最初と最後に必ず同じ組を処理する */
+  private pool(make: () => THREE.Object3D): Pool {
+    const p = new Pool(this.group, make);
+    this.pools.push(p);
+    return p;
+  }
+
   constructor() {
     const g = this.group;
-    this.mines = new Pool(g, () => {
+    this.mines = this.pool(() => {
       // 地雷: 黒い円盤に陣営の色の輪、真ん中に点滅する灯
       const o = new THREE.Group();
       o.add(cyl(7, 8.4, 4, 10, mat(INK)));
@@ -127,7 +134,7 @@ export class Props {
       o.add(lamp);
       return o;
     });
-    this.turrets = new Pool(g, () => {
+    this.turrets = this.pool(() => {
       // 置き砲台: 陣営の色の台・金属の首・短い砲身
       const o = new THREE.Group();
       const base = rbox(17, 7, 17, sideMats[0], 2.2);
@@ -147,7 +154,7 @@ export class Props {
       return o;
     });
     // 爆発の範囲の印（的）: 縁の外周が当たりの半径。爆発が近づくと濃くなる
-    this.zones = new Pool(g, () => {
+    this.zones = this.pool(() => {
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(2, 2),
         new THREE.MeshBasicMaterial({ map: reticleTex(), color: SIDE[0], transparent: true, depthWrite: false }),
@@ -156,14 +163,14 @@ export class Props {
       m.position.y = 0.8;
       return m;
     });
-    this.skyMarks = new Pool(g, () => {
+    this.skyMarks = this.pool(() => {
       const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 32), fade('#FF5A5A', 0.9));
       m.rotation.x = -Math.PI / 2;
       m.position.y = 1;
       return m;
     });
-    this.chaffs = new Pool(g, () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade('#C9CDD9', 0.32)));
-    this.magnets = new Pool(g, () => {
+    this.chaffs = this.pool(() => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade('#C9CDD9', 0.32)));
+    this.magnets = this.pool(() => {
       // 磁石: U 字の磁石（金属の腕と白い先）と、引き寄せる範囲の輪
       const o = new THREE.Group();
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 40), fade(SIDE[0], 0.45));
@@ -185,18 +192,17 @@ export class Props {
       }
       return o;
     });
-    this.booms = new Pool(g, () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fade(GLOW, 0.5)));
     // 光線: 赤い光の帯（白い芯は fx-director が重ねる）
-    this.beams = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FF4D4D', 0.9)));
-    this.lines = new Pool(g, () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FF5A5A', 0.7)));
-    this.cores = new Pool(g, () => {
+    this.beams = this.pool(() => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FF4D4D', 0.9)));
+    this.lines = this.pool(() => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fade('#FF5A5A', 0.7)));
+    this.cores = this.pool(() => {
       const m = fade('#FFFFFF', 1);
       m.blending = THREE.AdditiveBlending;
       m.toneMapped = false;
       return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), m);
     });
     // おとり人形：持ち主の色の小さな木の人形（観客の人形と同じ作り）
-    this.decoys = new Pool(g, () => {
+    this.decoys = this.pool(() => {
       const o = new THREE.Group();
       const body = cyl(4.4, 7, 15, 8, sideMats[0]);
       body.position.y = 7.5;
@@ -209,27 +215,27 @@ export class Props {
       return o;
     });
     // 燃える地面（ADR-208）: 傷を受ける範囲の縁（持ち主の陣営の色の輪）と、焦げた床（炎は fx-fire.ts）
-    this.fireRings = new Pool(g, () => {
+    this.fireRings = this.pool(() => {
       const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 40), fade(SIDE[0], 0.9));
       m.rotation.x = -Math.PI / 2;
       return m;
     });
     this.muds = new MudPools(g);
     this.snares = new SnarePools(g);
-    this.fireFloors = new Pool(g, () => {
+    this.fireFloors = this.pool(() => {
       const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32), fade('#E0621C', 0.3));
       m.rotation.x = -Math.PI / 2;
       return m;
     });
     // 山なりの弾が落ちる所の面（陣営の色。落ちるまでに濃くなる）
-    this.lobFloors = new Pool(g, () => {
+    this.lobFloors = this.pool(() => {
       const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32), fade(SIDE[0], 0.2));
       m.rotation.x = -Math.PI / 2;
       return m;
     });
     // 山なりに飛ぶ弾（ADR-208）: 砲撃の弾は黄の玉に黒い帯（芝の上で見失わない色）、火を残す弾は赤い玉に橙の口。
     // クラスター爆弾は、黄の子爆弾を抱いた紺の玉（ADR-209。子爆弾は、砲撃の弾を小さくした姿）
-    this.lobs = new Pool(g, () => {
+    this.lobs = this.pool(() => {
       const o = new THREE.Group();
       const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat(GLOW, { emissive: '#7A5A10' }));
       shell.add(new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.2, 5, 14), mat('#2A2F42')));
@@ -250,75 +256,37 @@ export class Props {
       o.add(shell, pot, can);
       return o;
     });
+    this.pools.push(this.muds, this.snares);
   }
 
   private shotPool(shape: string): Pool {
     let p = this.shots.get(shape);
     if (!p) {
       const make = SHOT_MAKERS[shape] ?? SHOT_MAKERS.dot;
-      p = new Pool(this.group, make);
+      p = this.pool(make);
       this.shots.set(shape, p);
     }
     return p;
   }
 
   beginFrame(): void {
-    for (const p of this.shots.values()) p.begin();
-    this.muds.begin();
-    this.snares.begin();
-    for (const p of [
-      this.mines,
-      this.turrets,
-      this.zones,
-      this.skyMarks,
-      this.chaffs,
-      this.magnets,
-      this.booms,
-      this.beams,
-      this.cores,
-      this.lines,
-      this.decoys,
-      this.fireRings,
-      this.fireFloors,
-      this.lobFloors,
-      this.lobs,
-    ])
-      p.begin();
+    for (const p of this.pools) p.begin();
   }
+
   endFrame(): void {
-    for (const p of this.shots.values()) p.end();
-    this.muds.end();
-    this.snares.end();
-    for (const p of [
-      this.mines,
-      this.turrets,
-      this.zones,
-      this.skyMarks,
-      this.chaffs,
-      this.magnets,
-      this.booms,
-      this.beams,
-      this.cores,
-      this.lines,
-      this.decoys,
-      this.fireRings,
-      this.fireFloors,
-      this.lobFloors,
-      this.lobs,
-    ])
-      p.end();
+    for (const p of this.pools) p.end();
   }
 
   /** 弾 [x, y, 陣営, 大きさ, 形, 向き]。v は描く位置と高さ（shots.ts。砲口から出たように寄せた位置） */
-  shot([, , o, size, shape, a]: Tuple, v: ShotView): void {
-    const m = this.shotPool(shape as string).take();
+  shot([, , o, size, shape, a]: ShotRow, v: ShotView): void {
+    const m = this.shotPool(shape).take();
     m.position.set(v.x - 300, v.h, v.y - 300);
-    m.rotation.set(0, -(a as number), 0);
-    const s = Math.max(2, size as number);
+    m.rotation.set(0, -a, 0);
+    const s = Math.max(2, size);
     m.scale.setScalar(s);
-    if (shape === 'dot') (m as THREE.Mesh).material = sideMats[(o as number) & 1];
-    else if (shape === 'net') SnarePools.flyingNet(m, o as number, s, v.room, a as number);
-    else if (shape === 'hook') SnarePools.flyingHook(m, o as number);
+    if (shape === 'dot') (m as THREE.Mesh).material = sideMats[o & 1];
+    else if (shape === 'net') SnarePools.flyingNet(m, o, s, v.room, a);
+    else if (shape === 'hook') SnarePools.flyingHook(m, o);
   }
   /** 地雷 [x, y, 陣営]。f はフレーム（灯の点滅に使う） */
   mine([x, y, o]: Tuple, f = 0): void {
@@ -430,12 +398,6 @@ export class Props {
     g.position.set((x as number) - 300, 0, (y as number) - 300);
     g.visible = (life as number) > 0.6 || f % 6 < 3;
     (g.userData.body as THREE.Mesh).material = sideMats[(o as number) & 1];
-  }
-  boom(x: number, y: number, rad: number, age: number): void {
-    const b = this.booms.take() as THREE.Mesh;
-    b.position.set(x - 300, 6, y - 300);
-    b.scale.set(rad * (0.6 + age * 0.5), rad * 0.4 * (1 - age * 0.5), rad * (0.6 + age * 0.5));
-    (b.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - age);
   }
   /** 光線（レーザー）。砲口 from から (ex, ey, eh) まで、age 0〜1 で消える。赤い光の帯に白い芯を重ねる */
   beam(from: THREE.Vector3, ex: number, ey: number, eh: number, age: number): void {

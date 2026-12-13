@@ -4,12 +4,14 @@
  */
 import * as THREE from 'three';
 import type { Build } from '@toybot/types';
-import { bake, box, chrome, cyl, disposeTree, mat, setupRenderer } from './look';
+import { bake, box, chrome, cyl, disposeTree, mat } from './look';
+import { setupStudio } from './studio';
 import { spotTex, standTex } from './tex';
-import { buildVehicle, type VehicleRig } from './vehicle';
+import { buildVehicle, vehicleKeys, type VehicleRig } from './vehicle';
 
 export class ShowroomView {
   readonly renderer: THREE.WebGLRenderer;
+  private readonly cleanup: () => void;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(30, 1, 1, 2000);
   private turntable = new THREE.Group();
@@ -21,27 +23,14 @@ export class ShowroomView {
   /** 組み替えたときの「ぽん」と弾む動き（1 で始まり 0 で止まる） */
   private pop = 0;
   private baseScale = 1;
-  /** 前の構成の形の鍵（塗りだけの変更では大きく弾ませない） */
-  private shapeKey = '';
+  private modelHeight = 0;
+  private keys: ReturnType<typeof vehicleKeys> | null = null;
   private trash: THREE.Material[] = [];
 
   constructor(canvas: HTMLCanvasElement, opts: { pixelRatio?: number } = {}) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(opts.pixelRatio ?? 1);
-    this.renderer.shadowMap.enabled = true;
-    setupRenderer(this.renderer, this.scene, 0.5);
-
-    // 光: 正面上からのやわらかい光＋縁を立てる逆光
-    this.scene.add(new THREE.HemisphereLight('#F4F7FF', '#2B3A44', 1.5));
-    const key = new THREE.DirectionalLight('#FFF1DC', 2.4);
-    key.position.set(-60, 140, 90);
-    key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    Object.assign(key.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 10, far: 400 });
-    this.scene.add(key);
-    const rim = new THREE.DirectionalLight('#9FD8FF', 1.2);
-    rim.position.set(80, 60, -120);
-    this.scene.add(rim);
+    this.cleanup = setupStudio(this.renderer, this.scene, 'showroom');
 
     // 展示台: おもちゃの回転台（ゴムの台・銀の縁・工作マットの目盛りの面）
     const stand = new THREE.Group();
@@ -83,23 +72,31 @@ export class ShowroomView {
 
   /** 構成を載せ替える。R は体の半径（データの frames[大きさ].r） */
   setBuild(b: Build, R: number): void {
+    const keys = vehicleKeys(b, R);
+    // 作戦だけの変更でも小さく弾む動きは残し、同じ形・塗りなら車体はそのまま使う
+    if (this.keys) {
+      this.pop = keys.shape !== this.keys.shape ? 1 : Math.max(this.pop, 0.45);
+      if (keys.appearance === this.keys.appearance) return;
+    }
+    const rig = buildVehicle(b, R, '#FFFFFF');
     if (this.rig) {
       // 前の車体を片付ける（組み替えるたびに GPU のメモリが溜まらないように。材質は次の描画のあと）
       disposeTree(this.rig.root, this.trash);
       this.turntable.remove(this.rig.root);
     }
     // 展示では大きさの違いが分かるように、半径をそのまま使いつつ全体を拡大して見せる
-    this.rig = buildVehicle(b, R, '#FFFFFF');
-    this.rig.ring.visible = false;
-    this.rig.root.position.y = 2;
+    this.rig = rig;
+    rig.ring.visible = false;
+    rig.root.position.y = 2;
     // 大きさの違いは残しつつ、重機が台からはみ出さず、バギーが小さすぎないように縮める
     this.baseScale = 1.6 * (17 / R) ** 0.7;
-    this.rig.root.scale.setScalar(this.baseScale);
-    this.turntable.add(this.rig.root);
-    const key = [b.frame, b.legs, b.defense, b.main, b.sub, b.device].join('|');
-    if (this.shapeKey && key !== this.shapeKey) this.pop = 1;
-    else if (this.shapeKey) this.pop = Math.max(this.pop, 0.45);
-    this.shapeKey = key;
+    rig.root.scale.setScalar(this.baseScale);
+    // 台の後ろに回ったアンテナの先や旗まで入る高さを、載せ替えたときにだけ測る。
+    rig.root.updateMatrixWorld(true);
+    this.modelHeight = new THREE.Box3().setFromObject(rig.body, true).max.y;
+    this.frameCamera();
+    this.turntable.add(rig.root);
+    this.keys = keys;
   }
 
   /** ドラッグで回す。dx は横に動かしたピクセル */
@@ -114,10 +111,15 @@ export class ShowroomView {
   resize(width: number, height: number): void {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    const fit = Math.max(1, 1.1 / this.camera.aspect);
-    // 下に数値の板が重なるので、台をやや上に見せる（見る点を台より下に置く）
+    this.frameCamera();
+  }
+
+  private frameCamera(): void {
+    // 通常は台の下に数値の板の余白を取る。背の高い機体だけ注視点を上げて少し引く。
+    const tall = Math.max(0, this.modelHeight - 46);
+    const fit = Math.max(1 + tall / 275, 1.1 / this.camera.aspect);
     this.camera.position.set(0, 120 * fit, 255 * fit);
-    this.camera.lookAt(0, -8, 0);
+    this.camera.lookAt(0, -6 + tall * 0.67, 0);
     this.camera.updateProjectionMatrix();
   }
 
@@ -155,6 +157,8 @@ export class ShowroomView {
   }
 
   dispose(): void {
-    this.renderer.dispose();
+    for (const mt of disposeTree(this.scene, this.trash)) mt.dispose();
+    this.trash.length = 0;
+    this.cleanup();
   }
 }
