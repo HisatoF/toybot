@@ -212,10 +212,10 @@ const ART: Record<TipId, Art> = {
     `<rect class="tprop2" x="74" y="50" width="30" height="18" rx="7"/>` +
     mach(44, 84, 0, 14, 'a', 'dim') +
     line(48, 62, 62, 34, 'tl') +
-    arrow(62, 34, 132, 44, 'tarr glow') +
-    mach(206, 84, 180, 14, 'b') +
-    `<g class="tclock">${statIconAt('cd', 126, 86, 26)}</g>` +
-    txt(160, 108, f.sec(R().stall!.after), 'tt big glow', 'start'),
+    arrow(62, 34, 150, 44, 'tarr glow') +
+    mach(206, 52, 180, 14, 'b') +
+    `<g class="tclock">${statIconAt('cd', 122, 98, 26)}</g>` +
+    txt(156, 120, f.sec(R().stall!.after), 'tt big glow', 'start'),
   // 上から見て、当てはまる 1 枚
   order: () => {
     const max = R().maxChips;
