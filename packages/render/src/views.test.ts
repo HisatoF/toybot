@@ -66,6 +66,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('画面を回転しても頭上の座標と音の左右は同じ投影を使い、描画中に画面の寸法を読み直さない', () => {
+  const view = new BattleView({} as HTMLCanvasElement, { pixelRatio: 2 });
+  view.camera.position.set(0, 0, 500);
+  view.camera.updateMatrixWorld();
+  for (const [w, h] of [
+    [1024, 768],
+    [768, 1024],
+  ]) {
+    view.resize(w, h);
+    expect(view.project(300, 300)).toEqual({ x: w / 2, y: h / 2 });
+    const x = view.project(380, 300).x;
+    expect(x).toBeGreaterThan(w / 2);
+    expect(view.screenX(380, 300)).toBeCloseTo((x / w) * 2 - 1);
+  }
+  // 画面幅 960、CSS zoom 0.75 のときは HUD の座標系が幅 1280。
+  let reads = 0;
+  Object.defineProperties(view.renderer.domElement, {
+    clientWidth: { get: () => (++reads, 1280) },
+    clientHeight: { get: () => (++reads, 800) },
+  });
+  view.resize(960, 600);
+  expect(view.project(300, 300)).toEqual({ x: 640, y: 400 });
+  expect(view.project(300, 300)).toEqual({ x: 640, y: 400 });
+  expect(reads).toBe(2);
+  view.dispose();
+});
+
 it('チーム戦から1対1に切り替えると、カメラと演出は新しい試合の機体と出来事だけを見る', () => {
   const aim = vi.spyOn(RelayCam.prototype, 'aim');
   const fx = vi.spyOn(director, 'drawEffects');

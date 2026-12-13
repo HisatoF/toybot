@@ -409,8 +409,7 @@ export class BattleScreen {
     if (now <= this.heard) return;
     const span = now - this.heard;
     this.heard = now;
-    const w = Math.max(1, this.canvas.clientWidth);
-    const pan = (x: number, y: number) => (this.view.project(x, y).x / w) * 1.2 - 0.6;
+    const pan = (x: number, y: number) => this.view.screenX(x, y) * 0.6;
     this.audio.listen(now - span, now, this.view.eventsAround(now, span), this.speed > 1, pan);
   }
 

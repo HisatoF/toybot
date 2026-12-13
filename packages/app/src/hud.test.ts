@@ -1,10 +1,95 @@
-import { describe, expect, it } from 'vitest';
-import { FX_COLOR, SPECIAL_LOOKS } from '@toybot/render';
-import { hudFocus, specialPop } from './hud';
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
+import { FX_COLOR, SPECIAL_LOOKS, type BattleView } from '@toybot/render';
+import { Hud, hudFocus, specialPop } from './hud';
 import { belowBand, clearClock, tagSide, unstack, placeHeads, type Head } from './hud-layout';
 import { DamageLabels } from './hud-damage';
 import { elapsed, playAction } from './hud-playback';
 import { specialName } from './special-text';
+
+it('コマ間では耐久と行動の表示を使い回し、頭上と命中の数字はカメラに合わせて動かす', () => {
+  const nodes: HTMLElement[] = [];
+  const make = () => {
+    const attrs = new Map<string, string>();
+    const node = {
+      classList: { toggle: vi.fn() },
+      style: { setProperty: vi.fn() },
+      firstElementChild: {},
+      hidden: false,
+      textContent: '',
+      clientWidth: 1000,
+      clientHeight: 600,
+      offsetLeft: 0,
+      offsetTop: 0,
+      offsetHeight: 24,
+      offsetWidth: 92,
+      appendChild() {},
+      replaceChildren() {},
+      setAttribute: attrs.set.bind(attrs),
+      getAttribute: attrs.get.bind(attrs),
+    } as unknown as HTMLElement;
+    nodes.push(node);
+    return node;
+  };
+  const get = (cls: string) => nodes.find((n) => n.className === cls)!;
+  vi.stubGlobal('document', { createElement: make });
+  vi.stubGlobal('window', {});
+  try {
+    let offset = 0;
+    const view = {
+      overhead: (k: number) => ({ x: 200 + 500 * k + offset, y: 220 }),
+      eventsAround: (pos: number) =>
+        pos < 1 ? [] : [{ e: { f: 1, from: 0, tx: 330, ty: 330, hit: true, dmg: 10 }, age: (pos - 1) / 36 }],
+      project: (x: number, y: number) => ({ x: x + offset, y }),
+    } as unknown as BattleView;
+    const frames = [0, 1, 2].map((i) => ({
+      a: [200, 200, 100, i ? 'approach' : 'hold'],
+      b: [700, 200, i ? 90 : 100],
+      m: [],
+      tu: [],
+      bo: [],
+      cf: [],
+      pr: [],
+      mg: [],
+    }));
+    const hud = new Hud(make(), make());
+    hud.load({ builds: [DEFAULT_BUILD, DEFAULT_BUILD], maxHp: [100, 100], actions: GAME_DATA.actions, mine: true });
+    const draw = (pos: number, post = 0) => hud.update(view, frames, pos, post);
+    draw(1);
+    const head = get('over a'),
+      tag = get('tag'),
+      pop = get('pop'),
+      telop = get('telop first a');
+    expect(tag.hidden).toBe(false);
+    expect(pop.textContent).toBe('-10');
+    const writes = vi.fn();
+    for (const node of [tag, pop, telop]) {
+      const text = node.textContent;
+      Object.defineProperty(node, 'textContent', { get: () => text, set: writes });
+    }
+    const before = [head.style.transform, pop.style.transform];
+    vi.mocked(head.classList.toggle).mockClear();
+    offset = 8;
+    draw(1.5);
+    expect(head.classList.toggle).not.toHaveBeenCalled();
+    expect(head.style.transform).not.toBe(before[0]);
+    expect(pop.style.transform).not.toBe(before[1]);
+    draw(2);
+    expect(writes).not.toHaveBeenCalled();
+    draw(2, 0.1);
+    expect(tag.hidden && telop.hidden).toBe(true);
+    draw(2);
+    expect(tag.hidden || telop.hidden).toBe(false);
+    draw(0);
+    expect(tag.hidden && pop.hidden && telop.hidden).toBe(true);
+    offset = 0;
+    draw(1);
+    expect([head.style.transform, pop.style.transform]).toEqual(before);
+    expect(pop.hidden).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 it('再生バーの先頭と途中はコマの時刻、末尾ではリザルトと同じ決着時刻になる', () => {
   const end = 607,

@@ -93,6 +93,7 @@ export class BattleView {
   /** 近接の武器の振りの並び（melee-track.ts。動きのある近接でなければ null） */
   private arms: (ArmTrack | null)[] = [];
   private tmp = new THREE.Vector3();
+  private readonly viewport = new THREE.Vector2();
   private cam = new RelayCam();
   private lights = buildLights();
 
@@ -179,6 +180,10 @@ export class BattleView {
 
   resize(width: number, height: number): void {
     this.renderer.setSize(width, height, false);
+    // HUD を書き換える途中で命中の数字ごとに CSS のレイアウトを測り直さない。
+    // getBoundingClientRect の寸法には CSS zoom が掛かる。札の基準は倍率を掛ける前の大きさ。
+    const el = this.renderer.domElement;
+    this.viewport.set(el.clientWidth || Math.round(width), el.clientHeight || Math.round(height));
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
@@ -186,8 +191,12 @@ export class BattleView {
   /** 場の座標（x, y）と高さを、canvas の CSS ピクセルに移す（名前・数字の重ね表示に使う） */
   project(x: number, y: number, h = 0): { x: number; y: number } {
     const v = this.tmp.set(x - 300, h, y - 300).project(this.camera);
-    const el = this.renderer.domElement;
-    return { x: ((v.x + 1) / 2) * el.clientWidth, y: ((1 - v.y) / 2) * el.clientHeight };
+    return { x: ((v.x + 1) / 2) * this.viewport.x, y: ((1 - v.y) / 2) * this.viewport.y };
+  }
+
+  /** 効果音の左右に使う画面内の横位置。中央が 0、右端が 1。 */
+  screenX(x: number, y: number): number {
+    return this.tmp.set(x - 300, 0, y - 300).project(this.camera).x;
   }
 
   /** 頭上の札は車体の奥に置き、背の高いマシンでも塗装とオーラを隠さない。 */
