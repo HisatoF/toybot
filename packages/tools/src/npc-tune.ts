@@ -6,7 +6,7 @@
  * 弱すぎる NPC を組み方で引き上げるための道具（尖った NPC を数字で削らない、ADR-168）。SWING_RULES は swing と同じ。
  */
 import { GAME_DATA, NPCS } from '@toybot/data';
-import { sim, stats } from '@toybot/engine';
+import { actUsable, sim, stats } from '@toybot/engine';
 import type { ActionKey, Build, Chip, GameData, Role } from '@toybot/types';
 import { isWorker, pool } from './pool';
 
@@ -33,32 +33,22 @@ const ACTS: Record<Role, ActionKey[]> = {
   df: ['dodge', 'guard'],
 };
 
-/** その構成で使える行動か（パーツが要る行動は、持っているときだけ試す） */
-function can(b: Build, act: ActionKey): boolean {
-  const p = stats(D, b).p;
-  if (act === 'lunge') return !!p.main.melee;
-  if (act === 'place') return !!p.device.act;
-  if (act === 'dodge') return !!p.legs.dodgeCd;
-  if (act === 'guard') return !!p.defense.guard;
-  if (act === 'sub') return !!p.sub.range && !p.sub.noAuto;
-  if (act === 'finish') return !!p.sub.perChain;
-  return true;
-}
-
 interface Variant {
   label: string;
   b: Build;
 }
 function variants(b: Build): Variant[] {
+  const { acts } = stats(D, b);
+  const total = b.chips.mv.length + b.chips.at.length + b.chips.df.length;
   const out: Variant[] = [{ label: '今のまま', b }];
   for (const role of ['mv', 'at', 'df'] as Role[]) {
     b.chips[role].forEach((c, k) => {
       const list = b.chips[role].filter((_, x) => x !== k);
       out.push({ label: `外す ${role}:${c.if}→${c.do}`, b: { ...b, chips: { ...b.chips, [role]: list } } });
     });
-    if (b.chips[role].length >= 6) continue;
+    if (total >= D.rules.maxChips) continue;
     for (const act of ACTS[role])
-      if (can(b, act))
+      if (actUsable(D, act, acts))
         for (const c of CONDS) {
           const chip: Chip = { if: c, do: act };
           out.push({
