@@ -86,6 +86,11 @@ export const TIPS = {
     ja: '作戦チップは役割（移動・攻撃・防御）ごとに上から見て、条件に合った 1 枚が選ばれる。|チップは合計 {max} まで。',
     en: 'For each role (move, attack, defend), chips are checked top to bottom and the first match is used.|Up to {max} in total.',
   },
+  tipStallT: { ja: '待ち続けることはできない', en: 'No waiting it out' },
+  tipStallB: {
+    ja: 'どのマシンにも {after} 傷が入らないと、{acts} は選べなくなる。|作戦は次のチップへ進み、無ければ「{then}」になる。傷が入れば、また選べる。',
+    en: 'If no machine takes damage for {after}, these can’t be picked: {acts}.|Tactics move on to the next chip, or to “{then}” if none fits. Once someone is hurt, they work again.',
+  },
   tipReadChipT: { ja: '読むチップは最初から使える', en: 'Read chips are yours from the start' },
   tipReadChipB: {
     ja: '相手の溜め・回避の直後・攻撃の直後を見る条件は {n} 種類。|作戦の「もし◯◯なら」でいつでも選べる。店で買うのは特殊チップ。',

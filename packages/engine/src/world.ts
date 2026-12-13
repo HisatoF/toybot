@@ -73,6 +73,9 @@ export interface World {
   pace: PaceRule;
   /** 試合の流れを読む条件の線（rules.situ に既定の値を重ねたもの、ADR-187） */
   situ: SituRule;
+  /** しびれを切らす決まり（rules.stall）と、最後にどれかのマシンへ傷が入った時刻。無しなら今までどおり */
+  stall: import('@toybot/types').StallRule | null;
+  hurtAt: number;
   /** チーム向けの条件と狙いの線（rules.team に既定の値を重ねたもの、ADR-201） */
   teamRule: import('@toybot/types').TeamRule;
   /** 跳び込み・物陰越しの締め（rules.leap・rules.lob、ADR-144） */

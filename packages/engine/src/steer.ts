@@ -2,7 +2,7 @@
 // 何をするかの判断は think.ts、どう動くかはここ
 import type { ActionKey, Obstacle } from '@toybot/types';
 import { clamp } from './geometry';
-import { navDir } from './nav';
+import { bodyBlocked, navDir } from './nav';
 import { backAng } from './facing';
 import { losOK } from './queries';
 import type { Machine } from './state';
@@ -38,6 +38,16 @@ export function handAct(hand: readonly [number, number], ux: number, uy: number)
   return f > 0.5 ? 'approach' : f < -0.5 ? 'retreat' : 'strafe';
 }
 
+/**
+ * 撃ち筋が通るか。rules.motion.clearShot があれば、見通しの線ではなく「弾の太さ＋その幅」の帯で見る
+ * （線は通るのに弾が柱の角に当たる所で、撃ち合ったまま当たらないのを減らす）。無ければ見通しの線だけ
+ */
+export function laneClear(ctx: World, me: Machine, en: Machine): boolean {
+  const c = ctx.motion.clearShot;
+  if (c == null) return losOK(ctx, me, en);
+  return !bodyBlocked(me.x, me.y, en.x, en.y, ctx.solid, (me.s.p.main.sh?.size ?? 0) + c);
+}
+
 /** 作戦の移動（詰める・離れる・回り込む・保つ・隠れる）が向かいたい向き。長さは 1 以下 */
 export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: number, uy: number): [number, number] {
   const { obs, motion: MO } = ctx,
@@ -69,7 +79,7 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     (mv === 'keep' || mv === 'strafe') &&
     MO.flank &&
     !(w.beam || w.curve || w.bounce || w.radius) &&
-    !losOK(ctx, me, en)
+    !laneClear(ctx, me, en)
   ) {
     if (MO.detour) return navDir(ctx, me, en.x, en.y, ux, uy);
     const k = d > w.range * 0.6 ? MO.flank : 0;

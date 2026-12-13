@@ -9,7 +9,7 @@
 import { GAME_DATA } from '@toybot/data';
 import { MATCH_SEC } from '@toybot/engine';
 import type { ShrinkRule } from '@toybot/types';
-import { stageName, t, type UiKey } from './i18n';
+import { actionName, stageName, t, type UiKey } from './i18n';
 
 /**
  * 分類（左の一覧の開閉する見出し）。遊ぶ人が引く入口で分ける（hisato「カテゴリ(戦闘, ステータスみたいな)ごとに整理」）:
@@ -30,7 +30,7 @@ export const TIP_ORDER: Record<TipCat, TipId[]> = {
   battle: ['facing', 'read', 'arc', 'pin', 'crit', 'back', 'burn', 'time'],
   stats: ['size', 'turn', 'armor', 'load'],
   stage: ['shrink', 'ring', 'cover'],
-  tactics: ['order', 'readChip', 'charge'],
+  tactics: ['order', 'stall', 'readChip', 'charge'],
   parts: ['fit', 'combo', 'special'],
   play: ['scout', 'hand', 'free'],
 };
@@ -50,6 +50,7 @@ export type TipId =
   | 'ring'
   | 'cover'
   | 'order'
+  | 'stall'
   | 'readChip'
   | 'charge'
   | 'load'
@@ -253,6 +254,20 @@ export const TIPS_LIST: Tip[] = [
     vals: (f) => ({ max: f.count(R().maxChips) }),
     key: 'max',
     see: ['readChip'],
+  },
+  {
+    id: 'stall',
+    cat: 'tactics',
+    title: 'tipStallT',
+    body: 'tipStallB',
+    vals: (f) => {
+      const st = R().stall!,
+        name = (a: string) => actionName(a, GAME_DATA.actions[a]?.name ?? a);
+      return { after: f.sec(st.after), acts: st.acts.map(name).join(f === FMT.en ? ', ' : '・'), then: name(st.then) };
+    },
+    key: 'after',
+    on: () => !!R().stall,
+    see: ['order', 'cover'],
   },
   {
     id: 'readChip',

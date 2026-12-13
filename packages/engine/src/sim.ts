@@ -231,6 +231,8 @@ export function createBattle(
     pace: data.rules.pace,
     situ: { ...SITU_DEFAULT, ...data.rules.situ },
     teamRule: { ...TEAM_DEFAULT, ...data.rules.team },
+    stall: data.rules.stall ?? null,
+    hurtAt: 0,
     leap: data.rules.leap,
     lob: data.rules.lob,
     crit: data.rules.crit ?? null,
