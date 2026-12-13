@@ -271,9 +271,6 @@ button.pill.on {
     inset 0 -3px var(--a),
     0 2px var(--fill-3);
 }
-#garageScr:not(.shopping) #gtabs button.on svg {
-  color: var(--a);
-}
 .tabs {
   display: flex;
   gap: 6px;

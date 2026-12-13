@@ -141,8 +141,13 @@
   font-size: var(--fs-3xl);
   padding: var(--sp-2) 0 0 var(--sp-3);
 }
-.hname svg {
-  color: var(--a-fg);
+.hname .ui-icon {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+}
+.htile:disabled .hname .ui-icon {
+  filter: grayscale(0.75);
 }
 .hname .n {
   font-size: var(--fs-xs);

@@ -14,6 +14,7 @@ import type { AimChip, Build, ChipSet, Role } from '@toybot/types';
 import { ROLES } from '@toybot/types';
 import { GAME_DATA, PRESETS, presetChips } from '@toybot/data';
 import { stats } from '@toybot/engine';
+import { tabIcon } from './garage-tabs';
 import { chipLanes } from './chip-cards';
 import { actionName, condName, getLang, presetText, t } from './i18n';
 import { usesRead } from './guide';
@@ -43,8 +44,6 @@ let pane: 'tactics' | 'special' = 'tactics';
 export function showTactics(): void {
   pane = 'tactics';
 }
-const CHIP_ICON =
-  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>';
 /** 「パーツが足りない見本」を開いたままにするか（画面を描き直しても閉じないように） */
 let moreOpen = false;
 
@@ -80,7 +79,7 @@ function paneBar(b: Build, shop: ShopAccess, refresh: () => void): HTMLElement {
     return btn;
   };
   const ic = h('span', 'picon');
-  ic.innerHTML = CHIP_ICON;
+  ic.innerHTML = tabIcon('chips');
   const cur = presetOf(b.chips);
   const sp = specialSlot(b, shop);
   bar.append(

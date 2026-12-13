@@ -12,6 +12,7 @@
  */
 import { t, type UiKey } from './i18n';
 import { h } from './dom';
+import { CUP, FLAG, iconSvg } from './ui-icons';
 
 export type Dest = 'play' | 'garage' | 'shop' | 'versus' | 'watch' | 'run' | 'team';
 export const DESTS: Dest[] = ['play', 'garage', 'shop'];
@@ -26,21 +27,61 @@ export const DEST_LABEL: Record<Dest, UiKey> = {
   run: 'navRun',
   team: 'navTeam',
 };
-/** 線の絵（文字より先に目に入る、ADR-102 の 1） */
-const ICON: Record<Dest | 'back', string> = {
-  garage: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-6h10v6"/>',
-  shop: '<path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
-  play: '<path d="M4 4l7 7M4 4h4M4 4v4M20 4l-7 7M20 4h-4M20 4v4"/><path d="M9 15l-4 4M15 15l4 4"/>',
-  // リーグ戦: 優勝のカップ
-  versus:
-    '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4"/><path d="M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8 20h8"/>',
-  watch: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  run: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4 2.5 4H5"/>',
-  team: '<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M14.5 15.3c.8-.2 1.6-.3 2.5-.3 2.8 0 5 1.6 5 4.5"/>',
-  back: '<path d="M15 5l-7 7 7 7"/>',
-};
-export const navIcon = (d: Dest | 'back', size = 18) =>
-  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[d]}</svg>`;
+/** ホームの札・行き先の見出し・結果からの近道に、同じ目印を付ける。 */
+const ICON = {
+  // 三角屋根の下に、正面を向いたマシン。
+  garage: `<g stroke="var(--ink)">
+    <path fill="var(--paper)" d="M3 9v11h18V9l-9-5z"/>
+    <path fill="var(--a)" d="M1.5 8 12 2l10.5 6-1.4 2.8L12 5.7l-9.1 5.1z"/>
+    <path fill="var(--trait)" d="m7.5 15 1-4h7l1 4"/>
+    <path stroke-width="3" d="M7.5 19v2m9-2v2"/>
+    <rect x="5.5" y="14" width="13" height="5" rx="2" fill="var(--a)"/>
+    <path d="M8.5 16.5h.2m6.6 0h.2"/>
+  </g>`,
+  // 店の画面と同じ赤白の日よけ。軒先の下は陳列窓と入口。
+  shop: `<g stroke="var(--ink)">
+    <path fill="var(--awning-2)" d="M3.5 9h17v12h-17z"/>
+    <path fill="var(--wood-deep)" d="M14 21v-7h4v7"/>
+    <path fill="var(--a)" d="M3.5 10H11v7H3.5"/>
+    <path fill="var(--awning)" d="M2 9.5 4.5 3h15L22 9.5a3.3 3.3 0 0 1-6.6 0 3.4 3.4 0 0 1-6.8 0A3.3 3.3 0 0 1 2 9.5Z"/>
+    <path fill="var(--awning-2)" d="M8.6 9.5 9.5 3h5l.9 6.5a3.4 3.4 0 0 1-6.8 0Z"/>
+  </g>`,
+  // 2 色のアリーナを、タイトルと同じ稲妻で分ける。
+  play: `<g stroke="var(--ink)">
+    <circle cx="12" cy="12" r="9.6" fill="var(--a)"/>
+    <path fill="var(--b)" d="M14 2.61a9.6 9.6 0 0 1-4 18.78Z"/>
+    <path fill="var(--paper)" d="M15 1.5 6.5 14h5l-2 8.5L18 10h-5z"/>
+  </g>`,
+  versus: CUP,
+  free: `<g stroke="var(--ink)">
+    <path fill="var(--trait)" d="M8 5h8q4 0 5 5l1 6c.5 3.4-2.4 4.4-4.3 2.5L15 16H9l-2.7 2.5C4.4 20.4 1.5 19.4 2 16l1-6q1-5 5-5Z"/>
+    <path d="M5.5 11h5M8 8.5v5"/>
+    <circle cx="17.5" cy="9.5" r="1.6" fill="var(--b)" stroke-width="1.3"/>
+    <circle cx="14.5" cy="12.5" r="1.4" fill="var(--paper)" stroke-width="1.3"/>
+  </g>`,
+  watch: `<g stroke="var(--ink)">
+    <path fill="var(--paper)" d="M2 14 5 5h5l1 3h2l1-3h5l3 9-5 2H7z"/>
+    <circle cx="6.5" cy="15" r="4.7" fill="var(--a)"/>
+    <circle cx="17.5" cy="15" r="4.7" fill="var(--a)"/>
+    <path stroke="var(--white)" stroke-width="1.6" d="m5 14.5 1-1m10 1 1-1"/>
+  </g>`,
+  run: FLAG,
+  team: `<g stroke="var(--ink)">
+    <path d="M16 4V2M8 10V8"/>
+    <rect x="10" y="4" width="12" height="11" rx="3" fill="var(--trait)"/>
+    <path d="M14 8v1m4-1v1"/>
+    <rect x="2" y="10" width="13" height="11" rx="3" fill="var(--a)"/>
+    <path d="M6.5 14.5v2m4-2v2" stroke-width="2.3"/>
+  </g>`,
+  predict: `<g stroke="var(--ink)">
+    <path fill="var(--pt-deep)" d="M2 12v3l10 7 10-7v-3"/>
+    <path fill="var(--pt)" d="M2 12 12 2l10 10-10 7Z"/>
+    <path d="M9.6 9a2.5 2.5 0 1 1 4 2L12 12m0 3h0"/>
+  </g>`,
+  back: '<path d="M20 12H4m7-7-7 7 7 7" stroke-width="2.5"/>',
+} satisfies Record<Dest | 'free' | 'predict' | 'back', string>;
+
+export const navIcon = (d: keyof typeof ICON, size = 18) => iconSvg(ICON[d], size);
 
 /** 行き先の画面の見出し（左側）: 戻るボタンと、画面の絵と名前。「対戦」の中の画面は、戻る先が「対戦」 */
 export function renderHead(
@@ -56,7 +97,7 @@ export function renderHead(
   b.title = `${t(backLabel)} (Esc)`;
   b.onclick = back;
   const title = h('h2', 'stitle');
-  title.innerHTML = navIcon(cur, 24);
+  title.innerHTML = navIcon(cur, 28);
   title.append(h('span', '', t(DEST_LABEL[cur])));
   el.replaceChildren(b, title);
 }

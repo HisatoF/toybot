@@ -7,8 +7,8 @@
 import { GAME_DATA } from '@toybot/data';
 import type { ShopAccess } from './shop-access';
 import { isSeen, markSeen } from './list-prefs';
-import { t, type UiKey } from './i18n';
-import { h } from './dom';
+import type { UiKey } from './i18n';
+import { categoryButton } from './garage-tabs';
 
 export type ShopTab = 'chassis' | 'arms' | 'cond';
 export const SHOP_TABS: [ShopTab, UiKey][] = [
@@ -60,10 +60,7 @@ export function leaveShop(shop: ShopAccess): void {
 
 /** 店の下の段: 棚の切り替え（ガレージのタブと同じ形） */
 export function shopTabs(cur: ShopTab, onTab: (k: ShopTab) => void): HTMLElement[] {
-  return SHOP_TABS.map(([k, label], n) => {
-    const b = h('button', k === cur ? 'on' : '', t(label)) as HTMLButtonElement;
-    b.title = `${t(label)} (${n + 1})`;
-    b.onclick = () => onTab(k);
-    return b;
-  });
+  return SHOP_TABS.map(([k, label], n) =>
+    categoryButton(k === 'cond' ? 'chips' : k, label, k === cur, n, () => onTab(k)),
+  );
 }

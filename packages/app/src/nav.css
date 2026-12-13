@@ -59,12 +59,13 @@
   font-weight: 900;
   white-space: nowrap;
 }
-.stitle svg {
-  color: var(--a-fg);
+.stitle .ui-icon {
+  flex: none;
 }
 
 /* 見出しの下の段: その画面の中のタブ（押す札の形）。幅いっぱいに等分して位置を揃える */
 .gsub {
+  container-type: inline-size;
   padding: 10px 14px 4px;
 }
 .gsub .tabs {
