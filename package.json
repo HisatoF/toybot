@@ -30,6 +30,7 @@
     "arms": "tsx packages/tools/src/arms.ts",
     "loops": "tsx packages/tools/src/loops.ts",
     "swing": "tsx packages/tools/src/swing.ts",
+    "stall": "tsx packages/tools/src/stall.ts",
     "reads": "tsx packages/tools/src/reads.ts",
     "tempo": "tsx packages/tools/src/tempo.ts",
     "npc:tune": "tsx packages/tools/src/npc-tune.ts",
