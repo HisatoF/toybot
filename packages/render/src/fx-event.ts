@@ -2,6 +2,7 @@ import type { Camera } from 'three';
 import type { Build, FrameRecord } from '@toybot/types';
 import type { MachineSnapshot } from '@toybot/record';
 import type { Effects } from './fx';
+import type { ArmTrack } from './melee-track';
 import type { VehicleRig } from './vehicle';
 
 /** 演出（fx-director・fx-quirks）が読む出来事の項目。記録の BattleEvent のうち、絵に使う物だけ */
@@ -47,6 +48,10 @@ export type FxEvent = {
   rad: number;
 };
 
+/** 読み（盾で受けた・読み勝ち）の紫と、クリティカル（装甲を抜いた深い当たり）の朱 */
+export const READ = '#9B8CFF',
+  CRIT = '#FF8A5C';
+
 /** 演出に渡すもの（view.ts が持っている再生の状態） */
 export interface FxScene {
   fx: Effects;
@@ -59,6 +64,8 @@ export interface FxScene {
   head: number[][];
   /** f フレーム目の出来事 */
   evAt: FxEvent[][];
+  /** 近接の武器の振りの並びと、いまの姿（melee-track.ts。動きのある近接でないマシンは null） */
+  arms: (ArmTrack | null)[];
   snaps: MachineSnapshot[];
   /** 全フレームの車体の記録（読み済み。snapAt[陣営][フレーム]）。毎フレーム読み直さない */
   snapAt: MachineSnapshot[][];

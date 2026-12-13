@@ -8,6 +8,8 @@ export type { Match, ViewOptions } from './view';
 export { ShowroomView } from './showroom';
 export { PortraitMaker } from './portrait';
 export { buildVehicle } from './vehicle';
+export { armTrack } from './melee-track';
+export { meleeMove } from './melee-move';
 export type { VehicleRig } from './vehicle';
 export { SIDE } from './look';
 export { debugView } from './fall';
