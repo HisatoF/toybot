@@ -63,6 +63,15 @@
   justify-content: space-between;
   margin-bottom: 8px;
 }
+.sethead h2,
+.setclose {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.setclose {
+  min-height: var(--control-h);
+}
 .sethead h2 {
   margin: 0;
   font-size: var(--fs-3xl);

@@ -32,6 +32,7 @@ describe('試合の次の一手', () => {
     const coach = { text: '作戦', btn: { label: t('coachFix'), run: fix } };
     const actions = resultActions({ ...league, win: 1, coach }, leave, replay, again);
     expect(actions.map((a) => a.key)).toEqual(['replay', 'again', 'next', 'fix']);
+    expect(actions.map((a) => a.icon ?? a.key)).toEqual(['replay', 'retry', 'garage', 'fix']);
     expect(fix).not.toHaveBeenCalled();
     actions.at(-1)!.run();
     expect(fix).toHaveBeenCalledOnce();
@@ -51,6 +52,7 @@ describe('試合の次の一手', () => {
     for (const mine of [true, false]) {
       const actions = resultActions({ mine, win: 1, back: '大会へ' }, leave, replay, again);
       expect(actions.map((a) => a.label)).toEqual([t('replay'), '大会へ']);
+      expect(actions.at(-1)?.icon).not.toBe('garage');
       expect(actions.at(-1)?.run).toBe(leave);
     }
     expect(resultActions({ mine: false, win: 0 }, leave, replay, again).map((a) => a.label)).toEqual([

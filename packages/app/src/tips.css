@@ -41,13 +41,12 @@
   font-size: var(--fs-2xl);
   font-weight: 900;
 }
-.tiphead h2 svg {
-  color: var(--a-fg);
-}
 .tipclose {
-  font-size: var(--fs-xl);
-  line-height: 1;
-  padding: 6px 12px;
+  display: grid;
+  place-items: center;
+  min-width: var(--control-h);
+  min-height: var(--control-h);
+  padding: var(--sp-2);
 }
 .tipmain {
   flex: 1;

@@ -10,6 +10,8 @@ import type { CoachView } from './coach';
 import { portrait } from './menu-panels';
 import { tuningNotes, type EditTarget } from './result-tuning';
 import { h } from './dom';
+import { navIcon } from './nav';
+import { functionIcon, type FunctionIcon } from './function-icons';
 
 /** 1台ぶんの成績（エンジンの結果から作る） */
 export interface SideStats {
@@ -56,7 +58,7 @@ export interface ResultInfo {
 
 interface ResultAction {
   key: 'next' | 'replay' | 'again' | 'fix';
-  icon?: 'fix' | 'retry';
+  icon?: 'garage' | 'retry';
   label: string;
   run: () => void;
 }
@@ -71,7 +73,7 @@ export function resultActions(
   const actions: ResultAction[] = [{ key: 'replay', label: t('replay'), run: onReplay }];
   let main: ResultAction = {
     key: 'next',
-    icon: r.mine && !r.back ? 'fix' : undefined,
+    icon: r.mine && !r.back ? 'garage' : undefined,
     label: r.back ?? (r.mine ? t('rebuild') : t('next')),
     run: onNext,
   };
@@ -95,21 +97,10 @@ export function resultActions(
   return [...actions, main];
 }
 
-/** 結果の印と手元のボタンに添える線画。プレイヤー名などの文字列は本文の要素にだけ入れる。 */
-const marks = {
-  win: 'M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v1a6 6 0 0 0 5 6m11-7h4v1a6 6 0 0 1-5 6M12 14v4m-4 3h8m-6-3h4l2 3H8z',
-  finish: 'M5 21V4m0 1c6-6 9 4 15-1v10c-6 5-9-5-15 1m5-11v9m5-7v9M5 10c6-6 9 4 15-1',
-  draw: 'M3 8h18M3 16h18',
-  replay: 'M5 5v14M10 5l10 7-10 7z',
-  next: 'M4 12h16m-6-6 6 6-6 6',
-  again: 'm5 5 7 7-7 7m8-14 7 7-7 7',
-  retry: 'M4 10a8 8 0 1 1 2 7M4 4v6h6',
-  fix: 'M21 12a6 6 0 0 1-7 3l-6 6a3 3 0 0 1-4-4l6-6a6 6 0 0 1 8-8l-4 4 3 3 4-4q1 3 0 6Z',
-};
-function mark(key: keyof typeof marks) {
+/** ガレージの入口はホームと同じ印。コーチの「付けて再戦」はスパナで区別する。 */
+function mark(key: FunctionIcon | 'garage') {
   const span = h('span', 'rmark');
-  span.setAttribute('aria-hidden', 'true');
-  span.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${marks[key]}"/></svg>`;
+  span.innerHTML = key === 'garage' ? navIcon('garage', 20) : functionIcon(key);
   return span;
 }
 

@@ -24,6 +24,7 @@ import {
 } from './tips';
 import { tipArt } from './tips-art';
 import { h } from './dom';
+import { functionIcon } from './function-icons';
 
 const fmt = () => FMT[getLang()];
 const vals = (tip: Tip) => tip.vals?.(fmt()) ?? {};
@@ -64,9 +65,7 @@ function saveOpen(s: Set<TipCat>): void {
   }
 }
 
-/** i のマーク（Lucide: info） */
-export const INFO_SVG =
-  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+export const INFO_SVG = functionIcon('tips');
 
 export class TipsPanel {
   private box = h('div', 'tipbox');
@@ -149,7 +148,8 @@ export class TipsPanel {
     const title = h('h2', '');
     title.innerHTML = INFO_SVG;
     title.append(h('span', '', t('navTips')));
-    const x = h('button', 'ghost tipclose', '×') as HTMLButtonElement;
+    const x = h('button', 'ghost tipclose');
+    x.innerHTML = functionIcon('close');
     x.title = x.ariaLabel = t('close');
     x.onclick = () => this.close();
     top.append(title, x);
