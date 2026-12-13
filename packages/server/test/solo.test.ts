@@ -52,6 +52,15 @@ const status = (f: () => unknown) => {
 };
 
 describe('一人遊びの確かめ（ADR-125・126）', () => {
+  it('チャフが弾を消す試合も、画面用に記録した結果をサーバーで再現できる', () => {
+    const a = npc('ピョンタ'),
+      b = npc('モクモク');
+    const input = { engineVersion: ENGINE_VERSION, a, b, stage: 'open', seed: 1 };
+    const recorded = sim(GAME_DATA, a, b, input.stage, input.seed, true);
+    expect(recorded.E.some((e) => e.kind === 'chaff')).toBe(true);
+    expect(verifyRecord(createRecord(input, recorded))).toEqual({ ok: true });
+  });
+
   it('リーグ戦は、リーグごとに決まったステージの記録だけを受け付ける（フリー対戦はどのステージでもよい）', () => {
     const { store, me, tickets } = setup();
     const opp = firstOpp();

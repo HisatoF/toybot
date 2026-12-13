@@ -112,8 +112,28 @@ export function box(w: number, h: number, d: number, m: THREE.Material): THREE.M
   mesh.castShadow = true;
   return mesh;
 }
-export function cyl(rt: number, rb: number, h: number, seg: number, m: THREE.Material): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+/** 同じ断面で接続する柱は、つなぎ目のふたを両側から省ける。 */
+export function cyl(
+  rt: number,
+  rb: number,
+  h: number,
+  seg: number,
+  m: THREE.Material,
+  caps: 'both' | 'top' | 'bottom' | 'none' = 'both',
+): THREE.Mesh {
+  const g = new THREE.CylinderGeometry(rt, rb, h, seg, 1, caps === 'none');
+  if (caps === 'top' || caps === 'bottom') {
+    // CylinderGeometry の材質の順は側面・上・下。bake は描画範囲を展開するので番号自体を除く。
+    const skip = caps === 'top' ? 2 : 1;
+    const indices = g.index!.array;
+    const faces: number[] = [];
+    for (const part of g.groups) {
+      if (part.materialIndex !== skip) faces.push(...indices.subarray(part.start, part.start + part.count));
+    }
+    g.clearGroups();
+    g.setIndex(faces);
+  }
+  const mesh = new THREE.Mesh(g, m);
   mesh.castShadow = true;
   return mesh;
 }
@@ -127,6 +147,13 @@ export function turned(
   material: THREE.Material,
 ): THREE.Mesh {
   const points = profile.map(([r, y]) => new THREE.Vector2(r * radius, y * length));
+  const mesh = new THREE.Mesh(turnedSurface(points, sides), material);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+/** 軸に接する輪郭の余分な面を省く。火花にも車体にも同じ処理を使う。 */
+export function turnedSurface(points: THREE.Vector2[], sides: number): THREE.LatheGeometry {
   const surface = new THREE.LatheGeometry(points, sides);
   // 端が回転軸に接すると、隣り合う列の頂点が重なる。面積のない三角形を結合前に省く。
   if (points[0].x === 0 || points.at(-1)!.x === 0) {
@@ -141,9 +168,7 @@ export function turned(
     }
     surface.setIndex(faces);
   }
-  const mesh = new THREE.Mesh(surface, material);
-  mesh.castShadow = true;
-  return mesh;
+  return surface;
 }
 
 /** 角を面取りした箱（おもちゃの成形品の角）。r は面取りの大きさ */
@@ -223,45 +248,58 @@ export function setupRenderer(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
 }
 
 /**
- * 同じ位置（と色）の頂点を1つにまとめ、三角形は番号で指す形にする（頂点の数と GPU のメモリを減らす）。
- * 位置と色が完全に同じ頂点だけをまとめるので、形は変わらない。面ごとの陰影（フラットシェーディング）は
- * 画素の位置から法線を出すので、頂点の法線は持たない。
- * 影を受ける形には使わない（影を調べる位置を法線の向きへずらす normalBias が、頂点の法線を使うため）。
- * 今は対戦場の動かない形だけに使う（bake の lean）。車体でも試したが、マットの縁の1画素の線で
- * 色がごくわずか（最大 5/255）に変わり、原因を特定できなかったので見送った
+ * 結合後の三角形を順番どおり番号で引く。位置・法線・色の全ビットが一致する頂点だけ共有する。
+ * 車体では法線を残し、面の境目・光沢・影を保つ。文字列のキーは組み立て時に大量に作らない。
+ * bake が渡すのは非インデックスの Float32 の3要素属性だけ。
  */
 function shareVertices(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  const pos = g.attributes.position.array as Float32Array;
-  const col = g.attributes.color ? (g.attributes.color.array as Float32Array) : null;
-  const n = pos.length / 3;
-  // 値そのもの（ビット列）で比べる
-  const pb = new Uint32Array(pos.buffer, pos.byteOffset, pos.length);
-  const cb = col ? new Uint32Array(col.buffer, col.byteOffset, col.length) : null;
-  const seen = new Map<string, number>();
+  // 新しい部品が別形式の属性を持つ場合は元の形で描く。
+  if (Object.values(g.attributes).some((a) => a.itemSize !== 3 || !(a.array instanceof Float32Array))) return g;
+  const names = Object.keys(g.attributes);
+  const arrays = names.map((k) => {
+    const a = g.attributes[k].array;
+    return new Uint32Array(a.buffer, a.byteOffset, a.length);
+  });
+  const pos = g.attributes.position;
+  const n = pos.count;
+  const slots = new Uint32Array(2 ** Math.ceil(Math.log2(2 * n)));
+  const mask = slots.length - 1;
   const index = new Uint32Array(n);
-  const outP = new Float32Array(pos.length),
-    outC = col ? new Float32Array(col.length) : null;
-  let m = 0;
+  let count = 0;
   for (let i = 0; i < n; i++) {
-    const a = i * 3;
-    const key = cb
-      ? `${pb[a]},${pb[a + 1]},${pb[a + 2]},${cb[a]},${cb[a + 1]},${cb[a + 2]}`
-      : `${pb[a]},${pb[a + 1]},${pb[a + 2]}`;
-    let id = seen.get(key);
-    if (id === undefined) {
-      id = m++;
-      seen.set(key, id);
-      outP.set(pos.subarray(a, a + 3), id * 3);
-      if (outC && col) outC.set(col.subarray(a, a + 3), id * 3);
+    const a = 3 * i;
+    let hash = 0;
+    for (const bits of arrays) {
+      hash = Math.imul(hash ^ bits[a], 31);
+      hash = Math.imul(hash ^ bits[a + 1], 31);
+      hash = Math.imul(hash ^ bits[a + 2], 31);
     }
-    index[i] = id;
+    let slot = (hash ^ (hash >>> 16)) & mask;
+    // 0 は空き。衝突したら次の枠で探す。
+    search: while (slots[slot]) {
+      const b = 3 * (slots[slot] - 1);
+      for (const bits of arrays) {
+        if (bits[a] !== bits[b] || bits[a + 1] !== bits[b + 1] || bits[a + 2] !== bits[b + 2]) {
+          slot = (slot + 1) & mask;
+          continue search;
+        }
+      }
+      break;
+    }
+    if (!slots[slot]) {
+      const b = 3 * count;
+      for (const bits of arrays) {
+        bits[b] = bits[a];
+        bits[b + 1] = bits[a + 1];
+        bits[b + 2] = bits[a + 2];
+      }
+      slots[slot] = ++count;
+    }
+    index[i] = slots[slot] - 1;
   }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(outP.slice(0, m * 3), 3));
-  if (outC) out.setAttribute('color', new THREE.BufferAttribute(outC.slice(0, m * 3), 3));
-  out.setIndex(new THREE.BufferAttribute(m > 65535 ? index : new Uint16Array(index), 1));
-  g.dispose();
-  return out;
+  for (const k of names) g.setAttribute(k, new THREE.BufferAttribute(g.attributes[k].array.slice(0, count * 3), 3));
+  g.setIndex(new THREE.BufferAttribute(count > 65535 ? index : new Uint16Array(index), 1));
+  return g;
 }
 
 /**
@@ -270,7 +308,7 @@ function shareVertices(g: THREE.BufferGeometry): THREE.BufferGeometry {
  * - 金属・光る物・塗り（1台ごとの材質）は材質ごとに1つ
  * - keep に入れた物とその中身（動かす部品）、InstancedMesh・線・透明な物・絵を貼った物はそのまま残す
  * - つやは「つやあり・つや消し」の2段に寄せる。oneRough を渡すと単色の物をそのつや1つにまとめる（車輪など小さな部品）
- * - lean を付けると、影を受けない形の頂点を共有する（shareVertices。対戦場の動かない形で使う）
+ * - lean を付けると、影を受けないフラットな面の法線も省く（対戦場の動かない形で使う）
  * - preserveMaterial は材質が同じ物だけをまとめる。可動物のつやを丸めずに残す
  * - 中身のなくなった入れ物は取り除く（毎フレームたどる物を減らす）
  */
@@ -292,10 +330,7 @@ export function bake(
   const inv = group.matrixWorld.clone().invert();
   const rel = new THREE.Matrix4();
   const tint = new THREE.Color();
-  const buckets = new Map<
-    string,
-    { geos: THREE.BufferGeometry[]; m: THREE.Material; cast: boolean; recv: boolean; flat: boolean }
-  >();
+  const buckets = new Map<string, { geos: THREE.BufferGeometry[]; m: THREE.Material; cast: boolean; recv: boolean }>();
   const gone: THREE.Mesh[] = [];
   const walk = (o: THREE.Object3D): void => {
     if (keep.includes(o)) return;
@@ -322,8 +357,7 @@ export function bake(
     const cast = oneRough !== undefined || o.castShadow;
     const key = `${vc !== undefined ? `vc${vc}` : m.uuid}|${cast ? 1 : 0}|${o.receiveShadow ? 1 : 0}`;
     let b = buckets.get(key);
-    if (!b)
-      buckets.set(key, (b = { geos: [], m: vc !== undefined ? vcMat(vc) : m, cast, recv: o.receiveShadow, flat }));
+    if (!b) buckets.set(key, (b = { geos: [], m: vc !== undefined ? vcMat(vc) : m, cast, recv: o.receiveShadow }));
     b.geos.push(g);
     gone.push(o);
   };
@@ -342,7 +376,7 @@ export function bake(
   for (const b of buckets.values()) {
     const merged = mergeGeometries(b.geos);
     for (const g of b.geos) g.dispose();
-    const mesh = new THREE.Mesh(b.flat ? shareVertices(merged) : merged, b.m);
+    const mesh = new THREE.Mesh(shareVertices(merged), b.m);
     mesh.castShadow = b.cast;
     mesh.receiveShadow = b.recv;
     // 焼き込んだ形は group から見て動かない

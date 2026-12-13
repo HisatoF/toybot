@@ -221,8 +221,27 @@
     color 0.15s;
 }
 .pcard .picon svg {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
+}
+/* 店の見本の角に、一覧に付く絵を小さく印刷する。 */
+.stiles .sart {
+  position: relative;
+}
+.sart.icon .ui-icon {
+  color: var(--fg);
+}
+.stiles .stmark {
+  position: absolute;
+  top: var(--sp-1);
+  left: var(--sp-1);
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--r-sm);
+  pointer-events: none;
 }
 .pcard.on .picon {
   background: var(--a);

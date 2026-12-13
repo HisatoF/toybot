@@ -27,7 +27,7 @@ import { guideScouted } from './guide';
 import { scoutCard } from './scout';
 import { starCount } from './star-board';
 import { leagueName, npcName, stageName, t } from './i18n';
-import { TAB_LABEL, tabIcon, type Tab } from './garage-tabs';
+import { GARAGE_TABS, garageTabs, type Tab } from './garage-tabs';
 import { h } from './dom';
 
 /** ガレージ（組む）と店（買う） */
@@ -120,7 +120,12 @@ export class GarageScreen {
   }
 
   set(patch: Partial<Build>): void {
-    this.build = { ...this.build, ...patch, paint: { ...this.build.paint!, ...(patch.paint ?? {}) } };
+    this.replaceBuild({ ...this.build, ...patch, paint: { ...this.build.paint!, ...(patch.paint ?? {}) } });
+  }
+
+  /** マシンの切り替えでは、狙いの札などの任意項目も含めて構成ごと入れ替える。 */
+  replaceBuild(build: Build): void {
+    this.build = build;
     this.onChange(this.build);
     this.onStand = null;
     this.view.setBuild(this.build, GAME_DATA.frames[this.build.frame].r);
@@ -175,18 +180,7 @@ export class GarageScreen {
       showTactics();
     }
     // タブ
-    this.tabs.replaceChildren(
-      ...(Object.keys(TAB_LABEL) as Tab[]).map((k, n) => {
-        const btn = h('button', k === this.tab ? 'on' : '');
-        btn.innerHTML = tabIcon(k);
-        btn.append(h('span', '', t(TAB_LABEL[k])));
-        btn.title = `${t(TAB_LABEL[k])} (${n + 1})`;
-        btn.setAttribute('aria-pressed', String(k === this.tab));
-        btn.setAttribute('aria-keyshortcuts', String(n + 1));
-        btn.onclick = () => this.setTab(k);
-        return btn;
-      }),
-    );
+    this.tabs.replaceChildren(...garageTabs(this.tab, (k) => this.setTab(k)));
     // 一覧
     if (this.tab === 'chassis') this.list.replaceChildren(...this.picker.chassis(chKey));
     else if (this.tab === 'arms') this.list.replaceChildren(...this.picker.arms());
@@ -281,6 +275,7 @@ export class GarageScreen {
     this.picker.closeDetail();
     this.render();
     this.list.scrollTop = 0;
+    this.tabs.querySelector<HTMLElement>('.on')?.focus({ preventScroll: true });
   }
 
   private setTab(k: Tab): void {
@@ -303,7 +298,7 @@ export class GarageScreen {
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
     if (n >= 0 && this.dest === 'shop') {
       if (SHOP_TABS[n]) this.setShopTab(SHOP_TABS[n][0]);
-    } else if (n >= 0) this.setTab((Object.keys(TAB_LABEL) as Tab[])[n]);
+    } else if (n >= 0) this.setTab(GARAGE_TABS[n]);
   }
 
   /** パッドの LB・RB: タブを1つ前・後ろへ（端から端へ回る） */
@@ -312,7 +307,7 @@ export class GarageScreen {
       const i = SHOP_TABS.findIndex(([k]) => k === this.shopTab);
       return this.setShopTab(SHOP_TABS[(i + d + SHOP_TABS.length) % SHOP_TABS.length][0]);
     }
-    const ks = Object.keys(TAB_LABEL) as Tab[];
+    const ks = GARAGE_TABS;
     this.setTab(ks[(ks.indexOf(this.tab) + d + ks.length) % ks.length]);
   }
 

@@ -13,7 +13,7 @@ import { makeAura, setAura, type AuraStyle } from './fx-aura';
 import { fxMotion } from './motion';
 import { Ribbons } from './fx-ribbon';
 import { ToyBits } from './fx-toy';
-import { GLOW, flushInstances, hue } from './look';
+import { GLOW, flushInstances, hue, turnedSurface } from './look';
 import { Pool } from './pool';
 import { glowTex, hash01, ringTex, sootTex } from './tex';
 
@@ -60,7 +60,7 @@ function burstGeo(): THREE.BufferGeometry {
 
 /** 進行方向の少し手前が一番太く、後ろへ細く暗くなる光 */
 function streakGeo(): THREE.BufferGeometry {
-  const g = new THREE.LatheGeometry(
+  const g = turnedSurface(
     [new THREE.Vector2(0, -0.5), new THREE.Vector2(0.5, 0.31), new THREE.Vector2(0, 0.5)],
     6,
   ).rotateZ(-Math.PI / 2);

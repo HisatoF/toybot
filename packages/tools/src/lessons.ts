@@ -10,7 +10,7 @@
  */
 import { DEFAULT_BUILD, GAME_DATA as D, LEAGUES, NPCS, PRESETS, presetChips } from '@toybot/data';
 import { LESSONS, type LessonBuild } from '@toybot/data/analysis';
-import { sim, stats } from '@toybot/engine';
+import { actUsable, sim, stats } from '@toybot/engine';
 import type { ActionKey, Build, Chip, Role } from '@toybot/types';
 import { isWorker, pool } from './pool';
 
@@ -116,18 +116,10 @@ const ACTS: Record<Role, ActionKey[]> = {
   at: ['focus', 'lunge', 'jump', 'sub', 'place'],
   df: ['dodge', 'guard'],
 };
-function can(b: Build, act: ActionKey): boolean {
-  const p = stats(D, b).p;
-  if (act === 'lunge') return !!p.main.melee;
-  if (act === 'place') return !!p.device.act;
-  if (act === 'dodge') return !!p.legs.dodgeCd;
-  if (act === 'guard') return !!p.defense.guard;
-  if (act === 'sub') return !!p.sub.range && !p.sub.noAuto;
-  return true;
-}
 /** NPC の作戦を1枚だけ変えた案（外す・一番上に足す・差し替える） */
 function edits(b: Build): { label: string; b: Build }[] {
   const out: { label: string; b: Build }[] = [];
+  const { acts } = stats(D, b);
   const total = b.chips.mv.length + b.chips.at.length + b.chips.df.length;
   const set = (role: Role, list: Chip[]): Build => ({ ...b, chips: { ...b.chips, [role]: list } });
   for (const role of ['mv', 'at', 'df'] as Role[]) {
@@ -152,7 +144,7 @@ function edits(b: Build): { label: string; b: Build }[] {
     });
     if (total >= D.rules.maxChips) continue;
     for (const act of ACTS[role])
-      if (can(b, act))
+      if (actUsable(D, act, acts))
         for (const cond of CONDS)
           out.push({ label: `足す ${role}:${cond}→${act}`, b: set(role, [{ if: cond, do: act } as Chip, ...cur]) });
   }

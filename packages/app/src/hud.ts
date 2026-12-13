@@ -66,6 +66,9 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
   return e;
 };
 
+/** 動く札は左上を原点に固定し、位置の補間でレイアウトをやり直さない。 */
+const position = (x: number, y: number) => `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+
 /** 副の特殊チップの合図を、主の合図より下げて出す量（px）。主の文字 1 行ぶん */
 const SUB_POP_DROP = 24;
 
@@ -128,7 +131,15 @@ export class Hud {
   /** 実況の札（先制・逆転・追い上げ・あとわずか）と、その試合の山場の一覧 */
   private telop: HTMLElement;
   private moments!: MomentTrack;
-  private popPool: HTMLElement[] = [];
+  private popPool: { el: HTMLElement; color: string; size: number }[] = [];
+  private shown?: {
+    frame: FrameRecord;
+    i: number;
+    count: number;
+    ended: boolean;
+    calm: boolean;
+    snaps: MachineSnapshot[];
+  };
   private damage = new DamageLabels();
   private m: HudMatch | null = null;
   /** 大きく見せる1台（自分のマシンなど）。無ければ全員同じ大きさ */
@@ -152,6 +163,7 @@ export class Hud {
     // 頭上の札は 4 台ぶん作っておき、1 対 1 では後ろの 2 つを隠す（3・4 台目は相棒。陣営の色は同じ）
     for (const side of ['a', 'b', 'a', 'b']) {
       const box = el(`over ${side}`, root);
+      box.style.left = box.style.top = '0';
       el('oname', box);
       const tag = el('tag', box);
       const g = el('ohp', box);
@@ -191,6 +203,7 @@ export class Hud {
 
   private showFocus(k: number): void {
     if (k === this.focus) return;
+    this.shown = undefined;
     this.focus = k;
     this.overs.forEach((o, n) => o.box.classList.toggle('focus', n === k));
   }
@@ -205,6 +218,7 @@ export class Hud {
   relabel(): void {
     const m = this.m;
     if (!m) return;
+    this.shown = undefined;
     const team = m.builds.length > 2;
     this.timer.setAttribute('aria-label', t('hudRemaining'));
     this.gears = [];
@@ -256,8 +270,7 @@ export class Hud {
     this.damage.begin(placeHeads(at, bands, width, height), height);
     at.forEach((p, k) => {
       const { box, tag } = this.overs[k];
-      box.style.left = p.x + 'px';
-      box.style.top = p.y + 'px';
+      box.style.transform = position(p.x, p.y);
       if (p.tag) {
         tag.style.left = p.tag.l - p.x + p.hw + 'px';
         tag.style.top = p.tag.t - p.y + p.h + 'px';
@@ -267,33 +280,43 @@ export class Hud {
   }
 
   /** 実況の札: 記録の耐久の動きから拾った山場を、起きてから 1.6 秒だけ時計の下に出す（再生位置から決まる） */
-  private showMoment(frames: readonly FrameRecord[], i: number, post: number): void {
+  private showMoment(frames: readonly FrameRecord[], i: number, post: number, calm: boolean): void {
     const m = this.m!,
       team = m.builds.length > 2;
     this.moments.extend(frames);
     const hit = post === 0 ? momentAt(this.moments.list, i) : null;
-    this.telop.hidden = !hit;
+    if (this.telop.hidden !== !hit) this.telop.hidden = !hit;
     if (!hit) return;
     const { kind, side } = hit.m;
     const key = { first: 'mFirst', turn: 'mTurn', chase: 'mChase', clutch: 'mClutch' } as const;
     const b = side === 1 ? m.builds[1] : m.builds[0];
     const one = side < 0 ? '' : m.mine && side === 0 ? b.name : npcName(b.name);
     const who = one && team ? t('teamOf').replace('{0}', one) : one;
-    this.telop.textContent = who ? `${t(key[kind])} ${who}` : t(key[kind]);
-    this.telop.className = `telop ${kind}` + (side < 0 ? '' : side === 0 ? ' a' : ' b');
+    const text = who ? `${t(key[kind])} ${who}` : t(key[kind]);
+    const cls = `telop ${kind}` + (side < 0 ? '' : side === 0 ? ' a' : ' b');
+    if (this.telop.textContent !== text) this.telop.textContent = text;
+    if (this.telop.className !== cls) this.telop.className = cls;
     // 出るときに少し弾み、終わりに薄れる
     const a = hit.age;
     this.telop.style.opacity = String(Math.min(1, a * 8, (1 - a) * 4));
-    const lift = motionReduced() ? 0 : Math.max(0, 1 - a * 6) * 5;
+    const lift = calm ? 0 : Math.max(0, 1 - a * 6) * 5;
     this.telop.style.transform = `translate(-50%, -${lift}px)`;
   }
 
-  update(view: BattleView, frames: readonly FrameRecord[], pos: number, post: number): void {
-    const m = this.m;
-    if (!m) return;
-    const i = Math.max(0, Math.min(frames.length - 1, Math.floor(pos)));
-    const f = frames[i];
-    const snaps = readMachines(f);
+  /** 耐久・行動名・実況は記録のコマ単位。間を補う描画では直前の表示を使う。 */
+  private updateFrame(m: HudMatch, frames: readonly FrameRecord[], i: number, post: number, calm: boolean) {
+    const prevFrame = this.shown;
+    const frame = frames[i],
+      ended = post > 0;
+    if (
+      prevFrame?.frame === frame &&
+      prevFrame.i === i &&
+      prevFrame.count === frames.length &&
+      prevFrame.ended === ended &&
+      prevFrame.calm === calm
+    )
+      return prevFrame.snaps;
+    const snaps = readMachines(frame);
     const { focus, aimed } = hudFocus(snaps, !!m.mine, this.selected);
     this.showFocus(focus);
     const before = frames[Math.max(0, i - 14)];
@@ -322,9 +345,9 @@ export class Hud {
       const label = this.label(s);
       const age = this.sinceChange(frames, i, k, label);
       const show = hp > 0 && post === 0 && age < TAG_FRAMES;
-      o.tag.hidden = !show;
+      if (o.tag.hidden === show) o.tag.hidden = !show;
       if (show) {
-        o.tag.textContent = label;
+        if (o.tag.textContent !== label) o.tag.textContent = label;
         o.tag.classList.toggle('wind', s.windingUp);
         o.tag.style.opacity = String(Math.min(1, (TAG_FRAMES - age) / TAG_FADE));
       }
@@ -335,7 +358,7 @@ export class Hud {
       i,
       snaps.map((s) => s.hp > 0),
     );
-    this.showMoment(frames, i, post);
+    this.showMoment(frames, i, post, calm);
     const sec = Math.max(0, 60 - i / FPS);
     const seconds = String(Math.ceil(sec));
     if (this.timer.textContent !== seconds) {
@@ -343,11 +366,18 @@ export class Hud {
       this.timer.style.setProperty('--left', (Number(seconds) / 60) * 100 + '%');
     }
     this.timer.classList.toggle('hurry', sec <= 10 && post === 0);
+    this.shown = { frame, i, count: frames.length, ended, calm, snaps };
+    return snaps;
+  }
 
+  update(view: BattleView, frames: readonly FrameRecord[], pos: number, post: number): void {
+    if (!this.m) return;
+    const i = Math.max(0, Math.min(frames.length - 1, Math.floor(pos)));
+    const calm = motionReduced();
+    const snaps = this.updateFrame(this.m, frames, i, post, calm);
     // 命中の数字・読み勝ちなど（最近 36 フレーム）
     let used = 0;
     const screen = this.layout(view, snaps.length);
-    const calm = motionReduced();
     for (const { e, age } of view.eventsAround(pos + post * FPS, 36)) {
       const ev = e as Ev;
       const chip = specialPop(ev);
@@ -418,26 +448,32 @@ export class Hud {
       }
       if (age > life) continue;
       const k = age / life;
-      let p = this.popPool[used];
-      if (!p) {
-        p = el('pop', this.pops);
-        this.popPool.push(p);
+      let item = this.popPool[used++];
+      if (!item) {
+        const node = el('pop', this.pops);
+        node.style.left = node.style.top = '0';
+        item = { el: node, color: '', size: 0 };
+        this.popPool.push(item);
       }
-      used++;
+      const p = item.el;
       const at = view.project(px, py, 40);
-      p.hidden = false;
-      p.textContent = text;
-      p.style.color = color;
-      p.style.fontSize = `${size}px`;
+      if (p.hidden) p.hidden = false;
+      if (p.textContent !== text) p.textContent = text;
+      if (item.color !== color) p.style.color = item.color = color;
+      if (item.size !== size) {
+        item.size = size;
+        p.style.fontSize = `${size}px`;
+        p.classList.toggle('big', size >= 20);
+      }
       const { x, y } = this.damage.place(at.x + 14, at.y - k * 30 + dy, text, size, screen);
-      p.style.left = x + 'px';
-      p.style.top = y + 'px';
       p.style.opacity = String(Math.min(1, (1 - k) * 1.6));
       // ぽんと大きく出てから落ち着く
       const sc = calm ? 1 : k < 0.1 ? 0.5 + (k / 0.1) * 0.8 : Math.max(1, 1.3 - (k - 0.1) * 2);
-      p.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(3)})`;
-      p.classList.toggle('big', size >= 20);
+      p.style.transform = `${position(x, y)} scale(${sc.toFixed(3)})`;
     }
-    for (let n = used; n < this.popPool.length; n++) this.popPool[n].hidden = true;
+    for (let n = used; n < this.popPool.length; n++) {
+      const p = this.popPool[n].el;
+      if (!p.hidden) p.hidden = true;
+    }
   }
 }

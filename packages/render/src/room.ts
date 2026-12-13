@@ -92,9 +92,9 @@ function pencil(len: number, color: string, r = 5.5): THREE.Group {
     m.position.x = x;
     g.add(m);
   };
-  lay(cyl(r, r, len, 6, mat(color, { rough: 0.35 })), 0);
-  lay(cyl(r * 0.3, r, r * 2.6, 6, mat(WOOD, { rough: 0.7 })), len / 2 + r * 1.3);
-  lay(cyl(0.2, r * 0.3, r * 0.9, 6, mat(INK)), len / 2 + r * 3.05);
+  lay(cyl(r, r, len, 6, mat(color, { rough: 0.35 }), 'bottom'), 0);
+  lay(cyl(r * 0.3, r, r * 2.6, 6, mat(WOOD, { rough: 0.7 }), 'none'), len / 2 + r * 1.3);
+  lay(cyl(0.2, r * 0.3, r * 0.9, 6, mat(INK), 'top'), len / 2 + r * 3.05);
   lay(cyl(r * 1.04, r * 1.04, r * 1.6, 8, chrome()), -len / 2 - r * 0.8);
   for (const a of [0.35, 1.25]) lay(cyl(r * 1.1, r * 1.1, r * 0.2, 8, mat('#6A7585')), -len / 2 - r * a);
   lay(cyl(r, r, r * 1.8, 8, mat('#F2A7C3', { rough: 0.8 })), -len / 2 - r * 2.5);

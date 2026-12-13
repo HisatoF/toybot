@@ -9,6 +9,7 @@ import { PortraitMaker, SIDE } from '@toybot/render';
 import { frameName, leagueName, npcName, t } from './i18n';
 import type { StarView } from './star-view';
 import { h } from './dom';
+import { navIcon } from './nav';
 
 /** ガレージの下に出す次の試合（リーグの何人目か、制覇後はフリー対戦） */
 export interface NextMatch {
@@ -90,11 +91,6 @@ export interface WatchHooks {
   pair: [Build, Build];
 }
 
-const BIG_ICON = {
-  predict:
-    '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M9 6v6M7 8h4"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/></svg>',
-};
-
 /** 予想・観戦の枠: 札ごとに大きな絵・名前・1文・ボタン1つ */
 export function watchPanel(hooks: WatchHooks): HTMLElement[] {
   const card = (art: HTMLElement, title: string, note: string, btn: string, go: (() => void) | null, why?: string) => {
@@ -111,14 +107,14 @@ export function watchPanel(hooks: WatchHooks): HTMLElement[] {
     c.append(art, body);
     return c;
   };
-  // 予想: 2台の絵とコイン。観戦: 2台の絵と VS
+  // 予想: 2台の絵と予想ポイント。観戦: 2台の絵と VS
   const pairArt = (mark: HTMLElement) => {
     const a = h('div', 'mart');
     a.append(portrait(hooks.pair[0], 0, 'mpic'), mark, portrait(hooks.pair[1], 1, 'mpic'));
     return a;
   };
   const coin = h('span', 'mmark coinmark');
-  coin.innerHTML = BIG_ICON.predict;
+  coin.innerHTML = navIcon('predict', 40);
   return [
     card(pairArt(coin), t('predictCard'), t('predictNote'), t('predictOpen'), hooks.predict, t('predictOff')),
     card(pairArt(h('span', 'mmark', 'VS')), t('watchNpc'), t('watchNpcNote'), t('watchGo'), hooks.watch),

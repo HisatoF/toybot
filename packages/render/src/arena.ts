@@ -9,7 +9,7 @@
  * 軽くする工夫（見た目は変えない）:
  * - 作った対戦場はステージと対戦形式ごとにひな形として覚え、形・材質・絵を使い回す（直近 2 つ）
  * - 帯、開始の印、障害物とその影の状態は写しごとに持つ
- * - 影を受けない形は頂点を共有する（look.ts の bake の lean）
+ * - 同じ頂点を共有し、影を受けない平らな材質は法線も省く（look.ts の bake の lean）
  */
 import * as THREE from 'three';
 import type { Stage } from '@toybot/types';

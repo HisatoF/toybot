@@ -1,5 +1,6 @@
 // フェーズ3：武器を撃つ
 import { techOn } from './tech-dmg';
+import { canFireSub } from './chips';
 import { hurt, launchUp, spawn } from './combat';
 import { lobSalvo } from './devices';
 import { clamp } from './geometry';
@@ -25,9 +26,9 @@ export function fireWeapons(ctx: World): void {
     const cdk = me.q ? qmul(ctx, me, 'cd') : 1;
     me.cd -= dt * cdk;
     me.scd -= dt * cdk;
+    if (me.burstLeft > 0) me.burstT -= dt;
     const w = p.main,
-      reach = w.melee ? w.range + en.s.r : w.range,
-      busy = me.guard || me.dodgeT > 0 || me.windT > 0 || me.focusRec > 0 || me.launched;
+      reach = w.melee ? w.range + en.s.r : w.range;
     const sb = p.sub;
     // おとり人形があれば狙いがそちらへ向く（なければ相手そのもの）
     // 山なりの砲撃（主武器の radius）は、落ちるまでの時間のぶんだけ先を狙う
@@ -46,6 +47,12 @@ export function fireWeapons(ctx: World): void {
     // 背負い物の回転台は、サブ武器の狙いへ回る（ADR-229）。溜めている間は溜め始めの狙いへ
     if (me.windT > 0 && me.windAct === 'missile') turnSub(ctx, me, me.aimX, me.aimY);
     else turnSub(ctx, me, tgS.x, tgS.y);
+    // 防御・集中後の休止・打ち上げ中は、溜め終わりの一発も中断する。連射の残弾は保持する。
+    if (me.guard || me.dodgeT > 0 || me.focusRec > 0 || me.launched) {
+      me.pendingShot = null;
+      continue;
+    }
+    const busy = me.windT > 0 || me.lungeT > 0;
     // 砲撃態勢（ADR-216）の間は、向きに関係なく撃てる
     const sieging = !!me.tech && techOn(me, 'siege');
     // 撃つ主武器は、砲の線が相手の体（＋弾の大きさ・広がり）に乗ってから撃つ（ADR-229）。近接・山なりは別
@@ -144,16 +151,13 @@ export function fireWeapons(ctx: World): void {
         tele && dodgedNow,
       );
     };
-    if (me.burstLeft > 0) {
-      me.burstT -= dt;
-      // 連射の残弾も発射角を通る（ADR-211）。向きが合うまで残弾は保持する
-      if (me.burstT <= 0 && !me.guard && me.dodgeT <= 0 && aimed) {
-        const [mx, my] = muzzle(ctx, me),
-          [px, py] = alongBarrel(ctx, me, tgM.x, tgM.y);
-        spawn(ctx, me, px, py, w, w.dmg, 'main', false, mx, my);
-        me.burstLeft--;
-        me.burstT = w.sh.bgap!;
-      }
+    // 連射の残弾も発射角を通る（ADR-211）。向きが合うまで残弾は保持する
+    if (!busy && me.burstLeft > 0 && me.burstT <= 0 && aimed) {
+      const [mx, my] = muzzle(ctx, me),
+        [px, py] = alongBarrel(ctx, me, tgM.x, tgM.y);
+      spawn(ctx, me, px, py, w, w.dmg, 'main', false, mx, my);
+      me.burstLeft--;
+      me.burstT = w.sh.bgap!;
     }
     if (me.pendingShot) {
       const ps = me.pendingShot;
@@ -188,7 +192,7 @@ export function fireWeapons(ctx: World): void {
         else me.scd = sb.cd * 0.5;
       }
     }
-    const free = !busy && !(me.dodgeT > 0 || me.lungeT > 0) && !(me.burstLeft > 0);
+    const free = !busy && !(me.burstLeft > 0);
     const bank = w.bounce && !w.melee && me.cd <= 0 && !losOK(ctx, me, en) ? bankAim(ctx, me, en, w.range * 1.6) : null;
     if (
       free &&
@@ -220,23 +224,15 @@ export function fireWeapons(ctx: World): void {
     } else if (free && me.cd <= 0 && !bank)
       // 撃てる状態なのに撃てなかった（振り返り、ADR-237）: 射程の外・砲の向き直り・見通しのどれで止まったか
       stopIdle(me, d > reach ? 'far' : !aimed ? 'turn' : 'los', dt);
-    // ため撃ち: 撃てる状態で待っている間、たまっていく
-    if (me.subHold && me.scd <= 0 && sb.range && !sb.noAuto)
-      me.subCharge = Math.min(ctx.subCharge.max, (me.subCharge ?? 0) + ctx.subCharge.perSec * dt);
-    // サブ武器: ふだんは射程に入ると自動で撃つ。使いどころを作戦で決める構成（行動 sub のチップがある）は、そのチップが選ばれたときだけ撃つ
-    const subGo = !me.subHold || me.act.at === 'sub';
-    // サブの射撃も発射角を通る（ADR-211）。置く・落とす型（radius）は向きの決まりの外
-    if (
-      sb.range &&
-      !sb.noAuto &&
-      subGo &&
-      free &&
-      me.windT <= 0 &&
-      me.scd <= 0 &&
-      d <= sb.range &&
-      (sb.radius || subAimed)
-    ) {
-      if (sb.radius) {
+    // サブの発射とため撃ちは同じ条件。置く・落とす型（radius）は向きも見通しも問わない。
+    if (free && me.windT <= 0 && (sb.radius || subAimed) && canFireSub(ctx, me, d)) {
+      if (me.subHold && me.subOrder !== 'fire') {
+        // 移動前のチップ選択時にも撃てる状態で、あえて待った分だけ加算する。
+        if (me.subOrder === 'wait') {
+          const next = (me.subCharge ?? 0) + ctx.subCharge.perSec * dt;
+          me.subCharge = next + 1e-9 >= ctx.subCharge.max ? ctx.subCharge.max : next;
+        }
+      } else if (sb.radius) {
         me.scd = sb.cd;
         me.shots++;
         ctx.bombs.push({
@@ -250,15 +246,13 @@ export function fireWeapons(ctx: World): void {
           // 火を残す爆弾・クラスター爆弾は投げ込む（山なりに飛ぶ姿を描くために、投げた所を覚える）
           ...(sb.burn || sb.bomblets ? { sx: me.x, sy: me.y, t0: sb.delay } : {}),
         });
-      } else if (losOK(ctx, me, en)) {
-        if (sb.aim) {
-          me.windT = sb.aim + takeGlare(me);
-          me.windAct = 'missile';
-          me.aimX = tgS.x;
-          me.aimY = tgS.y;
-          me.windStart = ctx.t;
-        } else fireSub(false);
-      }
+      } else if (sb.aim) {
+        me.windT = sb.aim + takeGlare(me);
+        me.windAct = 'missile';
+        me.aimX = tgS.x;
+        me.aimY = tgS.y;
+        me.windStart = ctx.t;
+      } else fireSub(false);
     }
   }
   // 弾を動かす

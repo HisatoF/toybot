@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_DATA, NPCS } from '@toybot/data';
+import { DEFAULT_BUILD, GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
-import { keepReview, lastUse, percent, reviewOf, reviewView, stopRows } from './review';
+import { recordOf, type MatchInput } from './live-battle';
+import { keepReview, lastUse, percent, reviewForMatch, reviewOf, reviewView, stopRows } from './review';
 
 describe('試合の振り返り', () => {
   const a = NPCS.find((n) => n.name === 'カタメ')!,
@@ -32,8 +33,9 @@ describe('試合の振り返り', () => {
     expect(me.chips.mv.at(-1)?.if).toBe('always');
     expect(rv[1].chips.filter((c) => c.role === 'mv').reduce((n, c) => n + c.share, 0)).toBeGreaterThan(0.95);
   });
-  it('結果だけの記録（フレームなし）でも落ちない', () => {
-    expect(reviewOf(undefined, undefined, a, 0).hurt).toEqual([]);
+  it('結果だけの記録（フレームなし）に「出番なし」の札を作らない', () => {
+    expect(reviewOf(undefined, undefined, a, 0)).toEqual({ hurt: [], chips: [] });
+    expect(reviewOf([], [], a, 0).chips).toEqual([]);
   });
   it('覚えた振り返りから、同じ条件・同じ行動の札の出番が引ける（作戦タブの札に出す）', () => {
     expect(lastUse('mv', a.chips.mv[0])).toBeUndefined();
@@ -44,9 +46,47 @@ describe('試合の振り返り', () => {
       );
     // 前の試合になかった札は、出番を出さない
     expect(lastUse('mv', { if: 'shrink', do: 'hide' })).toBeUndefined();
-    // 結果だけの記録（どの札も動いた記録がない）は覚えない
+    // 結果だけの記録には出番の情報がない
     keepReview(reviewOf(undefined, undefined, a, 0));
     expect(lastUse('mv', a.chips.mv[0])).toBeUndefined();
+  });
+  it('1 枚も選ばれなかった試合でも、記録があれば全札の出番は 0 と分かる', () => {
+    const c = { if: 'shrink', do: 'keep' };
+    const me = { ...DEFAULT_BUILD, chips: { mv: [c], at: [], df: [] } };
+    const setup = { a: me, b, stage: 'open', seed: 7 };
+    const { rec } = recordOf(sim(GAME_DATA, me, b, setup.stage, setup.seed, true), setup);
+    expect(reviewForMatch(rec, true)?.chips.map((x) => x.share)).toEqual([0]);
+    expect(lastUse('mv', c)).toBe(0);
+    expect(reviewForMatch({ ...rec, frames: [] }, true)).toBeNull();
+    expect(lastUse('mv', c)).toBeUndefined();
+  });
+  it('観戦では出番を保ち、自分のチーム戦の後は直前の 1 対 1 の出番を消す', () => {
+    const { rec } = recordOf(r, { a, b, stage: 'open', seed: 7 });
+    const chip = a.chips.mv[0];
+    expect(reviewForMatch(rec, true)).toEqual(rv[0]);
+    const before = lastUse('mv', chip);
+    expect(before).toBeDefined();
+    const setup: MatchInput = { a, b, stage: 'open', seed: 7, mates: [b, a] };
+    const { rec: team } = recordOf(sim(GAME_DATA, a, b, setup.stage, setup.seed, true, undefined, setup.mates), setup);
+    expect(reviewForMatch(team, false)).toBeNull();
+    expect(lastUse('mv', chip)).toBe(before);
+    expect(reviewForMatch(team, true)).toBeNull();
+    expect(lastUse('mv', chip)).toBeUndefined();
+  });
+  it('条件を満たしても上の札が選ばれたら 0%。集中は効果が続いた時間と選ばれた時間を分ける', () => {
+    const mv = [
+      { if: 'always', do: 'keep' },
+      { if: 'always', do: 'retreat' },
+    ];
+    const me = { ...DEFAULT_BUILD, chips: { mv, at: [{ if: 'always', do: 'focus' }], df: [] } };
+    const { F } = sim(GAME_DATA, me, b, 'open', 7, true);
+    const [top, lower, focus] = reviewOf(F, [], me, 0).chips;
+    expect(top.share).toBeGreaterThan(0);
+    expect(lower.share).toBe(0);
+    const selected = F.filter((f) => f.a[7] === 0).length;
+    expect(selected).toBeGreaterThan(0);
+    expect(F.filter((f) => f.a[4] === 'focus').length).toBeGreaterThan(selected);
+    expect(focus.share).toBe(selected / F.length);
   });
   it('出番なしと、60秒の試合で1コマだけ選ばれた札を区別する', () => {
     expect([0, 1 / (30 * 60), 0.005, 0.426, 1].map(percent)).toEqual(['0%', '<1%', '1%', '43%', '100%']);

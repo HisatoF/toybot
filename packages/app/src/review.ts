@@ -1,11 +1,12 @@
 /**
  * 試合の振り返り（結果の札に出す）。負けた理由が分かって組み直せるように、記録から2つを取り出す:
  * - 何にやられたか: 受けたダメージを、相手のどのパーツ・行動から受けたかで分ける
- * - 作戦の働き: 自分のチップ1枚ずつが、試合の何割の時間で選ばれたか（一度も当てはまらなかったチップが分かる）
+ * - 作戦の働き: 自分のチップ1枚ずつが、試合の何割の時間で選ばれたか（効果が続いた時間とは別）
  * - 攻撃が止められた所（ADR-237）: 撃った弾の行方・構えと装甲で減った傷・撃てなかった時間。エンジンが数えた内訳（stop）から
- * 対戦の計算はしない。記録（毎フレームの「いま当てはまっているチップの番号」と命中の出来事）だけを読む。
+ * 対戦の計算はしない。記録（毎フレームの「選ばれたチップの番号」と命中の出来事）だけを読む。
  */
 import { GAME_DATA } from '@toybot/data';
+import type { BattleRecord } from '@toybot/record';
 import type { BattleEvent, Build, FrameRecord, Role, StopIdle, StopShot, StopTally } from '@toybot/types';
 import { ROLES } from '@toybot/types';
 import { actionName, condName, partName, t } from './i18n';
@@ -83,7 +84,7 @@ const SOURCE: Record<string, Hurt['from']> = {
   reflected: 'reflect',
   reflect: 'reflect',
 };
-/** 記録の1台ぶん（frame-record.ts の並び）で、役割ごとの「当てはまっているチップの番号」が入っている位置 */
+/** 記録の1台ぶん（frame-record.ts の並び）で、役割ごとの「選ばれたチップの番号」が入っている位置 */
 const RULE_AT: Record<Role, number> = { mv: 6, at: 7, df: 8 };
 
 /**
@@ -118,15 +119,17 @@ export function reviewOf(
     .sort((a, b) => b.dmg - a.dmg);
 
   const key = side === 0 ? 'a' : 'b';
-  const n = frames?.length ?? 0;
   const chips: ChipUse[] = [];
-  for (const role of ROLES) {
-    const count = new Array<number>(me.chips[role].length).fill(0);
-    for (const f of frames ?? []) {
-      const k = (f[key] as unknown[])[RULE_AT[role]] as number;
-      if (k >= 0 && k < count.length) count[k]++;
+  // フレームがあるときだけ集計する。全札が 0% でも「出番なし」という記録になる。
+  if (frames?.length) {
+    for (const role of ROLES) {
+      const count = new Array<number>(me.chips[role].length).fill(0);
+      for (const f of frames) {
+        const k = f[key][RULE_AT[role]] as number;
+        if (k >= 0 && k < count.length) count[k]++;
+      }
+      me.chips[role].forEach((c, i) => chips.push({ role, n: i, if: c.if, do: c.do, share: count[i] / frames.length }));
     }
-    me.chips[role].forEach((c, i) => chips.push({ role, n: i, if: c.if, do: c.do, share: n ? count[i] / n : 0 }));
   }
   let dealt = 0;
   for (const e of (events ?? []) as (BattleEvent & { hit?: boolean; dmg?: number })[])
@@ -136,8 +139,16 @@ export function reviewOf(
 
 /** 最後の自分の試合の振り返り（ガレージの作戦タブで、チップごとの出番を出す。chip-cards.ts） */
 let last: Review | null = null;
-/** 振り返りを覚えておく（そのまま返す）。どの札も動いた記録がない試合（結果だけの記録）は覚えない */
-export const keepReview = (r: Review): Review => ((last = r.chips.some((c) => c.share > 0) ? r : null), r);
+/** 振り返りを覚えておく。null なら前の試合の出番を消す。 */
+export const keepReview = (r: Review | null): Review | null => (last = r);
+
+/** 観戦では自分の記録を変えない。チーム戦では 1 対 1 の内訳を出せないので、前回分も残さない。 */
+export function reviewForMatch(rec: BattleRecord, mine: boolean, stop?: StopTally): Review | null {
+  if (!mine) return null;
+  if (rec.input.mates || !rec.frames?.length) return keepReview(null);
+  return keepReview(reviewOf(rec.frames, rec.events, rec.input.a, 0, stop, rec.result.t));
+}
+
 type Rule = Pick<ChipUse, 'if' | 'do'>;
 /** 前の試合で同じ札が選ばれた時間の割合。同じ条件・行動を複数並べたときは、同じ札の中で上から何枚目かで照合する。 */
 export function lastUse(role: Role, c: Rule, earlier: readonly Rule[] = []): number | undefined {

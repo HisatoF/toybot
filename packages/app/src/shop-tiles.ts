@@ -22,21 +22,19 @@ export interface TileHost {
 /** 品の絵（パーツが主役）。店の詳しくの画面でも大きく使う */
 export function artOf(e: Entry, build: Build): HTMLElement {
   const b = { ...build, ...e.patch };
-  if (e.id.startsWith('chassis.')) return portrait(b, 0, 'sart', 240);
-  const box = h('span', 'sart');
-  const m = makerOf(240);
-  // 主武器は砲塔と砲身、サブ武器・装置は背負い物そのものを立体で（絵が作れなければ線の絵）
-  const src = !m
-    ? ''
-    : e.id.startsWith('main.')
-      ? m.drawMain(b, GAME_DATA.frames[b.frame].r, SIDE[0])
-      : m.drawPack(e.id.startsWith('sub.') ? b.sub : b.device);
-  if (src) {
-    const img = document.createElement('img');
-    img.alt = '';
-    img.src = src;
-    box.append(img);
-  } else {
+  const chassis = e.id.startsWith('chassis.');
+  const box = chassis ? portrait(b, 0, 'sart', 240) : h('span', 'sart');
+  if (!chassis) {
+    const src = armSrc(e.id, b);
+    if (src) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = src;
+      box.append(img);
+    }
+  }
+  // 立体を作れないときは、車体もパーツも同じ絵を大きく出す。
+  if (!box.firstElementChild) {
     box.classList.add('icon');
     box.innerHTML = partIcon(e.icon, 72);
   }
@@ -54,7 +52,7 @@ function armSrc(key: string, build: Build): string {
 
 /**
  * ホームの店の札の絵: 木の棚に、店に並んでいる品を立体の絵で3つ（真ん中は主武器を台に載せて大きく、値札つき）。
- * ほかの札（マシンの立体の絵）と同じトイの見た目にそろえる。絵が作れなければ null（呼ぶ側が線の絵にする）
+ * ほかの札（マシンの立体の絵）と同じトイの見た目にそろえる。絵が作れなければ null（呼ぶ側が店の印にする）
  */
 export function shopShelf(keys: string[], build: Build, price: (k: string) => number): HTMLElement | null {
   const items = keys.map((k) => ({ k, src: armSrc(k, build) })).filter((x) => x.src);
@@ -91,6 +89,12 @@ export function shopTiles(es: Entry[], g: TileHost, open: string | null, keep: P
     ) as HTMLButtonElement;
     c.dataset.id = e.id;
     const art = artOf(e, g.build);
+    // ガレージと同じ目印を絵の隅に置く。立体の代わりに大きく出したときは重ねない。
+    if (!art.classList.contains('icon')) {
+      const mark = h('span', 'stmark');
+      mark.innerHTML = partIcon(e.icon);
+      art.append(mark);
+    }
     const name = h('b', 'stname', e.title);
     // 値札・入手先の段と、挙動のタグ（ADR-206）の段は分ける。店の札は高さに余裕があるので、タグは全部出す
     const tags = h('span', 'ptags');

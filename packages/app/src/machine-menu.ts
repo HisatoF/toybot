@@ -22,17 +22,11 @@ import { portrait } from './menu-panels';
 import { focusEl } from './pad';
 import { partIcon, partKind } from './part-icons';
 import { h } from './dom';
+import { functionIcon } from './function-icons';
 
 // main.ts は、組み替えの保存（keepMachine）もここから受け取る
 export { keepMachine } from './machines';
 
-const svg = (d: string, size = 18) =>
-  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-/** 入れ替え・鉛筆・ごみ箱・足す の線の絵 */
-const SWAP = svg('<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>');
-const PEN = svg('<path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/><path d="M14 7l3 3"/>');
-const BIN = svg('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>');
-const PLUS = svg('<path d="M12 5v14M5 12h14"/>');
 /** 行に並べる装備の順 */
 const GEAR = ['main', 'sub', 'device', 'defense'] as const;
 
@@ -50,7 +44,7 @@ export class MachineMenu {
    * @param wallet 今の持ち物（替える前に、持っているパーツだけで組めるかを見る）
    */
   constructor(
-    private garage: { readonly build: Build; set(patch: Partial<Build>): void },
+    private garage: { readonly build: Build; set(patch: Partial<Build>): void; replaceBuild(build: Build): void },
     private wallet: () => Wallet,
   ) {
     this.box.setAttribute('role', 'dialog');
@@ -103,7 +97,7 @@ export class MachineMenu {
   private renderBtn(): void {
     const m = machines();
     const b = h('button', 'ghost machbtn') as HTMLButtonElement;
-    b.innerHTML = SWAP;
+    b.innerHTML = functionIcon('swap');
     b.append(h('span', '', t('machBtn')), h('small', '', `${m.cur + 1} / ${m.list.length}`));
     b.onclick = () => this.open();
     this.btn.replaceChildren(b);
@@ -111,16 +105,7 @@ export class MachineMenu {
 
   /** i 番のマシンに替える（持ち物に合わせ直してから、ガレージへ渡す） */
   private use(i: number): void {
-    const b = refit(useMachine(i), this.wallet().loot ?? []);
-    // 前のマシンの癖・特殊チップが残らないように、無い項目は消してから入れる
-    this.garage.set({
-      opts: undefined,
-      ench: undefined,
-      special: undefined,
-      specialSub: undefined,
-      tip: undefined,
-      ...b,
-    });
+    this.garage.replaceBuild(refit(useMachine(i), this.wallet().loot ?? []));
   }
 
   private row(b: Build, i: number, cur: number, n: number): HTMLElement {
@@ -182,7 +167,7 @@ export class MachineMenu {
 
     const acts = h('div', 'macts');
     const pen = h('button', 'ghost micon') as HTMLButtonElement;
-    pen.innerHTML = PEN;
+    pen.innerHTML = functionIcon('rename');
     pen.title = t('machRename');
     pen.setAttribute('aria-label', `${b.name}: ${t('machRename')}`);
     pen.onclick = () => {
@@ -194,7 +179,7 @@ export class MachineMenu {
     const bin = h('button', 'ghost micon mbin' + (armed ? ' armed' : '')) as HTMLButtonElement;
     // 確かめている間は、2 つのボタンの幅いっぱいに「本当に消す」と出す（行の幅は変えない）
     if (armed) bin.textContent = t('machDeleteSure');
-    else bin.innerHTML = BIN;
+    else bin.innerHTML = functionIcon('delete');
     // 使っているマシンと、最後の 1 台は消せない
     bin.disabled = on || n < 2;
     bin.title = on ? t('machNoDelete') : t(armed ? 'machDeleteSure' : 'machDelete');
@@ -213,16 +198,21 @@ export class MachineMenu {
   private render(): void {
     const m = machines();
     const head = h('div', 'sethead');
-    const x = h('button', 'ghost setclose', t('close')) as HTMLButtonElement;
+    const title = h('h2');
+    title.innerHTML = functionIcon('swap');
+    title.append(t('machTitle'));
+    const x = h('button', 'ghost setclose');
+    x.innerHTML = functionIcon('close', 16);
+    x.append(t('close'));
     x.onclick = () => this.close();
-    head.append(h('h2', '', t('machTitle')), x);
+    head.append(title, x);
 
     const list = h('div', 'mlist');
     m.list.forEach((b, i) => list.append(this.row(i === m.cur ? this.garage.build : b, i, m.cur, m.list.length)));
 
     const full = m.list.length >= MAX_MACHINES;
     const add = h('button', 'ghost madd') as HTMLButtonElement;
-    add.innerHTML = PLUS;
+    add.innerHTML = functionIcon('add');
     add.append(t('machAdd'));
     add.disabled = full;
     add.onclick = () => {

@@ -8,6 +8,10 @@ import { SLOTS } from '@toybot/types';
  */
 export type ResolvedPart = { [K in keyof Part]-?: Exclude<Part[K], undefined> };
 
+/** ガレージ・NPC・作戦の調整ツールで共用する装備の条件。隠れるための障害物はステージで決まる。 */
+export const actUsable = (data: GameData, key: string, acts: readonly string[]): boolean =>
+  !data.actions[key]?.need || key === 'hide' || acts.includes(key);
+
 /** 構成から計算したマシンの性能 */
 export interface MachineStats {
   f: Frame;

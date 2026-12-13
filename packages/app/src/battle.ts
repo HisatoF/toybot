@@ -20,7 +20,7 @@ import { PlaybackBar, playAction } from './hud-playback';
 import { getLang, t, type Lang, type UiKey } from './i18n';
 import { renderResult, type SideStats } from './result';
 import type { EditTarget } from './result-tuning';
-import { keepReview, reviewOf, reviewView, type Review } from './review';
+import { reviewForMatch, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced, settings } from './settings';
 import { guidePlayedCount, manualUnlocked } from './guide';
@@ -227,7 +227,7 @@ export class BattleScreen {
       this.bar.reset(r.F.length - 1, r.t, this.pos);
     } else this.load(rec, maxHp, stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
-    this.review = m.mine && !m.mates ? keepReview(reviewOf(r.F, r.E, m.a, 0, stats[0].stop, r.t)) : null;
+    this.review = reviewForMatch(rec, this.mine, stats[0].stop);
     const out = m.onResult?.(r.win, rec, r);
     this.note = typeof out === 'string' ? out : out?.note;
     this.promo = typeof out === 'object' ? out.promo : undefined;
@@ -267,7 +267,7 @@ export class BattleScreen {
       { frames: r.frames, events: r.events },
     );
     this.load(rec, r.maxHp, r.stats);
-    this.review = mine ? keepReview(reviewOf(r.frames, r.events, r.builds[0], 0, r.stats[0].stop, r.t)) : null;
+    this.review = reviewForMatch(rec, mine, r.stats[0].stop);
     this.note = note;
   }
 
@@ -409,8 +409,7 @@ export class BattleScreen {
     if (now <= this.heard) return;
     const span = now - this.heard;
     this.heard = now;
-    const w = Math.max(1, this.canvas.clientWidth);
-    const pan = (x: number, y: number) => (this.view.project(x, y).x / w) * 1.2 - 0.6;
+    const pan = (x: number, y: number) => this.view.screenX(x, y) * 0.6;
     this.audio.listen(now - span, now, this.view.eventsAround(now, span), this.speed > 1, pan);
   }
 

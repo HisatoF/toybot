@@ -5,12 +5,11 @@
  *   （engine の stats().acts と同じ物差し。試合では、使えない行動のチップは飛ばされる）
  * - 「障害物に隠れる」はステージで決まるので、パーツでは判定しない
  */
+import { actUsable } from '@toybot/engine';
 import type { ChipSet, GameData } from '@toybot/types';
 import { ROLES } from '@toybot/types';
 
-/** この行動は、今の構成で使えるか（acts = stats().acts） */
-export const actUsable = (D: GameData, key: string, acts: readonly string[]): boolean =>
-  !D.actions[key]?.need || key === 'hide' || acts.includes(key);
+export { actUsable };
 
 /** チップ一式が使う行動のうち、パーツがなくて使えない物（重なりなし・出てくる順） */
 export function lackingActs(D: GameData, chips: ChipSet, acts: readonly string[]): string[] {

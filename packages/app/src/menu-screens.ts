@@ -20,6 +20,7 @@ import { starBoard, starCount, taskLines } from './star-board';
 import { modeShown } from './modes';
 import { leagueName, npcName, stageName, t } from './i18n';
 import { $, h } from './dom';
+import { iconSvg } from './ui-icons';
 
 export type MenuPlace = 'home' | 'play' | 'versus' | 'watch';
 
@@ -52,10 +53,6 @@ export interface MenuHooks {
   watch: () => void;
 }
 
-/** フリー対戦の絵（コインの山） */
-const FREE_ICON =
-  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/><path d="M5 14v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/></svg>';
-
 /** 札の絵の窓 */
 function art(cls: string, ...xs: HTMLElement[]): HTMLElement {
   const a = h('span', 'hart' + (cls ? ' ' + cls : ''));
@@ -76,8 +73,10 @@ const duel = (me: Build, opp: Build) =>
 /** 大きな札の行き先。押せないときは矢印を鍵に替える。 */
 function actionMark(): HTMLElement {
   const arrow = h('span', 'navmark');
-  arrow.innerHTML =
-    '<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="next" d="M4 12h15m-7-7 7 7-7 7"/><path class="closed" d="M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+  arrow.innerHTML = iconSvg(
+    '<path class="next" stroke-width="2.6" d="M4 12h15m-7-7 7 7-7 7"/><path class="closed" fill="var(--paper)" d="M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3"/>',
+    22,
+  );
   return arrow;
 }
 
@@ -176,7 +175,7 @@ export class MenuScreens {
   ): HTMLButtonElement {
     const b = h('button', `htile t-${d}`) as HTMLButtonElement;
     const name = h('span', 'hname');
-    name.innerHTML = navIcon(d, 22);
+    name.innerHTML = navIcon(d, 32);
     name.append(h('span', '', t(DEST_LABEL[d])));
     if (badge) name.append(h('span', 'n', typeof badge === 'string' ? badge : `NEW ${badge}`));
     const s = h('span', 'hsub');
@@ -209,10 +208,10 @@ export class MenuScreens {
       '<svg width="36" height="32" viewBox="0 0 36 32" fill="currentColor" aria-hidden="true"><path d="M0 7h9l4 5H3zM4 15h7l3 5H7zM36 7h-9l-4 5h10zM32 15h-7l-3 5h7z"/><path d="M18 1 29 15 18 31 7 15Z" fill="var(--a)" stroke="var(--ink)" stroke-width="2"/><path d="m19 7-7 10h5l-1 7 8-11h-6Z" fill="var(--ink)"/></svg>';
     logo.prepend(emblem);
     $('homeLeft').replaceChildren(logo);
-    // 店の札: 棚に並んだ品の立体の絵（ほかの札と同じトイの見た目）。絵が作れなければ線の絵
-    const cart = h('span', 'hicon');
-    cart.innerHTML = navIcon('shop', 64);
-    const shelf = shopShelf(this.hk.showcase(), me, this.hk.price) ?? art('', cart);
+    // 店の札: 棚に並んだ品の立体の絵（ほかの札と同じトイの見た目）。絵が作れなければ店の印
+    const storefront = h('span', 'hicon');
+    storefront.innerHTML = navIcon('shop', 64);
+    const shelf = shopShelf(this.hk.showcase(), me, this.hk.price) ?? art('', storefront);
     const newN = this.hk.newCount();
     const lg = n.league;
     // はじめての案内: 次の一歩を1つだけ（guide.ts）
@@ -320,7 +319,7 @@ export class MenuScreens {
     const art = h('span', 'hart hfree');
     art.append(h('i', 'coin'), h('b', '', `+${this.hk.freePrize()}`));
     const name = h('span', 'hname');
-    name.innerHTML = FREE_ICON;
+    name.innerHTML = navIcon('free', 32);
     name.append(h('span', '', t('freeFight')));
     const sub = h('span', 'hsub', ok ? t('freeSub') : t('overW'));
     if (!ok) sub.classList.add('why');

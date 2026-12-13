@@ -7,7 +7,7 @@
  * 同じ見た目がないかは unique-looks.test.ts が形と色の指紋で見る。
  */
 import * as THREE from 'three';
-import { METAL, mat } from './look';
+import { METAL, mat, turnedSurface } from './look';
 import { packKit, type PackKit } from './pack-kit';
 
 export type { PackKit } from './pack-kit';
@@ -235,7 +235,7 @@ export const PACK_LOOKS: Record<string, PackLook> = {
         [0.11, 0.297],
         [0, 0.27],
       ].map(([r, y]) => new THREE.Vector2(r * k.R, y * k.R));
-      const dish = new THREE.Mesh(new THREE.LatheGeometry(section, 12), ivory);
+      const dish = new THREE.Mesh(turnedSurface(section, 12), ivory);
       dish.castShadow = true;
       k.put(dish, 0, 0);
       const t = k.put(k.ring(0.1, 0.016, c('#FF5A5A')), 0, 0.3);

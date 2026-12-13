@@ -1,22 +1,56 @@
-/** 整備画面の見出しと、結果から同じ場所を開くボタンで共用する。 */
-import type { UiKey } from './i18n';
+/** 整備・店の棚・結果の近道で、分類ごとに同じ絵を使う。 */
+import { h } from './dom';
+import { t, type UiKey } from './i18n';
+import { iconSvg } from './ui-icons';
 
-export type Tab = 'chassis' | 'arms' | 'chips' | 'paint';
+export const GARAGE_TABS = ['chassis', 'arms', 'chips', 'paint'] as const;
+export type Tab = (typeof GARAGE_TABS)[number];
 export const TAB_LABEL: Record<Tab, UiKey> = {
   chassis: 'tabChassis',
   arms: 'tabArms',
   chips: 'tabChips',
   paint: 'tabPaint',
 };
-/** タブの絵（線の絵。文字より先に目に入る、ADR-102 の 1）。車体・作戦・塗りは Lucide（car・cpu・brush）、武装は手描き */
+
 const TAB_ICON: Record<Tab, string> = {
-  chassis:
-    '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
-  arms: '<path d="M4 15h9l2-3h5v-2h-5l-2-3H4z"/><path d="M7 15v3"/>',
-  chips:
-    '<path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
-  paint:
-    '<path d="m11 10 3 3"/><path d="M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z"/><path d="M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031"/>',
+  chassis: `<g stroke="var(--ink)">
+    <path fill="var(--paper)" d="M5 12 7 6h7l4 6z"/>
+    <path fill="var(--a)" d="M2 10h13l5 1.5 2 2v4H2z"/>
+    <circle cx="6.5" cy="17" r="3" fill="var(--paper)"/>
+    <circle cx="17" cy="17" r="3" fill="var(--paper)"/>
+    <path d="M10.5 6v4"/>
+  </g>`,
+  arms: `<g transform="rotate(-40 12 12)" stroke="var(--ink)">
+    <path fill="var(--b)" d="M6 10 3 5q5 0 8 4v6q-3 4-8 4l3-5z"/>
+    <path fill="var(--paper)" d="M6 9q10-4 16 3-6 7-16 3Z"/>
+    <path fill="var(--b)" d="M16 8.5q3 .6 6 3.5-3 2.9-6 3.5Z"/>
+    <path d="M2.5 12h.3" stroke-width="2.5"/>
+  </g>`,
+  chips: `<g stroke="var(--ink)">
+    <path d="M9 2v20m6 0V2M2 9h20m0 6H2" stroke-width="2.4"/>
+    <rect x="4.5" y="4.5" width="15" height="15" rx="3" fill="var(--read)"/>
+    <path fill="var(--paper)" d="m12 8 4 4-4 4-4-4z" stroke-width="1.6"/>
+  </g>`,
+  paint: `<g stroke="var(--ink)">
+    <path fill="var(--trait)" d="M2 21c3-2 1-6 5-8 4-2 7 2 5 5-2 4-6 3-10 3Z"/>
+    <path fill="var(--b)" d="M8 12 18 3c2-2 5 1 3 3l-9 10Z"/>
+    <path fill="var(--paper)" d="m8 12 3-2.7 3.7 3.7-2.7 3Z"/>
+  </g>`,
 };
-export const tabIcon = (k: Tab) =>
-  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICON[k]}</svg>`;
+export const tabIcon = (k: Tab, size = 20) => iconSvg(TAB_ICON[k], size);
+
+/** 店のチップとガレージの作戦は同じ分類。表示名はそれぞれの画面に合わせる。 */
+export function categoryButton(icon: Tab, label: UiKey, selected: boolean, index: number, press: () => void) {
+  const b = h('button', selected ? 'on' : '');
+  b.innerHTML = tabIcon(icon);
+  b.append(h('span', '', t(label)));
+  b.title = `${t(label)} (${index + 1})`;
+  b.setAttribute('aria-pressed', String(selected));
+  b.setAttribute('aria-keyshortcuts', String(index + 1));
+  b.onclick = press;
+  return b;
+}
+
+export function garageTabs(cur: Tab, onTab: (k: Tab) => void): HTMLButtonElement[] {
+  return GARAGE_TABS.map((k, n) => categoryButton(k, TAB_LABEL[k], k === cur, n, () => onTab(k)));
+}

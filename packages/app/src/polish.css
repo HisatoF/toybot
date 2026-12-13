@@ -121,6 +121,12 @@ strong {
 .tabs button svg {
   flex: none;
 }
+/* 濃紺の選択面にタイヤや端子の縁が沈まないよう、絵の下に紙色を残す。 */
+.tabs button.on .ui-icon {
+  background: var(--paper);
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 2px var(--paper);
+}
 .money,
 #gmoney {
   position: relative;
@@ -366,10 +372,19 @@ strong {
 .ghead #gmoney small {
   display: none;
 }
-/* 英語は語が長いので、画面が広くないときはタブの絵を外して文字だけにする */
-@media (max-width: 1440px) {
-  html[lang='en'] .tabs button svg {
-    display: none;
+/* 棚の実幅で切り替え、長い単語でも絵と名前を一緒に残す。 */
+@container (max-width: 472px) {
+  html[lang='en'] .gsub .tabs button {
+    flex-direction: column;
+    gap: 0;
+    padding: var(--sp-1);
+    font-size: var(--fs-sm);
+  }
+}
+@container (max-width: 372px) {
+  .gsub .tabs button {
+    gap: var(--sp-1);
+    padding-inline: var(--sp-1);
   }
 }
 
