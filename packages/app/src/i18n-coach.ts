@@ -36,8 +36,8 @@ export const COACH_HINTS: Record<string, { ja: string; en: string }> = {
     en: 'Heavy single shots rarely hit a small hopper. Rethink your main weapon.',
   },
   ハネカエシ: {
-    ja: '構えた板に撃つと撃ち返される。構えが切れたときを狙おう。',
-    en: 'Shooting into the raised plate bounces back at you. Strike when the guard drops.',
+    ja: '構えた板は弾をはね返す。板が上がっている間に距離を詰め、下ろした直後を狙おう。',
+    en: 'The plate reflects shots. Close in while it’s up and strike as soon as it drops.',
   },
   ウチアゲ: {
     ja: '離れていると浮かされて撃たれる。距離の取り方を変えよう。',

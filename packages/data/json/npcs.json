@@ -197,6 +197,10 @@
         {
           "if": "near",
           "do": "place"
+        },
+        {
+          "if": "near",
+          "do": "focus"
         }
       ],
       "df": []
@@ -385,24 +389,23 @@
     "chips": {
       "mv": [
         {
-          "if": "hp50",
-          "do": "strafe"
+          "if": "eguard",
+          "do": "keep"
         },
         {
-          "if": "near",
-          "do": "hold"
+          "if": "ejustatk",
+          "do": "hide"
+        },
+        {
+          "if": "ewind",
+          "do": "approach"
         },
         {
           "if": "always",
           "do": "keep"
         }
       ],
-      "at": [
-        {
-          "if": "eslow",
-          "do": "focus"
-        }
-      ],
+      "at": [],
       "df": [
         {
           "if": "ewind",
