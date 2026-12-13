@@ -5,9 +5,9 @@
 // どの大きさのマシンにも、入り込めない袋小路（置ける所が 2 つ以上に分かれる）がないこと。
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA, NPCS } from '@toybot/data';
-import type { Obstacle } from '@toybot/types';
+import { startPads, type Obstacle } from '@toybot/types';
 import { createBattle, stepBattle } from '../src';
-import { findPath, freeGrid, navDir, regions } from '../src/nav';
+import { bodyBlocked, findPath, freeGrid, navDir, regions } from '../src/nav';
 import { segBlocked } from '../src/geometry';
 
 const D = GAME_DATA;
@@ -23,6 +23,14 @@ function walls(key: string): Obstacle[] {
 }
 
 describe('ステージの点検', () => {
+  it('広場は開幕から見通せ、色鉛筆の通路は中央を遮り上下の両方に L が通る', () => {
+    const [a, b] = startPads(false);
+    expect(segBlocked(a.x, a.y, b.x, b.y, walls('open'))).toBe(false);
+    const pencils = walls('corridor');
+    expect(segBlocked(a.x, a.y, b.x, b.y, pencils)).toBe(true);
+    for (const y of [215, 385]) expect(bodyBlocked(a.x, y, b.x, y, pencils, R_MAX)).toBe(false);
+  });
+
   for (const key of Object.keys(D.stages)) {
     const st = D.stages[key as keyof typeof D.stages],
       obs = walls(key),
@@ -75,11 +83,11 @@ describe('経路探索', () => {
   it('鉛筆の列の向こうの相手へ、列の端か戸口を回る向きに進む（押し付けない）', () => {
     const b = createBattle(D, DEFAULT_BUILD, NPCS[0], 'corridor', 1, false),
       [me, en] = b.ctx.M;
-    // 列（y = 190）の真下から、真上の相手へ。まっすぐは鉛筆（195, 190）にふさがれる
-    me.x = 195;
-    me.y = 260;
-    en.x = 195;
-    en.y = 100;
+    // 列の真下から、真上の相手へ。まっすぐは鉛筆にふさがれる
+    const [x, y] = D.stages.corridor.obs[1];
+    me.x = en.x = x;
+    me.y = y + 80;
+    en.y = y - 80;
     const [vx, vy] = navDir(b.ctx, me, en.x, en.y, 0, -1);
     expect(Math.abs(vx)).toBeGreaterThan(0.3);
     expect(vy).toBeLessThan(0.9);

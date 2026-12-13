@@ -22,7 +22,7 @@ import type {
   StageKey,
   Winner,
 } from '@toybot/types';
-import { SITU_DEFAULT, TEAM_DEFAULT } from '@toybot/types';
+import { SITU_DEFAULT, TEAM_DEFAULT, startPads } from '@toybot/types';
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
 import { moveProps } from './loose';
@@ -111,17 +111,19 @@ export function createBattle(
     const hp = data.props?.[stage.props?.[i] ?? '']?.hp;
     return hp ? [{ i, o, hp, max: hp }] : [];
   });
+  const pads = startPads(!!mates);
   const mk = (b: Build, i: number): Machine => {
     const s = stats(data, b),
       q = quirkList(data, b);
+    // 旧版で縦位置を引いていた分。待ち時間や回り込む向きの乱数は同じ種で変えない。
+    r();
     const m = {
       i,
       b,
       s,
       hp: s.hp,
-      x: i & 1 ? 490 : 110,
-      // チーム戦は上下に分かれて並ぶ（1 台目が上、相棒が下）
-      y: mates ? (i < 2 ? 190 : 410) + (r() - 0.5) * 120 : 300 + (r() - 0.5) * 200,
+      x: pads[i].x,
+      y: pads[i].y,
       cd: 0.2 + r() * 0.4,
       scd: 0.5 + r(),
       act: { mv: 'hold', at: null, df: null } as Record<Role, ActionKey | null>,
@@ -282,6 +284,8 @@ export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined
   const ctx = b.ctx,
     M = ctx.M;
   ctx.manual = manual;
+  // 冒頭の1枚は走り出す直前の足元を映す。入力や発動のフレーム番号はずらさない。
+  const opening = ctx.rec && ctx.fi === 0 ? M.map(({ x, y }) => ({ x, y })) : undefined;
   // 終盤に場が縮む（ADR-167）: t 秒から ramp 秒かけて、柵が inset まで寄る
   const SR = ctx.shrink;
   // 場外のあるステージ（箱の上）は縮めない: 落とし合いの間合いを保つ
@@ -294,7 +298,7 @@ export function stepBattle(b: Battle, manual?: readonly (Hand | null | undefined
   updateShots(ctx);
   updateDevices(ctx);
   tickSpecials(ctx);
-  recordFrame(ctx);
+  recordFrame(ctx, opening);
   ctx.fi++;
   ctx.t += ctx.dt;
   b.over = (ctx.team ? teamDown(ctx, 0) || teamDown(ctx, 1) : M[0].hp <= 0 || M[1].hp <= 0) || !(ctx.t < MAX_T);
