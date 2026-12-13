@@ -19,5 +19,14 @@ function aimOf(ctx: World, me: Machine): AimKey {
 }
 
 export function pickTargets(ctx: World): void {
-  for (const me of ctx.M) if (me.hp > 0) retarget(ctx, me, aimOf(ctx, me));
+  for (const me of ctx.M) {
+    if (me.hp <= 0) continue;
+    const before = me.tg;
+    retarget(ctx, me, aimOf(ctx, me));
+    if (me.tg !== before) {
+      // 相手が替わったら、以前の相手との距離・耐久差の遊び幅と射程外の時間を引き継がない。
+      me.farSince = undefined;
+      me.farOn = me.nearOn = me.aheadOn = me.behindOn = false;
+    }
+  }
 }

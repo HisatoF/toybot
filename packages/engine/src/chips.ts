@@ -8,7 +8,20 @@ import type { Machine } from './state';
 import type { World } from './world';
 
 /** 待ち続けられない決まり（rules.stall、ADR-242）が掛かっているか: どのマシンにも傷が入らない時間が続いた */
-export const restless = (ctx: World): boolean => !!ctx.stall && ctx.t - ctx.hurtAt >= ctx.stall.after;
+export const restless = (ctx: World): boolean => !!ctx.stall && elapsed(ctx.t - ctx.hurtAt, ctx.stall.after);
+
+/** サブの選択と発射に共通の条件。発射時には旋回後の向きも確かめる。 */
+export function canFireSub(ctx: World, me: Machine, d: number): boolean {
+  const sb = me.s.p.sub;
+  return (
+    !!sb.range &&
+    !sb.noAuto &&
+    me.focusRec <= 0 &&
+    me.scd <= 0 &&
+    d <= sb.range &&
+    (!!sb.radius || losOK(ctx, me, foe(ctx, me.i)))
+  );
+}
 
 export function usable(ctx: World, me: Machine, act: ActionKey, d: number): boolean {
   const p = me.s.p;
@@ -26,12 +39,9 @@ export function usable(ctx: World, me: Machine, act: ActionKey, d: number): bool
   }
   if (act === 'hide') return ctx.obs.length > 0;
   // サブ武器を撃つ: 撃てる状態（再使用待ちが明け、射程の内。爆弾のほかは見通しも要る）のときだけ
-  if (act === 'sub') {
-    const sb = p.sub;
-    return !!sb.range && !sb.noAuto && me.scd <= 0 && d <= sb.range && (!!sb.radius || losOK(ctx, me, foe(ctx, me.i)));
-  }
+  if (act === 'sub') return canFireSub(ctx, me, d);
   // 物陰越しの締め：見通しがなくても山なりに撃てる（rules.lob、ADR-144）
-  if (act === 'finish') return !!p.sub.perChain && me.scd <= 0 && d <= p.sub.range;
+  if (act === 'finish') return !!p.sub.perChain && me.focusRec <= 0 && me.scd <= 0 && d <= p.sub.range;
   // 跳び込み：敵が射程外なら届く距離の外からでも跳べる（rules.leap、ADR-144）
   if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && (d < me.s.jump.dist + 40 || !!me.farOn);
   return true;
@@ -44,6 +54,16 @@ const nearWall = (ctx: World, m: Machine, band = 0) => {
   const W = 60 + band + ctx.fall + ctx.edge;
   return m.x < W || m.x > 600 - W || m.y < W || m.y > 600 - W;
 };
+/** 主武器が届く距離は fireWeapons と同じ。近接の遊び幅は、密着から射程の端までの半分に抑える */
+function outOfRange(me: Machine, en: Machine, d: number, band = 0): boolean {
+  const w = me.s.p.main;
+  if (!w.melee) return d > w.range - band;
+  const margin = Math.min(band, Math.max(0, (w.range - me.s.r) / 2));
+  return d > w.range + en.s.r - margin;
+}
+const near = (d: number, band = 0) => (band ? d < 120 + band : d <= 120);
+// 1/30 秒を足し重ねた丸め誤差で、指定の時刻より 1 フレーム遅れないようにする
+const elapsed = (seconds: number, limit: number) => seconds + 1e-9 >= limit;
 /**
  * 条件 c が成り立つか。en = 見る相手、d = その相手までの距離。
  * raw = 狙っている相手ではない敵について見るとき（距離の条件は、覚えてある成り立ちを使わず、その場の距離で決める）
@@ -62,10 +82,11 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
       return en.guard;
     case 'emelee':
       return !!en.s.p.main.melee;
+    // チーム戦の狙いの札は updateRangeConds の前に見る。前回の判定は遊び幅だけに使う
     case 'far':
-      return me.farOn ?? d > me.s.p.main.range;
+      return outOfRange(me, en, d, !raw && me.farOn ? ctx.motion.condBand : 0);
     case 'near':
-      return raw ? d < 120 : (me.nearOn ?? d < 120);
+      return near(d, !raw && me.nearOn ? ctx.motion.condBand : 0);
     // 壁際: 壁（場外のあるステージでは、ふちの内側の線）から 60 以内
     case 'wall':
       return me.wallOn ?? nearWall(ctx, me);
@@ -104,9 +125,10 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
     case 'ahead':
       return lead(ctx, me, en, 1);
     case 'noreach':
-      return me.farSince !== undefined && ctx.t - me.farSince >= ctx.situ.reach;
+      // もう 1 台の敵については、射程外の時間を記録していない
+      return !raw && me.farSince !== undefined && elapsed(ctx.t - me.farSince, ctx.situ.reach) && outOfRange(me, en, d);
     case 'late':
-      return ctx.t >= ctx.situ.late;
+      return elapsed(ctx.t, ctx.situ.late);
     // 自分の置き物・ため撃ちを読む条件（ADR-238）。置く・ためる作戦をつなげて書けるように
     case 'mydev':
       return mine(ctx, me).length > 0;
@@ -129,7 +151,8 @@ function lead(ctx: World, me: Machine, en: Machine, sign: 1 | -1): boolean {
   const diff = (me.hp / me.s.hp - en.hp / en.s.hp) * sign,
     B = ctx.motion.steady?.leadBand ?? 0,
     key = sign > 0 ? 'aheadOn' : 'behindOn',
-    on = diff >= ctx.situ.lead - (me[key] ? B : 0);
+    // 0.6 - 0.45 のように割合の差が丸めでわずかに小さくなる場合も境目を含める
+    on = diff + Number.EPSILON >= ctx.situ.lead - (me[key] ? B : 0);
   if (B) me[key] = on;
   return on;
 }
@@ -137,17 +160,16 @@ function lead(ctx: World, me: Machine, en: Machine, sign: 1 | -1): boolean {
  * 距離の条件の判定をフレームの頭で1回だけ進める。遊び幅（rules.motion.condBand）があれば、
  * 一度成り立ったら幅の分だけ戻るまで成り立ち続ける（境目で行き来しない。ADR-142）
  */
-export function updateRangeConds(ctx: World, me: Machine, d: number): void {
-  const B = ctx.motion.condBand ?? 0,
-    R = me.s.p.main.range;
-  me.farOn = me.farOn && B ? d > R - B : d > R;
-  me.nearOn = me.nearOn && B ? d < 120 + B : d < 120;
+export function updateRangeConds(ctx: World, me: Machine, d: number, en = foe(ctx, me.i)): void {
+  const B = ctx.motion.condBand ?? 0;
+  me.farOn = outOfRange(me, en, d, me.farOn ? B : 0);
+  me.nearOn = near(d, me.nearOn ? B : 0);
   // 自分の「壁際」も、一度成り立ったら幅の分だけ離れるまで成り立ち続ける（ADR-188）。
   // 「敵が壁際」は撃つ・押す時機に使うので、幅を持たせない
   const WB = ctx.motion.steady?.wallBand;
   if (WB) me.wallOn = nearWall(ctx, me, me.wallOn ? WB : 0);
-  // 条件「敵に届かない時間が続く」（ADR-187）のために、射程外になった時刻を覚える
-  me.farSince = me.farOn ? (me.farSince ?? ctx.t) : undefined;
+  // 「敵に届かない時間が続く」（ADR-187）は、移動の遊び幅が残っていても実際に届いたら計り直す
+  me.farSince = outOfRange(me, en, d) ? (me.farSince ?? ctx.t) : undefined;
 }
 /**
  * 役割 role のチップを上から見て、最初に使える 1 枚の [行動, 番号, 条件が成り立った相手] を返す（無ければ既定の行動と -1）。
@@ -196,20 +218,23 @@ function threat(ctx: World, me: Machine, en: Machine, within: number): boolean {
   // 届くまでの秒: 溜めの残り＋（踏み込みなら踏み込みの長さ、弾なら飛ぶ時間）
   const d = Math.hypot(me.x - en.x, me.y - en.y);
   const fly = (sh?: { spd: number; home?: number }) => (sh && sh.spd ? Math.max(0, d - me.s.r) / sh.spd : 0);
-  if (en.windT > 0 && en.windAct && en.windAct !== 'place') {
+  // 溜めが終わってから弾が場に出るまでの1フレームも対象。飛んでいる別の弾も最後まで見る。
+  const act = en.pendingShot || (en.windT > 0 ? en.windAct : null);
+  if (act && act !== 'place') {
+    const wait = Math.max(0, en.windT);
     const p = en.s.p,
       eta =
-        en.windAct === 'lunge'
-          ? en.windT + 0.5
-          : en.windAct === 'missile'
-            ? en.windT + fly(p.sub.sh)
-            : en.windAct === 'fire'
-              ? en.windT + (p.main.beam ? 0 : fly(p.main.sh))
-              : en.windT + (en.s.jump?.air ?? 0);
-    return eta <= within;
+        act === 'lunge'
+          ? wait + 0.5
+          : act === 'missile'
+            ? wait + fly(p.sub.sh)
+            : act === 'fire'
+              ? wait + (p.main.beam ? 0 : fly(p.main.sh))
+              : wait + (en.s.jump?.air ?? 0);
+    if (eta <= within) return true;
   }
-  if (en.lungeT > 0) return en.lungeT <= within;
-  if (en.airT > 0 && !en.launched && en.s.jump) return en.airT <= within;
+  if (en.lungeT > 0 && en.lungeT <= within) return true;
+  if (en.airT > 0 && !en.launched && en.s.jump && en.airT <= within) return true;
   for (const p of ctx.shots) {
     if (p.o !== en.i || !p.tele || p.dodged) continue;
     const dd = Math.hypot(me.x - p.x, me.y - p.y) - me.s.r - p.size - (p.splash || 0),

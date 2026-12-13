@@ -62,7 +62,8 @@ export function updateShots(ctx: World): void {
     // チャフ：雲の中では敵味方どちらの弾も消える
     for (const cf of ctx.chaffs)
       if (Math.hypot(p.x - cf.x, p.y - cf.y) < cf.rad) {
-        if (rec && r() < 0.3)
+        // 記録の有無で乱数列をずらさない。演出の抽選までは再計算でも同じように進める。
+        if (r() < 0.3 && rec)
           E.push({ f: ctx.fi, from: cf.o, hit: true, boom: true, kind: 'chaff', tx: p.x, ty: p.y, rad: 5, dmg: 0 });
         stopBullet(M[p.o], p, 'prop');
         readOut(ctx, p);

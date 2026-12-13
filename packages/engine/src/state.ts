@@ -143,6 +143,8 @@ export interface Machine {
   enear2On?: boolean;
   /** サブ武器を、作戦のチップ（行動 sub）が選ばれたときだけ撃つ（そのチップを持つ構成）。無ければ射程に入ると自動で撃つ */
   subHold?: boolean;
+  /** このフレームのサブの指示。発射・見送りのどちらも選べないときは未定義 */
+  subOrder?: 'fire' | 'wait';
   /** ため撃ちのたまり具合（0〜rules.subCharge.max。撃つと 0 に戻る） */
   subCharge?: number;
   /** 押す技で押されている間（この時刻まで）。この間だけ、押しが端を越える */
