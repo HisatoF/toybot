@@ -54,6 +54,10 @@
           "do": "retreat"
         },
         {
+          "if": "wall",
+          "do": "keep"
+        },
+        {
           "if": "always",
           "do": "strafe"
         }
@@ -90,8 +94,8 @@
     "chips": {
       "mv": [
         {
-          "if": "far",
-          "do": "approach"
+          "if": "nolos",
+          "do": "strafe"
         },
         {
           "if": "always",
@@ -100,17 +104,13 @@
       ],
       "at": [
         {
-          "if": "hp50",
-          "do": "jump"
-        },
-        {
           "if": "near",
           "do": "place"
         }
       ],
       "df": [
         {
-          "if": "ewind",
+          "if": "hp50",
           "do": "guard"
         },
         {
@@ -138,20 +138,12 @@
     "chips": {
       "mv": [
         {
-          "if": "always",
-          "do": "strafe"
-        },
-        {
-          "if": "hp30",
-          "do": "retreat"
-        },
-        {
-          "if": "ehp50",
+          "if": "near",
           "do": "approach"
         },
         {
           "if": "always",
-          "do": "keep"
+          "do": "strafe"
         }
       ],
       "at": [
@@ -162,7 +154,7 @@
       ],
       "df": [
         {
-          "if": "ejustatk",
+          "if": "ewind",
           "do": "guard"
         }
       ]
@@ -185,34 +177,29 @@
     "chips": {
       "mv": [
         {
-          "if": "near",
+          "if": "ewall",
+          "do": "strafe"
+        },
+        {
+          "if": "ewind",
           "do": "retreat"
         },
         {
           "if": "always",
-          "do": "keep"
+          "do": "approach"
         }
       ],
       "at": [
         {
-          "if": "far",
+          "if": "near",
           "do": "jump"
         },
         {
           "if": "near",
           "do": "place"
-        },
-        {
-          "if": "emelee",
-          "do": "place"
         }
       ],
-      "df": [
-        {
-          "if": "ewind",
-          "do": "dodge"
-        }
-      ]
+      "df": []
     },
     "tip": "地雷を撒きつつ逃げる型",
     "paint": {
@@ -398,30 +385,31 @@
     "chips": {
       "mv": [
         {
-          "if": "wall",
+          "if": "hp50",
           "do": "strafe"
-        },
-        {
-          "if": "eslow",
-          "do": "approach"
         },
         {
           "if": "near",
-          "do": "retreat"
+          "do": "hold"
         },
         {
           "if": "always",
-          "do": "strafe"
+          "do": "keep"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "eslow",
+          "do": "focus"
+        }
+      ],
       "df": [
         {
-          "if": "hp30",
+          "if": "ewind",
           "do": "guard"
         },
         {
-          "if": "ewind",
+          "if": "ejustguard",
           "do": "guard"
         }
       ]
@@ -575,18 +563,23 @@
     "chips": {
       "mv": [
         {
-          "if": "ahead",
-          "do": "keep"
+          "if": "nolos",
+          "do": "strafe"
         },
         {
           "if": "always",
           "do": "approach"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "hp50",
+          "do": "jump"
+        }
+      ],
       "df": [
         {
-          "if": "ewind",
+          "if": "ejustguard",
           "do": "guard"
         }
       ]
@@ -660,13 +653,17 @@
         },
         {
           "if": "always",
-          "do": "keep"
+          "do": "hold"
         }
       ],
       "at": [
         {
-          "if": "always",
-          "do": "focus"
+          "if": "ewind",
+          "do": "jump"
+        },
+        {
+          "if": "ejustatk",
+          "do": "sub"
         }
       ],
       "df": []
@@ -731,10 +728,6 @@
       "mv": [
         {
           "if": "eslow",
-          "do": "approach"
-        },
-        {
-          "if": "far",
           "do": "approach"
         },
         {
@@ -858,7 +851,7 @@
     "chips": {
       "mv": [
         {
-          "if": "hp50",
+          "if": "hp30",
           "do": "approach"
         },
         {
@@ -984,11 +977,11 @@
       "mv": [
         {
           "if": "near",
-          "do": "retreat"
+          "do": "strafe"
         },
         {
           "if": "always",
-          "do": "strafe"
+          "do": "approach"
         }
       ],
       "at": [
@@ -1174,12 +1167,12 @@
     "chips": {
       "mv": [
         {
-          "if": "hp30",
-          "do": "retreat"
+          "if": "ehp50",
+          "do": "approach"
         },
         {
           "if": "always",
-          "do": "keep"
+          "do": "strafe"
         }
       ],
       "at": [
@@ -1198,7 +1191,7 @@
       ],
       "df": [
         {
-          "if": "ejustatk",
+          "if": "ewind",
           "do": "guard"
         }
       ]
@@ -1277,7 +1270,7 @@
         },
         {
           "if": "always",
-          "do": "keep"
+          "do": "approach"
         }
       ],
       "at": [
@@ -1320,12 +1313,12 @@
     "chips": {
       "mv": [
         {
-          "if": "hp50",
-          "do": "approach"
+          "if": "mydev",
+          "do": "hide"
         },
         {
           "if": "hp50",
-          "do": "hide"
+          "do": "approach"
         },
         {
           "if": "always",
@@ -1369,8 +1362,8 @@
     "chips": {
       "mv": [
         {
-          "if": "far",
-          "do": "hide"
+          "if": "ewind",
+          "do": "approach"
         },
         {
           "if": "ejustatk",
@@ -1378,7 +1371,7 @@
         },
         {
           "if": "always",
-          "do": "strafe"
+          "do": "keep"
         }
       ],
       "at": [
@@ -1436,16 +1429,15 @@
           "do": "jump"
         },
         {
+          "if": "ewind",
+          "do": "jump"
+        },
+        {
           "if": "always",
           "do": "place"
         }
       ],
-      "df": [
-        {
-          "if": "ewind",
-          "do": "guard"
-        }
-      ]
+      "df": []
     },
     "special": "siege",
     "tip": "地雷で寄せつけず大砲",
@@ -1749,16 +1741,12 @@
       ],
       "at": [
         {
-          "if": "behind",
-          "do": "jump"
-        },
-        {
-          "if": "ewall",
-          "do": "sub"
-        },
-        {
           "if": "near",
           "do": "place"
+        },
+        {
+          "if": "behind",
+          "do": "jump"
         }
       ],
       "df": []
@@ -1807,7 +1795,7 @@
       ],
       "df": [
         {
-          "if": "ejustatk",
+          "if": "ewind",
           "do": "guard"
         }
       ]
@@ -2031,16 +2019,15 @@
           "do": "place"
         },
         {
+          "if": "mydev",
+          "do": "sub"
+        },
+        {
           "if": "ejustdodge",
           "do": "focus"
         }
       ],
-      "df": [
-        {
-          "if": "ewind",
-          "do": "dodge"
-        }
-      ]
+      "df": []
     },
     "special": "drift",
     "tip": "地雷の上へ入れ替える",
@@ -2081,7 +2068,7 @@
         },
         {
           "if": "ejustatk",
-          "do": "lunge"
+          "do": "jump"
         }
       ],
       "df": [
@@ -2111,17 +2098,13 @@
     "chips": {
       "mv": [
         {
-          "if": "near",
-          "do": "retreat"
-        },
-        {
           "if": "always",
-          "do": "keep"
+          "do": "approach"
         }
       ],
       "at": [
         {
-          "if": "behind",
+          "if": "near",
           "do": "jump"
         },
         {
@@ -2135,7 +2118,7 @@
           "do": "dodge"
         },
         {
-          "if": "ejustatk",
+          "if": "ewind",
           "do": "guard"
         }
       ]
@@ -2462,8 +2445,12 @@
     "chips": {
       "mv": [
         {
-          "if": "near",
+          "if": "mydev",
           "do": "retreat"
+        },
+        {
+          "if": "near",
+          "do": "strafe"
         },
         {
           "if": "always",
@@ -2472,15 +2459,11 @@
       ],
       "at": [
         {
-          "if": "jread",
-          "do": "focus"
+          "if": "near",
+          "do": "jump"
         },
         {
-          "if": "ejustdodge",
-          "do": "sub"
-        },
-        {
-          "if": "ewind",
+          "if": "always",
           "do": "place"
         }
       ],

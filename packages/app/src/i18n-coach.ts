@@ -20,8 +20,8 @@ export const COACH_HINTS: Record<string, { ja: string; en: string }> = {
     en: 'Chasing straight in sets off their mines. Add "Always → Circle" to movement and flank them.',
   },
   ガジェットくん: {
-    ja: '自分と同じ構成の相手。差はチップ1枚。防御に「敵が溜め中 → 盾を構える」を足して、溜めた一撃を受けよう。',
-    en: 'Same build as yours; the gap is one chip. Add "Rival winding up → Shield" to defense and block the big shot.',
+    ja: '相手は溜めを見て盾を構える。防御に「敵が溜め中 → 盾を構える」を足して、溜めた一撃を受けよう。',
+    en: 'They raise their shield when you wind up. Add "Rival winding up → Shield" to defense and block the big shot.',
   },
   ドッカン: {
     ja: '厚い装甲に小さい弾は弾かれる。店でロングライフル（重い一発）を買って、主武器を替えよう。',

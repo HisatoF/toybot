@@ -1,11 +1,23 @@
 // NPC の構成が出られる形か（重量の上限内か、ADR-184）を確かめる。NPC を足したときの書き間違いを止める
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
-import { stats } from '../src';
+import { actUsable, stats } from '../src';
 
 describe('NPC の構成', () => {
   it('NPC は全員、重量の上限内で、試合に出られる', () => {
     const bad = NPCS.filter((n) => !stats(GAME_DATA, n).valid).map((n) => n.name);
+    expect(bad).toEqual([]);
+  });
+
+  it('NPC の作戦でパーツを必要とする行動は、その機体の装備で選べる', () => {
+    const bad: string[] = [];
+    for (const n of NPCS) {
+      const { acts } = stats(GAME_DATA, n);
+      for (const list of Object.values(n.chips))
+        for (const c of list) {
+          if (!actUsable(GAME_DATA, c.do, acts)) bad.push(`${n.name}（${c.if} → ${c.do}）`);
+        }
+    }
     expect(bad).toEqual([]);
   });
 });
