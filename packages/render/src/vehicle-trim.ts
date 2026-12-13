@@ -5,7 +5,7 @@
  * - ぜんまいの鍵は「ぜんまいで動くおもちゃ」の印。走ると回り、溜めで速く回り、止まると回らない（view.ts）
  */
 import * as THREE from 'three';
-import { chrome, cyl } from './look';
+import { chrome, turned } from './look';
 
 /**
  * ぜんまいの鍵（車体の後ろに付く）。軸は -x へのび、rotation.x で回す。
@@ -14,20 +14,41 @@ import { chrome, cyl } from './look';
 export function windKey(R: number): THREE.Group {
   const g = new THREE.Group();
   const steel = chrome();
-  const shaft = cyl(0.045 * R, 0.045 * R, 0.3 * R, 6, steel);
-  shaft.rotation.z = Math.PI / 2;
-  shaft.position.x = -0.15 * R;
-  g.add(shaft);
-  const collar = cyl(0.09 * R, 0.09 * R, 0.06 * R, 8, steel);
-  collar.rotation.z = Math.PI / 2;
-  collar.position.x = -0.03 * R;
-  g.add(collar);
-  // ちょうの羽の形のつまみ（輪を2つ）
+  // 真ん中の軸から留め輪までをひと続きの面にする。
+  const shaft = turned(
+    R,
+    R,
+    [
+      [0.127, 0],
+      [0.127, 0.1],
+      [0.087, 0.141],
+      [0.054, 0.141],
+      [0.054, 0.36],
+      [0, 0.36],
+    ],
+    8,
+    steel,
+  );
+  g.add(shaft.rotateZ(Math.PI / 2));
+  // 平たいブリキを打ち抜いたちょうの羽。内周の折り返しにも光が当たる。
   for (const s of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.TorusGeometry(0.13 * R, 0.04 * R, 5, 10), steel);
-    wing.castShadow = true;
-    wing.rotation.x = Math.PI / 2;
-    wing.position.set(-0.34 * R, 0, s * 0.15 * R);
+    const wing = turned(
+      R,
+      R,
+      [
+        [0.105, -0.04],
+        [0.191, -0.04],
+        [0.21, -0.022],
+        [0.21, 0.022],
+        [0.191, 0.04],
+        [0.105, 0.04],
+        [0.105, -0.04],
+      ],
+      10,
+      steel,
+    );
+    wing.scale.x = 0.81;
+    wing.position.set(-0.365 * R, 0, s * 0.172 * R);
     g.add(wing);
   }
   return g;

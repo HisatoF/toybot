@@ -265,7 +265,7 @@ const UI = {
   },
   setManualLocked: {
     ja: '1試合終えると開きます。まずは作戦で戦ってみましょう',
-    en: 'Unlocks after your first match. Fight on tactics first.',
+    en: 'Complete your first match using tactics to unlock.',
   },
   liveHint: {
     ja: '作戦で戦っています（補助: WASD・矢印 / 左スティック / 画面をなぞると移動だけ自分で）',

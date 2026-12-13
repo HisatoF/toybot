@@ -4,16 +4,66 @@
  */
 import * as THREE from 'three';
 import type { Build } from '@toybot/types';
-import { disposeTree, setupRenderer } from './look';
-import { buildVehicle } from './vehicle';
+import { DEFAULT_PAINT, bake, disposeTree } from './look';
+import { LruCache } from './lru';
+import { setupStudio } from './studio';
+import { buildTurret, buildVehicle, vehicleKeys } from './vehicle';
 import { backPack } from './vehicle-packs';
 import { obstacle } from './stationery';
 
+const FOCUS = new THREE.Vector3(0, 6, 0);
+
+/**
+ * 札の枠の四辺に平行な面を、カメラ側ほど狭くなるように傾けて頂点に当てる。
+ * 長いパーツや尾びれを含めて収める。影と陣営の輪は大きさの判定に使わない。
+ */
+function fit(
+  model: THREE.Group,
+  camera: THREE.PerspectiveCamera,
+  { subject = model, angle = -0.65, fill = 0.84, maxScale = Infinity } = {},
+): THREE.Group {
+  const root = new THREE.Group().add(model);
+  root.rotation.y = angle;
+  root.updateMatrixWorld(true);
+  const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * fill;
+  const view = new THREE.Matrix4().makeRotationFromQuaternion(camera.quaternion).transpose();
+  const local = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  let left = -Infinity,
+    right = -Infinity,
+    up = -Infinity,
+    down = -Infinity;
+  subject.traverseVisible((part) => {
+    if (!(part instanceof THREE.Mesh)) return;
+    local.multiplyMatrices(view, part.matrixWorld);
+    const points = part.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      p.fromBufferAttribute(points, i).applyMatrix4(local);
+      const depth = p.z * slope;
+      left = Math.max(left, depth - p.x);
+      right = Math.max(right, depth + p.x);
+      down = Math.max(down, depth - p.y);
+      up = Math.max(up, depth + p.y);
+    }
+  });
+  const limit = (2 * slope * camera.position.distanceTo(FOCUS)) / Math.max(left + right, up + down);
+  const scale = Math.min(maxScale, limit);
+  root.scale.setScalar(scale);
+  root.position
+    .set(left - right, down - up, 0)
+    .multiplyScalar(scale * 0.5)
+    .applyQuaternion(camera.quaternion)
+    .add(FOCUS);
+  return root;
+}
+
 export class PortraitMaker {
   private renderer: THREE.WebGLRenderer;
+  private readonly cleanup: () => void;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(28, 1, 1, 1000);
-  private cache = new Map<string, string>();
+  /** 店の品と対戦相手を使い回しつつ、組み替えた車体の PNG が増え続けないようにする（絵のサイズごと）。 */
+  private cache = new LruCache<string, string>(96);
   /** 1つ前に描いた車体の材質（次に描いたあとで捨てる。続けて描く間はシェーダーを作り直さない） */
   private trash: THREE.Material[] = [];
 
@@ -27,129 +77,65 @@ export class PortraitMaker {
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(size, size, false);
     this.renderer.setClearColor(0x000000, 0);
-    setupRenderer(this.renderer, this.scene, 0.5);
-    this.scene.add(new THREE.HemisphereLight('#F4F7FF', '#2B3A44', 1.6));
-    const key = new THREE.DirectionalLight('#FFF1DC', 2.4);
-    key.position.set(-60, 140, 90);
-    this.scene.add(key);
-    const rim = new THREE.DirectionalLight('#9FD8FF', 1.2);
-    rim.position.set(80, 60, -120);
-    this.scene.add(rim);
+    this.cleanup = setupStudio(this.renderer, this.scene, 'portrait');
     this.camera.position.set(0, 108, 172);
-    this.camera.lookAt(0, 6, 0);
+    this.camera.lookAt(FOCUS);
   }
 
-  /** 構成の絵（PNG の data URL）。R は体の半径、side は陣営の色。同じ構成は描き直さない */
-  draw(b: Build, R: number, side: string): string {
-    const key = JSON.stringify([b.frame, b.main, b.sub, b.device, b.legs, b.defense, b.paint ?? null, side, R]);
-    const hit = this.cache.get(key);
-    if (hit) return hit;
-    const rig = buildVehicle(b, R, side);
-    rig.ring.visible = false;
-    // 大きさの違いは少し残しつつ、どの車体も札に収まるように
-    rig.root.scale.setScalar(1.45 * (17 / R) ** 0.9);
-    rig.root.rotation.y = -0.65;
-    rig.turret.rotation.y = 0.35;
-    this.scene.add(rig.root);
-    this.renderer.render(this.scene, this.camera);
-    const url = this.renderer.domElement.toDataURL('image/png');
-    this.scene.remove(rig.root);
-    this.release(rig.root);
-    this.cache.set(key, url);
-    return url;
-  }
-
-  /**
-   * 主武器だけの絵（店の札でパーツを主役に見せる）。同じ形の砲塔と砲身だけを残し、札いっぱいに寄せて描く
-   */
-  drawMain(b: Build, R: number, side: string): string {
-    const key = JSON.stringify(['main', b.main, b.paint ?? null, side, R]);
-    const hit = this.cache.get(key);
-    if (hit) return hit;
-    const rig = buildVehicle(b, R, side);
-    rig.ring.visible = false;
-    for (const c of rig.root.children) c.visible = c === rig.body;
-    for (const c of rig.body.children) c.visible = c === rig.turret;
-    rig.root.rotation.y = -0.65;
-    rig.turret.rotation.y = 0.35;
-    // 砲塔と砲身が札いっぱいに収まるよう、大きさと位置を合わせる
-    rig.root.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(rig.turret);
-    const size = box.getSize(new THREE.Vector3());
-    const k = 92 / Math.max(size.x, size.z, size.y * 1.6);
-    rig.root.scale.setScalar(k);
-    rig.root.updateMatrixWorld(true);
-    const c = new THREE.Box3().setFromObject(rig.turret).getCenter(new THREE.Vector3());
-    rig.root.position.set(-c.x, 6 - c.y, -c.z);
-    this.scene.add(rig.root);
-    this.renderer.render(this.scene, this.camera);
-    const url = this.renderer.domElement.toDataURL('image/png');
-    this.scene.remove(rig.root);
-    this.release(rig.root);
-    this.cache.set(key, url);
-    return url;
-  }
-
-  /**
-   * サブ武器・装置（背負い物）だけの絵（店の札で、品そのものを立体で見せる）。
-   * 形は PACK_LOOKS の表から。表にない名前は空の文字列（呼ぶ側で線の絵に戻す）
-   */
-  drawPack(key: string): string {
-    const id = JSON.stringify(['pack', key]);
+  /** 組み立てと撮影は初回だけ。画像にし終えたら形を片付ける。 */
+  private capture(id: string, build: () => THREE.Group | null): string {
     const hit = this.cache.get(id);
     if (hit !== undefined) return hit;
-    const pack = backPack(key, 17);
-    if (!pack) {
-      this.cache.set(id, '');
-      return '';
+    const root = build();
+    let url = '';
+    if (root) {
+      this.scene.add(root);
+      try {
+        this.renderer.render(this.scene, this.camera);
+        url = this.renderer.domElement.toDataURL('image/png');
+      } finally {
+        this.scene.remove(root);
+        for (const mt of this.trash) mt.dispose();
+        this.trash = disposeTree(root);
+      }
     }
-    const root = new THREE.Group();
-    root.add(pack);
-    root.rotation.y = -0.65;
-    // 札いっぱいに収まるよう、大きさと位置を合わせる
-    root.updateMatrixWorld(true);
-    const size = new THREE.Box3().setFromObject(pack).getSize(new THREE.Vector3());
-    root.scale.setScalar(84 / Math.max(size.x, size.z, size.y * 1.25));
-    root.updateMatrixWorld(true);
-    const c = new THREE.Box3().setFromObject(pack).getCenter(new THREE.Vector3());
-    root.position.set(-c.x, 6 - c.y, -c.z);
-    this.scene.add(root);
-    this.renderer.render(this.scene, this.camera);
-    const url = this.renderer.domElement.toDataURL('image/png');
-    this.scene.remove(root);
-    this.release(root);
     this.cache.set(id, url);
     return url;
   }
 
-  /** 場の障害物（机の上の物。stationery.ts）だけの絵（開発用の見本ページで、形を確かめる）。r = 当たりの半径 */
+  /** 構成の絵（PNG の data URL）。R は体の半径、side は陣営の色。 */
+  draw(b: Build, R: number, side: string): string {
+    return this.capture(vehicleKeys(b, R).appearance, () => {
+      const rig = buildVehicle(b, R, side);
+      rig.ring.visible = false;
+      rig.turret.rotation.y = 0.35;
+      return fit(rig.root, this.camera, { subject: rig.body, fill: 0.9, maxScale: 1.45 * (17 / R) ** 0.9 });
+    });
+  }
+
+  /** 主武器の札。車体の模様や印は砲塔に載らないので、塗りの2色だけを見る。 */
+  drawMain(b: Build, R: number, _side: string): string {
+    const { c1, c2 } = b.paint ?? DEFAULT_PAINT;
+    return this.capture(JSON.stringify(['main', b.main, b.frame, R, c1, c2]), () => {
+      const { turret } = buildTurret(b, R);
+      turret.rotation.y = 0.35;
+      return fit(turret, this.camera, { fill: 0.9 });
+    });
+  }
+
+  /** 背負い物の札。表にない名前は空の文字列（呼ぶ側で線の絵に戻す）。 */
+  drawPack(key: string): string {
+    return this.capture(JSON.stringify(['pack', key]), () => {
+      const pack = backPack(key, 17);
+      return pack ? fit(bake(pack), this.camera) : null;
+    });
+  }
+
+  /** 障害物の見本。r は当たりの半径。 */
   drawProp(key: string, r = 30, i = 0): string {
-    const id = JSON.stringify(['prop', key, r, i]);
-    const hit = this.cache.get(id);
-    if (hit !== undefined) return hit;
-    const prop = obstacle(key, 0, 0, r, i);
-    const root = new THREE.Group();
-    root.add(prop);
-    root.rotation.y = -0.4;
-    root.updateMatrixWorld(true);
-    const size = new THREE.Box3().setFromObject(prop).getSize(new THREE.Vector3());
-    root.scale.setScalar(84 / Math.max(size.x, size.z, size.y * 1.25));
-    root.updateMatrixWorld(true);
-    const c = new THREE.Box3().setFromObject(prop).getCenter(new THREE.Vector3());
-    root.position.set(-c.x, 6 - c.y, -c.z);
-    this.scene.add(root);
-    this.renderer.render(this.scene, this.camera);
-    const url = this.renderer.domElement.toDataURL('image/png');
-    this.scene.remove(root);
-    this.release(root);
-    this.cache.set(id, url);
-    return url;
-  }
-
-  /** 描き終えた車体の GPU のメモリを返す（絵は画像にしてあるので、形はもう要らない） */
-  private release(root: THREE.Object3D): void {
-    for (const mt of this.trash) mt.dispose();
-    this.trash = disposeTree(root);
+    return this.capture(JSON.stringify(['prop', key, r, i]), () =>
+      fit(obstacle(key, 0, 0, r, i), this.camera, { angle: -0.4 }),
+    );
   }
 
   get px(): number {
@@ -157,6 +143,9 @@ export class PortraitMaker {
   }
 
   dispose(): void {
-    this.renderer.dispose();
+    this.cache.clear();
+    for (const mt of disposeTree(this.scene, this.trash)) mt.dispose();
+    this.trash.length = 0;
+    this.cleanup();
   }
 }

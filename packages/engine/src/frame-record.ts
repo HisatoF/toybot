@@ -18,12 +18,12 @@ function aimLine(ctx: World, m: Machine): number[] {
 }
 
 /** 記録ありのとき、このフレームの状態を記録に足す */
-export function recordFrame(ctx: World): void {
+export function recordFrame(ctx: World, opening?: readonly Pick<Machine, 'x' | 'y'>[]): void {
   const { M, rec, F } = ctx;
   if (rec) {
     const snap = (m: Machine): unknown[] => [
-      m.x,
-      m.y,
+      opening?.[m.i].x ?? m.x,
+      opening?.[m.i].y ?? m.y,
       Math.max(0, m.hp),
       m.act.mv,
       m.launched

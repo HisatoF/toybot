@@ -4,7 +4,7 @@
  *   手元に保存する（保存できなくても動く）
  * - 札への案内: 結果の札の振り返りで押したチップ。作戦タブを開いて、その札を少しの間だけ光らせる
  */
-import type { ChipSet, GameData, Role } from '@toybot/types';
+import type { Build, ChipSet, GameData, Role } from '@toybot/types';
 import { ROLES } from '@toybot/types';
 
 const KEY = 'toybot.tactics.own.v1';
@@ -50,26 +50,43 @@ export function keepOwnChips(c: ChipSet): void {
 
 /** 光らせておく長さ（ミリ秒）。画面は続けて何度か描き直されるので、その間は同じ札を指し続ける */
 const SPOT_MS = 4000;
-let spot: { role: Role; n: number; tab: boolean; until: number } | null = null;
+interface Spot {
+  role: Role;
+  n: number;
+  step: 'tab' | 'focus' | 'shown';
+  until: number;
+  build?: Build;
+}
+let spot: Spot | null = null;
 
 /** 結果の札の振り返りで、チップを押したとき（このあとガレージへ移る） */
 export function spotChip(role: Role, n: number): void {
-  spot = { role, n, tab: true, until: 0 };
+  spot = { role, n, step: 'tab', until: 0 };
 }
 
 /** 作戦タブへ切り替える合図（1 回だけ true） */
 export function takeSpotTab(): boolean {
-  if (!spot?.tab) return false;
-  spot.tab = false;
+  if (spot?.step !== 'tab') return false;
+  spot.step = 'focus';
   return true;
 }
 
-/** 今、光らせる札（なければ null）。now は今の時刻（ミリ秒） */
-export function spotNow(now: number): { role: Role; n: number } | null {
-  if (!spot) return null;
-  if (!spot.until) spot.until = now + SPOT_MS;
-  if (now > spot.until) spot = null;
+/** 作戦タブが開いてから案内を始める。機体を替えたときは同じ番号の別の札を指さない。 */
+export function spotNow(now: number, build: Build): Readonly<Spot> | null {
+  if (!spot || spot.step === 'tab') return null;
+  if (!spot.build) {
+    spot.build = build;
+    spot.until = now + SPOT_MS;
+  }
+  if (spot.build !== build || !build.chips[spot.role][spot.n] || now >= spot.until) spot = null;
   return spot;
+}
+
+/** 実際に画面に残った札だけが1度だけ焦点を取る。描き直すたびに選び窓から焦点を奪わない。 */
+export function takeSpotFocus(target: Readonly<Spot>): boolean {
+  if (spot !== target || spot.step !== 'focus') return false;
+  spot.step = 'shown';
+  return true;
 }
 
 /** 案内を終える（チップを直した・ほかの見出しへ移った・ガレージを出た） */

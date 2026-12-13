@@ -1,64 +1,114 @@
-/*
- * 試合の耐久は頭上のゲージで全員分を出す（ADR-113）。上の端は誰がどちらかの名札だけ。
- * 注目の1台（.focus）は同じゲージを大きくするだけの足し算で、ほかの台を隠さない。
- */
-/*
- * 頭上ゲージは注目の1台を手前にするため z-index を持つ（hud.ts）。
- * その重なりを #hud の中に閉じ込め、後ろに重なる結果カード（#banner）より前に出ないようにする。
- * 画面の下端に寄った台のゲージが再生バーにはみ出さないよう、舞台の外は切る。
- */
+@import './hud-playback.css';
+
+/* 試合中は名札と時計、各台の頭上だけに情報を集める。耐久はどのモードでも全機に表示（ADR-113）。 */
 #hud {
   isolation: isolate;
 }
 #stage {
   overflow: hidden;
 }
-
-/* 上の端の名札と時間（と時計の下の実況の札）はいつも頭上ゲージより手前（ゲージは hud.ts の belowBand で帯の下に置く） */
 .plate,
 .timer,
 .telop {
+  position: absolute;
   z-index: 3;
+  top: var(--sp-3);
+  background: var(--panel-solid);
+  color: var(--ink);
+  box-shadow:
+    0 3px 0 var(--card-edge),
+    var(--shadow-sm);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+}
+.plate,
+.over {
+  --side: var(--a);
+}
+.plate.b,
+.over.b {
+  --side: var(--b);
 }
 .plate {
-  width: auto;
   max-width: min(34%, 360px);
-  padding: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+  overflow: hidden;
+}
+.plate.a {
+  left: var(--sp-4);
+  padding-left: var(--sp-5);
+}
+.plate.b {
+  right: var(--sp-4);
+  text-align: right;
+  padding-right: var(--sp-5);
+}
+.plate::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 9px;
+  background: repeating-linear-gradient(135deg, var(--fill-2) 0 4px, transparent 4px 10px), var(--side);
+}
+.plate.b::before {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
 }
 .plate .name {
   font-size: var(--fs-xl);
-}
-/*
- * 装備の再使用待ち（クールタイム、ADR-197）: 待っている間はアイコンを薄くし、升の下から濃い色がたまっていく。
- * いっぱいになったら使える（アイコンが濃く戻る）。--cd は残りの割合（1 = 使った直後、0 = 使える。hud-gear.ts）
- */
-.plate .gi {
-  position: relative;
-  overflow: hidden;
-}
-.plate .gi.cool svg {
-  opacity: 0.4;
-}
-.plate .gi.cool::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: calc((1 - var(--cd, 0)) * 100%);
-  background: var(--fill-3);
-  border-top: 2px solid var(--fill-6);
-}
-/*
- * 倒れたマシン（ADR-197・ADR-202）: 名札の名前は薄くして、名前の文字の幅いっぱいにバッテンを重ねる。装備も薄くする。
- * hisato:「戦闘中の名前の横のバッテンは、キャラ名全体に掛けて被せる形でバッテンにしてほしい」
- * 名前の箱は文字の幅に合わせる（箱いっぱいの線が、ちょうど名前の端から端になる）。線は箱の角から角へ引く
- */
-.plate .name {
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
   width: fit-content;
   max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .plate.b .name {
   margin-left: auto;
 }
+.plate .gear {
+  display: flex;
+  gap: var(--sp-1);
+  margin-top: 6px;
+}
+.plate.b .gear {
+  justify-content: flex-end;
+}
+.plate .gi {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--fill-2);
+  box-shadow: inset 0 0 0 1px var(--fill-2);
+  overflow: hidden;
+}
+/* 再使用待ちの間は升が下から陣営色で満ちていく（ADR-197）。 */
+#stage:not(.driving) .plate .gi {
+  pointer-events: auto;
+}
+.plate .gi.cool {
+  background: var(--fill-3);
+}
+.plate .gi.cool svg {
+  position: relative;
+  opacity: 0.62;
+  z-index: 1;
+}
+.plate .gi.cool::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc((1 - var(--cd, 0)) * 100%);
+  background: color-mix(in srgb, var(--side) 45%, transparent);
+  border-top: 2px solid var(--side);
+}
+/* 倒れたマシンは名前の箱だけにバッテン。装備も薄くする（ADR-202）。 */
 .plate .name.down {
   position: relative;
   color: var(--muted);
@@ -98,77 +148,144 @@
     linear-gradient(-45deg, transparent 40%, currentColor 40% 60%, transparent 60%);
 }
 
+/* 右上・左上の名札と同じ高さから始まる時計。残り10秒は文字盤も数字も変わる。 */
+.timer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-width: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px var(--sp-3);
+  font-size: var(--fs-4xl);
+  font-weight: 800;
+  line-height: var(--line-tight);
+  font-variant-numeric: tabular-nums;
+}
+.timer::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentColor 0 0) 50% 32% / 2px 6px no-repeat,
+    linear-gradient(currentColor 0 0) 60% 54% / 5px 2px no-repeat,
+    radial-gradient(closest-side, var(--panel-solid) 69%, transparent 72%),
+    conic-gradient(currentColor var(--left, 60%), var(--fill-4) 0);
+}
+.timer.hurry {
+  color: var(--b-fg);
+  box-shadow:
+    0 3px 0 var(--b),
+    var(--shadow-sm);
+}
+
+/* 実況の札。長い名前でも名札に届かない幅に抑える。 */
+.telop {
+  left: 50%;
+  top: 70px;
+  max-width: 30%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  border-radius: var(--r-pill);
+}
+.telop.a {
+  box-shadow:
+    0 3px 0 var(--a),
+    var(--shadow-sm);
+}
+.telop.b {
+  box-shadow:
+    0 3px 0 var(--b),
+    var(--shadow-sm);
+}
+.telop.turn,
+.telop.clutch {
+  font-size: var(--fs-xl);
+}
+
+/* 頭上の耐久。札の下端中央を基準に置き、作戦の切り替えで耐久の高さを変えない。 */
 .over {
   position: absolute;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--sp-1);
+  width: max-content;
   transform: translate(-50%, -100%);
-  --w: 104px;
-  --side: var(--a);
-}
-.over.b {
-  --side: var(--b);
+  --w: 94px;
 }
 .ohp {
   display: flex;
   align-items: center;
-  gap: var(--sp-1);
-  padding: 3px 6px 3px 4px;
-  background: var(--panel);
+  gap: 6px;
+  padding: 3px 6px;
+  background: var(--panel-solid);
   border: 1px solid var(--edge);
-  border-left: 4px solid var(--side);
+  border-left: 5px solid var(--side);
   border-radius: var(--r-sm);
   box-shadow:
-    0 2px 0 rgba(8, 20, 18, 0.3),
-    0 4px 10px rgba(8, 12, 20, 0.3);
+    0 2px 0 var(--drop),
+    0 4px 10px var(--fill-4);
+}
+.over.b .ohp {
+  border-left: 1px solid var(--edge);
+  border-right: 5px solid var(--side);
 }
 .ohp .track {
   position: relative;
   width: var(--w);
-  height: 8px;
-  background: var(--fill-3);
+  height: 10px;
   border-radius: var(--r-xs);
+  background: var(--ink);
   overflow: hidden;
+}
+.ohp .track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--drop) calc(25% - 1px) 25%);
+  box-shadow: inset 0 0 0 1px var(--fill-4);
+  border-radius: inherit;
 }
 .ohp i,
 .ohp b {
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: var(--r-xs);
+  inset: 0 auto 0 0;
 }
 .ohp i {
-  background: var(--side);
-  background-image: linear-gradient(var(--sheen), rgba(255, 255, 255, 0) 55%);
-  transition: width 0.1s linear;
+  background: var(--button-face), var(--side);
 }
 .ohp b {
   background: var(--glow-soft);
-  transition: width var(--dur-slow) ease-in;
 }
 .ohp .onum {
-  min-width: 2.4em;
+  min-width: 2.2em;
   text-align: right;
-  font-size: var(--fs-xs);
-  font-weight: 800;
   font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  line-height: 1.25;
+}
+.over.low .ohp .onum {
+  color: var(--worse-fg);
 }
 .over.low .ohp i {
-  animation: lowHp 0.7s ease-in-out infinite alternate;
+  background: repeating-linear-gradient(120deg, var(--fill-3) 0 3px, transparent 3px 6px), var(--side);
 }
 .over.down .ohp {
-  opacity: 0.55;
+  opacity: 0.65;
 }
-
-/* 注目の1台: 同じゲージを大きく */
 .over.focus {
-  --w: 150px;
+  --w: 128px;
 }
 .over.focus .ohp .track {
-  height: 11px;
+  height: 12px;
 }
 .over.focus .ohp .onum {
   font-size: var(--fs-base);
@@ -176,71 +293,55 @@
 .over.focus .tag {
   font-size: var(--fs-md);
 }
-/* 時計の下へずらした札は、行動名を札の下に出す（上に出すと時計に重なる） */
-.over.under .tag {
-  position: absolute;
-  top: calc(100% + var(--sp-1));
-  left: 50%;
-  translate: -50% 0;
-  white-space: nowrap;
-}
-@keyframes lowHp {
-  to {
-    filter: brightness(1.45) saturate(1.2);
-  }
-}
 
-/* 実況の札（先制・逆転・追い上げ・あとわずか）。時計の下に短く出す紙の札で、陣営は縁の色 */
-.telop {
+/* 行動札の位置は hud-layout.ts で、表示中のゲージ・ほかの札を避けて決める。 */
+.tag {
   position: absolute;
-  top: 74px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: var(--sp-1) var(--sp-4);
-  border-radius: var(--r-pill);
-  background: var(--panel);
-  box-shadow: var(--shadow-card);
-  font-size: var(--fs-lg);
-  font-weight: 900;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1.4;
+  background: var(--panel-solid);
+  padding: 3px var(--sp-2);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  box-shadow: 0 2px 5px var(--drop);
+  width: max-content;
+  max-width: 336px;
+  overflow: hidden;
   white-space: nowrap;
-  pointer-events: none;
+  text-overflow: ellipsis;
+}
+.tag.wind {
+  background: var(--glow-soft);
+  border-color: var(--glow-deep);
+}
+.tag.wind::after {
+  content: ' !';
+  color: var(--glow-fg);
+}
+.pop {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-weight: 800;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 1px var(--ink);
   will-change: transform, opacity;
 }
-.telop.a {
-  box-shadow:
-    inset 0 0 0 3px var(--a),
-    var(--shadow-card);
-}
-.telop.b {
-  box-shadow:
-    inset 0 0 0 3px var(--b),
-    var(--shadow-card);
-}
-.telop.turn,
-.telop.clutch {
-  font-size: var(--fs-2xl);
+.pop.big {
+  -webkit-text-stroke-width: 4px;
+  text-shadow:
+    0 3px 0 var(--ink),
+    0 5px 10px var(--drop);
 }
 
 /* ---------- 手で動かす試合（設定「自分で動かす」。hand-input.ts・live-battle.ts） ---------- */
 /* 場をなぞって動かすので、なぞっている間は画面を動かさない */
 #stage.driving {
   touch-action: none;
-}
-/* 計算しながら見せている間は、巻き戻しはできない（早送りと一時停止はできる）。代わりに、動かし方の一言を出す */
-#liveHint {
-  display: none;
-  flex: 1;
-  text-align: center;
-  font-size: var(--fs-sm);
-  font-weight: 800;
-  opacity: 0.8;
-}
-#stage.driving ~ #bar #seek,
-#stage.driving ~ #bar #clock {
-  display: none;
-}
-#stage.driving ~ #bar #liveHint {
-  display: block;
 }
 /* なぞっている間の軸（押した所）と つまみ。--k = 画面の 1px が並びの何 px か（スマホでも指に合う大きさにする） */
 .handstick {

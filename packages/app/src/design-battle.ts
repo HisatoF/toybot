@@ -3,7 +3,10 @@
  * 結果カードは本番の renderResult をそのまま呼ぶ。上の帯は本番と同じ部品の形（.plate・.timer・.over）を並べ、
  * 頭上ゲージの置き場所は本番と同じ belowBand で決める（時間の真下に来た台のゲージが帯の下に下がる様子）。
  */
-import { belowBand, READ_POPS } from './hud';
+import { DEFAULT_BUILD, NPCS } from '@toybot/data';
+import { READ_POPS } from './hud';
+import { gearRow } from './hud-gear';
+import { belowBand, topBand } from './hud-layout';
 import { t } from './i18n';
 import { COACH_HINTS } from './i18n-coach';
 import { renderResult, type SideStats } from './result';
@@ -14,9 +17,19 @@ import { $, h } from './dom';
 function band(): void {
   const root = $('dsBand');
   root.replaceChildren();
-  const plate = (side: 'a' | 'b', name: string) => h('div', 'name', name, h('div', `plate ${side}`, '', root));
-  plate('a', 'マイマシン');
-  plate('b', 'ハネカエシ');
+  for (const [side, name] of [
+    ['a', 'マイマシン'],
+    ['b', 'ハネカエシ'],
+  ]) {
+    const plate = h('div', 'plate ' + side, '', root);
+    h('div', 'name', name, plate);
+    const k = side === 'a' ? 0 : 1;
+    const icons = gearRow(h('div', 'gear', '', plate), NPCS.find((npc) => npc.name === name) ?? NPCS[k], k);
+    if (k === 0 && icons.length) {
+      icons[0].el.classList.add('cool');
+      icons[0].el.style.setProperty('--cd', '0.42');
+    }
+  }
   const timer = h('div', 'timer', '36', root);
   const over = h('div', 'over b', '', root);
   const g = h('div', 'ohp', '', over);
@@ -26,10 +39,8 @@ function band(): void {
   h('div', 'onum', '192', g);
   // 台は時間の真下（帯に潜る高さ）にいる想定。置き場所は本番と同じ計算で帯の下へ
   requestAnimationFrame(() => {
-    const base = root.getBoundingClientRect();
-    const r = timer.getBoundingClientRect();
-    const bands = [{ l: r.left - base.left, r: r.right - base.left, b: r.bottom - base.top + 6 }];
-    const x = r.left - base.left + r.width / 2 + 30;
+    const bands = [topBand(timer, true)];
+    const x = timer.offsetLeft + 30;
     over.style.left = `${x}px`;
     over.style.top = `${belowBand(x, 40, over.offsetWidth, over.offsetHeight, bands)}px`;
   });
@@ -51,6 +62,10 @@ function result(): void {
       ko: true,
       mine: true,
       names: ['マイマシン', 'ハネカエシ'],
+      machines: [DEFAULT_BUILD, NPCS.find((n) => n.name === 'ハネカエシ')!],
+      stage: 'blocks',
+      seconds: 23.4,
+      rematch: 'loss',
       stats: [s(411, 27, 50, 26, 0), s(468, 38, 48, 2, 3)],
       note: '+60 コイン · 昇格まで 4人',
     },
@@ -66,6 +81,11 @@ function result(): void {
       ko: true,
       mine: true,
       names: ['マイマシン', 'モチモチ号'],
+      machines: [DEFAULT_BUILD, NPCS.find((n) => n.name === 'モチモチ号')!],
+      stage: 'open',
+      seconds: 19.8,
+      rematch: 'loss',
+      edit: () => {},
       stats: [s(212, 18, 44, 6, 0), s(400, 21, 30, 4, 1)],
       note: '昇格まで 3人',
       coach: { text: COACH_HINTS['モチモチ号']!.ja, btn: { label: '付けて再戦', run: () => {} } },

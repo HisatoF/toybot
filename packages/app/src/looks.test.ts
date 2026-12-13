@@ -43,10 +43,24 @@ describe('見た目の型', () => {
     for (const [k, sp] of Object.entries(GAME_DATA.specials ?? {}))
       expect([k, specialFxOf(k)]).toEqual([k, want[sp.eff]]);
   });
-  it('場の障害物: 机の上の物（props.json）のどれにも形がある（OBSTACLE_LOOKS）。ステージの障害物には、どれも名前が付いている', () => {
+  it('すべての弾に形があり、主武器とサブ武器の出所を取り違えない', () => {
+    for (const slot of ['main', 'sub', 'device'] as const)
+      for (const [name, part] of Object.entries(parts[slot])) {
+        if (!part.sh) continue;
+        const { shape } = part.sh;
+        expect(LOOK_KEYS.shot, name).toContain(shape);
+        // 装置の弾は主武器・サブ武器と形を共用するため、形だけでは区別できない。
+        if (slot !== 'device') expect(LOOK_KEYS.subShot.includes(shape), name).toBe(slot === 'sub');
+      }
+    for (const shape of LOOK_KEYS.subShot) expect(LOOK_KEYS.shot).toContain(shape);
+  });
+  it('すべてのステージにマットの柄があり、障害物の数と種類が見た目の表に合う', () => {
+    expect([...LOOK_KEYS.stage].sort()).toEqual(Object.keys(GAME_DATA.stages).sort());
     expect([...LOOK_KEYS.obstacle].sort()).toEqual(Object.keys(GAME_DATA.props ?? {}).sort());
-    for (const [k, st] of Object.entries(GAME_DATA.stages))
-      expect([k, st.props?.length ?? 0]).toEqual([k, st.obs.length]);
+    for (const [k, st] of Object.entries(GAME_DATA.stages)) {
+      expect(st.props?.length ?? 0, k).toBe(st.obs.length);
+      for (const prop of st.props ?? []) expect(LOOK_KEYS.obstacle, k).toContain(prop);
+    }
   });
   it('模様・エンブレム: 選べる名前（i18n）と描き方の表（PATTERNS・EMBLEMS）が同じ', () => {
     expect([...LOOK_KEYS.pattern].sort()).toEqual([...PATTERN_KEYS].sort());

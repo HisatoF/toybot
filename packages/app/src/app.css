@@ -1,0 +1,25 @@
+/* ゲームと見本を同じ順で積み重ねる。画面ごとの上書きは共通の部品より後に置く。 */
+@import './tokens.css';
+@import './title.css';
+@import './style.css';
+@import './garage.css';
+@import './polish.css';
+@import './hud.css';
+@import './result.css';
+@import './parts.css';
+@import './plist.css';
+@import './shop-look.css';
+@import './special.css';
+@import './tactics.css';
+@import './settings.css';
+@import './predict.css';
+@import './predict-week.css';
+@import './ranked-season.css';
+@import './cup.css';
+@import './nav.css';
+@import './menu.css';
+@import './stars.css';
+@import './run.css';
+@import './team.css';
+@import './machines.css';
+@import './tips.css';

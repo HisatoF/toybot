@@ -12,341 +12,302 @@
  * - 足したら、データ（packages/data/json/props.json）にも同じ名前で足す（app の looks.test.ts が突き合わせる）
  */
 import * as THREE from 'three';
-import { INK, chrome, cyl, mat, rbox } from './look';
+import { INK, box, chamfer, chrome, cyl, mat, rbox, turned } from './look';
+import { type Maker, prop, put } from './stage-prop';
+import { car, fountain, house, tower } from './town-props';
 
 /** 積み木・文房具の色（陣営の青緑・赤橙と、溜めの黄は避ける） */
 export const TOY_COLORS = ['#E05A4F', '#3C7BD9', '#F1EDE2', '#7A5CC9', '#3BA55C'];
-const PAPER = '#F1EDE2';
-/** 色鉛筆の色（白は見分けにくいので入れない） */
-const PENCIL_COLORS = ['#E05A4F', '#3C7BD9', '#3BA55C', '#7A5CC9', '#F2A7C3'];
-const WOOD = '#EBCB95';
+const PENCIL_COLORS = ['#DA5047', '#3A73C8', '#3A9766', '#8365C4', '#E38B98', '#416295'];
+const paper = mat('#FFFCF0', { rough: 0.51 });
 
-/** r = 当たりの半径、i = そのステージで何番目の障害物か（色・向きを少しずつ変える） */
-type Maker = (r: number, i: number) => THREE.Group;
-
-/** y を底として置く */
-function put(g: THREE.Group, m: THREE.Mesh, y: number, shadow = true): THREE.Mesh {
-  m.position.y = y;
-  m.receiveShadow = true;
-  m.castShadow = shadow;
-  g.add(m);
-  return m;
-}
-
-/** セロハンテープ: 寝かせた輪（紙の芯と、真ん中の穴） */
+/** セロハンテープ。中空の巻き芯、厚い飴色のテープと上面を回る巻き筋。 */
 const tape: Maker = (r) => {
-  const g = new THREE.Group(),
-    h = r * 0.5;
-  put(g, cyl(r, r, h, 20, mat('#D9B77A', { rough: 0.25 })), h / 2);
-  put(g, cyl(r * 0.62, r * 0.62, h + 0.8, 16, mat('#B98A5A', { rough: 0.8 })), h / 2 + 0.4, false);
-  put(g, cyl(r * 0.5, r * 0.5, 0.6, 16, mat('#3A3F55', { rough: 0.9 })), h + 0.9, false);
-  // 端のめくれ（どこから剥がすかの耳）
-  const tab = put(g, rbox(r * 0.34, h * 0.9, 1.6, mat('#EBD9A8', { rough: 0.25 }), 0.5), h / 2, false);
-  tab.position.set(r * 0.98, h / 2, r * 0.2);
-  tab.rotation.y = -0.5;
+  const g = prop(r),
+    film = mat('#DBA457', { rough: 0.26 }),
+    edge = mat('#FFDC90', { rough: 0.24 }),
+    kraft = mat('#BB7749', { rough: 0.78 });
+  put(
+    g,
+    turned(
+      1,
+      1,
+      [
+        [0.525, 0],
+        [0.91, 0],
+        [0.965, 0.032],
+        [0.965, 0.435],
+        [0.93, 0.47],
+        [0.525, 0.47],
+        [0.525, 0],
+      ],
+      32,
+      film,
+    ),
+    0,
+    0,
+    0,
+  );
+  put(
+    g,
+    turned(
+      1,
+      1,
+      [
+        [0.443, 0],
+        [0.535, 0],
+        [0.535, 0.47],
+        [0.443, 0.47],
+        [0.443, 0],
+      ],
+      28,
+      kraft,
+    ),
+    0,
+    0,
+    0,
+    false,
+  );
+  for (const radius of [0.49, 0.69, 0.847]) {
+    const thickness = radius === 0.49 ? 0.056 : 0.013;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(radius - thickness, radius + thickness, 32),
+      radius === 0.49 ? paper : edge,
+    );
+    put(g, ring, 0, 0.476, 0, false).rotation.x = -Math.PI / 2;
+  }
+  // 折り返した耳を巻き終わりに立て、穴の内側は濃い厚紙が見えるようにする。
+  const tab = put(g, rbox(0.365, 0.39, 0.043, edge, 0.018), 0, 0.277, 0.952, false);
+  tab.rotation.x = -0.05;
+  put(g, box(0.29, 0.086, 0.04, paper), 0, 0.468, 0.932, false).rotation.x = -0.72;
+  g.rotation.y = -0.64;
   return g;
 };
 
-/** 消しゴム: 角の丸い白いかたまりに、紙の帯。向きは 1 つずつ変える */
+/** 消しゴム。白いゴムに紙のスリーブを巻き、二本線と星を刷る。 */
 const eraser: Maker = (r, i) => {
-  const g = new THREE.Group(),
-    h = r * 0.5,
-    body = new THREE.Group();
-  put(body, rbox(r * 1.5, h, r * 1.15, mat(PAPER, { rough: 0.8 }), r * 0.12), h / 2);
-  put(body, rbox(r * 0.86, h + 1, r * 1.19, mat('#3C7BD9', { rough: 0.6 }), r * 0.1), h / 2 + 0.3, false).position.x =
-    r * 0.2;
-  put(body, rbox(r * 0.86, 0.8, r * 0.4, mat(PAPER, { rough: 0.6 }), 0.3), h + 0.9, false).position.x = r * 0.2;
-  body.rotation.y = 0.5 + i * 1.3;
-  g.add(body);
+  const g = prop(r),
+    sleeve = mat(i % 2 ? '#295ABA' : '#514CA8', { rough: 0.58 });
+  put(g, rbox(1.6, 0.475, 1.04, mat('#F7F0DF', { rough: 0.79 }), 0.1), 0, 0.238, 0);
+  put(g, rbox(0.92, 0.515, 1.074, sleeve, 0.093), 0.19, 0.258, 0, false);
+  for (const x of [-0.168, 0.547]) put(g, rbox(0.064, 0.527, 1.09, paper, 0.03), x, 0.264, 0, false);
+  const star = new THREE.Shape();
+  for (let j = 0; j < 10; j++) {
+    const a = (j / 5 + 0.5) * Math.PI,
+      rad = j % 2 ? 0.11 : 0.236;
+    if (j) star.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    else star.moveTo(0, rad);
+  }
+  star.closePath();
+  put(g, new THREE.Mesh(new THREE.ShapeGeometry(star), paper), 0.19, 0.522, 0, false).rotation.x = -Math.PI / 2;
+  for (const z of [-0.346, 0.346]) put(g, box(0.3, 0.01, 0.029, paper), 0.19, 0.519, z, false);
+  g.rotation.y = i % 2 ? -0.47 : 0.42;
   return g;
 };
 
-/**
- * 色鉛筆: 立てた短い色鉛筆（六角の軸・削った木・色の芯）。色は 1 本ずつ変える。
- * 並べると、色鉛筆の柵になる（当たりの円 1 つが 1 本）
- */
+/** 色鉛筆。六角の塗り軸、木の削り跡、色が読める太い芯。上の面にも軸の色を残す。 */
 const pencil: Maker = (r, i) => {
-  const g = new THREE.Group(),
-    color = PENCIL_COLORS[i % PENCIL_COLORS.length],
-    h = r * 1.15,
-    cone = r * 0.5;
-  // 軸（六角）と、根元の細い帯
-  put(g, cyl(r * 0.96, r * 0.96, h, 6, mat(color, { rough: 0.45 })), h / 2);
-  put(g, cyl(r * 0.98, r * 0.98, r * 0.1, 6, mat(PAPER, { rough: 0.5 })), r * 0.22, false);
-  // 削った所（木）と、色の芯
-  put(g, cyl(r * 0.4, r * 0.96, cone, 6, mat(WOOD, { rough: 0.75 })), h + cone / 2);
-  put(g, cyl(r * 0.06, r * 0.4, r * 0.36, 6, mat(color, { rough: 0.4 })), h + cone + r * 0.18);
-  g.rotation.y = i * 0.37;
+  const g = prop(r),
+    enamel = mat(PENCIL_COLORS[i % PENCIL_COLORS.length], { rough: 0.43 });
+  put(
+    g,
+    turned(
+      1,
+      1,
+      [
+        [0, 0],
+        [0.89, 0],
+        [0.961, 0.057],
+        [0.961, 0.995],
+        [0.91, 1.064],
+        [0.8, 1.11],
+        [0, 1.11],
+      ],
+      6,
+      enamel,
+    ),
+    0,
+    0,
+    0,
+  );
+  put(g, cyl(0.97, 0.97, 0.125, 6, paper), 0, 0.24, 0, false);
+  put(g, cyl(0.971, 0.971, 0.044, 6, paper), 0, 0.384, 0, false);
+  put(g, cyl(0.352, 0.812, 0.53, 6, mat('#F3D3A2', { rough: 0.76 })), 0, 1.375, 0);
+  put(
+    g,
+    turned(
+      1,
+      1,
+      [
+        [0, 0],
+        [0.362, 0],
+        [0.11, 0.311],
+        [0.061, 0.34],
+        [0, 0.34],
+      ],
+      6,
+      enamel,
+    ),
+    0,
+    1.639,
+    0,
+  );
+  g.rotation.y = i * 0.31;
   return g;
 };
 
-/** ハサミ: 開いて寝かせたハサミ（銀の刃 2 枚・色の持ち手の輪 2 つ・留め金）。向きは 1 つずつ変える */
+/** 図工のハサミ。丸い先と太い二つの持ち手、押し込んだ丸い留め具。 */
 const scissors: Maker = (r, i) => {
-  const g = new THREE.Group(),
-    body = new THREE.Group(),
-    y = r * 0.1,
-    grip = mat(i % 2 ? '#3C7BD9' : '#E05A4F', { rough: 0.4 });
+  const g = prop(r),
+    grip = mat(i % 2 ? '#345AB0' : '#CE464E', { rough: 0.34 }),
+    steel = chrome();
+  const profile = new THREE.Shape();
+  profile.moveTo(-0.19, -0.095);
+  profile.lineTo(0.79, -0.068);
+  profile.bezierCurveTo(0.978, -0.062, 0.981, 0.087, 0.79, 0.101);
+  profile.lineTo(-0.125, 0.154);
+  profile.closePath();
   for (const side of [1, -1]) {
     const half = new THREE.Group();
-    // 刃: 留め金から先へ、細くなる板
-    const blade = put(half, rbox(r * 1.0, r * 0.08, r * 0.34, chrome(), r * 0.03), 0);
-    blade.position.x = r * 0.5;
-    const tip = put(half, rbox(r * 0.3, r * 0.07, r * 0.18, chrome(), r * 0.03), 0, false);
-    tip.position.set(r * 1.04, 0, -side * r * 0.06);
-    // 持ち手: 留め金から後ろへ柄、その先に輪
-    const arm = put(half, rbox(r * 0.4, r * 0.12, r * 0.2, grip, r * 0.05), 0);
-    arm.position.x = -r * 0.22;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.3, r * 0.1, 6, 14), grip);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.set(-r * 0.68, 0, 0);
-    ring.castShadow = true;
-    half.add(ring);
-    half.rotation.y = side * 0.5;
-    half.position.y = y + (side > 0 ? r * 0.06 : 0);
-    body.add(half);
+    half.rotation.y = side * 0.53;
+    g.add(half);
+    const y = side > 0 ? 0.17 : 0.1;
+    const blade = put(half, chamfer(profile, 0.064, steel, 0.015), 0, y, 0);
+    blade.rotation.x = (-side * Math.PI) / 2;
+    put(half, rbox(0.37, 0.132, 0.197, grip, 0.047), -0.28, y, 0);
+    const loop = put(
+      half,
+      new THREE.Mesh(new THREE.TorusGeometry(0.257, 0.089, 8, 18), grip),
+      -0.605,
+      0.09,
+      0.033 * side,
+    );
+    loop.scale.x = 1.1;
+    loop.rotation.x = Math.PI / 2;
+    const lip = put(
+      half,
+      new THREE.Mesh(new THREE.TorusGeometry(0.238, 0.022, 5, 16), paper),
+      -0.605,
+      0.17,
+      0.033 * side,
+      false,
+    );
+    lip.scale.x = 1.1;
+    lip.rotation.x = Math.PI / 2;
   }
-  put(body, cyl(r * 0.1, r * 0.1, r * 0.26, 10, chrome()), y + r * 0.05, false);
-  body.position.x = -r * 0.08;
-  g.add(body);
-  g.rotation.y = 0.6 + i * 1.9;
+  put(g, cyl(0.144, 0.158, 0.085, 14, grip), 0, 0.231, 0);
+  put(g, cyl(0.076, 0.085, 0.032, 12, steel), 0, 0.275, 0);
+  g.rotation.y = 0.55 + i * 1.85;
   return g;
 };
 
-/** 絵の具のパレット: 丸い白い板に、色の絵の具が 6 つと混ぜた跡。筆が 1 本のっている */
+/** 絵の具のパレット。親指を通す穴を抜き、くびれのある白い板に、絵の具を丸く盛る。 */
 const palette: Maker = (r) => {
-  const g = new THREE.Group(),
-    h = r * 0.12;
-  put(g, cyl(r * 0.98, r * 0.94, h, 22, mat('#F4F1EA', { rough: 0.35 })), h / 2);
-  // 絵の具（ふちに沿って 6 色。溜めの黄は使わない）
-  const dabs = ['#E05A4F', '#F2A7C3', '#7A5CC9', '#3C7BD9', '#3BA55C', '#B98A5A'];
-  dabs.forEach((color, k) => {
-    const a = -0.5 + k * 0.62,
-      dab = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.15, 0), mat(color, { rough: 0.3 }));
-    dab.scale.y = 0.5;
-    dab.position.set(Math.cos(a) * r * 0.66, h + r * 0.03, Math.sin(a) * r * 0.66);
-    g.add(dab);
+  const g = prop(r);
+  const board = new THREE.Shape();
+  board.moveTo(-0.91, 0.05);
+  board.bezierCurveTo(-0.87, 0.62, -0.55, 0.875, -0.29, 0.711);
+  board.bezierCurveTo(0.02, 0.463, 0.056, 0.93, 0.49, 0.732);
+  board.bezierCurveTo(1.01, 0.5, 1.15, -0.315, 0.47, -0.78);
+  board.bezierCurveTo(-0.12, -1.12, -0.98, -0.75, -0.91, 0.05);
+  const hole = new THREE.Path();
+  hole.absellipse(-0.52, 0.387, 0.16, 0.125, 0, Math.PI * 2, false, 0.57);
+  board.holes.push(hole);
+  put(g, chamfer(board, 0.13, paper, 0.024), 0, 0.065, 0).rotation.x = -Math.PI / 2;
+  const colors = ['#D24945', '#E7869C', '#8055B9', '#3254B6', '#458BD0', '#389058'];
+  colors.forEach((color, k) => {
+    const a = -0.86 + k * 0.77,
+      x = Math.cos(a) * 0.688,
+      z = Math.sin(a) * 0.666;
+    const lip = put(g, cyl(0.186, 0.198, 0.028, 16, mat('#D6C8AC')), x, 0.143, z, false);
+    lip.scale.x = 0.94;
+    const dab = put(
+      g,
+      turned(
+        1,
+        1,
+        [
+          [0, 0],
+          [0.174, 0],
+          [0.16, 0.046],
+          [0.087, 0.083],
+          [0, 0.103],
+        ],
+        10,
+        mat(color, { rough: 0.24 }),
+      ),
+      x,
+      0.155,
+      z,
+      false,
+    );
+    dab.rotation.y = k;
+    dab.scale.x = 0.86;
   });
-  // 真ん中の、混ぜた跡と、指を通す穴
-  put(g, cyl(r * 0.3, r * 0.3, 0.5, 12, mat('#C9A6D8', { rough: 0.4 })), h + 0.3, false).position.set(
-    r * 0.05,
-    h + 0.3,
-    -r * 0.02,
-  );
-  put(g, cyl(r * 0.15, r * 0.15, 0.6, 10, mat('#3A3F55', { rough: 0.9 })), h + 0.35, false).position.set(
-    -r * 0.62,
-    h + 0.35,
-    -r * 0.5,
-  );
-  // 筆: 木の柄・金具・毛先（板の上に斜めにのせる）
+  for (const side of [-1, 1]) {
+    const stroke = put(
+      g,
+      cyl(0.19, 0.2, 0.012, 14, mat(side === 1 ? '#C78CB9' : '#919FE2')),
+      side * 0.095,
+      0.141 + side * 0.004,
+      0.02,
+      false,
+    );
+    stroke.scale.x = 1.46;
+    stroke.rotation.y = 0.62;
+  }
   const brush = new THREE.Group();
   const lay = (m: THREE.Mesh, x: number) => {
-    m.rotation.z = Math.PI / 2;
-    m.position.x = x;
-    m.castShadow = true;
-    brush.add(m);
+    put(brush, m, x, 0, 0).rotation.z = -Math.PI / 2;
   };
-  lay(cyl(r * 0.045, r * 0.06, r * 1.1, 8, mat('#B5533C', { rough: 0.5 })), -r * 0.3);
-  lay(cyl(r * 0.06, r * 0.06, r * 0.2, 8, chrome()), r * 0.35);
-  lay(cyl(r * 0.07, r * 0.02, r * 0.3, 8, mat('#3C7BD9', { rough: 0.6 })), r * 0.6);
-  brush.position.set(r * 0.1, h + r * 0.12, r * 0.28);
-  brush.rotation.y = 0.5;
+  lay(cyl(0.068, 0.043, 1.077, 9, mat('#AC4736')), -0.298);
+  lay(cyl(0.079, 0.079, 0.24, 10, chrome()), 0.357);
+  for (const x of [0.265, 0.399]) lay(cyl(0.085, 0.085, 0.025, 10, chrome()), x);
+  lay(
+    turned(
+      1,
+      1,
+      [
+        [0, 0],
+        [0.068, 0],
+        [0.088, 0.105],
+        [0.069, 0.19],
+        [0, 0.33],
+      ],
+      10,
+      mat('#294F9C'),
+    ),
+    0.464,
+  );
+  brush.position.set(0, 0.305, 0.1);
+  brush.rotation.y = 0.32;
   g.add(brush);
   return g;
 };
 
-/** 絵の具のチューブ: 寝かせたチューブ 2 本（つぶした尻・色の帯・ふた）。色は 1 つずつ変える */
+/** 絵の具のチューブ。ゆるい扇形に並べる。色帯、細い縁、銀のかしめと黒い蓋。 */
 const paints: Maker = (r, i) => {
-  const g = new THREE.Group();
-  const tube = (color: string, x: number, z: number, turn: number) => {
+  const g = prop(r);
+  for (const side of [-1, 1]) {
     const t = new THREE.Group(),
-      rad = r * 0.24,
-      len = r * 0.95;
-    const lay = (m: THREE.Mesh, at: number, flat = 0.62) => {
-      m.rotation.z = Math.PI / 2;
-      m.scale.z = flat;
-      m.position.set(at, rad * flat, 0);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      t.add(m);
+      band = mat(PENCIL_COLORS[(i * 2 + (side > 0 ? 1 : 0)) % 6]);
+    const lay = (m: THREE.Mesh, x: number, flat = 0.72) => {
+      put(t, m, x, 0.187, 0).rotation.z = -Math.PI / 2;
+      m.scale.x = flat;
     };
-    // 胴（少しつぶれた筒）・色の帯・肩・ふた・つぶした尻
-    lay(cyl(rad, rad, len, 10, mat('#F4F1EA', { rough: 0.35 })), 0);
-    lay(cyl(rad * 1.02, rad * 1.02, len * 0.5, 10, mat(color, { rough: 0.45 })), -len * 0.05);
-    lay(cyl(rad * 0.4, rad, rad * 0.5, 10, mat('#F4F1EA', { rough: 0.35 })), len / 2 + rad * 0.25, 0.8);
-    lay(cyl(rad * 0.42, rad * 0.42, rad * 0.6, 8, mat(INK, { rough: 0.5 })), len / 2 + rad * 0.8, 1);
-    const tail = put(t, rbox(rad * 0.5, rad * 0.24, rad * 2.2, mat('#C9CEDB', { rough: 0.4 }), rad * 0.08), rad * 0.3);
-    tail.position.x = -len / 2 - rad * 0.2;
-    t.position.set(x, 0, z);
-    t.rotation.y = turn;
-    return t;
-  };
-  const c1 = TOY_COLORS[(i * 2) % TOY_COLORS.length],
-    c2 = TOY_COLORS[(i * 2 + 3) % TOY_COLORS.length];
-  g.add(tube(c1 === PAPER ? '#3BA55C' : c1, -r * 0.05, -r * 0.3, 0.25));
-  g.add(tube(c2 === PAPER ? '#7A5CC9' : c2, r * 0.05, r * 0.32, -0.3));
-  g.rotation.y = i * 1.1;
-  return g;
-};
-
-/** 積み木の町の、木の地（白木）と屋根の色。壊れる物は木で作り、文房具（壊れない物）と材質で見分ける（ADR-181） */
-const BLOCK_WOOD = ['#EBC991', '#DDB277'];
-const ROOFS = ['#D2604F', '#4C7CC4', '#4E9E62', '#8E6CC9'];
-
-/** 段を下から積む。段は userData.layers に並べ、削れると上の段から消える（arena.ts の crumble） */
-function stack(): { g: THREE.Group; layer: (h: number, add: (L: THREE.Group, y: number) => void) => void } {
-  const g = new THREE.Group(),
-    layers: THREE.Group[] = [];
-  let y = 0;
-  g.userData.layers = layers;
-  return {
-    g,
-    layer: (h, add) => {
-      const L = new THREE.Group();
-      add(L, y);
-      y += h;
-      layers.push(L);
-      g.add(L);
-    },
-  };
-}
-
-/** 三角の屋根（切妻）。幅 w・高さ h・奥行き d の三角柱を、底を y に置く */
-function gable(w: number, h: number, d: number, m: THREE.Material): THREE.Mesh {
-  const sh = new THREE.Shape();
-  sh.moveTo(-w / 2, 0);
-  sh.lineTo(w / 2, 0);
-  sh.lineTo(0, h);
-  sh.closePath();
-  const geo = new THREE.ExtrudeGeometry(sh, {
-    depth: d,
-    bevelEnabled: true,
-    bevelSize: 0.6,
-    bevelThickness: 0.6,
-    bevelSegments: 1,
-  });
-  geo.translate(0, 0, -d / 2);
-  const mesh = new THREE.Mesh(geo, m);
-  mesh.castShadow = true;
-  return mesh;
-}
-
-/**
- * 積み木の家（壊れる障害物、props の hp。ADR-181）: 白木の壁 2 段（戸と窓）・色の切妻屋根・煙突の 4 段。
- * 白木と屋根の色で、文房具（壊れない物）と見分ける
- */
-const house: Maker = (r, i) => {
-  const { g, layer } = stack(),
-    roof = ROOFS[i % ROOFS.length],
-    w = r * 1.34,
-    d = r * 0.98;
-  layer(r * 0.55, (L, y) => {
-    put(L, rbox(w, r * 0.55, d, mat(BLOCK_WOOD[0], { rough: 0.6 }), r * 0.05), y + r * 0.275);
-    const door = put(
-      L,
-      rbox(r * 0.3, r * 0.42, r * 0.06, mat('#8A5A3A', { rough: 0.6 }), r * 0.03),
-      y + r * 0.21,
-      false,
-    );
-    door.position.z = d / 2 + r * 0.01;
-  });
-  layer(r * 0.4, (L, y) => {
-    put(L, rbox(w, r * 0.4, d, mat(BLOCK_WOOD[1], { rough: 0.6 }), r * 0.05), y + r * 0.2);
-    for (const sx of [-1, 1]) {
-      const win = put(
-        L,
-        rbox(r * 0.26, r * 0.22, r * 0.06, mat('#BFE6F2', { rough: 0.2 }), r * 0.03),
-        y + r * 0.2,
-        false,
-      );
-      win.position.set(sx * r * 0.36, win.position.y, d / 2 + r * 0.01);
-    }
-  });
-  layer(r * 0.5, (L, y) => put(L, gable(w * 1.12, r * 0.5, d * 1.08, mat(roof, { rough: 0.5 })), y));
-  layer(r * 0.3, (L, y) => {
-    put(L, rbox(r * 0.2, r * 0.42, r * 0.2, mat('#F1EDE2', { rough: 0.6 }), r * 0.03), y - r * 0.05).position.x =
-      r * 0.34;
-  });
-  g.rotation.y = (i % 2) * Math.PI;
-  return g;
-};
-
-/**
- * 積み木の塔（壊れる障害物）: 白木の丸い台・胴・色のぎざぎざ（城壁）・とんがり屋根と旗の 4 段。
- */
-const tower: Maker = (r, i) => {
-  const { g, layer } = stack(),
-    roof = ROOFS[(i + 1) % ROOFS.length];
-  layer(r * 0.5, (L, y) =>
-    put(L, cyl(r * 0.86, r * 0.92, r * 0.5, 10, mat(BLOCK_WOOD[0], { rough: 0.6 })), y + r * 0.25),
-  );
-  layer(r * 0.5, (L, y) => {
-    put(L, cyl(r * 0.68, r * 0.68, r * 0.5, 10, mat(BLOCK_WOOD[1], { rough: 0.6 })), y + r * 0.25);
-    const slit = put(
-      L,
-      rbox(r * 0.14, r * 0.28, r * 0.08, mat('#5A3E2B', { rough: 0.7 }), r * 0.03),
-      y + r * 0.25,
-      false,
-    );
-    slit.position.z = r * 0.67;
-  });
-  layer(r * 0.3, (L, y) => {
-    put(L, cyl(r * 0.8, r * 0.8, r * 0.16, 10, mat(roof, { rough: 0.5 })), y + r * 0.08);
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2,
-        c = put(L, rbox(r * 0.24, r * 0.16, r * 0.24, mat(roof, { rough: 0.5 }), r * 0.03), y + r * 0.24);
-      c.position.x = Math.cos(a) * r * 0.62;
-      c.position.z = Math.sin(a) * r * 0.62;
-      c.rotation.y = -a;
-    }
-  });
-  layer(r * 0.6, (L, y) => {
-    put(L, cyl(0, r * 0.62, r * 0.55, 10, mat(roof, { rough: 0.5 })), y + r * 0.275);
-    put(L, cyl(r * 0.03, r * 0.03, r * 0.3, 4, mat(INK, { rough: 0.5 })), y + r * 0.6, false);
-    const flag = put(
-      L,
-      rbox(r * 0.26, r * 0.14, r * 0.03, mat('#F1EDE2', { rough: 0.6 }), r * 0.01),
-      y + r * 0.68,
-      false,
-    );
-    flag.position.x = r * 0.14;
-  });
-  g.rotation.y = i * 0.9;
-  return g;
-};
-
-/**
- * ミニカー（衝撃で動く障害物、props の mass）: 色の車体・窓・4 つの黒い車輪。道路に置く。
- * i が奇数なら縦の道路向き（奥行き方向）、偶数なら横の道路向き（ステージの並べ方で合わせる）
- */
-const car: Maker = (r, i) => {
-  const g = new THREE.Group(),
-    body = new THREE.Group(),
-    color = ROOFS[(i + 2) % ROOFS.length],
-    L = r * 1.75,
-    w = r * 0.95;
-  put(body, rbox(L, r * 0.42, w, mat(color, { rough: 0.3 }), r * 0.14), r * 0.36);
-  put(body, rbox(L * 0.52, r * 0.34, w * 0.86, mat('#BFE6F2', { rough: 0.15 }), r * 0.12), r * 0.72).position.x =
-    -L * 0.05;
-  put(body, rbox(L * 0.46, r * 0.08, w * 0.8, mat(color, { rough: 0.3 }), r * 0.03), r * 0.92).position.x = -L * 0.05;
-  for (const sx of [-1, 1])
-    for (const sz of [-1, 1]) {
-      const wh = put(body, cyl(r * 0.22, r * 0.22, r * 0.16, 12, mat(INK, { rough: 0.7 })), r * 0.22);
-      wh.rotation.x = Math.PI / 2;
-      wh.position.set(sx * L * 0.3, wh.position.y, sz * w * 0.5);
-    }
-  body.rotation.y = i % 2 === 1 ? Math.PI / 2 : 0;
-  g.add(body);
-  return g;
-};
-
-/** ロータリーの噴水（壊れない障害物）: プラスチックの水色の池・白いふち・水面・真ん中の噴き出し。交差点の真ん中に置く */
-const fountain: Maker = (r) => {
-  const g = new THREE.Group();
-  put(g, cyl(r, r * 1.02, r * 0.34, 24, mat('#F4F1EA', { rough: 0.35 })), r * 0.17);
-  put(g, cyl(r * 0.84, r * 0.84, r * 0.36, 24, mat('#6FB6E0', { rough: 0.1 })), r * 0.18, false);
-  put(g, cyl(r * 0.3, r * 0.36, r * 0.5, 16, mat('#F4F1EA', { rough: 0.35 })), r * 0.25);
-  put(g, cyl(r * 0.12, r * 0.2, r * 0.55, 12, mat('#BFE6F2', { rough: 0.05 })), r * 0.72, false);
-  put(g, cyl(r * 0.24, r * 0.08, r * 0.14, 12, mat('#BFE6F2', { rough: 0.05 })), r * 1.04, false);
+    lay(cyl(0.24, 0.255, 0.936, 12, paper), 0);
+    lay(cyl(0.253, 0.259, 0.414, 12, band), -0.014);
+    for (const x of [-0.314, 0.301]) lay(cyl(0.255, 0.258, 0.049, 12, band), x);
+    lay(cyl(0.098, 0.24, 0.15, 12, paper), 0.543);
+    lay(cyl(0.112, 0.119, 0.172, 10, mat(INK)), 0.678, 1);
+    lay(cyl(0.121, 0.121, 0.044, 10, mat('#505168')), 0.735, 1);
+    lay(cyl(0.255, 0.26, 0.168, 12, paper), -0.55, 0.45);
+    put(t, rbox(0.129, 0.066, 0.54, mat('#CED0DC'), 0.024), -0.659, 0.187, 0);
+    t.rotation.y = side * 0.2;
+    t.position.z = side * 0.352;
+    g.add(t);
+  }
+  g.rotation.y = i * 1.16;
   return g;
 };
 

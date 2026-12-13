@@ -87,16 +87,12 @@ export class Pad {
 export function focusables(root: ParentNode): HTMLElement[] {
   const els = root.querySelectorAll<HTMLElement>('button, input, select, summary, [tabindex]:not([tabindex="-1"])');
   return [...els].filter((e) => {
-    if ((e as HTMLButtonElement).disabled || e.closest('[hidden]') || inClosedDetails(e)) return false;
+    if ((e as HTMLButtonElement).disabled || e.closest('[hidden], [inert]') || inClosedDetails(e)) return false;
     const r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   });
 }
 
-/**
- * 押した向きにいちばん近い要素へ焦点を移す。向きのずれは距離の2倍に数える（真っすぐ先を優先）。
- * 今の焦点が root の外なら、first（なければ最初の要素）に焦点を当てる。
- */
 /** 閉じたたたみ（details）の中身か（見出しの summary は除く） */
 function inClosedDetails(e: HTMLElement): boolean {
   for (let d = e.parentElement?.closest('details'); d; d = d.parentElement?.closest('details'))
@@ -112,22 +108,12 @@ export function moveFocus(root: HTMLElement, dir: Dir, first?: HTMLElement | nul
     focusEl(first && els.includes(first) ? first : els[0]);
     return;
   }
-  const c = center(cur);
-  const [ax, ay] = dir === 'left' ? [-1, 0] : dir === 'right' ? [1, 0] : dir === 'up' ? [0, -1] : [0, 1];
+  const c = cur.getBoundingClientRect();
   let best: HTMLElement | null = null,
     bestScore = Infinity;
   for (const e of els) {
     if (e === cur) continue;
-    const p = center(e);
-    const dx = p.x - c.x,
-      dy = p.y - c.y;
-    const along = dx * ax + dy * ay;
-    const across = Math.abs(dx * ay - dy * ax);
-    // 押した向きから大きく外れた物には飛ばない（右を押して上の端へ行かない）
-    if (along <= 4) continue;
-    // 左右は同じ段にある物だけ（縦の幅が重なる物）。上下は斜め下くらいまで（端の物にも行ける）
-    if (ax !== 0 ? !overlapY(cur, e) : across > along * 2) continue;
-    const score = along + across * 2;
+    const score = directionScore(c, e.getBoundingClientRect(), dir);
     if (score < bestScore) {
       bestScore = score;
       best = e;
@@ -141,15 +127,23 @@ export function focusEl(e: HTMLElement): void {
   e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
-function overlapY(a: HTMLElement, b: HTMLElement): boolean {
-  const r = a.getBoundingClientRect(),
-    q = b.getBoundingClientRect();
-  return q.top < r.bottom && q.bottom > r.top;
-}
+type Bounds = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 
-function center(e: HTMLElement): { x: number; y: number } {
-  const r = e.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+/** まず同じ列や行の近い縁を選ぶ。全幅の主操作からも、その直上に並ぶ小さなボタンへ移れる。 */
+export function directionScore(c: Bounds, p: Bounds, dir: Dir): number {
+  const horizontal = dir === 'left' || dir === 'right';
+  const dx = (p.left + p.right - c.left - c.right) / 2,
+    dy = (p.top + p.bottom - c.top - c.bottom) / 2;
+  const along = (horizontal ? dx : dy) * (dir === 'left' || dir === 'up' ? -1 : 1);
+  if (along <= 4) return Infinity;
+  const across = Math.abs(horizontal ? dy : dx);
+  const gapX = Math.max(c.left - p.right, p.left - c.right);
+  const gapY = Math.max(c.top - p.bottom, p.top - c.bottom);
+  // 横は同じ段だけ。縦は隣の列へも移れるが、横に大きく外れた物には飛ばない。
+  if (horizontal ? gapY >= 0 : gapY < 0 || gapX > along * 2) return Infinity;
+  const distance = horizontal ? gapX : gapY;
+  const drift = horizontal ? gapY : gapX;
+  return Math.max(0, distance) + Math.max(0, drift) * 2 + across * 0.12 + along * 0.08;
 }
 
 /**
@@ -160,10 +154,11 @@ export function pressFocused(root: HTMLElement): void {
   const cur = document.activeElement as HTMLElement | null;
   if (!cur || !root.contains(cur)) return;
   const idx = focusables(root).indexOf(cur);
+  if (idx < 0) return;
   cur.click();
   requestAnimationFrame(() => {
     const a = document.activeElement;
-    if (a && a !== document.body && root.contains(a)) return;
+    if (a && a !== document.body) return;
     const els = focusables(root);
     if (els.length) focusEl(els[Math.min(idx, els.length - 1)]);
   });

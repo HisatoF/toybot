@@ -28,13 +28,17 @@ describe('リーグ前半の案内（ADR-178）', () => {
   it('パーツが要る直し方は、持っていなければ店へ、持っていれば持ち替えて再戦', () => {
     const fix = COACH['ドッカン']!.fix!;
     expect(missingFor(fix, [])).toBe('main.rifle');
-    let shop = 0;
+    const visits: string[] = [];
     let got: string | undefined;
-    const go = { retry: (b: { main: string }) => void (got = b.main), shop: () => void shop++ };
-    coachView('ドッカン', false, DEFAULT_BUILD, [], go)!.btn!.run();
-    expect(shop).toBe(1);
+    const go = { retry: (b: { main: string }) => void (got = b.main), shop: (item: string) => visits.push(item) };
+    const hint = coachView('ドッカン', false, DEFAULT_BUILD, [], go)!;
+    expect(visits).toEqual([]);
+    hint.btn!.run();
+    expect(visits).toEqual(['main.rifle']);
+    expect(got).toBeUndefined();
     coachView('ドッカン', false, DEFAULT_BUILD, ['main.rifle'], go)!.btn!.run();
     expect(got).toBe('rifle');
+    expect(visits).toHaveLength(1);
   });
 
   it('勝ったとき・案内のない相手には出さない。ゼンマイの相手は一言だけ', () => {

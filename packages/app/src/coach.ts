@@ -46,20 +46,21 @@ export function missingFor(fix: CoachFix, owned: readonly string[]): string | un
 
 /**
  * 負けた相手の案内。勝ったとき・案内のない相手は undefined。
- * retry: 直した構成で同じ相手ともう一度、shop: 店を開く
+ * retry: 直した構成で同じ相手ともう一度、shop: 持っていない品を店で見る
  */
 export function coachView(
   npc: string,
   win: boolean,
   me: Build,
   owned: readonly string[],
-  go: { retry: (b: Build) => void; shop: () => void },
+  go: { retry: (b: Build) => void; shop: (item: string) => void },
 ): CoachView | undefined {
   const hint = COACH_HINTS[npc];
   if (win || !hint) return undefined;
   const text = hint[getLang()];
   const fix = COACH[npc]?.fix;
   if (!fix) return { text };
-  if (missingFor(fix, owned)) return { text, btn: { label: t('coachShop'), run: go.shop } };
+  const item = missingFor(fix, owned);
+  if (item) return { text, btn: { label: t('coachShop'), run: () => go.shop(item) } };
   return { text, btn: { label: t(fix.parts ? 'coachOwnedFix' : 'coachFix'), run: () => go.retry(applyFix(me, fix)) } };
 }

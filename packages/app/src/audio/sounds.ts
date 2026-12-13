@@ -71,6 +71,10 @@ export interface SoundDef {
   gain: number;
   /** 同じ音を続けて鳴らさない間（秒）。連射でうるさくしない */
   gap: number;
+  /** 音が立ち上がる直前まで読み飛ばす秒数。素材自体は変えない */
+  offset?: number;
+  /** 続けて鳴りやすい音だけ、余韻を含めてこの秒数までに消す */
+  tail?: number;
 }
 
 const se = (files: string[], gain = 0.8, gap = 0.05): SoundDef => ({ files, gain, gap });
@@ -84,18 +88,18 @@ export const SOUNDS: Record<SoundKey, SoundDef> = {
   throw: se(['se/throw-1.ogg', 'se/throw-2.ogg'], 0.45, 0.1),
   zap: se(['se/zap.ogg'], 0.4, 0.15),
   beam: se(['se/beam.ogg'], 0.5, 0.15),
-  // 命中は4段（軽い・ふつう・大きい・とても大きい）。同じ段の中でも傷の大きさで音量を変える（cues.ts）
+  // 命中は姿勢と同じ軽・中・大・ガード。中・大の打音は素材の約 23・21 ms にあるので、頭を 4 ms 残して鳴らす
   hit: se(['se/hit-1.ogg', 'se/hit-2.ogg', 'se/hit-3.ogg'], 0.6, 0.04),
-  hitBig: se(['se/hit-big.ogg'], 0.85, 0.08),
-  hitHuge: se(['se/hit-huge.ogg'], 0.9, 0.12),
+  hitBig: { ...se(['se/hit-big.ogg'], 0.74, 0.08), offset: 0.019, tail: 0.34 },
+  hitHuge: { ...se(['se/hit-huge.ogg'], 0.9, 0.12), offset: 0.017, tail: 0.55 },
   // 命中に重ねる音: クリティカル（装甲を抜いた）・横と背後・壁ばさみ・はね返し
   crit: se(['se/crit.ogg'], 0.55, 0.1),
   flank: se(['se/flank.ogg'], 0.5, 0.12),
   pin: se(['se/pin.ogg'], 0.8, 0.15),
   ricochet: se(['se/ricochet.ogg'], 0.45, 0.08),
-  guard: se(['se/guard.ogg'], 0.6, 0.08),
-  boom: se(['se/boom.ogg'], 0.6, 0.08),
-  boomBig: se(['se/boom-big.ogg'], 0.85, 0.12),
+  guard: { ...se(['se/guard.ogg'], 0.48, 0.1), offset: 0.012, tail: 0.26 },
+  boom: { ...se(['se/boom.ogg'], 0.6, 0.1), tail: 0.42 },
+  boomBig: { ...se(['se/boom-big.ogg'], 0.85, 0.2), tail: 0.95 },
   boing: se(['se/boing.ogg'], 0.5, 0.2),
   read: se(['se/read.ogg'], 0.8, 0.3),
   counter: se(['se/counter.ogg'], 0.55, 0.2),
@@ -113,12 +117,12 @@ export const SOUNDS: Record<SoundKey, SoundDef> = {
   bounce: se(['se/bounce.ogg'], 0.35, 0.06),
   fall: se(['se/fall.ogg'], 0.8, 1),
   charge: se(['se/charge.ogg'], 0.35, 0.25),
-  dash: se(['se/dash.ogg'], 0.5, 0.15),
+  dash: { ...se(['se/dash.ogg'], 0.5, 0.15), offset: 0.03 },
   dodge: se(['se/dodge.ogg'], 0.35, 0.12),
   sputter: se(['se/sputter.ogg'], 0.4, 1),
   ko: se(['se/ko.ogg'], 1, 1),
   scatter: se(['se/scatter.ogg'], 0.6, 1),
-  cheer: se(['se/cheer.ogg'], 0.35, 1.6),
+  cheer: se(['se/cheer.ogg'], 0.35, 2.5),
   applause: se(['se/applause.ogg'], 0.45, 3),
   intro: se(['se/intro.ogg'], 0.8, 1),
   go: se(['se/go.ogg'], 0.9, 1),

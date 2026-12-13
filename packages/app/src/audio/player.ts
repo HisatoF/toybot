@@ -94,8 +94,8 @@ export class SoundPlayer {
     this.ambBus.connect(this.seBus);
     this.master.connect(ctx.destination);
     this.applyVolumes();
-    // よく使う音は先に読んでおく
-    for (const k of ['click', 'fire', 'hit', 'intro', 'go'] as SoundKey[])
+    // 初撃も車体の反応と重なるよう、命中の全段と受けの音を先に読む
+    for (const k of ['click', 'fire', 'hit', 'hitBig', 'hitHuge', 'guard', 'read', 'intro', 'go'] as const)
       for (const f of SOUNDS[k].files) void this.load(f);
     if (this.wantMusic) this.music(this.wantMusic);
     if (this.wantAmb) this.ambience(this.wantAmb);
@@ -150,7 +150,17 @@ export class SoundPlayer {
       src.buffer = buf;
       if (WOBBLE.has(key)) src.playbackRate.value = 0.94 + Math.random() * 0.12;
       const g = this.ctx.createGain();
-      g.gain.value = def.gain * vol;
+      const start = this.ctx.currentTime;
+      const gain = def.gain * vol;
+      // 頭を詰めた音は 2 ms だけ立ち上げ、打音の手前でのクリックを避ける。
+      if (def.offset) {
+        g.gain.setValueAtTime(0, start);
+        g.gain.linearRampToValueAtTime(gain, start + 0.002);
+      } else g.gain.value = gain;
+      if (def.tail) {
+        g.gain.setValueAtTime(gain, start + def.tail * 0.6);
+        g.gain.linearRampToValueAtTime(0, start + def.tail);
+      }
       let out: AudioNode = g;
       if (pan) {
         const p = this.ctx.createStereoPanner();
@@ -160,7 +170,8 @@ export class SoundPlayer {
       }
       src.connect(g);
       out.connect(this.seBus);
-      src.start();
+      src.start(start, def.offset ?? 0);
+      if (def.tail) src.stop(start + def.tail);
     });
   }
 

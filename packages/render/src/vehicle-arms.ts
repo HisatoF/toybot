@@ -3,7 +3,14 @@
  * 種類の見分けは今までどおり形で付け、金属の輪や口金を足して「おもちゃの部品」に見せる。
  */
 import * as THREE from 'three';
-import { GLOW, INK, METAL, box, chrome, cyl, mat, rbox } from './look';
+import { INK, METAL, box, chrome, cyl, mat, rbox } from './look';
+import { band, plinth, turned } from './vehicle-enamel';
+
+export { guardPlate } from './vehicle-enamel';
+
+/** 成形色の境目。光の演出と区別できるよう、飾りには発光を使わない。 */
+const IVORY = '#F1EDE2';
+const POP = '#DE5149';
 
 /** ドリルの溝（刃の銀と見分ける明るい橙。回ると流れて見える） */
 const GLOW_DRILL = '#F2A65A';
@@ -77,6 +84,10 @@ function telescope({ R, ink }: Kit, g: THREE.Group, sleeve: number): THREE.Group
     s1 = part('slide', swing),
     s2 = part('slide2', s1);
   put(swing, rbox(sleeve * R, 0.2 * R, 0.2 * R, ink, 0.04 * R), (sleeve / 2 + 0.02) * R);
+  for (const x of [0.32, 0.49]) {
+    const stripe = box(0.075 * R, 0.02 * R, 0.13 * R, mat(IVORY, { rough: 0.6 }));
+    put(swing, stripe, x * R, 0.1 * R);
+  }
   put(s1, rbox(1.2 * R, 0.15 * R, 0.15 * R, mat(METAL, { rough: 0.45 }), 0.03 * R), 0.3 * R);
   put(s2, rbox(1.25 * R, 0.11 * R, 0.11 * R, ink, 0.02 * R), 0.275 * R);
   return s2;
@@ -89,9 +100,21 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     muzzle: { x: 1.14 },
     build: ({ R, ink, steel, add, tube }) => {
       add(tube(0.15, 0.17, 0.55, 10, ink), 0.72 * R);
-      add(tube(0.23, 0.19, 0.16, 10, steel), 1.06 * R);
-      add(tube(0.2, 0.2, 0.07, 10, steel), 0.62 * R);
-      const tank = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 * R, 1), mat('#E8E4DA', { rough: 0.35 }));
+      add(
+        turned(R, steel, [
+          [0.955, 0.14],
+          [0.99, 0.2],
+          [1.09, 0.235],
+          [1.14, 0.21],
+          [1.14, 0.145],
+          [1.1, 0.12],
+        ]),
+        0,
+      );
+      add(tube(0.14, 0.14, 0.12, 10, ink), 1.04 * R);
+      add(band(R, mat(POP), 0.19, 0.19), 0.81 * R);
+      add(band(R, steel, 0.189, 0.12), 0.59 * R);
+      const tank = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 * R, 1), mat(IVORY));
       tank.castShadow = true;
       add(tank, 0.56 * R, 0.21 * R);
     },
@@ -102,10 +125,12 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     muzzle: { x: 2.07 },
     build: ({ R, ink, steel, add, tube }) => {
       add(tube(0.08, 0.09, 1.75, 8, ink), 1.07 * R);
-      add(tube(0.12, 0.12, 0.2, 8, steel), 1.8 * R);
+      add(tube(0.12, 0.095, 0.24, 8, steel), 1.8 * R);
+      add(band(R, mat(POP), 0.097, 0.13, 8), 1.39 * R);
       add(rbox(0.16 * R, 0.16 * R, 0.56 * R, steel, 0.04 * R), 1.98 * R);
       // 照準器（上の太い筒。前が広い）
-      add(tube(0.1, 0.1, 0.55, 8, steel), 0.72 * R, 0.22 * R);
+      add(tube(0.1, 0.1, 0.55, 8, mat(METAL)), 0.72 * R, 0.22 * R);
+      add(band(R, steel, 0.115, 0.105, 8), 0.525 * R, 0.22 * R);
       add(tube(0.15, 0.1, 0.12, 8, steel), 1.05 * R, 0.22 * R);
       add(tube(0.12, 0.12, 0.02, 8, mat('#8FD3E8', { emissive: '#2A6A80' })), 1.115 * R, 0.22 * R);
     },
@@ -115,9 +140,10 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     muzzle: { x: 1.27 },
     build: ({ R, ink, steel, add, tube }) => {
       add(tube(0.12, 0.13, 0.5, 8, ink), 0.66 * R);
+      add(band(R, mat('#DB7143'), 0.14, 0.19, 8), 0.65 * R);
       const bell = add(tube(0.42, 0.12, 0.4, 12, steel), 1.07 * R);
       bell.scale.x = 0.5;
-      const lip = new THREE.Mesh(new THREE.TorusGeometry(0.42 * R, 0.045 * R, 5, 14), mat(METAL, { rough: 0.4 }));
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(0.42 * R, 0.045 * R, 5, 12), mat('#AB453C'));
       lip.rotation.y = Math.PI / 2;
       lip.scale.y = 0.5;
       lip.castShadow = true;
@@ -130,8 +156,18 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     muzzle: { x: 1.56 },
     build: ({ R, ink, steel, add, tube }) => {
       add(tube(0.26, 0.24, 1.25, 10, ink), 0.78 * R);
-      add(tube(0.33, 0.33, 0.3, 10, steel), 1.4 * R);
-      add(tube(0.28, 0.28, 0.1, 10, steel), 0.5 * R);
+      add(
+        turned(R, steel, [
+          [1.19, 0.25],
+          [1.27, 0.33],
+          [1.48, 0.33],
+          [1.56, 0.27],
+          [1.56, 0.18],
+        ]),
+        0,
+      );
+      add(band(R, mat('#D7773E'), 0.28, 0.19), 1.025 * R);
+      add(tube(0.28, 0.28, 0.14, 10, steel), 0.5 * R);
       add(tube(0.2, 0.2, 0.02, 10, mat(INK)), 1.555 * R);
     },
   },
@@ -142,6 +178,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     build: ({ R, ink, steel, add, tube }) => {
       const up = 0.62;
       add(tube(0.25, 0.22, 0.8, 10, ink), 0.72 * R, 0.2 * R).rotation.z += up;
+      add(band(R, mat(IVORY), 0.27, 0.19), 0.81 * R, 0.265 * R).rotation.z += up;
       add(tube(0.3, 0.3, 0.12, 10, steel), 1.02 * R, 0.41 * R).rotation.z += up;
       add(tube(0.2, 0.2, 0.02, 10, mat(INK)), 1.07 * R, 0.45 * R).rotation.z += up;
       add(cyl(0.3 * R, 0.34 * R, 0.07 * R, 10, steel), 0.42 * R, -0.12 * R);
@@ -159,6 +196,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       const tank = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24 * R, 1), mat('#D9473B', { rough: 0.35 }));
       tank.castShadow = true;
       add(tank, 0.6 * R, 0.14 * R);
+      add(band(R, mat('#AD3534'), 0.252, 0.12), 0.6 * R, 0.14 * R);
       add(tube(0.1, 0.1, 0.5, 8, ink), 0.95 * R);
       add(tube(0.3, 0.12, 0.3, 12, steel), 1.27 * R);
       add(tube(0.24, 0.24, 0.02, 12, mat('#FF8A3D', { emissive: '#C8501A' })), 1.415 * R);
@@ -168,7 +206,8 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
   mist: {
     muzzle: { x: 1.22 },
     build: ({ R, ink, steel, add, tube }) => {
-      add(tube(0.26, 0.26, 0.5, 10, mat('#7FC8E8', { rough: 0.3 })), 0.6 * R);
+      add(tube(0.245, 0.245, 0.5, 10, mat('#7FC8E8', { rough: 0.3 })), 0.6 * R);
+      add(band(R, mat(IVORY), 0.26, 0.16), 0.61 * R);
       add(tube(0.12, 0.2, 0.14, 10, steel), 0.92 * R);
       add(rbox(0.2 * R, 0.26 * R, 0.2 * R, ink, 0.04 * R), 1.08 * R);
       add(tube(0.07, 0.12, 0.06, 10, mat('#F1EDE2')), 1.2 * R);
@@ -178,7 +217,8 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
   underdog: {
     muzzle: { x: 1.36 },
     build: ({ R, ink, add, tube }) => {
-      add(tube(0.22, 0.2, 0.8, 10, ink), 0.95 * R);
+      add(tube(0.22, 0.2, 0.94, 10, ink), 0.88 * R);
+      add(band(R, mat(POP), 0.233, 0.16), 0.8 * R);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22 * R, 0.05 * R, 5, 12), mat('#E0B13C', { rough: 0.35 }));
       ring.rotation.y = Math.PI / 2;
       ring.castShadow = true;
@@ -192,6 +232,13 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     muzzle: { x: 1.72 },
     build: ({ R, ink, steel, add, tube }) => {
       add(rbox(1.2 * R, 0.28 * R, 0.28 * R, ink, 0.05 * R), 0.8 * R);
+      // 上から見ても読める二本の山形。
+      for (const x of [0.63, 0.94])
+        for (const s of [-1, 1]) {
+          const mark = box(0.095 * R, 0.025 * R, 0.14 * R, mat('#7FE0B0'));
+          mark.rotation.y = -s * 0.55;
+          add(mark, x * R, 0.142 * R, s * 0.061 * R);
+        }
       add(tube(0.2, 0.2, 0.1, 8, steel), 1.34 * R);
       const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22 * R, 1), mat('#7FE0B0', { rough: 0.25 }));
       ball.castShadow = true;
@@ -205,6 +252,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     build: ({ R, ink, steel, add, tube }) => {
       const red = mat('#FF5A5A', { emissive: '#B01818' });
       add(rbox(0.42 * R, 0.3 * R, 0.5 * R, ink, 0.05 * R), 0.56 * R);
+      add(box(0.21 * R, 0.045 * R, 0.2 * R, mat(POP)), 0.59 * R, 0.146 * R);
       for (const z of [-0.18, 0.18]) add(rbox(1.36 * R, 0.2 * R, 0.07 * R, ink, 0.02 * R), 1.4 * R, 0, z * R);
       add(tube(0.05, 0.05, 1.3, 6, red), 1.4 * R).castShadow = false;
       for (const x of [1.05, 1.6]) add(rbox(0.07 * R, 0.25 * R, 0.46 * R, steel, 0.02 * R), x * R);
@@ -240,14 +288,13 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       const { R, steel, g } = k,
         end = telescope(k, g, 0.8);
       put(end, rbox(0.42 * R, 0.5 * R, 0.84 * R, steel, 0.07 * R), (1.26 - ARM_PIVOT) * R);
-      for (const z of [-0.43, 0.43])
-        put(
-          end,
-          rbox(0.3 * R, 0.38 * R, 0.04 * R, mat(METAL, { rough: 0.4 }), 0.01 * R),
-          (1.26 - ARM_PIVOT) * R,
-          0,
-          z * R,
-        );
+      for (const s of [-1, 1]) {
+        const button = cyl(0.14 * R, 0.185 * R, 0.05 * R, 8, mat(POP));
+        button.rotation.x = (s * Math.PI) / 2;
+        put(end, button, (1.26 - ARM_PIVOT) * R, 0, s * 0.425 * R);
+        const stripe = box(0.3 * R, 0.03 * R, 0.11 * R, mat(POP));
+        put(end, stripe, (1.26 - ARM_PIVOT) * R, 0.245 * R, s * 0.245 * R);
+      }
     },
   },
   // ガトリング: 輪に束ねた6本の砲身と、横の弾の箱
@@ -259,7 +306,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
         add(tube(0.055, 0.055, 1.0, 6, ink), 0.95 * R, Math.sin(a) * 0.17 * R, Math.cos(a) * 0.17 * R);
       }
       add(tube(0.26, 0.26, 0.1, 12, steel), 1.3 * R);
-      add(tube(0.26, 0.26, 0.1, 12, steel), 0.9 * R);
+      add(tube(0.26, 0.26, 0.1, 12, mat('#BC5541')), 0.9 * R);
       add(tube(0.31, 0.31, 0.26, 12, steel), 0.5 * R);
       add(rbox(0.36 * R, 0.26 * R, 0.22 * R, mat('#8A91AD', { rough: 0.45 }), 0.04 * R), 0.5 * R, -0.02 * R, 0.38 * R);
     },
@@ -275,7 +322,15 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
         base = 0.85,
         L = T - base;
       add(rbox(0.6 * R, 0.22 * R, 0.22 * R, ink, 0.04 * R), 0.55 * R);
-      add(cyl(0.27 * R, 0.27 * R, 0.1 * R, 10, mat(METAL, { rough: 0.4 })), base * R).rotation.z = -Math.PI / 2;
+      add(
+        turned(R, mat(METAL), [
+          [0.69, 0.1],
+          [0.76, 0.26],
+          [0.8, 0.28],
+          [0.88, 0.28],
+        ]),
+        0,
+      );
       const spin = new THREE.Group();
       spin.name = 'spin';
       const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3 * R, L * R, 6), steel);
@@ -307,6 +362,12 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       );
       ring.rotation.y = Math.PI / 2;
       add(ring, 1.35 * R);
+      for (const s of [-1, 1]) {
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(0.19 * R, 0.043 * R, 4, 6, Math.PI), steel);
+        arc.rotation.x = (s * Math.PI) / 2;
+        arc.castShadow = true;
+        add(arc, 0.91 * R, 0, s * 0.054 * R);
+      }
       add(tube(0.14, 0.14, 0.08, 8, steel), 1.2 * R);
     },
   },
@@ -319,6 +380,9 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
         const limb = rbox(0.12 * R, 0.12 * R, 0.5 * R, mat('#E8E4DA', { rough: 0.4 }), 0.03 * R);
         limb.rotation.y = s * 0.35;
         add(limb, 0.9 * R, 0, s * 0.24 * R);
+        const bead = new THREE.Mesh(new THREE.IcosahedronGeometry(0.077 * R, 0), mat(POP));
+        bead.castShadow = true;
+        add(bead, 0.967 * R, 0, s * 0.422 * R);
       }
       add(box(0.02 * R, 0.02 * R, 0.88 * R, steel), 0.76 * R);
     },
@@ -328,6 +392,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     build: ({ R, ink, steel, add, tube }) => {
       // 細い1本の砲身と、下に抱えた緑の丸い弾倉（豆粒の入れ物）
       add(tube(0.06, 0.06, 1.2, 8, ink), 0.85 * R);
+      add(band(R, mat('#7BC86C'), 0.068, 0.19, 8), 1.1 * R);
       add(tube(0.09, 0.09, 0.1, 8, steel), 1.4 * R);
       const drum = cyl(0.24 * R, 0.24 * R, 0.16 * R, 12, mat('#7BC86C', { rough: 0.35 }));
       drum.rotation.x = Math.PI / 2;
@@ -348,14 +413,14 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     move: 'pile',
     build: ({ R, ink, steel, add, tube, g }) => {
       add(rbox(0.95 * R, 0.34 * R, 0.34 * R, ink, 0.05 * R), 0.75 * R);
-      for (const x of [0.45, 0.75, 1.05]) add(tube(0.22, 0.22, 0.06, 4, mat('#E04F4F', { rough: 0.4 })), x * R);
+      for (const x of [0.45, 0.75, 1.05]) add(tube(0.22, 0.22, 0.082, 4, mat(POP)), x * R);
       const stake = part('stake', g);
       put(stake, tube(0.07, 0.07, 1.85, 8, steel), 0.675 * R);
       const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07 * R, 0.16 * R, 8), steel);
       tip.rotation.z = -Math.PI / 2;
       tip.castShadow = true;
       put(stake, tip, 1.67 * R);
-      put(stake, tube(0.11, 0.11, 0.1, 8, mat('#E04F4F', { rough: 0.4 })), -0.25 * R);
+      put(stake, tube(0.11, 0.11, 0.1, 8, mat(POP)), -0.25 * R);
     },
   },
 };
@@ -385,8 +450,7 @@ export function barrelFor(main: string, R: number, frame: 'S' | 'M' | 'L' = 'M')
     c.rotation.z = -Math.PI / 2;
     return c;
   };
-  // 付け根の箱（砲塔とのつなぎ目）は全武器で共通
-  add(rbox(0.34 * R, 0.3 * R, 0.5 * R, mat(METAL, { rough: 0.5 }), 0.06 * R), 0.3 * R);
+  add(plinth(R), 0);
   const look = MAIN_LOOKS[main] ?? PLAIN_MAIN;
   look.build({ R, ink: mat(INK, { rough: 0.6 }), steel: chrome(), add, tube, g, tip: look.reach?.[frame] });
   return g;
@@ -417,48 +481,3 @@ export const DEFENSE_LOOKS: Record<string, DefenseFamily> = {
   plate: 'plate',
   sponge: 'sponge',
 };
-
-/**
- * 構えの盾・反射板（構えると前に出る。畳んでいる間は面を外へ向けて横に付ける）。面は +x を向く。
- * 盾は丸い円盤（読み・防御の紫。火花の色と同じ仲間）、反射板は四角い鏡（はね返しの明るい水色と光の筋）
- */
-export function guardPlate(defense: string, R: number): THREE.Group {
-  const g = new THREE.Group();
-  if (defense === 'shield') {
-    const face = cyl(0.66 * R, 0.66 * R, 0.1 * R, 8, mat('#C9C3FF', { emissive: '#2A2260' }));
-    face.rotation.z = Math.PI / 2;
-    g.add(face);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.66 * R, 0.07 * R, 5, 8), chrome());
-    rim.rotation.y = Math.PI / 2;
-    rim.castShadow = true;
-    g.add(rim);
-    const boss = cyl(0.2 * R, 0.27 * R, 0.14 * R, 8, chrome());
-    boss.rotation.z = -Math.PI / 2;
-    boss.position.x = 0.1 * R;
-    g.add(boss);
-  } else {
-    const frame = rbox(0.12 * R, 0.96 * R, 1.46 * R, mat(METAL, { rough: 0.45 }), 0.05 * R);
-    g.add(frame);
-    // 鏡: 明るい水色の面に、斜めの白い光の筋2本（暗い板に見えないよう、自分でも少し光らせる）
-    const mirror = rbox(
-      0.06 * R,
-      0.8 * R,
-      1.3 * R,
-      mat('#BFE6F2', { rough: 0.15, metal: 0.2, emissive: '#3A7E96' }),
-      0.02 * R,
-    );
-    mirror.position.x = 0.06 * R;
-    g.add(mirror);
-    for (const [z, len] of [
-      [-0.18, 0.62],
-      [0.12, 0.4],
-    ]) {
-      const shine = box(0.02 * R, len * R, 0.09 * R, mat('#FFFFFF', { emissive: '#8FB8C4' }));
-      shine.castShadow = false;
-      shine.rotation.x = 0.7;
-      shine.position.set(0.095 * R, 0, z * R);
-      g.add(shine);
-    }
-  }
-  return g;
-}

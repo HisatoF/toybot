@@ -23,7 +23,8 @@ import { armAxes, armRows, chassisRows, numAxes } from './part-spec';
 import { shopTiles } from './shop-tiles';
 import { traitRoom, traitTags } from './trait-ui';
 import { unlockTag } from './unlock-tag';
-import { armNums, cell, chassisNums, compare, costCell, scaleBars, warnOf, type ArmSlot } from './picker-num';
+import { armNums, chassisNums, compare, scaleBars, warnOf, type ArmSlot } from './picker-num';
+import { partRow, type RowHost } from './picker-row';
 import {
   actionName,
   chassisName,
@@ -38,12 +39,11 @@ import {
 } from './i18n';
 import { h } from './dom';
 
-export interface PickerHost {
+export interface PickerHost extends RowHost {
   readonly build: Build;
   readonly shop: ShopAccess;
   set(patch: Partial<Build>): void;
   render(): void;
-  preview(patch: Partial<Build> | null): void;
 }
 
 const ARMS: [ArmSlot, UiKey][] = [
@@ -71,6 +71,7 @@ export class PartPicker {
   private detail: string | null = null;
   /** 今の一覧で詳しくを開いている行（描き直しのたびに作る） */
   private openEntry: Entry | null = null;
+  private equipped?: Entry;
 
   constructor(private g: PickerHost) {}
 
@@ -84,6 +85,16 @@ export class PartPicker {
   /** 詳しくの札を開いた状態にする（描き直しは呼ぶ側。デザインの見本ページでも使う） */
   openDetail(id: string): void {
     this.detail = id;
+  }
+
+  /** 結果の案内から品の棚へ。前の札を閉じ、今も店に並ぶ品だけ詳しく見る。描画は呼ぶ側で行う。 */
+  openShopItem(item: string): void {
+    if (!this.shopMode) return;
+    this.closeDetail();
+    const arm = ARMS.find(([slot]) => item.startsWith(slot + '.'));
+    if (!arm) return;
+    this.slot = arm[0];
+    if (this.g.shop.state(item) === 'buy') this.openDetail(item);
   }
 
   /** 詳しくの札を閉じる（Esc・パッドの B・タブの切り替え）。開いていたら true */
@@ -103,7 +114,7 @@ export class PartPicker {
       e.state === 'owned' && e.title !== t('none')
         ? { on: isFav(e.id), toggle: () => (toggleFav(e.id), this.g.render()) }
         : null;
-    return { el: detailSheet(this.g, e, () => this.toggle(null), fav), patch: e.patch, entry: e };
+    return { el: detailSheet(this.g, e, () => this.toggle(null), fav, this.equipped), patch: e.patch, entry: e };
   }
 
   chassis(cur: string | undefined): HTMLElement[] {
@@ -134,6 +145,7 @@ export class PartPicker {
           ],
           traits: [...traitsOf('legs', lg), ...traitsOf('defense', df)],
           warn: k === cur ? null : warnOf(s),
+          strain: s.valid && s.overO,
           patch,
           rows: () => chassisRows(c.frame, c.legs, c.defense),
         });
@@ -192,6 +204,7 @@ export class PartPicker {
           traits: traitsOf(slot, part),
           arm: true,
           warn: on ? null : warnOf(s),
+          strain: s.valid && s.overO,
           patch,
           radar: () => armAxes(slot, k, b[slot]),
           rows: () => (k === 'none' ? [] : armRows(part, s.p[slot])),
@@ -259,11 +272,18 @@ export class PartPicker {
       const tx = h('span', 'stx');
       tx.append(h('small', '', t(label)), h('b', '', key === 'none' ? t('none') : partName(key, p.name)));
       btn.append(ic, tx);
+      btn.setAttribute('aria-pressed', String(slot === this.slot));
+      btn.title = tx.querySelector('b')!.textContent ?? '';
       btn.onclick = () => {
         if (this.slot === slot) return;
         this.slot = slot;
         this.detail = null;
         this.g.render();
+        const list = document.getElementById('glist');
+        if (list) {
+          list.scrollTop = 0;
+          list.querySelector<HTMLElement>('.slot.on')?.focus({ preventScroll: true });
+        }
       };
       slots.append(btn);
     }
@@ -329,6 +349,7 @@ export class PartPicker {
       arm: true,
       tags,
       warn: on ? null : warnOf(s),
+      strain: s.valid && s.overO,
       patch,
       loot: l,
       radar: () => armAxes(slot, l.part, on ? l.part : b[slot]),
@@ -361,6 +382,13 @@ export class PartPicker {
     return { ...o, id, state, tags, onRow };
   }
 
+  /** 外枠や Esc で閉じたときも、開いた行の焦点を復元。 */
+  dismiss(): boolean {
+    if (!this.detail) return false;
+    this.toggle(null);
+    return true;
+  }
+
   /** 詳しくの札を開く・閉じる */
   private toggle(id: string | null): void {
     const was = this.detail;
@@ -368,15 +396,19 @@ export class PartPicker {
     if (!this.detail) this.openEntry = null;
     this.g.render();
     // 開いたら札の最初のボタンへ、閉じたら開いていた行へ焦点を移す（パッド・キーボード用）
-    const row = [...document.querySelectorAll<HTMLElement>('#glist .prow')].find((r) => r.dataset.id === was);
+    const row = [...document.querySelectorAll<HTMLElement>('#glist [data-id]')].find((r) => r.dataset.id === was);
     const focus = this.detail
-      ? document.querySelector<HTMLElement>('.psheet .pmain:not(:disabled)')
-      : (row?.querySelector<HTMLElement>('.pcard') ?? document.querySelector<HTMLElement>('#glist .pcard.on'));
+      ? document.querySelector<HTMLElement>('#gdetail .psheet .pmain:not(:disabled)')
+      : row?.matches('button')
+        ? row
+        : (row?.querySelector<HTMLElement>('.pinfo') ??
+          document.querySelector<HTMLElement>('#glist .pcard.on, #glist .stile, #gtabs .on'));
     focus?.focus({ preventScroll: true });
   }
 
   /** 今の一覧から詳しくを開いている行を探す（拾い物を分解したなどで無くなっていたら閉じる） */
   private pickOpen(all: Entry[]): void {
+    this.equipped = all.find((e) => e.on);
     this.openEntry = all.find((e) => e.id === this.detail) ?? null;
     if (!this.openEntry) this.detail = null;
   }
@@ -419,56 +451,8 @@ export class PartPicker {
     return bar;
   }
 
-  /**
-   * 一覧の1行: 押す札（絵・名前・数値の棒）と、横の「詳しく」（i）。
-   * 札を押すと付け替えるだけ（付けている行を押しても何も開かない）。「詳しく」の札は i を押したときだけ開く
-   * （付ける前に細かい数値を見られる。開いている間は展示台に試しに付けた姿が出て、札の「付ける」で付け替える）。
-   * お気に入りの切り替えは詳しくの札の ★ に移した（行の横を i だけにして、押す所を大きくするため）
-   */
   private row(e: Entry, cols: UiKey[], cost: boolean): HTMLElement {
-    const wrap = h('div', 'prow' + (this.detail === e.id ? ' open' : ''));
-    wrap.dataset.id = e.id;
-    const c = h(
-      'button',
-      'opt pcard' +
-        (e.on ? ' on' : '') +
-        (e.warn ? ' bad' : '') +
-        (e.state === 'locked' ? ' locked' : e.state === 'sale' ? ' sale' : '') +
-        (e.loot ? ' loot' : '') +
-        (cost ? '' : ' nocost'),
-    ) as HTMLButtonElement;
-    c.style.setProperty('--n', String(cols.length));
-    const ic = h('span', 'picon');
-    ic.innerHTML = partIcon(e.icon);
-    const nm = h('span', 'pname');
-    nm.append(h('b', isFav(e.id) ? 'faved' : '', e.title));
-    const tags = e.tags();
-    if (e.warn) tags.unshift(h('span', 'ptag warn', '⚠'));
-    if (tags.length) {
-      const tg = h('span', 'ptags');
-      tg.append(...tags);
-      nm.append(tg);
-    }
-    c.append(ic, nm);
-    for (const k of cols)
-      c.append(
-        cell(
-          e.nums.find((x) => x.k === k),
-          k,
-        ),
-      );
-    if (cost) c.append(costCell(e.cost, !!e.warn));
-    if (e.warn) c.title = e.warn;
-    c.onmouseenter = c.onfocus = () => this.g.preview(e.patch);
-    c.onmouseleave = c.onblur = () => this.g.preview(this.openEntry?.patch ?? null);
-    c.onclick = () => (e.on ? undefined : this.g.set(e.patch));
-    // 行の横は「詳しく」（i）だけ。行の高さいっぱいの押しやすい大きさにする
-    const info = h('button', 'pinfo' + (this.detail === e.id ? ' on' : ''), 'i') as HTMLButtonElement;
-    info.title = info.ariaLabel = t('details');
-    info.setAttribute('aria-expanded', String(this.detail === e.id));
-    info.onclick = () => this.toggle(e.id);
-    wrap.append(c, info);
-    return wrap;
+    return partRow(this.g, e, cols, cost, this.detail === e.id, () => this.toggle(e.id));
   }
 
   /** 「これから並ぶ」に入れる物（まだ並ばない物と、勝ち抜くともらえる物） */

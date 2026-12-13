@@ -101,9 +101,9 @@ function vcMat(rough: number): THREE.MeshStandardMaterial {
 
 /** 1台ごとに光らせ方が変わる材質（被弾の白・溜めの黄）は使い回さない */
 export function ownMat(color: string): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.3, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.245, metalness: 0.04 });
   // つやのある塗り（部屋の映り込みを強めに拾う）
-  m.envMapIntensity = 1.8;
+  m.envMapIntensity = 2.15;
   return m;
 }
 
@@ -114,6 +114,34 @@ export function box(w: number, h: number, d: number, m: THREE.Material): THREE.M
 }
 export function cyl(rt: number, rb: number, h: number, seg: number, m: THREE.Material): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+/** 回転体。車輪・送風機・上蓋などで使う。輪郭は [半径, 軸に沿った位置]、軸は y。 */
+export function turned(
+  radius: number,
+  length: number,
+  profile: [number, number][],
+  sides: number,
+  material: THREE.Material,
+): THREE.Mesh {
+  const points = profile.map(([r, y]) => new THREE.Vector2(r * radius, y * length));
+  const surface = new THREE.LatheGeometry(points, sides);
+  // 端が回転軸に接すると、隣り合う列の頂点が重なる。面積のない三角形を結合前に省く。
+  if (points[0].x === 0 || points.at(-1)!.x === 0) {
+    const axis = (vertex: number) => Number(points[vertex % points.length].x === 0);
+    const index = surface.index!.array;
+    const faces: number[] = [];
+    for (let i = 0; i < index.length; i += 3) {
+      const a = index[i],
+        b = index[i + 1],
+        c = index[i + 2];
+      if (axis(a) + axis(b) + axis(c) < 2) faces.push(a, b, c);
+    }
+    surface.setIndex(faces);
+  }
+  const mesh = new THREE.Mesh(surface, material);
   mesh.castShadow = true;
   return mesh;
 }
@@ -172,14 +200,26 @@ export function contactShadow(radius: number, opacity = 0.42): THREE.Mesh {
 }
 
 /** 描画の共通設定: 色の出し方と、部屋の薄い映り込み（プラスチックのつや） */
-export function setupRenderer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, envIntensity = 0.35): void {
+export function setupRenderer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, envIntensity = 0.35): () => void {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const room = new RoomEnvironment();
+  const target = pmrem.fromScene(room, 0.04);
+  scene.environment = target.texture;
   scene.environmentIntensity = envIntensity;
+  room.dispose();
   pmrem.dispose();
+  // テクスチャだけを捨てると描画先のバッファが残る。光源の影もこの画面の持ち物。
+  return () => {
+    scene.environment = null;
+    target.dispose();
+    scene.traverse((o) => {
+      if (o instanceof THREE.Light) o.dispose();
+    });
+    renderer.dispose();
+  };
 }
 
 /**
@@ -231,13 +271,22 @@ function shareVertices(g: THREE.BufferGeometry): THREE.BufferGeometry {
  * - keep に入れた物とその中身（動かす部品）、InstancedMesh・線・透明な物・絵を貼った物はそのまま残す
  * - つやは「つやあり・つや消し」の2段に寄せる。oneRough を渡すと単色の物をそのつや1つにまとめる（車輪など小さな部品）
  * - lean を付けると、影を受けない形の頂点を共有する（shareVertices。対戦場の動かない形で使う）
+ * - preserveMaterial は材質が同じ物だけをまとめる。可動物のつやを丸めずに残す
  * - 中身のなくなった入れ物は取り除く（毎フレームたどる物を減らす）
  */
 export function bake(
   group: THREE.Group,
-  keep: readonly THREE.Object3D[] = [],
-  oneRough?: number,
-  lean = false,
+  {
+    keep = [],
+    oneRough,
+    lean = false,
+    preserveMaterial = false,
+  }: {
+    keep?: readonly THREE.Object3D[];
+    oneRough?: number;
+    lean?: boolean;
+    preserveMaterial?: boolean;
+  } = {},
 ): THREE.Group {
   group.updateMatrixWorld(true);
   const inv = group.matrixWorld.clone().invert();
@@ -261,13 +310,13 @@ export function bake(
     const flat = lean && m.flatShading === true && !o.receiveShadow;
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && (flat || k !== 'normal')) g.deleteAttribute(k);
     if (!flat && !g.attributes.normal) g.computeVertexNormals();
-    const raw = m.userData.vc as number | undefined;
+    const raw = preserveMaterial ? undefined : (m.userData.vc as number | undefined);
     const vc = raw === undefined ? undefined : (oneRough ?? (raw < 0.55 ? 0.4 : 0.85));
     if (vc !== undefined) {
       const n = g.attributes.position.count;
       const col = new Float32Array(n * 3);
       tint.copy(m.color);
-      for (let i = 0; i < n; i++) col.set([tint.r, tint.g, tint.b], i * 3);
+      for (let i = 0; i < n; i++) tint.toArray(col, i * 3);
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     }
     const cast = oneRough !== undefined || o.castShadow;
@@ -332,7 +381,8 @@ export function disposeTree(root: THREE.Object3D, later: THREE.Material[] = []):
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.geometry) return;
-    if (!m.geometry.userData.shared) m.geometry.dispose();
+    // Sprite は Three.js 全体で 1 枚の板を共有する。材質だけが個別。
+    if (!(o instanceof THREE.Sprite) && !m.geometry.userData.shared) m.geometry.dispose();
     if (o instanceof THREE.InstancedMesh) o.dispose();
     for (const mt of Array.isArray(m.material) ? m.material : [m.material])
       if (mt && !mt.userData.shared && !later.includes(mt)) later.push(mt);

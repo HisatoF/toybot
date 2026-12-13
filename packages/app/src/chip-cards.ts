@@ -12,9 +12,9 @@ import type { AimChip, AimKey, Build, Chip, ChipSet, Role } from '@toybot/types'
 import { AIM_KEYS, AIM_MAX, ROLES } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { actionName, aimName, condName, getLang, t, type UiKey } from './i18n';
-import { lastUse } from './review';
+import { lastUse, percent } from './review';
 import type { ShopAccess } from './shop-access';
-import { clearSpot, spotNow } from './tactics-memo';
+import { clearSpot, spotNow, takeSpotFocus } from './tactics-memo';
 import { actUsable, needName } from './tactics-needs';
 import { h } from './dom';
 
@@ -37,9 +37,10 @@ let openPick: string | null = null;
 /** 押したあとに焦点を戻す物の名前（キーボード・パッドで続けて操作できるように） */
 let refocus: string | null = null;
 
-/** 開いている選び窓を閉じる（Esc・パッドの B）。閉じたら true。ガレージを出るときにも呼ばれるので、札への案内も終える */
-export function closeChipPicker(): boolean {
+/** Esc・パッドの B なら元の積み木に焦点を返す。画面やタブを離れるときは予約も消す。 */
+export function closeChipPicker(restoreFocus = false): boolean {
   clearSpot();
+  refocus = restoreFocus ? openPick : null;
   if (!openPick) return false;
   openPick = null;
   return true;
@@ -86,9 +87,7 @@ interface Lane {
   doGroups: (cur: string) => [string, PickItem[]][];
   /** パーツが無くて使えない行動か */
   lack: (k: string) => boolean;
-  use: (c: Chip) => number | undefined;
-  /** 光らせる札の番号（なければ -1） */
-  spot: number;
+  use: (c: Chip, i: number) => number | undefined;
   /** 足す札の右の積み木の最初の値（無ければ足せない） */
   first?: string;
   full: boolean;
@@ -100,7 +99,7 @@ interface Lane {
 export function chipLanes(x: LaneCtx): HTMLElement[] {
   const D = GAME_DATA;
   const { b, acts } = x;
-  const spot = spotNow(Date.now());
+  const spot = spotNow(Date.now(), b);
   const partFor = (k: string): string => needName(D, k, getLang() === 'en');
   const isRead = (k: string) => D.conditions[k]?.g === '読む';
 
@@ -128,6 +127,7 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
       requestAnimationFrame(() => btn.focus({ preventScroll: true }));
     }
     btn.onclick = () => {
+      if (open) refocus = id;
       openPick = open ? null : id;
       x.refresh();
     };
@@ -217,7 +217,7 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
     const { id, list, change } = L;
     list.forEach((chip, i) => {
       const lack = L.lack(chip.do);
-      const here = L.spot === i;
+      const here = spot?.role === id && spot.n === i;
       const card = h('div', 'taccard' + (lack ? ' lack' : '') + (here ? ' spot' : ''));
       const c = D.conditions[chip.if];
       const [ifBtn, ifPop] = block(
@@ -242,13 +242,14 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
       pair.append(ifBtn, doBtn);
       card.append(h('span', 'tacnum', String(i + 1)), pair);
       // 前の試合での出番（同じ条件・同じ行動の札があったときだけ）
-      const use = L.use(chip);
-      if (use !== undefined) {
-        const idle = use < 0.005;
-        const u = h('span', 'tacuse' + (idle ? ' idle' : ''), idle ? t('chipIdle') : `${Math.round(use * 100)}%`);
+      const use = L.use(chip, i);
+      const usage = use === undefined ? '' : use === 0 ? t('chipIdle') : percent(use);
+      if (usage) {
+        const u = h('span', 'tacuse' + (use === 0 ? ' idle' : ''), usage);
         u.title = t('chipUseHelp');
+        if (here) u.prepend(h('span', 'tacfrom', t('rvTitle')));
         card.append(u);
-      }
+      } else if (here) card.append(h('span', 'tacuse tacfrom', t('rvTitle')));
       // 入れ替え・外すのあとは、動かした札の同じボタンへ焦点を戻す（キーボード・パッドで続けて押せる）。
       // after は押したあとに焦点を置くボタンの名前。そのボタンが端で押せなくなっていたら、同じ札の押せるボタンへ
       const tools = h('span', 'tactools');
@@ -282,11 +283,22 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
       // 選び窓は札の下に全幅で出す
       if (ifPop) lane.append(ifPop);
       if (doPop) lane.append(doPop);
-      if (here)
+      if (here) {
+        ifBtn.setAttribute(
+          'aria-description',
+          [t('rvTitle'), `${L.label} ${i + 1}`, L.doName(chip.do), usage].filter(Boolean).join(' · '),
+        );
         requestAnimationFrame(() => {
+          if (!card.isConnected) return;
+          setTimeout(() => {
+            card.classList.remove('spot');
+            ifBtn.removeAttribute('aria-description');
+          }, spot.until - Date.now());
+          if (!takeSpotFocus(spot)) return;
           card.scrollIntoView({ block: 'center' });
           ifBtn.focus({ preventScroll: true });
         });
+      }
     });
     // 段の終わり: どの札も当てはまらないときの動きと、足すボタン
     const foot = h('div', 'tacfoot');
@@ -320,8 +332,7 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
       doName: (k) => actionName(k, D.actions[k]?.name ?? k),
       doGroups: (cur) => actGroups(role, cur),
       lack: (k) => !actUsable(D, k, acts),
-      use: (c) => lastUse(role, c),
-      spot: spot?.role === role ? spot.n : -1,
+      use: (c, i) => lastUse(role, c, b.chips[role].slice(0, i)),
       // 足すチップの最初の行動は、今のパーツで使える物にする。使える行動がない役割（盾も回避もない防御）は足せない
       first: Object.entries(D.actions).find(([k, a]) => a.role === role && actUsable(D, k, acts))?.[0],
       full: x.full,
@@ -351,7 +362,6 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
       doGroups: () => [['', AIM_KEYS.map((k) => ({ key: k, label: aimName(k) }))]],
       lack: () => false,
       use: () => undefined,
-      spot: -1,
       first: 'weak' satisfies AimKey,
       full: aims.length >= AIM_MAX,
       addLabel: t('addAim'),

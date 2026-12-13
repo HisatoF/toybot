@@ -1,30 +1,16 @@
-/**
- * 中継のカメラ: 戦っているマシンの真ん中を見て、離れるほど引く。急に動かないようになめらかに追う。
- * 1 対 1 は 2 台、チーム戦は動いているマシンの全員が入るように引く（倒れたマシンは追わない。ADR-196）。
- */
-import * as THREE from 'three';
+/** 試合の導入・中継・決着。通常の方位は変えず、画面上の移動方向と手動操作を揃える。 */
+import type { PerspectiveCamera } from 'three';
 import type { MachineSnapshot } from '@toybot/record';
+import { CameraTrack, blend, ease, fitDistance, frameGroup } from './camera-track';
+import { fallPose } from './fall';
+import { fxMotion } from './motion';
+import type { PlaybackIndex } from './playback-index';
 
-/** 寄りとスローの合図にする大きな一撃の傷（耐久のおよそ 8%。ADR-175） */
-export const BIG_HIT = 35;
-
-/** カメラが読む出来事の項目 */
-interface CamEvent {
-  hit?: boolean;
-  dmg?: number;
-  read?: boolean;
-  counter?: unknown;
-  finish?: boolean;
-  launch?: boolean;
-  tx: number;
-  ty: number;
-}
-/** i までの最近 span フレームの出来事を、古さ（0〜1）つきで回す（view.ts の recent） */
-type Recent = (i: number, span: number, fn: (e: CamEvent, age: number) => void) => void;
+export { BIG_HIT } from './impact';
 
 /**
  * KO の決着で寄る先。1 対 1 は倒れた方。チーム戦は、全員が倒れたチームの、最後に倒れたマシン。
- * down = 各マシンが倒れたフレーム（view.ts）。決着の前・時間切れは null
+ * down = 各マシンが倒れたフレーム（PlaybackIndex）。決着の前・時間切れは null
  */
 export function koTarget(snaps: readonly MachineSnapshot[], down: readonly number[], post: number) {
   if (post <= 0) return null;
@@ -39,105 +25,59 @@ export function koTarget(snaps: readonly MachineSnapshot[], down: readonly numbe
 }
 
 export class RelayCam {
-  private look = new THREE.Vector3(0, 0, 40);
-  private dist = 1;
-  /** 次の 1 回は、なめらかに追わずにその場へ置く（試合の頭・画面の大きさが変わったとき） */
-  snap = true;
-  /** 縦長の画面でも場が収まるように引く倍率 */
-  fit = 1;
+  private track = new CameraTrack();
+  private distance = 0;
 
-  /**
-   * snaps = 今のフレームの全マシン、full = 最初のフレームの耐久、ko = KO の決着で寄る先（koTarget）、
-   * pos = 再生位置（決着の後は伸ばした値。揺れ方に使う）、shake = 画面の揺れ（設定の倍率を掛けた後の 0〜1）
-   */
   aim(
-    camera: THREE.PerspectiveCamera,
-    snaps: readonly MachineSnapshot[],
-    full: readonly number[],
-    ko: MachineSnapshot | null,
-    recent: Recent,
-    i: number,
-    post: number,
-    intro: number,
+    camera: PerspectiveCamera,
+    index: PlaybackIndex,
+    radii: readonly number[],
     pos: number,
-    shake: number,
+    post = 0,
+    intro = 0,
   ): void {
-    // 画面に入れるマシン: 1 対 1 は 2 台とも。チーム戦は動いているマシンだけ（全員倒れていたら全員）
-    const team = snaps.length > 2,
-      any = !team || !snaps.some((s) => s.hp > 0);
-    let x0 = Infinity,
-      x1 = -Infinity,
-      y0 = Infinity,
-      y1 = -Infinity,
-      allLow = true;
-    for (let k = 0; k < snaps.length; k++) {
-      const s = snaps[k];
-      if (!any && s.hp <= 0) continue;
-      x0 = Math.min(x0, s.x);
-      x1 = Math.max(x1, s.x);
-      y0 = Math.min(y0, s.y);
-      y1 = Math.max(y1, s.y);
-      if (!(s.hp < (full[k] || 1) * 0.3)) allLow = false;
+    const calm = fxMotion.calm;
+    let shot = this.track.sample(camera, index, radii, pos, calm);
+    const start = calm ? 0 : ease(intro);
+    const orbit = start * 0.78;
+    shot.pitch -= 0.39 * start;
+    shot.d *= 1 + 0.12 * start;
+    const i = Math.floor(pos),
+      row = index.frames[i];
+    const ko = koTarget(row, index.down, post);
+    // 寄りを省いても、場外で床から机へ移る機体が見切れない分だけ引く。
+    const falling = calm && ko ? row.indexOf(ko) : -1;
+    shot.d = Math.max(shot.d, fitDistance(camera, index, radii, pos, shot, orbit, post, falling));
+    if (ko && !calm) {
+      // 最後の一撃から倒れた側へ。場外なら机まで追い、結果の帯が出る 1.1 秒より前に勝者を入れる。
+      const k = row.indexOf(ko),
+        r = radii[k];
+      const fall = index.fell[k] >= 0 ? fallPose(post, ko.x, ko.y, r) : null;
+      const close = {
+        x: fall?.x ?? ko.x,
+        z: (fall?.y ?? ko.y) - 18 - (fall?.h ?? 0) - ko.height * r * 3,
+        pitch: 0.8,
+        d: 322 + r * 2,
+      };
+      const wide = frameGroup(index, i, radii, false);
+      wide.d = Math.max(500, wide.d, fitDistance(camera, index, radii, pos, wide, orbit, post, k) * 1.06);
+      shot = blend(shot, close, ease(post / 0.14));
+      shot = blend(shot, wide, ease((post - 0.34) / 0.68));
     }
-    const sep = Math.hypot(x1 - x0, y1 - y0);
-    // 場の全体（距離 1）から、近づいたときの寄り（0.42）まで。離れていても少し寄せて車体を大きく見せる
-    let want = Math.min(0.95, Math.max(0.42, (sep + 200) / 720)) * (post > 0 ? 0.85 : 1);
-    const w = Math.min(1, (1 - want) * 2.4);
-    let lx = ((x0 + x1) / 2 - 300) * w,
-      lz = ((y0 + y1) / 2 - 300) * w + 10;
-    // 山場の寄り: 読み勝ち・撃ち返し・締めの一発・浮かせ・大きな一撃の直後は、その場所へ寄る（すぐ戻る。ADR-175）
-    let punch = 0;
-    if (post === 0) {
-      let px = 0,
-        pz = 0;
-      recent(i, 24, (e, age) => {
-        const big = !!e.hit && (e.dmg ?? 0) >= BIG_HIT;
-        if (!(e.read || e.counter || e.finish || e.launch || big)) return;
-        const v = Math.sin(Math.PI * Math.min(1, age * 1.4)) * (e.finish ? 1 : big ? 0.75 : 0.85);
-        if (v > punch) {
-          punch = v;
-          px = e.tx - 300;
-          pz = e.ty - 300 + 10;
-        }
-      });
-      // チーム戦は山場が倍の頻度で来るので、寄りを半分にする（寄るたびに、ほかの 3 台が画面から外れないように）
-      punch *= team ? 0.5 : 1;
-      if (punch > 0) {
-        want *= 1 - 0.24 * punch;
-        lx += (px - lx) * 0.35 * punch;
-        lz += (pz - lz) * 0.35 * punch;
-      }
-    }
-    // 終盤: 残っている全員が残り3割を切ったら少し寄る（どちらが先に倒れるかの場面を大きく見せる）
-    if (post === 0 && allLow) want *= 0.9;
-    // KO の決着: 倒れた方へぐっと寄る
-    if (ko) {
-      want = 0.5;
-      lx = ko.x - 300;
-      lz = ko.y - 300 + 10;
-    }
-    // 寄るときは速く、戻るときはゆっくり（寄りが見えるように）
-    const k = this.snap ? 1 : punch > 0.2 ? 0.14 : 0.06;
-    this.snap = false;
-    this.dist += (want - this.dist) * k;
-    this.look.x += (lx - this.look.x) * k;
-    this.look.z += (lz - this.look.z) * k;
-    const d = this.dist * this.fit;
-    // 試合前の寄り: 横から低く回り込んで、いつもの中継の位置に収まる
-    const e = intro * intro * (3 - 2 * intro);
-    const orbit = e * 0.95,
-      lift = 1 - e * 0.45,
-      far = 1 + e * 0.15;
-    const ox = Math.sin(orbit) * 560 * d * far,
-      oz = Math.cos(orbit) * 560 * d * far;
-    camera.position.set(this.look.x + ox, 760 * d * lift, this.look.z - 40 + oz);
-    camera.lookAt(this.look);
-    // 揺れ: 再生位置から決まる揺れ方なので、止めると揺れも止まる
-    if (shake > 0.01) {
-      const amp = shake * 7 * d;
-      camera.position.x += Math.sin(pos * 2.9) * amp;
-      camera.position.y += Math.cos(pos * 3.7) * amp * 0.6;
-      camera.position.z += Math.sin(pos * 2.3 + 1) * amp * 0.5;
-    }
+
+    this.distance = shot.d;
+    const x = shot.x - 300,
+      z = shot.z - 300,
+      ground = Math.cos(shot.pitch) * shot.d;
+    camera.position.set(x + Math.sin(orbit) * ground, Math.sin(shot.pitch) * shot.d, z + Math.cos(orbit) * ground);
+    camera.lookAt(x, 0, z);
+  }
+
+  /** 画面に平行な短い揺れだけを足す。奥行き方向には揺らさず、見かけの大きさを保つ。 */
+  shake(camera: PerspectiveCamera, pos: number, shake: number): void {
+    if (fxMotion.calm || shake <= 0.01) return;
+    const amp = Math.min(1, shake) * 0.004 * this.distance;
+    camera.translateX(Math.sin(pos * 2.2) * amp);
+    camera.translateY(Math.cos(pos * 2.7) * amp * 0.6);
   }
 }

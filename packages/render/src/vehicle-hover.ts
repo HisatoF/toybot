@@ -2,12 +2,12 @@
  * ホバーの足回り（ホバークラフトの作り）。車輪の代わりに、空気でふくらんだ黒いゴムの裾で浮き、
  * 後ろの2つの送風機で進む。浮いて揺れる動きと風の演出は view.ts と fx-machines.ts。
  *
- * - 裾は車体の形に沿った角の丸い形（ふくらみは面取りで出す）。ひだを並べて、ゴムの袋に見せる
+ * - 裾は車体の形に沿った角の丸い形。ゴムの袋自体にひだとふくらみを付ける
  * - 送風機は輪の中で羽根が回る（羽根だけを動かせる部品として返す）。後ろにかじの板
  * - ぜんまいの鍵は後ろの真ん中に付くので、送風機は左右に分けて鍵をよける
  */
 import * as THREE from 'three';
-import { INK, METAL, bake, box, chrome, cyl, mat, rbox } from './look';
+import { INK, METAL, bake, box, chamfer, chrome, cyl, mat, rbox, turned } from './look';
 
 const RUBBER = '#262A38';
 
@@ -24,31 +24,62 @@ function roundRect(len: number, wid: number, r: number): THREE.Shape {
   return s;
 }
 
-/** 角の丸い板を寝かせる（厚み t、ふくらみ bevel）。底が y=0 */
-function slab(len: number, wid: number, r: number, t: number, bevel: number, m: THREE.Material): THREE.Mesh {
-  const g = new THREE.ExtrudeGeometry(roundRect(len - bevel * 2, wid - bevel * 2, Math.max(0.1, r - bevel)), {
-    depth: t - bevel * 2,
-    bevelEnabled: bevel > 0,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-    bevelSegments: 2,
-    curveSegments: 5,
+/** 角の丸い板を寝かせる。底が y=0 */
+function slab(len: number, wid: number, r: number, t: number, m: THREE.Material): THREE.Mesh {
+  const g = new THREE.ExtrudeGeometry(roundRect(len, wid, r), {
+    depth: t,
+    bevelEnabled: false,
+    curveSegments: 3,
   });
   g.rotateX(-Math.PI / 2);
-  g.translate(0, bevel, 0);
-  const mesh = new THREE.Mesh(g, m);
-  mesh.castShadow = true;
-  return mesh;
+  return new THREE.Mesh(g, m);
+}
+
+/** 裾の外周を上下に延ばす。2点に1点を内側へ絞り、縫い目から次の縫い目までを1つのふくらみにする。 */
+function airBag(len: number, wid: number, rr: number, R: number): THREE.Mesh {
+  const n = 40;
+  const edge = roundRect(len, wid, rr).getSpacedPoints(n);
+  const points: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = edge[i];
+    const t = edge[i + 1]
+      .clone()
+      .sub(edge[(i + n - 1) % n])
+      .normalize();
+    const seam = i % 2 === 0 ? 0.055 : 0;
+    const section = [
+      [0, 0.125],
+      [0.105, 0.015 + seam],
+      [0.24, seam],
+      [0.335, 0.035 + seam],
+      [0.4, 0.11],
+    ];
+    for (const [y, inset] of section) points.push(p.x - t.y * inset * R, y * R, -p.y - t.x * inset * R);
+    for (let k = 0; k < section.length - 1; k++) {
+      const a = i * section.length + k;
+      const b = ((i + 1) % n) * section.length + k;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const bag = new THREE.Mesh(geo, mat(RUBBER, { rough: 0.85 }));
+  bag.castShadow = true;
+  return bag;
 }
 
 /** 送風機1つ（軸は x。羽根は fan に入れて返す） */
 function blower(R: number, rad: number, c2: string): { duct: THREE.Group; fan: THREE.Group } {
   const duct = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, rad * 0.2, 6, 14), mat(METAL, { rough: 0.45 }));
-  ring.rotation.y = Math.PI / 2;
-  ring.scale.z = 2.2;
-  ring.castShadow = true;
-  duct.add(ring);
+  // 角を落とした胴、奥が暗い筒、前縁に塗りの2色目の帯。
+  const ring = (m: THREE.Material, ...section: [number, number][]) =>
+    duct.add(turned(rad, rad, section, 14, m).rotateZ(-Math.PI / 2));
+  ring(mat(METAL), [0.97, -0.44], [1.17, -0.3], [1.17, 0.14]);
+  ring(mat(c2), [1.17, 0.14], [1.17, 0.3], [0.97, 0.44]);
+  ring(mat(INK), [0.97, 0.44], [0.86, 0.36], [0.86, -0.36], [0.97, -0.44]);
   // 前の守りの棒（十字）と、後ろのかじの板（2色目）
   for (const a of [0, Math.PI / 2]) {
     const bar = box(0.03 * R, rad * 1.9, 0.03 * R, chrome());
@@ -56,21 +87,35 @@ function blower(R: number, rad: number, c2: string): { duct: THREE.Group; fan: T
     bar.position.x = rad * 0.34;
     duct.add(bar);
   }
-  const rudder = rbox(rad * 0.7, rad * 1.7, 0.04 * R, mat(c2, { rough: 0.4 }), 0.015 * R);
-  rudder.position.x = -rad * 0.75;
+  const vane = new THREE.Shape();
+  vane.moveTo(-0.4 * rad, -0.82 * rad);
+  vane.lineTo(0.32 * rad, -0.82 * rad);
+  vane.lineTo(0.32 * rad, 0.9 * rad);
+  vane.lineTo(-0.12 * rad, 0.9 * rad);
+  vane.closePath();
+  const rudder = chamfer(vane, 0.04 * R, mat(c2), 0.012 * R);
+  rudder.position.x = -rad * 0.65;
   duct.add(rudder);
   const fan = new THREE.Group();
-  fan.add(cyl(rad * 0.22, rad * 0.22, rad * 0.3, 8, chrome()).rotateZ(Math.PI / 2));
+  fan.add(cyl(rad * 0.22, rad * 0.22, rad * 0.4, 8, mat('#B4BED0')).rotateZ(Math.PI / 2));
+  const cap = cyl(rad * 0.1, rad * 0.14, rad * 0.08, 6, mat(INK)).rotateZ(-Math.PI / 2);
+  cap.position.x = rad * 0.23;
+  fan.add(cap);
+  // 羽根の先を広げて後ろへ流す。傾けた状態でも、羽根先は筒の内側に収まる。
+  const outline = new THREE.Shape();
+  outline.moveTo(-0.08 * rad, 0.12 * rad);
+  outline.lineTo(0.08 * rad, 0.12 * rad);
+  outline.lineTo(0.32 * rad, 0.71 * rad);
+  outline.lineTo(-0.08 * rad, 0.8 * rad);
+  outline.closePath();
   for (let k = 0; k < 4; k++) {
-    const blade = box(0.03 * R, rad * 0.78, rad * 0.34, mat('#E8E4DA', { rough: 0.4 }));
-    blade.position.y = rad * 0.5;
-    const arm = new THREE.Group();
-    arm.rotation.x = (k / 4) * Math.PI * 2;
-    blade.rotation.y = 0.5;
-    arm.add(blade);
-    fan.add(arm);
+    const geo = new THREE.ExtrudeGeometry(outline, { depth: rad * 0.08, bevelEnabled: false });
+    geo.translate(0, 0, -rad * 0.04);
+    const blade = new THREE.Mesh(geo, mat('#F1EDE2'));
+    blade.rotation.set((k / 4) * Math.PI * 2, Math.PI / 2 + 0.45, 0);
+    fan.add(blade);
   }
-  bake(fan, [], 0.4);
+  bake(fan, { oneRough: 0.4 });
   duct.add(fan);
   return { duct, fan };
 }
@@ -93,33 +138,22 @@ export function buildHover(
     SW = wid + 0.62 * R,
     rr = Math.min(SL, SW) * 0.34;
   // 下から漏れる空気の光（裾より少し小さい板）
-  const air = slab(SL - 0.2 * R, SW - 0.2 * R, rr, 0.05 * R, 0, mat('#8FD3E8', { emissive: '#2A6A80' }));
+  const air = slab(SL - 0.2 * R, SW - 0.2 * R, rr - 0.1 * R, 0.05 * R, mat('#8FD3E8', { emissive: '#2A6A80' }));
   air.position.set(x0, 0.02 * R, 0);
   air.castShadow = false;
   body.add(air);
   // ゴムの裾（ふくらんだ袋）と、上の縁の金属の輪、その上の台
-  const skirt = slab(SL, SW, rr, 0.4 * R, 0.13 * R, mat(RUBBER, { rough: 0.85 }));
+  const skirt = airBag(SL, SW, rr, R);
   skirt.position.set(x0, 0.07 * R, 0);
   body.add(skirt);
-  const lip = slab(SL - 0.16 * R, SW - 0.16 * R, rr - 0.08 * R, 0.035 * R, 0, chrome());
+  const lip = slab(SL - 0.16 * R, SW - 0.16 * R, rr - 0.08 * R, 0.035 * R, chrome());
   lip.position.set(x0, 0.46 * R, 0);
   lip.castShadow = false;
   body.add(lip);
-  const top = slab(SL - 0.26 * R, SW - 0.26 * R, rr - 0.13 * R, 0.05 * R, 0, mat('#8A91AD', { rough: 0.5 }));
+  const top = slab(SL - 0.26 * R, SW - 0.26 * R, rr - 0.13 * R, 0.05 * R, mat('#8A91AD', { rough: 0.5 }));
   top.position.set(x0, 0.49 * R, 0);
   top.castShadow = false;
   body.add(top);
-  // 裾のひだ（まわりに並ぶ縦のすじ）
-  const pts = roundRect(SL, SW, rr).getSpacedPoints(30);
-  for (let k = 0; k < 30; k++) {
-    const p = pts[k],
-      q = pts[(k + 1) % 30];
-    const rib = box(0.05 * R, 0.3 * R, 0.07 * R, mat(INK, { rough: 0.9 }));
-    rib.castShadow = false;
-    rib.position.set(x0 + p.x, 0.25 * R, -p.y);
-    rib.rotation.y = Math.atan2(q.y - p.y, q.x - p.x);
-    body.add(rib);
-  }
   // 後ろの送風機（左右に1つずつ。台から柱で持ち上げる）
   const fans: THREE.Object3D[] = [];
   const rad = Math.min(0.36 * R, wid * 0.24),

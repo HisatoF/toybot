@@ -398,15 +398,18 @@
 .taccard.spot {
   outline: 2px solid var(--glow);
   outline-offset: 1px;
-  animation: tacSpot 0.9s var(--ease-out) 2;
+  background: color-mix(in srgb, var(--glow) 16%, var(--fill-1));
 }
-@keyframes tacSpot {
-  from {
-    box-shadow: 0 0 0 0 rgba(255, 200, 69, 0.7);
-  }
-  to {
-    box-shadow: 0 0 0 12px rgba(255, 200, 69, 0);
-  }
+.taccard.spot .tacnum {
+  background: var(--glow);
+  color: var(--ink);
+}
+.tacfrom {
+  display: none;
+}
+.taccard.spot .tacfrom {
+  display: block;
+  color: var(--glow-fg);
 }
 /* 選び窓は札の下に、積み木の左端に合わせて出す */
 .taclane > .pickpop {
@@ -443,36 +446,4 @@
 .tacadd:disabled {
   opacity: 0.35;
   cursor: default;
-}
-
-/* ---------- 結果の札の振り返り: チップの行を押すと、作戦タブのその札へ ---------- */
-/* 行の大きさと並びは polish.css の .rvrow（左右の段をそろえる）。ここは「押せる」見た目だけ: 下の厚みと右の「›」 */
-button.rvrow.go {
-  font: inherit;
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-  color: inherit;
-  text-align: left;
-  border: 0;
-  padding-right: 22px;
-  position: relative;
-  box-shadow: 0 2px 0 var(--block);
-  cursor: pointer;
-}
-button.rvrow.go::after {
-  content: '›';
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: var(--fs-md);
-  font-weight: 900;
-  opacity: 0.72;
-}
-button.rvrow.go:hover {
-  background: var(--fill-3);
-}
-button.rvrow.go:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--block);
 }

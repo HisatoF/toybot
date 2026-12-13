@@ -11,8 +11,8 @@
 }
 .setBtn.icon {
   /* 押す所は 36px 四方以上 */
-  min-width: 36px;
-  min-height: 36px;
+  min-width: var(--control-h);
+  min-height: var(--control-h);
   justify-content: center;
   padding: 6px 8px;
   line-height: 0;
@@ -127,11 +127,10 @@
 }
 
 /* ---------- パッドの焦点 ---------- */
-/* パッドを使っている間は、焦点の要素に黄色の太い枠（遠くから見ても分かる） */
+/* パッドでは選択位置の枠を太くする */
 html.pad-mode :focus {
-  outline: 3px solid var(--glow) !important;
-  outline-offset: 3px;
-  box-shadow: 0 0 0 7px rgba(255, 200, 69, 0.22);
+  outline: 4px solid var(--ring-focus) !important;
+  outline-offset: var(--focus-offset);
 }
 html.pad-mode body {
   cursor: none;

@@ -4,25 +4,27 @@
  */
 import * as THREE from 'three';
 import type { BattleEvent, Build, FrameRecord, ShrinkRule, Stage, Winner } from '@toybot/types';
-import { readMachines, type MachineSnapshot } from '@toybot/record';
+import type { MachineSnapshot } from '@toybot/record';
 import { ROOM, applyMood, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
 import { Effects } from './fx';
-import { drawEffects, type FxEvent, type FxScene } from './fx-director';
+import { fxMotion } from './motion';
+import { drawEffects, type FxScene } from './fx-director';
 import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { crushOf, meleeMove } from './melee-move';
 import { armTrack, type ArmTrack } from './melee-track';
 import { AimGuide, type AimGuideSpec } from './aim-guide';
-import { BIG_HIT, RelayCam, koTarget } from './relay-cam';
-import { foeOf, hitOf, nearFoe } from './team';
-import { poses, type Pose } from './pose';
+import { BIG_HIT, RelayCam } from './relay-cam';
+import { foeOf, nearFoe } from './team';
+import { reactionAt } from './reaction';
+import { PlaybackIndex, type ViewEvent } from './playback-index';
 import { FALL_DROP, fallPose } from './fall';
 import { Fence } from './fence';
 import { Props } from './props';
-import { headings, lerpAngle, rolls } from './track';
-import { bodyHeight, muzzleAt, shotView, type ShotView } from './shots';
-import { buildVehicle, lightUp, type VehicleRig } from './vehicle';
+import { FPS, lerpAngle } from './track';
+import { bodyHeight, muzzleAt, ShotBatch } from './shots';
+import { buildVehicle, lightUp, RING_OPACITY, type VehicleRig } from './vehicle';
 
 /** 再生に渡すもの */
 export interface Match {
@@ -36,6 +38,8 @@ export interface Match {
   /** 机の上の時間帯（arena.ts の MOODS の番号。リーグが進むと変わる） */
   mood?: number;
   frames: FrameRecord[];
+  /** 自機を手で動かした入力の記録。進行中の試合では末尾に追記される。 */
+  hand?: readonly number[];
   events: BattleEvent[];
   win: Winner;
   /** 終盤に場が縮む規則（ステージの shrink、ADR-167）。無ければ柵を描かない */
@@ -50,50 +54,24 @@ export interface ViewOptions {
   shadows?: boolean;
 }
 
-/** 記録のフレームの速さ（エンジンの 1 フレーム = 1/30 秒） */
-export const FPS = 30;
 /** 照り返しの光の強さ（演出の 1 がこの明るさ） */
 const FLARE = 5200;
 
-/** 描画が読む出来事の項目（エンジンの出来事の形） */
-type Ev = BattleEvent & {
-  fire?: boolean;
-  hit?: boolean;
-  beam?: boolean;
-  boom?: boolean;
-  sx: number;
-  sy: number;
-  ex: number;
-  ey: number;
-  tx: number;
-  ty: number;
-  rad: number;
-  dmg?: number;
-  g?: boolean;
-  kind?: string;
-  read?: boolean;
-  launch?: boolean;
-  finish?: boolean;
-};
-
-export { BIG_HIT };
+export { BIG_HIT, FPS };
 
 export class BattleView {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 16 / 9, 10, 3000);
   private world = new THREE.Group();
-  private props = new Props();
-  private fx = new Effects();
-  private crowd = new Crowd();
-  private fence = new Fence(undefined);
+  private props!: Props;
+  private fx!: Effects;
+  private crowd!: Crowd;
+  private fence!: Fence;
   private arena: Arena | null = null;
-  private sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
-  /** 全フレームの車体の記録（読み済み。毎フレーム読み直さない） */
-  private snapAt: MachineSnapshot[][] = [[], []];
-  /** 今のフレームと次のフレームの車体（入れ物を使い回す） */
-  private cur: MachineSnapshot[] = [];
-  private nxt: MachineSnapshot[] = [];
+  private readonly shots = new ShotBatch();
+  private readonly cleanup: () => void;
+  private index = new PlaybackIndex();
   /** 演出に渡す再生の状態（入れ物を使い回す） */
   private fxScene: FxScene | null = null;
   /** 前の試合の材質（次の描画のあとで捨てる） */
@@ -109,22 +87,11 @@ export class BattleView {
   /** 開発用: 主武器が向いている方向のガイドを出すか（設定・?dev=1、ADR-228） */
   showAimGuide = false;
   private guides: (AimGuide | null)[] = [];
-  private pose: Pose[][] = [];
   private marks: IntentMark[] = [];
   private rigs: VehicleRig[] = [];
   private match: Match | null = null;
-  private head: number[][] = [];
-  private roll: number[][] = [];
-  private evAt: Ev[][] = [];
   /** 近接の武器の振りの並び（melee-track.ts。動きのある近接でなければ null） */
   private arms: (ArmTrack | null)[] = [];
-  /** 場外に落ちたフレーム（マシンの番号の順。落ちていなければ -1） */
-  private fell: number[] = [];
-  /** チーム戦で、マシンが倒れたフレーム（まだなら Infinity）。1 対 1 は使わない（決着の後の秒数で動かす） */
-  private down: number[] = [];
-  /** 最初のフレームの耐久（マシンの番号の順） */
-  private full: number[] = [];
-  private recentCam = (at: number, span: number, fn: (e: Ev, age: number) => void) => this.recent(at, span, fn);
   private tmp = new THREE.Vector3();
   private cam = new RelayCam();
   private lights = buildLights();
@@ -134,7 +101,7 @@ export class BattleView {
     this.renderer.setPixelRatio(opts.pixelRatio ?? 1);
     this.renderer.shadowMap.enabled = opts.shadows ?? true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    setupRenderer(this.renderer, this.scene);
+    this.cleanup = setupRenderer(this.renderer, this.scene);
     this.scene.background = new THREE.Color(ROOM);
     this.scene.fog = new THREE.Fog(ROOM, 900, 2200);
     this.scene.add(this.lights);
@@ -148,6 +115,7 @@ export class BattleView {
     this.renderer.toneMappingExposure = applyMood(this.lights, this.scene, match.mood);
     // 前の試合の物を片付ける（GPU のメモリが試合ごとに溜まらないように）
     disposeTree(this.world, this.trash);
+    this.arena?.dispose();
     this.world.clear();
     // 記録の最初のフレームにある「動く障害物」の番号を渡す（その物だけ、毎フレーム置き直す）
     // 壊れる障害物（記録の hp）も、試合ごとに作って削れ方を毎フレーム映す（ADR-181）
@@ -158,6 +126,7 @@ export class BattleView {
       match.stageKey,
       ob.filter((_, k) => k % 3 === 0),
       hp.filter((_, k) => k % 2 === 0),
+      match.builds.length > 2,
     );
     this.world.add(this.arena.group);
     this.props = new Props();
@@ -186,37 +155,22 @@ export class BattleView {
       rig.root.add(g.group);
       return g;
     });
-    this.cam.snap = true;
     this.reindex();
   }
 
-  /** 記録から、向き・姿勢・出来事の索引を作る。手で動かす試合は記録が伸びていくので、進めるたびに呼ぶ */
+  /** 記録を丸ごと差し替えた時は、台数・状態も含めて作り直す。 */
   reindex(): void {
-    const match = this.match;
-    if (!match) return;
-    const F = match.frames;
+    this.index = new PlaybackIndex();
+    this.appendFrames();
+  }
+
+  /** 補助操作でフレームが増えたときだけ呼ぶ。近接は前後の当たりと空振りを照合するため、振りの並びは再判定する。 */
+  appendFrames(): void {
+    const m = this.match;
+    if (!m) return;
+    this.index.extend(m.frames, m.events);
+    this.arms = m.builds.map((b, k) => armTrack(b.main, b.frame, k, this.index.snapAt, m.events, this.rigs, m.frames));
     this.fxScene = null;
-    const all = F.map(readMachines),
-      first = all[0],
-      evs = match.events as (Ev & { out?: boolean })[];
-    this.snapAt = first.map((_, k) => all.map((r) => r[k]));
-    // 最初は、狙う相手の方を向いて始める
-    this.head = first.map((s, k) => {
-      const o = first[foeOf(first, k)];
-      return headings(F, k, Math.atan2(o.y - s.y, o.x - s.x));
-    });
-    // 車体の向きがエンジンの記録にあるときは、バックの間だけ車輪を逆に転がす（ADR-205）
-    this.roll = first.map((s, k) => rolls(F, k, s.head !== null ? this.head[k] : undefined));
-    this.pose = first.map((_, k) => poses(F, k, this.head[k], evs, first.length));
-    this.arms = match.builds.map((b, k) => armTrack(b.main, b.frame, k, this.snapAt, evs, this.rigs, F));
-    this.evAt = F.map(() => []);
-    for (const e of evs) if (e.f >= 0 && e.f < F.length) this.evAt[e.f].push(e);
-    this.fell = first.map((_, k) => evs.find((e) => e.out && e.from === k)?.f ?? -1);
-    this.full = first.map((q) => q.hp);
-    this.down = this.snapAt.map((at) => {
-      const f = first.length > 2 ? at.findIndex((q) => q.hp <= 0) : -1;
-      return f < 0 ? Infinity : f;
-    });
   }
 
   get frameCount(): number {
@@ -226,9 +180,6 @@ export class BattleView {
   resize(width: number, height: number): void {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    // 縦長の画面でも場が収まるように引く
-    this.cam.fit = Math.max(1, 1.45 / this.camera.aspect);
-    this.cam.snap = true;
     this.camera.updateProjectionMatrix();
   }
 
@@ -239,9 +190,22 @@ export class BattleView {
     return { x: ((v.x + 1) / 2) * el.clientWidth, y: ((1 - v.y) / 2) * el.clientHeight };
   }
 
+  /** 頭上の札は車体の奥に置き、背の高いマシンでも塗装とオーラを隠さない。 */
+  overhead(k: number): { x: number; y: number } {
+    const { root, body, R } = this.rigs[k];
+    const r = Math.max(15, R);
+    return this.project(
+      root.position.x + 300,
+      root.position.z + 300 - r * 1.5,
+      root.position.y + body.position.y + r * 2.4,
+    );
+  }
+
   /** i までの最近の出来事を、古さ（0〜1）つきで返す */
-  private recent(i: number, span: number, fn: (e: Ev, age: number) => void): void {
-    for (let f = Math.max(0, i - span + 1); f <= i; f++) for (const e of this.evAt[f] ?? []) fn(e, (i - f) / span);
+  private recent(pos: number, span: number, fn: (e: ViewEvent, age: number) => void): void {
+    const i = Math.floor(pos);
+    for (let f = Math.max(0, i - span + 1); f <= Math.min(i, this.index.evAt.length - 1); f++)
+      for (const e of this.index.evAt[f] ?? []) fn(e, (pos - f) / span);
   }
 
   /**
@@ -250,7 +214,7 @@ export class BattleView {
    */
   draw(pos: number, post = 0, intro = 0): void {
     const m = this.match;
-    if (!m) {
+    if (!m || !m.frames.length) {
       this.renderer.render(this.scene, this.camera);
       return;
     }
@@ -261,50 +225,53 @@ export class BattleView {
       j = Math.min(last, i + 1),
       u = pos - i;
     const t = pos / FPS + post;
-    const snaps = this.cur,
-      nexts = this.nxt;
+    const clock = pos + post * FPS;
+    const snaps = this.index.frames[i],
+      nexts = this.index.frames[j];
+    const { head: headings, roll, pose, down, fell, snapAt, evAt } = this.index;
     const N = this.rigs.length,
       team = N > 2;
-    for (let k = 0; k < N; k++) {
-      snaps[k] = this.snapAt[k][i];
-      nexts[k] = this.snapAt[k][j];
-    }
 
     for (let k = 0; k < N; k++) {
       const rig = this.rigs[k],
         s = snaps[k],
         n = nexts[k],
-        o = snaps[foeOf(snaps, k)],
+        fo = foeOf(snaps, k),
+        o = snaps[fo],
         R = rig.R;
       const x = s.x + (n.x - s.x) * u,
         y = s.y + (n.y - s.y) * u;
       const hgt = s.height + (n.height - s.height) * u;
       // 倒れてからの秒数。1 対 1 は決着の後の秒数。チーム戦は、倒れたその時から数える（試合は続く。ADR-196）
-      const gone = team && this.down[k] <= pos,
-        out = gone ? (pos - this.down[k]) / FPS + post : post,
-        still = Math.min(pos, this.down[k]) / FPS;
+      const gone = team && down[k] <= pos,
+        out = gone ? (pos - down[k]) / FPS + post : post,
+        still = Math.min(pos, down[k]) / FPS;
       // 場外に落ちた側は、箱の外へ滑って机に落ちる（fall.ts）
-      const fp = out > 0 && this.fell[k] >= 0 ? fallPose(out, x, y, R) : null;
+      const fp = out > 0 && fell[k] >= 0 ? fallPose(out, x, y, R) : null;
       rig.root.position.set((fp?.x ?? x) - 300, fp?.h ?? 0, (fp?.y ?? y) - 300);
-      let head = lerpAngle(this.head[k][i], this.head[k][j], u);
+      let head = lerpAngle(headings[k][i], headings[k][j], u);
       const speed = Math.hypot(n.x - s.x, n.y - s.y) * FPS;
       // 試合後: 勝った方は回って跳ね、負けた方は傾いて止まる
       const won = post > 0 && m.win === (k & 1) && !gone,
         lost = out > 0 && (gone || m.win === 1 - (k & 1));
       let bounce = speed > 5 ? Math.abs(Math.sin(t * 28)) * 0.6 : Math.sin(t * 4) * 0.3 + 0.3;
       // ホバーは車輪のがたつきの代わりに、浮いてゆっくり上下する（チーム戦で倒れたら、床に落ちて止まる）
-      if (gone) bounce = 0;
+      if (gone || lost) bounce = 0;
       else if (rig.hover) bounce = R * 0.1 + Math.sin(t * 2.7 + k * 1.3) * R * 0.05;
-      if (won) {
+      if (won && !fxMotion.calm) {
         head += Math.min(1, post / 1.2) * Math.PI * 2;
         bounce += Math.abs(Math.sin(post * 6)) * R * 0.5;
       }
-      // 姿勢（pose.ts）: 走り出しののけぞり・止まる前のめり・曲がりの傾き・溜めのしゃがみ・被弾ののけぞり
-      const p0 = this.pose[k][i],
-        p1 = this.pose[k][j];
+      // 走行と溜めは補間する。反動は命中や発射の時刻から始め、決着後も戻し切る。
+      const reaction = reactionAt(this.index, k, clock, head, R, m.builds[k].main, fxMotion.calm);
+      const p0 = pose[k].poses[i],
+        p1 = pose[k].poses[j];
+      // ハンマーの押しつぶしと被弾の沈みは重ねず、大きい方だけを使う。
+      const crush = fxMotion.calm ? 0 : crushOf(this.arms, k, clock);
+      const squash = crush > 0 ? Math.max(crush, reaction.squash) : reaction.squash;
       const pitch = p0.pitch + (p1.pitch - p0.pitch) * u,
         lean = p0.roll + (p1.roll - p0.roll) * u,
-        sq = (post > 0 ? 0 : p0.squat + (p1.squat - p0.squat) * u) + crushOf(this.arms, k, pos);
+        sq = Math.min(1, (post > 0 ? 0 : p0.squat + (p1.squat - p0.squat) * u) + squash);
       rig.body.position.y = hgt * R * 3 + bounce - Math.max(0, sq) * R * 0.22;
       rig.body.scale.set(1 + 0.07 * sq, 1 - 0.16 * sq, 1 + 0.07 * sq);
       // 向き → 前後の傾き（z）→ 左右の傾き（x）の順に、車体から見た軸で回す
@@ -317,9 +284,13 @@ export class BattleView {
         pitch * (rig.hover ? 1.4 : 1),
       );
       // 突進は前に傾け、回避は横に揺らす
-      if (s.lunging) rig.body.rotation.z = pitch - 0.18;
-      else if (s.dodging) rig.body.rotation.x = 0.3 * Math.sin(t * 20);
-      const rollV = this.roll[k][i] + (this.roll[k][j] - this.roll[k][i]) * u;
+      if (post === 0 && !gone) {
+        if (s.lunging) rig.body.rotation.z = pitch - 0.18;
+        else if (s.dodging && !fxMotion.calm) rig.body.rotation.x = 0.3 * Math.sin(t * 20);
+      }
+      rig.body.rotation.z += reaction.pitch;
+      rig.body.rotation.x += reaction.roll;
+      const rollV = roll[k][i] + (roll[k][j] - roll[k][i]) * u;
       for (const w of rig.wheels) w.rotation.y = -rollV / (R * 0.3);
       // ホバーの送風機: いつも回り、進むと速く回る（負けると止まる）
       for (const fan of rig.fans) fan.rotation.x = (lost ? still : t) * 21 + rollV / (R * 0.16);
@@ -329,7 +300,7 @@ export class BattleView {
       rig.key.rotation.x = rollV / (R * 0.6) + (lost ? still : t) * 1.6 + (s.windingUp && !post ? t * 34 : 0);
       // アンテナ: 少し前の姿勢の逆へしなる（遅れて付いてくる揺れ）
       if (rig.antenna) {
-        const lag = this.pose[k][Math.max(0, i - 3)];
+        const lag = pose[k].poses[Math.max(0, i - 3)];
         rig.antenna.rotation.set(-lag.roll * 2.4, 0, -lag.pitch * 2.4 + (speed > 5 ? Math.sin(t * 17) * 0.04 : 0));
       }
       // 砲塔は相手を向く（照準レーザー中は狙い先）
@@ -344,46 +315,31 @@ export class BattleView {
       rig.turret.rotation.y = yaw(aimAng) - yaw(head);
       if (rig.subPack && s.sface !== null)
         rig.subPack.rotation.y = yaw(lerpAngle(s.sface, n.sface ?? s.sface, u)) - yaw(head);
-      const fo = foeOf(snaps, k);
       this.guides[k]?.set(
         this.showAimGuide && !gone && post <= 0 && intro <= 0,
         s.face !== null ? aimAng : null,
         Math.atan2(o.y - y, o.x - x),
         Math.hypot(o.x - x, o.y - y),
-        this.match!.radii[fo],
+        m.radii[fo],
         R,
       );
       // 撃った反動・被弾の光り。近接の武器の動き（振る腕・杭・ドリルの刃。負けた方の刃は止まる）は melee-move.ts
-      let recoil = 0,
-        flash = 0;
-      this.recent(i, 6, (e, age) => {
-        if (e.from === k && e.fire && (e.kind === 'main' || !e.kind)) recoil = Math.max(recoil, 1 - age);
-        if (e.hit && hitOf(e, N) === k) flash = Math.max(flash, 1 - age);
-      });
-      recoil += meleeMove(this.arms[k], this.rigs, this.snapAt, this.evAt, k, fo, pos + post * FPS, lost ? still : t);
-      rig.barrel.position.x = -recoil * R * 0.3;
-      rig.body.rotation.z += recoil * 0.05;
+      const melee = meleeMove(this.arms[k], this.rigs, snapAt, evAt, k, fo, clock, lost ? still : t);
+      rig.barrel.position.x = -(melee + reaction.barrel) * R * 0.3;
+      rig.body.rotation.z += melee * 0.05;
       // 足元の動きの向き（作戦の移動）。大きな動きの最中と試合後は出さない
       const busy = s.dodging || s.lunging || s.height > 0 || post > 0 || intro > 0 || gone;
-      const vx = n.x - s.x,
-        vy = n.y - s.y;
-      this.marks[k].set(
-        this.showIntent && !busy ? s.move : null,
-        Math.atan2(o.y - y, o.x - x),
-        Math.hypot(vx, vy) > 0.3 ? Math.atan2(vy, vx) : null,
-        R,
-        1,
-      );
-      const wind = s.windingUp ? 0.55 + 0.45 * Math.sin(t * 30) : 0;
-      lightUp(rig, flash, wind);
+      if (this.showIntent && !busy) this.marks[k].set(snapAt[k], evAt, k, pos, Math.atan2(o.y - y, o.x - x), R, m.hand);
+      else this.marks[k].group.visible = false;
+      const wind = s.windingUp && !post ? (fxMotion.calm ? 0.65 : 0.55 + 0.45 * Math.sin(t * 30)) : 0;
+      lightUp(rig, reaction.flash * (fxMotion.calm ? 0.28 : 0.78), wind);
       if (rig.guardPart) {
         const g = s.guard ? 1 : 0;
         rig.guardPart.position.set(R * (0.1 + 1.1 * g), rig.guardPart.position.y, R * 0.85 * (1 - g));
         rig.guardPart.rotation.y = g ? 0 : -Math.PI / 2;
         rig.guardPart.scale.setScalar(g ? 1 : 0.75);
       }
-      (rig.ring.material as THREE.MeshBasicMaterial).opacity = gone ? 0.2 : s.dodging ? 0.35 : 0.9;
-      rig.ring.position.y = 0.6;
+      (rig.ring.material as THREE.MeshBasicMaterial).opacity = gone ? 0.2 : s.dodging ? 0.35 : RING_OPACITY;
     }
 
     // 小物（弾・照準・光線は車体の今の姿勢を使うので、先に位置を確定する）
@@ -393,10 +349,8 @@ export class BattleView {
     this.fence.update(pos / FPS);
     const P = this.props;
     P.beginFrame();
-    for (const q of f.pr) {
-      const v = shotView(q as unknown[], snaps, this.rigs, this.sv);
-      if (v) P.shot(q as unknown[], v);
-    }
+    this.shots.update(post > 0 ? [] : f.pr, snaps, this.rigs);
+    for (const v of this.shots.visible) P.shot(v.q, v);
     for (const q of f.m) P.mine(q as unknown[], i);
     for (const q of f.tu) {
       const tu = q as number[];
@@ -414,7 +368,7 @@ export class BattleView {
         fo = foeOf(snaps, k),
         o = snaps[fo];
       // 予測線は砲の向きに付いて動き、狙いが止まる（もうすぐ撃つ）と太く濃くなって点滅する
-      if (s.aim)
+      if (s.aim && post === 0)
         P.aim(
           muzzleAt(this.rigs[k], 0, this.tmp),
           s.aim[0],
@@ -425,20 +379,19 @@ export class BattleView {
           s.aimLocked ? 0.95 : 0.75,
         );
     }
-    P.snares.draw({ shots: f.pr, evAt: this.evAt, snapAt: this.snapAt, snaps, rigs: this.rigs, i, pos, t });
-    this.recent(i, 8, (e, age) => {
+    if (post === 0) P.snares.draw({ shots: this.shots.visible, evAt, snapAt, snaps, rigs: this.rigs, i, pos, t });
+    this.recent(clock, 8, (e, age) => {
       if (e.beam && this.rigs[e.from]) {
         const foe = foeOf(snaps, e.from);
         P.beam(muzzleAt(this.rigs[e.from], 0, this.tmp), e.ex, e.ey, bodyHeight(this.rigs[foe], snaps[foe]), age);
       }
-      if (e.boom) P.boom(e.tx, e.ty, e.rad, age);
     });
     P.endFrame();
 
+    // 星と帯の向きにはこのフレームのカメラを使う。揺れの量は演出を積むと決まる。
+    this.cam.aim(this.camera, this.index, m.radii, pos, post, intro);
     this.drawFx(i, pos, snaps, post, t);
-    const ko = koTarget(snaps, this.down, post),
-      shake = this.shake * this.shakeScale;
-    this.cam.aim(this.camera, snaps, this.full, ko, this.recentCam, i, post, intro, pos + post * FPS, shake);
+    this.cam.shake(this.camera, clock, this.shake * this.shakeScale);
     this.renderer.render(this.scene, this.camera);
     if (this.trash.length) {
       for (const mt of this.trash) mt.dispose();
@@ -452,22 +405,25 @@ export class BattleView {
     const S = (this.fxScene ??= {
       fx: this.fx,
       frames: m.frames,
+      shots: this.shots.visible,
       builds: m.builds,
       win: m.win,
       rigs: this.rigs,
-      head: this.head,
-      evAt: this.evAt as unknown as FxEvent[][],
+      head: this.index.head,
+      evAt: this.index.evAt,
       arms: this.arms,
       snaps,
-      snapAt: this.snapAt,
-      down: this.down,
-      fell: this.fell,
+      snapAt: this.index.snapAt,
+      down: this.index.down,
+      fell: this.index.fell,
       i,
       pos,
       post,
       t,
       camera: this.camera,
     });
+    S.snaps = snaps;
+    S.win = m.win;
     S.i = i;
     S.pos = pos;
     S.post = post;
@@ -484,15 +440,16 @@ export class BattleView {
     }
   }
 
-  /** i フレームまでの、重ね表示に使う出来事（命中の数字・読み勝ちなど） */
-  eventsAround(i: number, span: number): Array<{ e: BattleEvent; age: number }> {
+  /** 重ね表示の出来事。小数のフレームと決着後の経過も含めて古さを返す。 */
+  eventsAround(pos: number, span: number): Array<{ e: BattleEvent; age: number }> {
     const out: Array<{ e: BattleEvent; age: number }> = [];
-    this.recent(Math.floor(i), span, (e, age) => out.push({ e, age }));
+    this.recent(pos, span, (e, age) => out.push({ e, age }));
     return out;
   }
 
   dispose(): void {
     for (const mt of disposeTree(this.world, this.trash)) mt.dispose();
-    this.renderer.dispose();
+    this.arena?.dispose();
+    this.cleanup();
   }
 }

@@ -1,0 +1,95 @@
+import * as THREE from 'three';
+import { expect, it } from 'vitest';
+import { readMachine } from '@toybot/record';
+import type { BattleEvent } from '@toybot/types';
+import { IntentMark } from './intent';
+import { SIDE } from './look';
+import { sideRing } from './vehicle';
+
+it('足元の輪は同じ大きさで陣営色を保ち、B 側にだけ色によらず分かる切れ目がある', () => {
+  const [a, b] = SIDE.map((color) => sideRing(17, color));
+  expect(a.geometry.attributes.position.array).toEqual(b.geometry.attributes.position.array);
+  const gaps = [a, b].map(({ material, geometry }, k) => {
+    expect(material.vertexColors).toBe(true);
+    expect(material.depthWrite).toBe(false);
+    const color = geometry.attributes.color;
+    const { thetaSegments, phiSegments } = geometry.parameters;
+    const middle = Math.floor(phiSegments / 2) * (thetaSegments + 1);
+    const alphas = Array.from({ length: thetaSegments }, (_, j) => color.getW(middle + j));
+    const i = middle + alphas.indexOf(1);
+    expect(i).toBeGreaterThanOrEqual(middle);
+    const core = new THREE.Color(color.getX(i), color.getY(i), color.getZ(i));
+    expect(core.getHex()).toBe(new THREE.Color(SIDE[k]).getHex());
+    return alphas.filter((a) => a === 0).length;
+  });
+  expect(gaps).toEqual([0, 4]);
+});
+
+function sample() {
+  const track = Array.from({ length: 60 }, (_, i) => readMachine([2 * i, 100, 10, 'approach']));
+  const events = Array.from({ length: track.length }, (): BattleEvent[] => []);
+  const mark = new IntentMark(SIDE[0]);
+  const mesh = mark.group.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  const show = (pos: number, hand?: number[], k = 0) => {
+    mark.set(track, events, k, pos, Math.PI, 17, hand);
+    return mark.group.visible;
+  };
+  return { track, events, mark, mesh, show };
+}
+
+it('初動・移動の作戦や狙う相手の変更だけを短く示し、巻き戻しても同じ濃さに戻る', () => {
+  const { track, mark, mesh, show } = sample();
+  expect(show(0)).toBe(false);
+  expect(show(10)).toBe(true);
+  expect(mark.group.children[1].visible).toBe(true);
+  expect(show(18)).toBe(false);
+  for (const m of track.slice(24)) m.move = 'keep';
+  expect(show(24)).toBe(true);
+  expect(mesh.position.x).toBeLessThan(0);
+  expect(show(37.5)).toBe(true);
+  const fading = mesh.material.opacity;
+  expect(show(44)).toBe(false);
+  track[45].target = 3;
+  expect(show(45)).toBe(true);
+  expect(mesh.material.opacity).toBeGreaterThan(fading);
+  expect(show(37.5)).toBe(true);
+  expect(mesh.material.opacity).toBe(fading);
+});
+
+it('同じ作戦でも曲がり角では実際に進む方向を示す', () => {
+  const { track, mesh, show } = sample();
+  for (let i = 25; i < track.length; i++) {
+    track[i].x = 48;
+    track[i].y += 2 * (i - 24);
+  }
+  expect(show(24)).toBe(false);
+  expect(show(27)).toBe(true);
+  expect(mesh.position.z).toBeGreaterThan(0);
+  expect(mesh.position.x).toBeCloseTo(0);
+  expect(show(50)).toBe(false);
+});
+
+it('チップの発動光が出る機体だけ、矢印を遅らせる', () => {
+  const { track, events, mark, show } = sample();
+  for (const m of track.slice(25)) m.move = 'strafe';
+  events[25].push({ f: 25, from: 0, special: 'guts' });
+  expect(show(26)).toBe(false);
+  expect(show(26, undefined, 1)).toBe(true);
+  expect(show(36)).toBe(true);
+  expect(mark.group.children[1].visible).toBe(false);
+  events[25][0].quiet = true;
+  expect(show(26)).toBe(true);
+});
+
+it('手動では操作する機体だけに入力方向を示し、停止指示で消す', () => {
+  const { mark, mesh, show } = sample();
+  const hand = Array(80).fill(0);
+  expect(show(30, hand)).toBe(false);
+  hand[61] = -100;
+  expect(show(30, hand)).toBe(true);
+  expect(mesh.position.z).toBeLessThan(0);
+  expect(mark.group.children[1].visible).toBe(false);
+  expect(show(30, hand, 1)).toBe(false);
+  hand[61] = 1;
+  expect(show(30, hand)).toBe(false);
+});

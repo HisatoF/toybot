@@ -51,29 +51,47 @@ export const glowTex = (): THREE.Texture =>
     ]),
   );
 
-/** 衝撃の輪: 外の縁はくっきり、内側へ尾を引いて消える */
+/** 衝撃の輪。外周は連続した線、内周は短い目盛り。中央を透かして足もとを残す */
 export const ringTex = (): THREE.Texture =>
   once('ring', () =>
-    radial(256, '255,255,255', [
-      [0, 0],
-      [0.5, 0],
-      [0.8, 0.22],
-      [0.9, 0.55],
-      [0.94, 1],
-      [0.975, 1],
-      [1, 0],
-    ]),
+    paint(256, 256, (c) => {
+      c.translate(128, 128);
+      c.strokeStyle = '#FFFFFF';
+      c.lineWidth = 8;
+      c.beginPath();
+      c.arc(0, 0, 122, 0, Math.PI * 2);
+      c.stroke();
+      c.lineWidth = 4;
+      c.globalAlpha = 0.7;
+      for (let k = 0; k < 12; k++) {
+        const a = (k * Math.PI) / 6;
+        c.beginPath();
+        c.arc(0, 0, 106, a, a + 0.34);
+        c.stroke();
+      }
+    }),
   );
 
-/** 机に落ちる部屋の陰（場のまわりを少し暗くして、目を真ん中へ集める） */
+/** 場の縁の落ち影。机とマットの段差を、影の地図が無い設定でも見せる。 */
 export const shadeTex = (): THREE.Texture =>
   once('shade', () =>
-    radial(128, '52,34,20', [
-      [0, 0],
-      [0.22, 0],
-      [0.6, 0.3],
-      [1, 0.62],
-    ]),
+    paint(1024, 1024, (c) => {
+      c.translate(512, 512);
+      c.scale(1024 / 3000, 1024 / 3000);
+      const g = c.createRadialGradient(0, 0, 310, 0, 0, 1150);
+      g.addColorStop(0, 'rgba(34,25,41,0.06)');
+      g.addColorStop(0.45, 'rgba(43,24,37,0.27)');
+      g.addColorStop(1, 'rgba(41,27,46,0.64)');
+      c.fillStyle = g;
+      c.fillRect(-1500, -1500, 3000, 3000);
+      for (let i = 12; i > 0; i--) {
+        const r = i * 2.1;
+        c.beginPath();
+        c.roundRect(-320 - r, -320 - r, 640 + 2 * r, 640 + 2 * r, r + 1);
+        c.fillStyle = 'rgba(36,19,26,' + (0.066 * (13 - i)) / 12 + ')';
+        c.fill();
+      }
+    }),
   );
 
 /** 爆発の焦げ跡（すす）。縁を不ぞろいにして、判子に見えないように */
@@ -134,7 +152,7 @@ export const woodTex = (): THREE.Texture =>
       for (let r = 0; r < rows; r++) {
         const y0 = r * ph;
         const tone = hash01(r * 5.7) - 0.5;
-        c.fillStyle = `rgb(${201 + tone * 22},${162 + tone * 20},${124 + tone * 18})`;
+        c.fillStyle = `rgb(${184 + tone * 19},${136 + tone * 18},${100 + tone * 15})`;
         c.fillRect(0, y0, N, ph);
         // 木目: 板の向きに流れる細い線（左右でつながる周期）
         for (let k = 0; k < 46; k++) {
@@ -243,38 +261,44 @@ export const beltTex = (): THREE.Texture =>
     const W = 256,
       H = 192;
     const t = paint(W, H, (c) => {
-      c.fillStyle = '#2A2E39';
+      const rubber = c.createLinearGradient(0, 0, 0, H);
+      rubber.addColorStop(0, '#1F2633');
+      rubber.addColorStop(0.38, '#495770');
+      rubber.addColorStop(0.8, '#37445D');
+      rubber.addColorStop(1, '#202A38');
+      c.fillStyle = rubber;
       c.fillRect(0, 0, W, H);
-      // 桟: 細い縦のすじ（流れると動きが見える）
       for (let x = 0; x < W; x += 16) {
-        c.fillStyle = 'rgba(0,0,0,0.3)';
+        c.fillStyle = 'rgba(13,23,34,0.45)';
         c.fillRect(x, 0, 3, H);
-        c.fillStyle = 'rgba(255,255,255,0.06)';
+        c.fillStyle = 'rgba(250,245,222,0.1)';
         c.fillRect(x + 3, 0, 1.5, H);
       }
-      // 両端の縁
-      for (const y of [0, H - 14]) {
-        c.fillStyle = '#3A4050';
-        c.fillRect(0, y, W, 14);
+      for (const y of [0, H - 19]) {
+        c.fillStyle = '#222B40';
+        c.fillRect(0, y, W, 19);
+        for (let x = 0; x < W; x += 32) {
+          c.fillStyle = '#8493A2';
+          c.fillRect(x + 1, y + 3, 30, 4);
+          c.fillStyle = '#637585';
+          c.fillRect(x + 1, y + 7, 30, 8);
+          c.fillStyle = '#303C4B';
+          c.fillRect(x + 13, y + 7, 6, 5);
+        }
       }
-      c.fillStyle = 'rgba(255,200,69,0.7)';
-      c.fillRect(0, 13, W, 3);
-      c.fillRect(0, H - 16, W, 3);
-      // 山形（ひとこまに2つ）
-      c.lineJoin = c.lineCap = 'round';
-      const chev = (cx: number, half: number, alpha: number, wid: number) => {
-        c.strokeStyle = `rgba(255,200,69,${alpha})`;
-        c.lineWidth = wid;
-        c.beginPath();
-        c.moveTo(cx - half * 0.45, H / 2 - half);
-        c.lineTo(cx + half * 0.45, H / 2);
-        c.lineTo(cx - half * 0.45, H / 2 + half);
-        c.stroke();
-      };
+      // 山形は先の一つを明るく、後ろを半分の太さにして流れる向きを見せる。
+      c.lineJoin = 'round';
+      c.lineCap = 'butt';
       for (const cx of [64, 192]) {
-        chev(cx - 44, 40, 0.22, 13);
-        chev(cx - 22, 46, 0.5, 16);
-        chev(cx + 4, 52, 1, 20);
+        for (const k of [0, 1]) {
+          c.beginPath();
+          c.moveTo(cx - 34 + k * 42, 49);
+          c.lineTo(cx + 6 + k * 42, H / 2);
+          c.lineTo(cx - 34 + k * 42, H - 49);
+          c.strokeStyle = k ? '#F5CD79' : '#B79255';
+          c.lineWidth = k ? 18 : 10;
+          c.stroke();
+        }
       }
     });
     t.wrapS = THREE.RepeatWrapping;

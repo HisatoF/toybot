@@ -1,6 +1,6 @@
 /*
  * 車体・武装の一覧の行と「詳しく」の札（picker.ts・part-detail.ts）。parts.css の後に読む。
- * 行は「絵・名前・数値の棒」だけ。数値の見出しは区切りの行に1回だけ出し、列を揃えて縦に読み比べる。
+ * 「絵・名前・数値の棒」を1行にまとめ、数値ごとに印を付け、列を揃えて縦に読み比べる。
  */
 
 .glistwrap {
@@ -13,6 +13,14 @@
 #glist {
   min-height: 0;
   container: plist / inline-size;
+  scroll-padding-block: var(--sp-2);
+}
+
+#glist:has(.slots) {
+  scroll-padding-top: 86px;
+}
+#glist[inert] {
+  pointer-events: none;
 }
 
 /* ---------- 癖なし・癖ありの出す／隠す ---------- */
@@ -144,11 +152,18 @@
 .phead {
   display: flex;
   align-items: center;
-  margin: 10px 0 0;
-  padding: 0 10px;
+  margin: var(--sp-1) 0 0;
+  padding: 0 2px;
+  gap: var(--sp-2);
   font-size: var(--fs-xs);
   font-weight: 800;
   color: var(--muted);
+}
+.phead:not(.stilehead)::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--fill-4);
 }
 .phead .pname {
   display: flex;
@@ -174,13 +189,24 @@
 .prow {
   display: flex;
   align-items: stretch;
-  gap: 6px;
+  gap: var(--sp-1);
+  flex: none;
 }
 .opt.pcard {
   flex: 1;
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--sp-2) 10px;
   position: relative;
+  min-height: 56px;
+  border-radius: var(--r-md) var(--r-xs) var(--r-xs) var(--r-md);
+  background: color-mix(in srgb, var(--white) 52%, var(--surface));
+}
+.opt.pcard.on {
+  background: color-mix(in srgb, var(--a) 18%, var(--surface));
+}
+.opt.pcard:hover,
+.opt.pcard:focus-visible {
+  background: color-mix(in srgb, var(--a) 10%, var(--white));
 }
 .pcard .picon {
   display: grid;
@@ -248,6 +274,10 @@
   background: rgba(255, 107, 107, 0.16);
   color: var(--b-fg);
 }
+.pcard.strain .ptag.warn {
+  color: var(--glow-fg);
+  background: var(--glow-soft);
+}
 
 /*
  * 挙動のタグ（ADR-206）: パーツがどう振る舞うか（溜め・連射・追尾 など）。青の地に細い縁
@@ -313,7 +343,7 @@
 /* 印は数字より控えめに（今より良い・悪いの色は数字と同じ） */
 .pcell .pv svg {
   flex: none;
-  opacity: 0.6;
+  opacity: 0.8;
 }
 .pcell b {
   font-size: var(--fs-md);
@@ -330,7 +360,7 @@
   height: 4px;
   border-radius: var(--r-pill);
   background: linear-gradient(90deg, currentColor calc(var(--w) * 100%), var(--fill-2) 0);
-  opacity: 0.55;
+  opacity: 0.72;
 }
 .pcell.up,
 .stile.up {
@@ -369,8 +399,13 @@
 .pcost .sicon {
   gap: 3px;
 }
-.pcost.bad {
+.pcost.bad .s-weight {
   color: var(--b-fg);
+}
+.pcard.strain .pcost .s-output,
+.sgrid .stile.strain,
+.swarn.strain {
+  color: var(--glow-fg);
 }
 /* 行の横の「詳しく」（i）: 付け替えずに詳しくの札を開く（札が開くのは、ここを押したときだけ） */
 .pinfo {
@@ -382,13 +417,17 @@
   font-style: italic;
   line-height: 1;
   color: var(--fg);
-  background: var(--fill-2);
-  border: 0;
-  border-radius: var(--r-md);
+  background: radial-gradient(circle, transparent 9px, currentColor 9.5px 10.7px, transparent 11px), var(--fill-1);
+  border: 1px solid var(--edge);
+  box-shadow: 0 2px 0 var(--block);
+  border-radius: var(--r-xs) var(--r-md) var(--r-md) var(--r-xs);
   cursor: pointer;
 }
-.pinfo:hover {
-  background: var(--fill-4);
+.pinfo:hover,
+.pinfo:focus-visible {
+  color: var(--a-fg);
+  background-color: color-mix(in srgb, var(--a) 25%, var(--surface));
+  border-color: currentColor;
 }
 .pinfo.on {
   color: var(--on-fg);
@@ -427,6 +466,12 @@
   align-items: flex-start;
   gap: 12px;
 }
+#gdetail:not(.modal) .psheet {
+  height: 100%;
+  border-radius: 0;
+  border-top: 1px solid var(--edge);
+  box-shadow: none;
+}
 .shead .picon {
   flex: none;
   display: grid;
@@ -447,6 +492,12 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.sfrom,
+.swas {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted);
 }
 .sname > b {
   font-size: var(--fs-xl);
@@ -548,6 +599,21 @@
   font-weight: 900;
   color: var(--a-fg);
 }
+.sgrid > .stile {
+  box-shadow: none;
+  border: 1px solid var(--edge);
+  padding: var(--sp-2) var(--sp-3);
+}
+.sgrid > .stile b {
+  margin-top: auto;
+  line-height: 1.22;
+}
+.sgrid > .stile.up {
+  border-bottom: 3px solid var(--good-fg);
+}
+.sgrid > .stile.down {
+  border-bottom: 3px solid var(--worse-fg);
+}
 .sgrid {
   display: grid;
   /* 数値の升は1段に収める（下のレーダーチャートが、流さなくても見える） */
@@ -584,6 +650,9 @@
 }
 .swarn {
   margin: 0;
+  border-left: 3px solid currentColor;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-md);
   font-weight: 800;
   color: var(--b-fg);
 }
@@ -606,6 +675,9 @@
 }
 .sact .buy {
   white-space: nowrap;
+  margin-left: auto;
+  min-width: 132px;
+  box-shadow: 0 3px 0 var(--glow-deep);
   font: inherit;
   font-weight: 900;
   font-size: var(--fs-base);

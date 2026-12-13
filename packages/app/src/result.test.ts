@@ -1,0 +1,115 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getLang, setLang, t } from './i18n';
+import { resultActions, resultRows, type SideStats } from './result';
+import { findings } from './result-tuning';
+import type { ReviewView } from './review';
+
+describe('試合の次の一手', () => {
+  const leave = () => {};
+  const replay = () => {};
+  const again = () => {};
+  const league = { mine: true, rematch: 'loss' } as const;
+  const lang = getLang();
+  afterEach(() => {
+    if (getLang() !== lang) setLang(lang);
+    vi.unstubAllGlobals();
+  });
+
+  it('勝ったら次の試合が最後の主ボタン。再生とガレージは表示順で先に来る', () => {
+    const actions = resultActions({ ...league, win: 0 }, leave, replay, again);
+    expect(actions.map((a) => a.label)).toEqual([t('replay'), t('rebuild'), t('nextMatch')]);
+    expect(actions.map((a) => a.run)).toEqual([replay, leave, again]);
+  });
+
+  it.each([-1, 1] as const)('リーグで勝てなければ再挑戦と明示して、組み直しを優先する（win=%i）', (win) => {
+    const actions = resultActions({ ...league, win }, leave, replay, again);
+    expect(actions.map((a) => a.label)).toEqual([t('replay'), t('retry'), t('rebuild')]);
+    expect(actions.map((a) => a.run)).toEqual([replay, again, leave]);
+  });
+
+  it('直し方を提案できるときだけ、その手順を主ボタンにする', () => {
+    const fix = vi.fn();
+    const coach = { text: '作戦', btn: { label: t('coachFix'), run: fix } };
+    const actions = resultActions({ ...league, win: 1, coach }, leave, replay, again);
+    expect(actions.map((a) => a.key)).toEqual(['replay', 'again', 'next', 'fix']);
+    expect(fix).not.toHaveBeenCalled();
+    actions.at(-1)!.run();
+    expect(fix).toHaveBeenCalledOnce();
+  });
+
+  it('練習は勝っても同じ相手と練習、フリーは次の試合。英語でも区別する', () => {
+    vi.stubGlobal('document', { documentElement: { lang } });
+    setLang('en');
+    const practice = resultActions({ mine: true, win: 0, rematch: 'always' }, leave, replay, again);
+    const free = resultActions({ mine: true, win: 1 }, leave, replay, again);
+    expect(practice.at(-1)?.label).toBe('Practice again');
+    expect(free[1].label).toBe('Next match');
+    expect(practice.at(-1)?.run).toBe(free[1].run);
+  });
+
+  it('観戦には再挑戦を出さず、専用の戻り先があればそちらを使う', () => {
+    for (const mine of [true, false]) {
+      const actions = resultActions({ mine, win: 1, back: '大会へ' }, leave, replay, again);
+      expect(actions.map((a) => a.label)).toEqual([t('replay'), '大会へ']);
+      expect(actions.at(-1)?.run).toBe(leave);
+    }
+    expect(resultActions({ mine: false, win: 0 }, leave, replay, again).map((a) => a.label)).toEqual([
+      t('replay'),
+      t('next'),
+    ]);
+  });
+});
+
+describe('振り返りから整備へ', () => {
+  const chips: ReviewView['chips'] = [
+    { key: 'mv', n: 0, role: '移動', text: 'A', share: 0.003 },
+    { key: 'mv', n: 1, role: '移動', text: 'B', share: 0.9 },
+    { key: 'df', n: 0, role: '防御', text: 'C', share: 0 },
+  ];
+  it('被ダメージと発射数の割合を分け、一度も選ばれなかった作戦の役割と位置を保つ', () => {
+    const facts = findings({
+      hurt: [{ name: 'A', share: 0.67 }],
+      chips,
+      stop: [
+        { kind: 'hit', name: 'hit', share: 0.6 },
+        { kind: 'miss', name: 'wall', share: 0.23 },
+        { kind: 'idle', name: 'far', share: 0.85 },
+      ],
+    });
+    expect(facts.map((f) => f.target)).toEqual([
+      { tab: 'chassis' },
+      { tab: 'arms' },
+      { tab: 'chips', role: 'df', n: 0 },
+    ]);
+    expect(facts[0].caption).toBe(t('rvDamageShare').replace('{0}', '67%'));
+    expect(facts[1].caption).toBe(t('rvShotShare').replace('{0}', '23%'));
+    expect(facts[2].text).toBe('C');
+  });
+  it('一瞬でも使われていれば出番なしにせず、最も長く使った作戦を選ぶ', () => {
+    const facts = findings({ hurt: [], chips: chips.slice(0, 2), stop: [{ kind: 'idle', name: 'far', share: 0.23 }] });
+    expect(facts[0].caption).toBe(t('rvTimeShare').replace('{0}', '23%'));
+    expect(facts[1].target).toEqual({ tab: 'chips', role: 'mv', n: 1 });
+    expect(findings({ hurt: [], chips: [] })).toEqual([]);
+  });
+});
+
+describe('左右の成績の比較', () => {
+  const empty: SideStats = { dealt: 0, hits: 0, shots: 0, chain: 0, reads: 0 };
+  it('表示の数が同じなら強調しない。命中率は絶対値、連続HITは両者の最大値で比べる', () => {
+    const left = { ...empty, dealt: 100.1, hits: 1, shots: 3, chain: 8 };
+    const right = { ...empty, dealt: 100.2, hits: 3, shots: 4, chain: 2 };
+    const [damage, acc, chain] = resultRows([left, right]);
+    expect(damage.left).toEqual(damage.right);
+    expect(damage.left.lead).toBe(false);
+    expect(acc.left).toEqual({ text: '33%', share: 0.33, lead: false });
+    expect(acc.right).toEqual({ text: '75%', share: 0.75, lead: true });
+    expect(chain.left.share).toBe(1);
+    expect(chain.right.share).toBe(0.25);
+  });
+  it('発射や命中のない記録でも0の棒は塗らない', () => {
+    for (const row of resultRows([empty, empty])) {
+      expect(row.left.share).toBe(0);
+      expect(row.right.share).toBe(0);
+    }
+  });
+});

@@ -1,36 +1,69 @@
 /**
- * 特殊チップが効いている間の、マシンを包む演出（オーラ）。効き目とイメージが連動するよう、種類ごとに形を変える。
- * hisato:「演出はオーラとかのVFXで見れると良い」
- *        「VFXにもオーラ以外のバリエーションがあると思う。（チップの効果とイメージが連動するような見せ方だと良い。
- *          例えば攻撃力アップなら炎のオーラや剣のアイコンがVFXとして浮いているなど）」
- * - flame: 炎のオーラ。上へ広がる筒に、上へ流れる炎の舌を描く（与える傷が増える・クリティカル）
- * - wind: 渦を巻く風。筒に、斜めに巻き上がる細い筋を描く（再使用が速くなる・回復の光の柱）
- * - shield: 守りの殻。半球の縁を光らせ、下から上へ輪が走る（受ける傷が減る）
- * どれもシェーダーで模様を描く（絵のファイルも、重い後処理も使わない。Deck で 60fps、ADR-095）。
- * 状態を持たない: 位置・大きさ・色・強さ・時刻を毎フレーム渡す（巻き戻し・スローでも同じ絵）。
- * 試合は上から見下ろすので、筒は上へ広げてある（マシンのまわりに模様が開いて見える）。
+ * チップの足もとの光と立ちのぼる印。床の円・カメラを向く印・光の粒を1つのメッシュにまとめる。
+ * 位置と模様はチップの発動からの時刻で決め、シーク時にも同じ絵を返す。
  */
 import * as THREE from 'three';
+import type { SpecialFx } from './special-looks';
 
-export type AuraStyle = 'flame' | 'wind' | 'shield';
-const STYLE: Record<AuraStyle, number> = { flame: 0, wind: 1, shield: 2 };
+export type AuraStyle = SpecialFx;
+const STYLE: Record<AuraStyle, number> = { flame: 0, wind: 1, shield: 2, spark: 3, heal: 4 };
+const SIGNS = 5;
+const LIGHTS = 12;
+let geometry: THREE.BufferGeometry | undefined;
+
+function layout(): THREE.BufferGeometry {
+  if (geometry) return geometry;
+  const positions: number[] = [],
+    ids: number[] = [],
+    indices: number[] = [];
+  for (let id = 0; id <= SIGNS + LIGHTS; id++) {
+    const i = id * 4;
+    positions.push(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0);
+    ids.push(id, id, id, id);
+    indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  }
+  geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('mark', new THREE.Float32BufferAttribute(ids, 1));
+  geometry.setIndex(indices);
+  geometry.userData.shared = true;
+  return geometry;
+}
 
 const VERT = /* glsl */ `
+attribute float mark;
 uniform float uTime;
 uniform float uSeed;
 uniform float uStyle;
-varying vec2 vUv;
-varying vec3 vN;
-varying vec3 vV;
-void main() {
-  vUv = uv;
-  vec3 p = position;
-  // 炎と風は、上へ行くほどゆらゆら揺れる（殻は揺らさない）
-  if (uStyle < 1.5) p.xz *= 1.0 + sin(uTime * 5.0 + uv.y * 7.0 + uv.x * 18.85 + uSeed) * 0.07 * uv.y;
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  vN = normalize(normalMatrix * normal);
-  vV = normalize(-mv.xyz);
-  gl_Position = projectionMatrix * mv;
+varying vec2 vP;
+varying float vKind;
+varying float vOpacity;
+void main(){
+  vP=position.xy;
+  vOpacity=1.;
+  vec4 center;
+  if(mark<0.5){
+    vKind=0.;
+    center=modelViewMatrix*vec4(vP.x*1.13,0.,vP.y*1.13,1.);
+  }else{
+    bool light=mark>${SIGNS}.5;
+    vKind=light?2.:1.;
+    float n=light?mark-${SIGNS + 1}.:mark-1.;
+    float shift=light?fract(n*0.38197):fract(n*0.4);
+    float speed=light?(0.86+0.33*fract(n*0.618)):(uStyle==1.?1.2:0.82);
+    float phase=fract(uTime*speed+shift);
+    float angle=uSeed+n*(light?2.40:1.256637)+uTime*(uStyle==1.?1.2:0.42);
+    float radial=light ? 0.88+0.24*fract(n*0.77) : 1.01+phase*0.10;
+    float h=light?0.08+phase*0.94:0.12+phase*0.72;
+    center=modelViewMatrix*vec4(cos(angle)*radial,h,sin(angle)*radial,1.);
+    float radius=length(modelViewMatrix[0].xyz);
+    float scale=light?0.06+0.052*fract(n*0.739):0.235;
+    center.xy+=vP*radius*scale*vec2(1.,light?2.15:1.);
+    vOpacity=smoothstep(0.,0.16,phase)*(1.-smoothstep(0.58,1.,phase));
+    // 手前に回った印は薄く残し、車体を見せる。
+    vOpacity*=mix(1.,0.69,smoothstep(0.25,1.,sin(angle)));
+  }
+  gl_Position=projectionMatrix*center;
 }`;
 
 const FRAG = /* glsl */ `
@@ -39,56 +72,70 @@ uniform float uSeed;
 uniform float uPower;
 uniform float uStyle;
 uniform vec3 uColor;
-varying vec2 vUv;
-varying vec3 vN;
-varying vec3 vV;
-void main() {
-  float a = vUv.x * 6.2831853;
-  float y = vUv.y;
-  float alpha = 0.0;
-  float core = 0.0;
-  if (uStyle < 0.5) {
-    // 炎の舌: 角度ごとに高さの違う山が、上へ流れながら揺れる（大・中・小の波を重ねる）
-    float n1 = sin(a * 3.0 + uSeed + sin(y * 5.0 - uTime * 6.0) * 0.9);
-    float n2 = sin(a * 7.0 - uTime * 2.3 + uSeed * 2.0 + y * 4.0);
-    float n3 = sin(a * 13.0 + uTime * 3.7 + y * 9.0 - uTime * 8.0);
-    float top = 0.64 + 0.2 * n1 + 0.13 * n2 + 0.07 * n3;
-    float body = 1.0 - smoothstep(top - 0.44, top, y);
-    alpha = body * smoothstep(0.0, 0.08, y) * (0.45 + 0.55 * (1.0 - y));
-    core = body * body * body * 0.6;
-  } else if (uStyle < 1.5) {
-    // 渦を巻く風: 斜めの細い筋が、回りながら巻き上がる（太い筋と細い筋を重ねる）
-    float s1 = sin(a * 3.0 + y * 9.0 - uTime * 9.0 + uSeed);
-    float s2 = sin(a * 5.0 + y * 14.0 - uTime * 13.0 + uSeed * 1.7);
-    float line = smoothstep(0.72, 1.0, s1) + 0.6 * smoothstep(0.86, 1.0, s2);
-    alpha = line * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.55, 1.0, y));
-    core = smoothstep(0.93, 1.0, s1) * 0.7;
-  } else {
-    // 守りの殻: 縁（見る向きと面が平行に近い所）を光らせ、下から上へ輪が走る。面は薄く色づく
-    float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
-    float sweep = smoothstep(0.9, 1.0, sin(y * 9.0 - uTime * 3.2 + uSeed));
-    float grid = smoothstep(0.92, 1.0, sin(a * 8.0 + uSeed)) * 0.35;
-    alpha = (0.1 + 0.85 * rim + 0.45 * sweep + grid * (0.4 + 0.6 * rim)) * smoothstep(0.0, 0.05, y);
-    core = rim * 0.5 + sweep * 0.4;
+varying vec2 vP;
+varying float vKind;
+varying float vOpacity;
+float signDistance(vec2 p){
+  if(uStyle<0.5){
+    // 攻撃は上向きの二段の山形。
+    return max(abs(p.x)-0.73,abs(abs(p.y+0.58*abs(p.x)-0.2)-0.245)-0.126);
   }
-  alpha *= uPower;
-  // 芯は白く光り、ふちは色のまま（床の色に近い色でも、芯の白で見分けられる）
-  vec3 col = mix(uColor, vec3(1.0), clamp(core, 0.0, 1.0));
-  // 色を乗せつつ光らせる（下の色を半分隠し、残りは足す。全部を加算にすると、明るい床の上で白く飛ぶ）
-  gl_FragColor = vec4(col * alpha * 1.2, alpha * 0.5);
+  if(uStyle<1.5){
+    // 再使用の短縮は斜めに流れる二本の加速線。
+    return max(abs(p.y)-0.60,abs(abs(p.x-p.y*0.52)-0.285)-0.148);
+  }
+  if(uStyle<2.5){
+    // 防御は五角形の盾。中央にも小さな面を残す。
+    float d=max(abs(p.x)-0.59,max(p.y-0.61,abs(p.x)*0.79-p.y-0.73));
+    return min(abs(d+0.076)-0.099,d+0.335);
+  }
+  if(uStyle<3.5){
+    // 急所は菱形のきらめき。
+    p=abs(p);
+    return (max(p.x,p.y)+1.90*min(p.x,p.y)-0.85)*0.65;
+  }
+  // 回復は十字。
+  p=abs(p);
+  return max(max(p.x,p.y)-0.70,min(p.x,p.y)-0.21);
+}
+void main(){
+  vec3 color=uColor;
+  float alpha;
+  vec2 p=vP;
+  if(vKind<0.5){
+    // 一部を切った細い外周と内側の目盛り。中央は陣営の印のために空ける。
+    float r=length(p)*1.13;
+    float aa=clamp(fwidth(r),0.004,0.05);
+    float a=atan(p.y,p.x+0.00001)+uSeed-uTime*0.57;
+    float rim=1.-smoothstep(0.01,0.016+aa,abs(r-0.98));
+    float sweep=smoothstep(0.04,0.23,fract(a*0.63662));
+    float tick=1.-smoothstep(0.012,0.018+aa,abs(r-0.898));
+    float mask=smoothstep(0.25,0.42,fract(-a*3.81972));
+    float haze=1.-smoothstep(0.,0.17,abs(r-0.94));
+    color=mix(uColor,vec3(1.),0.57*rim*sweep);
+    alpha=0.20*haze+0.79*rim*sweep+0.63*tick*mask;
+  }else if(vKind<1.5){
+    float d=signDistance(p);
+    float aa=clamp(0.65*fwidth(d),0.018,0.102);
+    float face=1.-smoothstep(-aa,aa,d);
+    float rim=1.-smoothstep(0.062-aa,0.062+aa,d);
+    float tint=0.50+0.40*smoothstep(-0.55,0.73,p.y);
+    color=mix(uColor*0.58,mix(uColor,vec3(1.),tint),face);
+    alpha=rim+(1.-rim)*0.36*exp(-6.*abs(d));
+  }else{
+    float d=length(p*vec2(1.5,1.));
+    float core=1.-smoothstep(0.10,0.44,d);
+    color=mix(uColor,vec3(1.),core);
+    alpha=core+0.65*(1.-smoothstep(0.19,1.,d));
+  }
+  gl_FragColor=vec4(color,clamp(alpha,0.,1.)*vOpacity*uPower);
   #include <colorspace_fragment>
 }`;
 
-/** 形: 上へ広がる筒（底が y = 0、高さ 1、底の半径 1、上は 1.5）と、半球（半径 1。底が y = 0）。全部で使い回す */
-let tube: THREE.BufferGeometry | null = null;
-let dome: THREE.BufferGeometry | null = null;
-
 /** オーラを 1 つ作る（形・大きさ・色などは setAura で毎フレーム決める） */
 export function makeAura(): THREE.Mesh {
-  tube ??= new THREE.CylinderGeometry(1.5, 1, 1, 32, 1, true).translate(0, 0.5, 0);
-  dome ??= new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);
   const m = new THREE.Mesh(
-    tube,
+    layout(),
     new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -100,8 +147,7 @@ export function makeAura(): THREE.Mesh {
       vertexShader: VERT,
       fragmentShader: FRAG,
       transparent: true,
-      // 色は掛け済みで出す（上の alpha * 0.5 のぶんだけ下の色を隠し、残りは足して光らせる）
-      premultipliedAlpha: true,
+      forceSinglePass: true,
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
@@ -113,7 +159,6 @@ export function makeAura(): THREE.Mesh {
 
 /**
  * 種類・置く場所（立体の座標）・底の半径 r・高さ tall・色・強さ（0〜1）・時刻・ずらし（マシンごとに模様を変える）。
- * 殻（shield）は、r が半球の半径、tall が高さ（つぶれ具合）
  */
 export function setAura(
   m: THREE.Mesh,
@@ -128,7 +173,6 @@ export function setAura(
   t: number,
   seed: number,
 ): void {
-  m.geometry = style === 'shield' ? dome! : tube!;
   m.position.set(x, y, z);
   m.scale.set(r, tall, r);
   const u = (m.material as THREE.ShaderMaterial).uniforms;

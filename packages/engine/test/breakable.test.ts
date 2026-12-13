@@ -15,11 +15,12 @@ describe('攻撃の判断で見る障害物', () => {
   it('動く物（消しゴム）・壊れる物（積み木の塔）は射線をふさがない。動かない物はふさぐ', () => {
     const b = createBattle(D, A, B, 'blocks', 3, false),
       [me, en] = b.ctx.M;
-    // 消しゴム（170, 170）を挟む
-    me.x = 120;
-    me.y = 170;
-    en.x = 220;
-    en.y = 170;
+    // 消しゴムを挟む
+    const [x, y] = D.stages.blocks.obs[1];
+    me.x = x - 50;
+    me.y = y;
+    en.x = x + 50;
+    en.y = y;
     expect(losOK(b.ctx, me, en)).toBe(true);
     // ハサミ（430, 430）を挟む
     me.x = 380;

@@ -123,6 +123,13 @@ describe('待ち続けられない決まり', () => {
 });
 
 describe('膠着の長かった組み合わせ（宿題の例）', () => {
+  // ADR-242 で膠着を再現した種 1 の初期位置。開始ガイドが固定された後も同じ物陰から試す。
+  function originalPositions(data: GameData, st: string, a: string, bn: string): Battle {
+    const battle = createBattle(data, npc(a), npc(bn), st, 1, false);
+    battle.ctx.M[0].y = 325.41478811763227;
+    battle.ctx.M[1].y = 256.2207005918026;
+    return battle;
+  }
   // 直す前は、どれも 40〜60 秒どちらにも傷が入らなかった組み合わせ
   const CASES: [string, string, string][] = [
     ['blocks', 'ドッカン改', 'ヨミスケ改'],
@@ -132,14 +139,23 @@ describe('膠着の長かった組み合わせ（宿題の例）', () => {
     ['town', 'オトリン改', 'イレカエ'],
     ['town', 'カクレンボ', 'ネライ'],
   ];
-  for (const [st, a, bn] of CASES)
+  for (const [st, a, bn] of CASES) {
     it(`${st} ${a} 対 ${bn}: 8 秒以上どちらにも傷が入らない時間がない`, () => {
-      expect(longestQuiet(createBattle(GAME_DATA, npc(a), npc(bn), st, 1, false))).toBeLessThan(8);
+      expect(longestQuiet(originalPositions(GAME_DATA, st, a, bn))).toBeLessThan(8);
     });
+    it(`${st} ${a} 対 ${bn}: 左右対称のガイドから始めても最初の8秒以内に傷が入る`, () => {
+      const battle = createBattle(GAME_DATA, npc(a), npc(bn), st, 1, false);
+      run(battle, 8);
+      expect(battle.ctx.M.some((m) => m.hp < m.s.hp)).toBe(true);
+    });
+  }
   it('決まりを外すと、同じ組み合わせで 40 秒以上傷が入らない', () => {
-    expect(longestQuiet(createBattle(OFF, npc('カクレンボ'), npc('イレカエ'), 'corridor', 1, false))).toBeGreaterThan(
-      40,
-    );
+    expect(longestQuiet(originalPositions(OFF, 'corridor', 'カクレンボ', 'イレカエ'))).toBeGreaterThan(40);
+  });
+
+  it.each([CASES[0], CASES[2], CASES[5]])('%s の固定位置でも %s 対 %s の最長の無傷時間が短くなる', (st, a, bn) => {
+    const longest = (data: GameData) => longestQuiet(createBattle(data, npc(a), npc(bn), st, 1, false));
+    expect(longest(GAME_DATA)).toBeLessThan(longest(OFF));
   });
 });
 

@@ -1,0 +1,491 @@
+@import './battle-intro.css';
+@import './result-tuning.css';
+
+/* 結果と重複する表示だけを隠す。下のシーク位置は変えず、巻き戻したら元に戻す。 */
+#stage:has(> #banner.result:not([hidden])) > :is(#hud, #pops),
+#stage:has(> #banner.result:not([hidden])) ~ #bar :is(#playBtn, #nextBtn) {
+  visibility: hidden;
+}
+
+/* 紙のスコアカード。終わった場を少し暗くし、下の再生バーはそのまま使えるようにする。 */
+#banner.result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--sp-3);
+  background: var(--shade-ink);
+}
+.rcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(632px, 100%);
+  margin-inline: auto;
+  max-height: 100%;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
+  animation: cardIn var(--dur-slow) var(--ease-out) both;
+}
+.rcard:has(.rview) {
+  width: min(776px, 100%);
+}
+.rcard:has(.rtune) {
+  width: min(970px, 100%);
+}
+@keyframes cardIn {
+  from {
+    transform: translateY(var(--sp-3)) scale(0.97);
+    opacity: 0;
+  }
+}
+.rtitle {
+  --result-side: var(--a);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-5);
+  color: var(--paper);
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--result-side) 21%, transparent), var(--ink-deep) 65%),
+    var(--halftone), var(--ink-deep);
+  border-bottom: 4px solid var(--result-side);
+}
+.rtitle:has(.rstage) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.rstage {
+  color: var(--paper);
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+.rcard[data-winner='1'] .rtitle {
+  --result-side: var(--b);
+}
+.draw .rtitle {
+  --result-side: var(--paper);
+}
+.rmark {
+  display: inline-flex;
+  flex: none;
+}
+.rtitle .rmark {
+  padding: var(--sp-2);
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--result-side);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 3px var(--result-side);
+}
+.rtitle .rbig {
+  margin: 0;
+  font-size: var(--fs-5xl);
+  font-weight: 900;
+  line-height: var(--line-tight);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.watch .rbig {
+  font-size: var(--fs-4xl);
+}
+.rhow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  max-width: 16em;
+  font-size: var(--fs-md);
+  font-weight: 800;
+  padding: var(--sp-1) 0 var(--sp-1) var(--sp-4);
+  border-left: 2px dotted var(--sheen);
+}
+.rhow b {
+  color: var(--result-side);
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+}
+.rpromo {
+  justify-self: center;
+  grid-column: 1/-1;
+  font-size: var(--fs-xl);
+  padding: var(--sp-1) var(--sp-5);
+  border-radius: var(--r-sm);
+  background: var(--glow);
+  color: var(--ink);
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--glow-deep);
+}
+.rconf {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rconf i {
+  position: absolute;
+  left: calc(var(--k) * 5.6%);
+  top: -14px;
+  width: 8px;
+  height: 14px;
+  border-radius: var(--r-xs);
+  background: var(--a);
+  animation: confFall calc(1.6s + var(--k) * 0.07s) calc(var(--k) * 0.05s) ease-in both;
+}
+.rconf i:nth-child(3n) {
+  background: var(--b);
+}
+.rconf i:nth-child(3n + 1) {
+  background: var(--glow);
+}
+.rconf i:nth-child(4n) {
+  background: var(--read);
+}
+@keyframes confFall {
+  from {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(420px) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+/* 見出しと次の一手を残して、内訳だけがスクロールする。 */
+.rbody {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-3) var(--sp-5);
+  scroll-padding: var(--sp-3);
+  scrollbar-width: thin;
+  scrollbar-color: var(--fill-5) transparent;
+}
+.rstats {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.rstats .ra {
+  --side: var(--a-fg);
+  text-align: left;
+}
+.rstats .rb {
+  --side: var(--b-fg);
+  text-align: right;
+}
+.rstats .rk {
+  width: 8.8em;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: var(--fs-md);
+  text-align: center;
+}
+.rstats thead th {
+  position: relative;
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--side);
+  font-size: var(--fs-lg);
+  font-weight: 900;
+}
+.rstats thead th::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--sp-1);
+  width: 5px;
+  background: var(--side);
+  border-radius: var(--r-xs);
+}
+.rstats thead .ra::before {
+  left: 0;
+}
+.rstats thead .rb::before {
+  right: 0;
+}
+.rstats thead th > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rstats thead .rk {
+  height: 32px;
+  font-style: italic;
+}
+.rstats tbody tr:nth-child(odd) {
+  background: var(--fill-1);
+}
+.rstats .ra:first-child {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.rstats .rb:last-child {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.rvalue {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: 0 var(--sp-3);
+  min-height: 30px;
+  font-size: var(--fs-xl);
+}
+.rb .rvalue {
+  flex-direction: row-reverse;
+}
+.rvalue b {
+  min-width: 3.25em;
+  color: var(--muted);
+  font-weight: 800;
+}
+.lead .rvalue b {
+  color: var(--side);
+  font-weight: 900;
+}
+.rvalue i {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--r-xs);
+  background: linear-gradient(to right, var(--side) calc(var(--share) * 100%), var(--fill-3) 0);
+  opacity: 0.56;
+}
+.ra .rvalue i {
+  transform: scaleX(-1);
+}
+.lead .rvalue i {
+  opacity: 1;
+}
+.rnote {
+  padding: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-2);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--good) 17%, transparent);
+  color: var(--good-ink);
+  font-size: var(--fs-base);
+  font-weight: 900;
+}
+.rcoach {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  background: var(--glow-soft);
+  border-left: 4px solid var(--glow);
+  border-radius: var(--r-sm);
+}
+.rcoach b {
+  flex: none;
+  font-size: var(--fs-md);
+  color: var(--glow-fg);
+}
+.rcoach p {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: var(--line-text);
+}
+
+/* 振り返り。閉じている時は最も削られた要因を1つだけ見せる。 */
+.rview {
+  margin-top: var(--sp-2);
+  border-top: 1px dashed var(--fill-5);
+  padding-top: var(--sp-2);
+  text-align: left;
+}
+.rview summary {
+  cursor: pointer;
+  min-height: var(--control-h);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--fill-2);
+  font-size: var(--fs-base);
+  font-weight: 900;
+}
+.rview summary:hover {
+  background: var(--fill-3);
+}
+.rview summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  margin-right: var(--sp-1);
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(45deg) translateY(-2px);
+}
+.rview[open] summary::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+.rvbrief {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.rview[open] .rvbrief {
+  display: none;
+}
+/* 振り返りの左右は同じ行高・同じ間隔。数の少ない方を引き伸ばさない（ADR-194）。 */
+.rvcols {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.45fr);
+  gap: var(--sp-4);
+  margin-top: var(--sp-2);
+  align-items: start;
+}
+.rvcol,
+.rvstop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-2);
+  align-items: center;
+}
+.rvcol.rvuse {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.rvcol > b,
+.rvstop > b {
+  grid-column: 1/-1;
+  font-size: var(--fs-sm);
+  line-height: var(--line-text);
+  color: var(--muted);
+}
+.rvrole {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.rvrow {
+  --bar-color: var(--a-fg);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  height: 32px;
+  min-width: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+.rvname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.rvnum {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.rvbar {
+  grid-column: 1/-1;
+  grid-row: 2;
+  height: 5px;
+  border-radius: var(--r-xs);
+  background: linear-gradient(90deg, var(--bar-color) calc(var(--w) * 100%), var(--fill-2) 0);
+}
+.rvrow.hurt {
+  --bar-color: var(--b-fg);
+}
+.rvrow.idle .rvnum {
+  color: var(--b-fg);
+}
+.rvstop {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: var(--sp-3);
+}
+.rvrow.stop:not(.s-hit) {
+  --bar-color: var(--muted);
+}
+.rvnone {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+button.rvrow.go {
+  color: inherit;
+  text-align: left;
+  border: 0;
+  padding-right: 22px;
+  position: relative;
+  box-shadow: 0 2px 0 var(--block);
+  cursor: pointer;
+}
+button.rvrow.go::after {
+  content: '›';
+  position: absolute;
+  right: var(--sp-2);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--fs-md);
+  font-weight: 900;
+}
+button.rvrow.go:hover {
+  background: var(--fill-3);
+}
+button.rvrow.go:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--block);
+}
+
+/* ADR-147。上段は同じ幅で分け、最下段には主ボタンを1つだけ。 */
+.rbtns {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
+  background: var(--surface-sunk);
+  border-top: 1px solid var(--edge);
+}
+.rbtns button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--sp-2);
+}
+.rbtns .rlabel {
+  overflow-wrap: anywhere;
+}
+.rbtns button:not(.primary) {
+  font: inherit;
+  font-weight: 800;
+  font-size: var(--fs-md);
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--fill-4);
+  border-radius: var(--r-md);
+  box-shadow: 0 2px 0 var(--block);
+  cursor: pointer;
+}
+.rbtns button:not(.primary):hover {
+  background: var(--white);
+}
+.rbtns button:not(.primary):active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.rbtns .primary {
+  flex-basis: 100%;
+  min-height: 44px;
+}
+.rcard :focus-visible {
+  outline-color: var(--ring-focus);
+}

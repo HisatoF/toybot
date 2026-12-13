@@ -38,7 +38,8 @@ export interface MenuHooks {
   /** 品の値段（店の札の値札） */
   price: (key: string) => number;
   freePrize: () => number;
-  go: (d: Dest | 'home' | 'settings') => void;
+  leagueParent?: () => 'home' | 'play';
+  go: (d: Dest | 'home' | 'settings', step?: 'read') => void;
   fight: (kind: 'league' | 'free') => void;
   /** 星のリーグで次の相手を選ぶ（ADR-217） */
   choose: (name: string) => void;
@@ -63,7 +64,22 @@ function art(cls: string, ...xs: HTMLElement[]): HTMLElement {
 }
 /** 2 台を大きく斜めに向かい合わせた絵（自分は左下、相手は右上） */
 const duel = (me: Build, opp: Build) =>
-  art('duel', portrait(me, 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(opp, 1, 'hpic', 320));
+  art(
+    'duel',
+    portrait(me, 0, 'hpic me', 480),
+    portrait(opp, 1, 'hpic rival', 480),
+    h('span', 'mmark', 'VS'),
+    h('b', 'driver me', me.name),
+    h('b', 'driver rival', npcName(opp.name)),
+  );
+
+/** 大きな札の行き先。押せないときは矢印を鍵に替える。 */
+function actionMark(): HTMLElement {
+  const arrow = h('span', 'navmark');
+  arrow.innerHTML =
+    '<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="next" d="M4 12h15m-7-7 7 7-7 7"/><path class="closed" d="M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+  return arrow;
+}
 
 /** リーグの進み（倒した・次・この後）を点で */
 function dots(n: NextMatch): HTMLElement {
@@ -83,6 +99,10 @@ export class MenuScreens {
   /** リーグで勝った直後か（次に対戦の画面を描くとき、勝ち上がりの動きを付ける。ADR-189） */
   private fresh = false;
   private timer = 0;
+  /** 勝った後に表を経ず整備して次の試合をした場合も、前の勝利を持ち越さない。 */
+  beginLeagueMatch(): void {
+    this.fresh = false;
+  }
   won(): void {
     this.fresh = true;
   }
@@ -111,17 +131,34 @@ export class MenuScreens {
 
   render(p: MenuPlace): void {
     clearTimeout(this.timer);
+    if (p !== 'versus') this.scout = false;
+    const focus = document.activeElement as HTMLElement | null;
+    const route = focus?.dataset.route;
+    const redraw = focus?.closest('.mscreen')?.id === p + 'Scr';
     this.money(p);
     if (p === 'home') this.home();
     else if (p === 'play') this.play();
     else if (p === 'versus') this.versus();
     else this.watch();
+    // 通信後など、同じ画面で札を作り直したときも手元の選択位置を保つ。
+    if (redraw && !focus?.isConnected) {
+      const target = route
+        ? $(p + 'Scr').querySelector<HTMLElement>('[data-route="' + route + '"]:not(:disabled)')
+        : null;
+      (target ?? this.first(p))?.focus({ preventScroll: true });
+    }
   }
 
   /** パッドで最初に焦点を当てる物 */
   first(p: MenuPlace): HTMLElement | null {
     const root = $(`${p}Scr`);
-    return root.querySelector<HTMLElement>('.htile, .vsact .primary:not(:disabled), .mcard .buy:not(:disabled)');
+    return (
+      root.querySelector<HTMLElement>('.scout .sclose') ??
+      root.querySelector<HTMLElement>(
+        '.htile:not(:disabled), .vsact .primary:not(:disabled), .mcard .buy:not(:disabled)',
+      ) ??
+      root.querySelector<HTMLElement>('.vsact .secondary')
+    );
   }
 
   /** パッドの Start: リーグ戦の画面なら挑戦、ホームと「対戦」ならリーグ戦へ */
@@ -144,7 +181,9 @@ export class MenuScreens {
     if (badge) name.append(h('span', 'n', typeof badge === 'string' ? badge : `NEW ${badge}`));
     const s = h('span', 'hsub');
     s.append(...sub);
-    b.append(art, name, s);
+    b.dataset.route = d;
+    art.setAttribute('aria-hidden', 'true');
+    b.append(art, name, s, actionMark());
     b.onclick = () => this.hk.go(d);
     return b;
   }
@@ -164,7 +203,12 @@ export class MenuScreens {
   private home(): void {
     const n = this.hk.next();
     const me = this.hk.build();
-    $('homeLeft').replaceChildren(h('h1', 'hlogo', t('title')));
+    const logo = h('h1', 'hlogo', t('title'));
+    const emblem = h('span', 'home-emblem');
+    emblem.innerHTML =
+      '<svg width="36" height="32" viewBox="0 0 36 32" fill="currentColor" aria-hidden="true"><path d="M0 7h9l4 5H3zM4 15h7l3 5H7zM36 7h-9l-4 5h10zM32 15h-7l-3 5h7z"/><path d="M18 1 29 15 18 31 7 15Z" fill="var(--a)" stroke="var(--ink)" stroke-width="2"/><path d="m19 7-7 10h5l-1 7 8-11h-6Z" fill="var(--ink)"/></svg>';
+    logo.prepend(emblem);
+    $('homeLeft').replaceChildren(logo);
     // 店の札: 棚に並んだ品の立体の絵（ほかの札と同じトイの見た目）。絵が作れなければ線の絵
     const cart = h('span', 'hicon');
     cart.innerHTML = navIcon('shop', 64);
@@ -176,19 +220,37 @@ export class MenuScreens {
     const guide: HTMLElement[] = [];
     if (step) {
       const g = h('div', 'hguide');
-      const go = h('button', 'buy', t(GUIDE[step].go)) as HTMLButtonElement;
+      const go = h(
+        'button',
+        'primary',
+        t(step === 'scout' ? 'scoutBtn' : step === 'read' ? 'gotoTactics' : GUIDE[step].go),
+      ) as HTMLButtonElement;
       go.onclick = () => {
         if (step === 'manual') guideManualShown();
-        this.hk.go(GUIDE[step].to);
+        if (step === 'scout') {
+          this.scout = true;
+          guideScouted();
+        }
+        this.hk.go(GUIDE[step].to, step === 'read' ? 'read' : undefined);
       };
+      go.dataset.route = 'step';
       const off = h('button', 'ghost', '×') as HTMLButtonElement;
       off.title = off.ariaLabel = t('gdOff');
       off.onclick = () => {
         guideOff();
         this.home();
+        this.first('home')?.focus({ preventScroll: true });
       };
       g.append(h('b', '', t('gdTitle')), h('span', '', t(GUIDE[step].text)), go, off);
       guide.push(g);
+    }
+    // パッドの Start と同じ近道をマウス・キーボードでも使えるようにする。
+    if (lg && step !== 'fight' && step !== 'scout') {
+      const resume = h('button', 'league-link', t('gdToVersus'));
+      resume.dataset.route = 'resume';
+      resume.append(actionMark());
+      resume.onclick = () => this.hk.go('versus');
+      $('homeLeft').append(resume);
     }
     $('homeBody').classList.toggle('guided', !!step);
     // 行き先は 3 つ（ADR-204）: 左に主役の対戦（中で戦い方を選ぶ）、右にガレージと店
@@ -262,7 +324,9 @@ export class MenuScreens {
     name.append(h('span', '', t('freeFight')));
     const sub = h('span', 'hsub', ok ? t('freeSub') : t('overW'));
     if (!ok) sub.classList.add('why');
-    b.append(art, name, sub);
+    b.dataset.route = 'free';
+    art.setAttribute('aria-hidden', 'true');
+    b.append(art, name, sub, actionMark());
     b.title = t('freeNote');
     b.disabled = !ok;
     b.onclick = () => this.hk.fight('free');
@@ -272,8 +336,25 @@ export class MenuScreens {
   /** 相手の下見の札を開いているか */
   private scout = false;
 
+  closeScout(): boolean {
+    if (!this.scout) return false;
+    this.scout = false;
+    this.versus();
+    $('versusBody').querySelector<HTMLElement>('.vscout')?.focus({ preventScroll: true });
+    return true;
+  }
+
   private versus(): void {
-    renderHead($('versusLeft'), 'versus', () => this.hk.go('play'));
+    const parent = this.hk.leagueParent?.() ?? 'play';
+    renderHead(
+      $('versusLeft'),
+      'versus',
+      () => {
+        this.scout = false;
+        this.hk.go(parent);
+      },
+      parent,
+    );
     const n = this.hk.next();
     const me = this.hk.build();
     const lg = n.league;
@@ -291,9 +372,11 @@ export class MenuScreens {
     const scout = h('button', 'ghost vscout' + (this.scout ? ' on' : ''), t('scoutBtn')) as HTMLButtonElement;
     scout.setAttribute('aria-expanded', String(this.scout));
     scout.onclick = () => {
-      this.scout = !this.scout;
-      if (this.scout) guideScouted();
+      if (this.closeScout()) return;
+      this.scout = true;
+      guideScouted();
       this.versus();
+      this.first('versus')?.focus({ preventScroll: true });
     };
     stage.append(scout);
 
@@ -318,10 +401,13 @@ export class MenuScreens {
       return b;
     };
     // フリー対戦は「対戦」の札へ移した（ADR-147・204）。ここはリーグの試合だけ（全制覇の後は大きいボタンがフリー対戦）
-    act.append(btn('secondary', t('rebuild'), () => this.hk.go('garage')));
-    const go = btn('primary', t(n.retry ? 'retry' : lg ? 'fight' : 'freeFight'), () =>
-      this.hk.fight(lg ? 'league' : 'free'),
-    );
+    const prepare = btn('secondary', t('prepGarage'), () => this.hk.go('garage'));
+    prepare.dataset.route = 'garage';
+    act.append(prepare);
+    const go = btn('primary', t(n.retry ? 'retry' : lg ? 'fight' : 'freeFight'), () => {
+      this.scout = false;
+      this.hk.fight(lg ? 'league' : 'free');
+    });
     act.append(go);
     go.disabled = !ok;
 
@@ -335,13 +421,7 @@ export class MenuScreens {
     right.append(act);
     if (!ok) right.append(h('span', 'why', t('overW')));
     bar.append(info, right);
-    if (this.scout)
-      bar.append(
-        scoutCard(n.opp, () => {
-          this.scout = false;
-          this.versus();
-        }),
-      );
+    if (this.scout) bar.append(scoutCard(n.opp, () => this.closeScout()));
     const top = h('div', 'vstop');
     top.append(...leagueRow(n));
     // 今いるリーグを、帯の見える所へ寄せる（後半のリーグでは、右へ送った位置から始まる）
@@ -368,7 +448,16 @@ export class MenuScreens {
     // 画面を出すときは続けて 2 回描くことがあるので（描く・文言の書き直し）、印を消すのは少し後にする
     const anim = this.fresh;
     if (anim) setTimeout(() => (this.fresh = false));
-    const board = n.stars ? starBoard(n.stars, (name) => this.hk.choose(name), anim) : bracket(n, me, anim);
+    const board = n.stars
+      ? starBoard(
+          n.stars,
+          (name) => {
+            this.hk.choose(name);
+            $('versusBody').querySelector<HTMLElement>('.stc.on, .stpromo.on')?.focus({ preventScroll: true });
+          },
+          anim,
+        )
+      : bracket(n, me, anim);
     $('versusBody').replaceChildren(top, board, bar);
   }
 

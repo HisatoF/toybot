@@ -3,6 +3,7 @@ import type { Build, FrameRecord } from '@toybot/types';
 import type { MachineSnapshot } from '@toybot/record';
 import type { Effects } from './fx';
 import type { ArmTrack } from './melee-track';
+import type { VisibleShot } from './shots';
 import type { VehicleRig } from './vehicle';
 
 /** 演出（fx-director・fx-quirks）が読む出来事の項目。記録の BattleEvent のうち、絵に使う物だけ */
@@ -56,6 +57,8 @@ export const READ = '#9B8CFF',
 export interface FxScene {
   fx: Effects;
   frames: FrameRecord[];
+  /** 今のフレームで見える弾。弾の形・綱と同じ位置から尾を引く */
+  shots: readonly VisibleShot[];
   /** マシンの番号の順（1 対 1 は 2 台、チーム戦は 4 台） */
   builds: Build[];
   win: number;

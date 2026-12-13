@@ -33,6 +33,7 @@ export function gearRow(box: HTMLElement, b: Build, k: number): GearIcon[] {
     el.className = 'gi';
     el.innerHTML = partIcon(partKind(s, part), 18);
     el.title = partName(b[s], part.name);
+    el.setAttribute('role', 'img');
     el.setAttribute('aria-label', el.title);
     box.appendChild(el);
     out.push({ el, k, slot, shown: '' });

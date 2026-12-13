@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
-import { keepReview, lastUse, reviewOf, reviewView, stopRows } from './review';
+import { keepReview, lastUse, percent, reviewOf, reviewView, stopRows } from './review';
 
 describe('試合の振り返り', () => {
   const a = NPCS.find((n) => n.name === 'カタメ')!,
@@ -47,6 +47,24 @@ describe('試合の振り返り', () => {
     // 結果だけの記録（どの札も動いた記録がない）は覚えない
     keepReview(reviewOf(undefined, undefined, a, 0));
     expect(lastUse('mv', a.chips.mv[0])).toBeUndefined();
+  });
+  it('出番なしと、60秒の試合で1コマだけ選ばれた札を区別する', () => {
+    expect([0, 1 / (30 * 60), 0.005, 0.426, 1].map(percent)).toEqual(['0%', '<1%', '1%', '43%', '100%']);
+  });
+  it('同じ条件・行動の2枚目が出番なしなら、ガレージでも1枚目の割合を写さない', () => {
+    const chip = { if: 'always', do: 'keep' };
+    const other = { if: 'near', do: 'retreat' };
+    keepReview({
+      hurt: [],
+      chips: [
+        { role: 'mv', n: 0, ...chip, share: 1 },
+        { role: 'mv', n: 1, ...chip, share: 0 },
+      ],
+    });
+    expect(lastUse('mv', chip, [other])).toBe(1);
+    expect(lastUse('mv', chip, [other, chip])).toBe(0);
+    expect(lastUse('mv', chip, [chip, chip])).toBeUndefined();
+    keepReview({ hurt: [], chips: [] });
   });
   it('画面に出す形には、どの札か（役割と上から何枚目か）が入る（押すと作戦タブのその札へ）', () => {
     const v = reviewView(rv[0], b);

@@ -8,6 +8,18 @@ export type Obstacle = [number, number, number];
 /** ベルトコンベア [左上x, 左上y, 幅, 高さ, 運ぶ速さx, 運ぶ速さy]（ADR-112） */
 export type Belt = [number, number, number, number, number, number];
 
+/** マットのガイドと対戦計算で共有する開始位置。機体の順は A、B、A の相棒、B の相棒。 */
+const row = (y: number) =>
+  [
+    { x: 110, y },
+    { x: 490, y },
+  ] as const;
+const duelPads = row(300);
+const teamPads = [...row(250), ...row(350)] as const;
+export function startPads(team: boolean) {
+  return team ? teamPads : duelPads;
+}
+
 /**
  * 障害物になる、机の上の物（文房具など）。鍵（eraser など）が見た目の名前（render の OBSTACLE_LOOKS）。
  * hisato:「世界観を踏まえて、エリア内の障害物は文房具などにした方が良いと思う。物によっては衝撃で動く物とかあってもよい」

@@ -7,11 +7,11 @@
  */
 import * as THREE from 'three';
 import type { FrameSize } from '@toybot/types';
-import { INK, METAL, bake, box, chamfer, chrome, cyl, mat, rbox } from './look';
+import { INK, METAL, bake, box, chamfer, chrome, cyl, mat, rbox, turned } from './look';
 
 /** 車輪の中心の色（明るい灰色で、黒いタイヤとの差で回転と形を読みやすく） */
-const HUB = '#D5D8E2';
-const RUBBER = '#23273A';
+const HUB = '#DBE2E9';
+const RUBBER = '#252C3C';
 
 /** 履帯の爪（上の面を流れる）。view.ts が走った距離に合わせて前へ送る */
 export interface Tread {
@@ -26,66 +26,91 @@ export interface Legs {
   /** 回る輪（向きは z 軸。rotation.y で回す） */
   wheels: THREE.Object3D[];
   treads: Tread[];
+  /** ブースターの左右の噴射口（車体から見た位置）。直進用は後ろ、回避用は横へ開く。 */
+  jets: { rear: THREE.Vector3; side: THREE.Vector3 }[];
 }
 
-/**
- * 車輪1つ（軸は z。外側の面は s の側）。溝のあるタイヤ・輪・ボルト。
- * tread=false は溝なし（履帯の両端の輪）
- */
+/** 車輪1つ。タイヤは肩を落とし、銀のリムの奥に3本のスポークを渡す。履帯の両端は溝なし。 */
 function wheel(rad: number, wid: number, s: number, tread = true): THREE.Group {
   const g = new THREE.Group();
-  const rubber = mat(RUBBER, { rough: 0.85 });
-  g.add(cyl(rad, rad, wid, 12, rubber));
+  // 左右とも車輪の回転軸は同じ。片側だけ輪の中身を裏返して、外側にリムを向ける。
+  const outer = new THREE.Group();
+  if (s < 0) outer.rotation.x = Math.PI;
+  g.add(outer);
+  const n = tread ? 12 : 10;
+  const tire = tread ? 0.94 : 1;
+  const band = (color: string, ...section: [number, number][]) => outer.add(turned(rad, wid, section, n, mat(color)));
+  const disc = (r: number, y: number, color: string) => {
+    // 断面と同じく z 軸から円を描き始め、10角形のときも縁とふたの角を揃える。
+    const face = new THREE.Mesh(new THREE.CircleGeometry(rad * r, n, Math.PI / 2), mat(color));
+    face.rotation.x = (-Math.sign(y) * Math.PI) / 2;
+    face.position.y = y * wid;
+    outer.add(face);
+  };
+  band(RUBBER, [0.82, -0.48], [tire, -0.31], [tire, 0.31], [0.82, 0.49]);
+  disc(0.82, -0.48, INK);
+  band(INK, [0.82, 0.49], [0.64, 0.49]);
   if (tread)
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2;
-      const t = box(rad * 0.2, wid * 1.04, rad * 0.36, mat(INK, { rough: 0.9 }));
-      t.position.set(Math.cos(a) * rad * 0.97, 0, Math.sin(a) * rad * 0.97);
+      const t = box(rad * 0.14, wid * 0.88, rad * 0.38, mat('#394052'));
+      t.position.set(Math.cos(a) * rad * 0.93, 0, Math.sin(a) * rad * 0.93);
       t.rotation.y = -a;
-      g.add(t);
+      t.rotateX(k % 2 === 0 ? 0.19 : -0.19);
+      outer.add(t);
     }
-  // 外側の輪（明るい色）と、まん中の軸、5つのボルト（回すと一緒に回る）
-  const rim = cyl(rad * 0.62, rad * 0.66, wid * 0.16, 10, mat(HUB, { rough: 0.3 }));
-  rim.castShadow = false;
-  rim.position.y = s * wid * 0.5;
-  g.add(rim);
-  const cap = cyl(rad * 0.2, rad * 0.26, wid * 0.14, 6, mat(METAL, { rough: 0.3 }));
-  cap.castShadow = false;
-  cap.position.y = s * wid * 0.62;
-  g.add(cap);
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    const b = cyl(rad * 0.075, rad * 0.075, wid * 0.08, 5, mat(METAL, { rough: 0.3 }));
-    b.castShadow = false;
-    b.position.set(Math.cos(a) * rad * 0.43, s * wid * 0.6, Math.sin(a) * rad * 0.43);
-    g.add(b);
+  band(HUB, [0.64, 0.49], [0.61, 0.6], [0.48, 0.6], [0.46, 0.51]);
+  disc(0.46, 0.51, '#394052');
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    const spoke = box(rad * 0.42, wid * 0.08, rad * 0.16, mat('#9DAAC0'));
+    spoke.position.set(Math.cos(a) * rad * 0.3, wid * 0.55, Math.sin(a) * rad * 0.3);
+    spoke.rotation.y = -a;
+    outer.add(spoke);
   }
+  const cap = cyl(rad * 0.2, rad * 0.26, wid * 0.17, 6, mat(HUB));
+  cap.position.y = wid * 0.6;
+  outer.add(cap);
   g.rotation.x = Math.PI / 2;
-  return bake(g, [], 0.6);
+  return bake(g, { oneRough: 0.6 });
 }
 
 function wheelSet(g: THREE.Group, frame: FrameSize, R: number, out: THREE.Object3D[]): void {
   const xs = frame === 'S' ? [-0.8, 0.85] : [-0.75, 0, 0.75];
   const zr = frame === 'S' ? 0.78 : 0.95;
-  for (const x of xs)
+  for (const x of xs) {
+    // バギーは後ろの車輪を大きく（おもちゃのバギーらしい前傾の姿）
+    const rad = frame === 'S' ? (x < 0 ? 0.38 : 0.3) * R : 0.27 * R;
+    // 横から見ても輪だけが浮かないように、台から左右のハブの裏まで軸を通す。
+    const axle = box(0.16 * R, 0.15 * R, 2 * (zr - 0.11) * R, mat(INK));
+    axle.position.set(x * R, rad, 0);
+    g.add(axle);
     for (const s of [-1, 1]) {
-      // バギーは後ろの車輪を大きく（おもちゃのバギーらしい前傾の姿）
-      const rad = frame === 'S' ? (x < 0 ? 0.38 : 0.3) * R : 0.27 * R;
       const w = wheel(rad, 0.3 * R, s);
       w.position.set(x * R, rad, s * zr * R);
       g.add(w);
       out.push(w);
     }
-  // 泥よけ（車輪の上の小さな板）。車体と足回りをつないで、ばらばらに見えないように
-  if (frame !== 'S')
+  }
+  // 装甲車の泥よけは前後の端を折り下げて、左右それぞれの3輪を覆う。
+  if (frame !== 'S') {
+    const guard = new THREE.Shape();
+    guard.moveTo(-1.07 * R, -0.06 * R);
+    guard.lineTo(-0.97 * R, 0.03 * R);
+    guard.lineTo(0.97 * R, 0.03 * R);
+    guard.lineTo(1.07 * R, -0.06 * R);
+    guard.lineTo(0.96 * R, -0.016 * R);
+    guard.lineTo(-0.96 * R, -0.016 * R);
+    guard.closePath();
     for (const s of [-1, 1]) {
-      const f = rbox(2.1 * R, 0.06 * R, 0.34 * R, mat(INK, { rough: 0.6 }), 0.02 * R);
+      const f = chamfer(guard, 0.34 * R, mat(INK, { rough: 0.6 }), 0.012 * R);
       f.position.set(0, 0.6 * R, s * zr * R);
       g.add(f);
     }
+  }
 }
 
-/** 履帯の帯の外の面（R に対する割合）。wide は「履帯」の足回りの幅広の帯。重機の転輪（details.ts）を置く所に使う */
+/** 履帯の帯の外の面（R に対する割合）。wide は「履帯」の足回りの幅広の帯。 */
 export const trackEdge = (frame: FrameSize, wide: boolean): number =>
   (frame === 'L' ? 0.98 : frame === 'M' ? 0.95 : 0.78) + (wide ? 0.33 : 0.17);
 
@@ -98,21 +123,30 @@ function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs, wide:
   const x0 = frame === 'L' ? -0.05 * R : 0;
   const pitch = 0.2 * R;
   for (const s of [-1, 1]) {
-    // ゴムの帯（両端を丸く）
-    const belt = rbox(len * R, 0.44 * R, hw * 2 * R, mat(RUBBER, { rough: 0.85 }), 0.16 * R);
+    // 両端の輪の外周に沿わせた帯。横の面を平らに残し、転輪や枠の根元を埋め込む。
+    const shape = new THREE.Shape();
+    const end = (len / 2 - 0.22) * R;
+    shape.absarc(end, 0, 0.2 * R, -Math.PI / 2, Math.PI / 2, false);
+    shape.absarc(-end, 0, 0.2 * R, Math.PI / 2, 1.5 * Math.PI, false);
+    shape.closePath();
+    const belt = chamfer(shape, hw * 2 * R, mat(RUBBER, { rough: 0.85 }), 0.02 * R);
     belt.position.set(x0, 0.22 * R, s * zr * R);
     g.add(belt);
     // 外側の面: 金属の枠と、小さな転輪
-    const rail = rbox(len * R * 0.72, 0.07 * R, 0.05 * R, mat(METAL, { rough: 0.4 }), 0.02 * R);
+    const rail = box((len - 0.94) * R, 0.055 * R, 0.05 * R, mat('#AAB4C4'));
     rail.castShadow = false;
     rail.position.set(x0, 0.36 * R, s * (zr + hw) * R);
     g.add(rail);
-    for (const x of [-0.45, 0, 0.45]) {
-      const w = cyl(0.085 * R, 0.085 * R, 0.05 * R, 7, mat('#8A91AD', { rough: 0.4 }));
-      w.rotation.x = Math.PI / 2;
-      w.castShadow = false;
-      w.position.set(x0 + x * R, 0.15 * R, s * (zr + hw + 0.01) * R);
-      g.add(w);
+    // 中央の転輪は重機でも1列。濃い枠から銀の軸受けだけを少し出す。
+    for (const x of [-0.43, 0, 0.43]) {
+      const w = cyl(0.125 * R, 0.14 * R, 0.04 * R, 8, mat(METAL));
+      const axle = cyl(0.058 * R, 0.068 * R, 0.03 * R, 6, mat(HUB));
+      for (const part of [w, axle]) {
+        part.rotation.x = (s * Math.PI) / 2;
+        part.castShadow = false;
+        part.position.set(x0 + x * R, 0.18 * R, s * (zr + hw + (part === w ? 0.01 : 0.04)) * R);
+        g.add(part);
+      }
     }
     // 両端の輪（回る）。帯より少し外に出して、回転が見えるように
     for (const e of [-1, 1]) {
@@ -126,12 +160,12 @@ function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs, wide:
     const span = (len - 0.62) * R;
     const n = Math.floor(span / pitch);
     for (let k = 0; k < n; k++) {
-      const c = box(0.08 * R, 0.035 * R, (hw * 2 + 0.02) * R, mat(INK, { rough: 0.9 }));
+      const c = box(0.115 * R, 0.045 * R, (hw * 2 - 0.025) * R, mat('#49546B', { rough: 0.9 }));
       c.castShadow = false;
-      c.position.x = -span / 2 + (k + 0.5) * pitch;
+      c.position.x = (k - (n - 1) / 2) * pitch;
       cleats.add(c);
     }
-    bake(cleats, [], 0.85);
+    bake(cleats, { oneRough: 0.85 });
     for (const c of cleats.children) c.castShadow = false;
     cleats.position.set(x0 - pitch / 2, 0.45 * R, s * zr * R);
     g.add(cleats);
@@ -181,11 +215,11 @@ export function buildLegs(
   hull: { top: number; halfW: number },
   wide = false,
 ): Legs {
-  const legs: Legs = { wheels: [], treads: [] };
+  const legs: Legs = { wheels: [], treads: [], jets: [] };
   // ホバーは vehicle-hover.ts（車体の寸法が要るので、vehicle.ts から付ける）
   if (base === 'tracks') trackSet(body, frame, R, legs, wide);
   else if (base === 'wheels') wheelSet(body, frame, R, legs.wheels);
-  if (trim) legTrim(body, trim, frame, R, rearX, lift, hull);
+  if (trim) legTrim(body, trim, frame, R, rearX, lift, hull, legs.jets);
   return legs;
 }
 
@@ -201,6 +235,7 @@ function legTrim(
   rearX: number,
   lift: number,
   hull: { top: number; halfW: number },
+  jets: Legs['jets'],
 ): void {
   const put = <T extends THREE.Object3D>(m: T, x: number, y: number, z = 0): T => (
     m.position.set(x, y * R, z * R),
@@ -221,6 +256,10 @@ function legTrim(
     fin.closePath();
     for (const s of [-1, 1]) {
       const f = chamfer(fin, 0.1 * R, mat('#E05A4F', { rough: 0.35 }), 0.02 * R);
+      // 成形色の白い差し込みを尾びれの両面に見せる。
+      const inset = box(0.29 * R, 0.08 * R, 0.108 * R, mat('#FFF3DC'));
+      inset.position.set(-0.37 * R, 0.72 * R, 0);
+      f.add(inset);
       f.rotation.x = s * 0.55;
       // 車体の低いバギーほど小さく（車体の高さとのつり合い）
       f.scale.setScalar(frame === 'S' ? 0.96 : heavy ? 1.1 : 0.98);
@@ -232,6 +271,8 @@ function legTrim(
     const y = hull.top + 1.02;
     const mast = cyl(0.04 * R, 0.05 * R, (y - hull.top) * R, 6, chrome(METAL, 0.35));
     put(mast, x, (y + hull.top) / 2);
+    put(cyl(0.11 * R, 0.17 * R, 0.16 * R, 8, mat(METAL)), x, y - 0.08);
+    put(cyl(0.055 * R, 0.09 * R, 0.2 * R, 8, mat(HUB)), x, y + 0.09);
     for (const [r, dy] of [
       [0.42, 0],
       [0.27, 0.13],
@@ -242,6 +283,9 @@ function legTrim(
       );
       ring.rotation.x = Math.PI / 2;
       put(ring, x, y + dy);
+      const brace = box(2 * r * R, 0.045 * R, 0.045 * R, mat(METAL));
+      if (dy) brace.rotation.y = Math.PI / 2;
+      put(brace, x, y + dy);
     }
     put(
       new THREE.Mesh(new THREE.IcosahedronGeometry(0.11 * R, 1), mat('#FFE4F7', { emissive: '#A0508A' })),
@@ -259,6 +303,8 @@ function legTrim(
       claw.castShadow = true;
       put(claw, x, 0.2, z);
       put(rbox(0.36 * R, 0.14 * R, 0.36 * R, mat('#E05A4F', { rough: 0.4 }), 0.03 * R), x, hull.top + 0.27, z);
+      put(cyl(0.08 * R, 0.09 * R, 0.04 * R, 6, mat(HUB)), x, hull.top + 0.35, z);
+      put(cyl(0.16 * R, 0.18 * R, 0.08 * R, 8, mat(METAL)), x, 0.42, z);
     }
   } else if (trim === 'rocket') {
     // ロケットローラー: 車体の左右に抱えた大きなロケット（白い胴・赤い先・後ろの大きな炎）。横からも前からも見える。
@@ -268,9 +314,16 @@ function legTrim(
       const x = rearX + 0.75 * R;
       const y = hull.top + (frame === 'S' ? 0.12 : -0.05);
       const z = s * (hull.halfW + out);
+      const mount = box(0.44 * R, 0.16 * R, (out + 0.16) * R, mat(METAL));
+      put(mount, x, hull.top - 0.06, z - s * out * 0.5);
       const can = cyl(0.16 * R, 0.16 * R, 0.9 * R, 10, mat('#F1EDE2', { rough: 0.35 }));
       can.rotation.z = Math.PI / 2;
       put(can, x, y, z);
+      for (const end of [-1, 1]) {
+        const collar = cyl(0.18 * R, 0.18 * R, 0.075 * R, 10, mat(end < 0 ? METAL : '#E04F4F'));
+        collar.rotation.z = Math.PI / 2;
+        put(collar, x + (end < 0 ? -0.43 : 0.3) * R, y, z);
+      }
       const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16 * R, 0.3 * R, 10), mat('#E04F4F', { rough: 0.35 }));
       nose.rotation.z = -Math.PI / 2;
       nose.castShadow = true;
@@ -291,36 +344,43 @@ function legTrim(
       const pipe = cyl(rb * 0.62 * R, rb * 0.62 * R, neck * R, 8, chrome(METAL, 0.35));
       pipe.rotation.z = Math.PI / 2;
       put(pipe, x - (neck / 2) * R, y, z);
-      const bell = cyl(rb * 0.55 * R, rb * R, 0.45 * R, 10, chrome(METAL, 0.35));
-      bell.rotation.z = Math.PI / 2;
-      put(bell, x - (neck + 0.225) * R, y, z);
-      const lip = new THREE.Mesh(new THREE.TorusGeometry(rb * R, 0.04 * R, 5, 12), chrome());
-      lip.rotation.y = Math.PI / 2;
-      lip.castShadow = true;
-      put(lip, x - (neck + 0.45) * R, y, z);
-      const glow = cyl(rb * 0.86 * R, rb * 0.86 * R, 0.03 * R, 10, fire);
+      // 銀の縁と奥まった光を分け、後ろからラッパの内側が見えるようにする。
+      const nozzle = (m: THREE.Material, ...section: [number, number][]) => {
+        const piece = turned(rb * R, R, section, 12, m);
+        piece.rotation.z = Math.PI / 2;
+        put(piece, x - neck * R, y, z);
+      };
+      nozzle(chrome(METAL, 0.35), [0.62, -0.01], [0.62, 0.12], [1, 0.4]);
+      const lip = 0.49;
+      nozzle(chrome(), [1, 0.4], [1.04, 0.46], [0.97, lip], [0.79, lip]);
+      nozzle(mat(INK), [0.79, lip], [0.56, 0.24]);
+      const glow = cyl(rb * 0.6 * R, rb * 0.6 * R, 0.03 * R, 12, fire);
       glow.rotation.z = Math.PI / 2;
       glow.castShadow = false;
-      put(glow, x - (neck + 0.44) * R, y, z);
+      put(glow, x - (neck + 0.24) * R, y, z);
       // 前を向いた空気の取り入れ口（橙の縁）: 車体の横に張り出し、前からの絵でも「噴射で走る」と読める
       const sx = heavy ? x + 0.36 * R : x + 0.62 * R;
       const sz = s * (hull.halfW + (heavy ? 0.2 : 0.1));
       const sy = heavy ? y : hull.top - 0.14;
+      // 取り入れ口から横の噴射口までを、車体の側面から伸びる台でつなぐ。
+      put(box(0.75 * R, 0.125 * R, 0.28 * R, mat(METAL)), sx - 0.24 * R, sy, sz - s * 0.1);
       const duct = rbox(0.5 * R, 0.24 * R, 0.2 * R, chrome(METAL, 0.35), 0.05 * R);
       put(duct, sx, sy, sz);
       const mouth = rbox(0.05 * R, 0.3 * R, 0.26 * R, mat('#F08A3C', { rough: 0.4 }), 0.02 * R);
       put(mouth, sx + 0.26 * R, sy, sz);
-      const dark = rbox(0.02 * R, 0.2 * R, 0.16 * R, mat(INK), 0.01 * R);
+      const dark = box(0.02 * R, 0.2 * R, 0.16 * R, mat(INK));
       dark.castShadow = false;
       put(dark, sx + 0.29 * R, sy, sz);
+      put(box(0.03 * R, 0.035 * R, 0.16 * R, mat(METAL)), sx + 0.3 * R, sy, sz);
       // 横向きの小さな噴射口（回避ダッシュはこれで車体の真横へ出る。ADR-229）: 取り入れ口の後ろ、横の面から外へ開く
-      const side = cyl(0.09 * R, 0.15 * R, 0.2 * R, 10, chrome(METAL, 0.35));
+      const side = cyl(0.15 * R, 0.09 * R, 0.2 * R, 10, chrome(METAL, 0.35));
       side.rotation.x = (s * Math.PI) / 2;
-      put(side, sx - 0.42 * R, sy, sz + s * 0.12 * R);
+      put(side, sx - 0.42 * R, sy, sz + s * 0.12);
       const sideGlow = cyl(0.12 * R, 0.12 * R, 0.02 * R, 10, fire);
       sideGlow.rotation.x = Math.PI / 2;
       sideGlow.castShadow = false;
-      put(sideGlow, sx - 0.42 * R, sy, sz + s * 0.21 * R);
+      put(sideGlow, sx - 0.42 * R, sy, sz + s * 0.225);
+      jets.push({ rear: new THREE.Vector3(x - (neck + lip) * R, y * R, z * R), side: sideGlow.position.clone() });
     }
   }
 }

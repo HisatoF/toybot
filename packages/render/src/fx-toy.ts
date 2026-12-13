@@ -7,24 +7,45 @@
  * - 壊れても火や血は出さず、歯車とばねが飛び出す（ぜんまいのおもちゃが壊れた絵。世界観の決まり）
  */
 import * as THREE from 'three';
-import { CHROME, flushInstances, hue } from './look';
+import { chrome, flushInstances, hue } from './look';
 import { hash01 } from './tex';
 
 const CHUNKS = 64;
 const PARTS = 22;
 const CONFETTI = 150;
+const TAU = Math.PI * 2;
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpS = new THREE.Vector3();
 const tmpP = new THREE.Vector3();
 const tmpE = new THREE.Euler();
 
+/** 片側が斜めに欠けた塗装のかけら。歯車と同じ向き（XY 面）に抜く */
+function chipGeo(): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(-0.58, -0.35);
+  s.lineTo(0.36, -0.41);
+  s.lineTo(0.61, 0.06);
+  s.lineTo(-0.08, 0.48);
+  s.lineTo(-0.52, 0.33);
+  s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }).translate(0, 0, -0.15);
+}
+
+/** 山折りの色紙。ひらめいた時に両面で少しずれて光を拾う */
+function paperGeo(): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(1, 1, 2, 1);
+  g.attributes.position.setZ(1, 0.11);
+  g.attributes.position.setZ(4, 0.11);
+  return g;
+}
+
 /** 歯車の形（歯 8 枚、半径 1、厚み 0.3） */
 function gearGeo(): THREE.BufferGeometry {
   const s = new THREE.Shape();
   for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2,
-      r = k % 2 ? 1 : 0.72;
+    const a = (k / 16) * TAU,
+      r = k % 2 ? 1 : 0.68;
     for (const da of [-0.12, 0.12]) {
       const x = Math.cos(a + da) * r,
         y = Math.sin(a + da) * r;
@@ -34,50 +55,81 @@ function gearGeo(): THREE.BufferGeometry {
   }
   s.closePath();
   const hole = new THREE.Path();
-  hole.absarc(0, 0, 0.3, 0, Math.PI * 2, true);
+  hole.absarc(0, 0, 0.36, 0, TAU, true);
   s.holes.push(hole);
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false, curveSegments: 6 });
   g.translate(0, 0, -0.15);
   return g;
 }
 
-/** らせん（ばねの芯の線。高さ 1.6、半径 0.5、3 巻き半） */
+/** らせん（ばねの芯の線。遠くからも巻き目に隙間が出るよう、太い線で 3 巻き） */
 class Helix extends THREE.Curve<THREE.Vector3> {
   constructor() {
     super();
   }
   override getPoint(t: number, out = new THREE.Vector3()): THREE.Vector3 {
-    const a = t * Math.PI * 2 * 3.5;
-    return out.set(Math.cos(a) * 0.5, t * 1.6 - 0.8, Math.sin(a) * 0.5);
+    const a = t * TAU * 3;
+    return out.set(Math.cos(a) * 0.52, t * 1.8 - 0.9, Math.sin(a) * 0.52);
   }
 }
 /** ばねの形 */
-const springGeo = (): THREE.BufferGeometry => new THREE.TubeGeometry(new Helix(), 30, 0.1, 5, false);
+const springGeo = (): THREE.BufferGeometry => new THREE.TubeGeometry(new Helix(), 27, 0.135, 5, false);
 
 /**
- * 投げ上げた物の位置（床で跳ねて止まる）。T は秒、bounce は跳ね返りの強さ（0〜1）。
- * 返り値は [水平に進んだ距離, 高さ, 回った量]
+ * 塗装と金属片は飛ぶ向きを少しずつずらし、空いた扇形を残さない。床で最大 3 回跳ねる。
+ * どの時刻でも同じ放物線をたどれるよう、着地までの時間を順に引く。結果は tmpM に書く。
  */
-function toss(T: number, h: number, sp: number, vy: number, bounce: number): [number, number, number] {
-  const G = 420;
-  // 1回目の着地まで（高さ h から）
-  const t1 = (vy + Math.sqrt(vy * vy + 2 * G * h)) / G;
-  if (T < t1) return [sp * T, h + vy * T - (G / 2) * T * T, T];
-  let t = T - t1,
-    v = (G * t1 - vy) * bounce,
-    dist = sp * t1,
-    s = sp * 0.55,
-    spin = t1;
-  for (let k = 0; k < 3 && v > 26; k++) {
-    const tb = (2 * v) / G;
-    if (t < tb) return [dist + s * t, v * t - (G / 2) * t * t, spin + t * 0.6];
-    t -= tb;
-    dist += s * tb;
-    spin += tb * 0.6;
-    v *= bounce;
-    s *= 0.55;
+function toss(
+  x: number,
+  y: number,
+  h: number,
+  t: number,
+  a: number,
+  speed: number,
+  vy: number,
+  bounce: number,
+  size: number,
+  spring = false,
+): void {
+  const g = 420;
+  let hit = (vy + Math.sqrt(vy * vy + 2 * g * h)) / g,
+    dist = 0,
+    spin = 0,
+    drag = 1,
+    last = Infinity;
+  for (let k = 0; t >= hit; k++) {
+    t -= hit;
+    dist += speed * hit;
+    spin += drag * hit;
+    last = t;
+    h = 0;
+    vy = (g * hit - vy) * bounce;
+    speed *= 0.55;
+    drag *= 0.6;
+    if (k === 3 || vy < 26) {
+      // 最後の着地の後だけ少し滑って止まる。
+      const slide = Math.min(0.2, t);
+      dist += speed * slide * (1 - slide / 0.4);
+      hit = Infinity;
+      t = 0;
+      break;
+    }
+    hit = (2 * vy) / g;
   }
-  return [dist + s * Math.min(t, 0.25), 0, spin];
+  dist += speed * t;
+  spin += drag * t;
+  const lift = h + vy * t - (g * t * t) / 2,
+    air = THREE.MathUtils.smoothstep(lift, 0, size * 2.5);
+  // 着地の前後だけ圧縮。最後の跳ね返りでも、ばねは元の長さに戻る。
+  const squash = Math.max(0, 1 - Math.min(last, hit - t) / 0.08),
+    stretch = spring ? 1 + Math.min(0.36, lift / 120) - 0.32 * squash : 1;
+  const support = size * (spring ? 1.03 * stretch : 0.15);
+  tmpP.set(x - 300 + Math.cos(a) * dist, lift + support + 0.08, y - 300 + Math.sin(a) * dist);
+
+  // ローカルの傾きを先に戻し、最後は床の垂直軸だけで回す。歯車の穴は真上、ばねは直立。
+  const tilt = air * Math.sin(a + spin * 12) * 1.42;
+  tmpE.set((spring ? 0 : -Math.PI / 2) + tilt, a + spin * 6, spring ? 0 : a - spin * 9, 'YXZ');
+  tmpM.compose(tmpP, tmpQ.setFromEuler(tmpE), tmpS.set(size, size * stretch, size));
 }
 
 export class ToyBits {
@@ -92,22 +144,22 @@ export class ToyBits {
 
   constructor() {
     this.chunks = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 1),
+      chipGeo(),
       new THREE.MeshStandardMaterial({ color: '#FFFFFF', flatShading: true, roughness: 0.4 }),
       CHUNKS,
     );
-    const steel = new THREE.MeshStandardMaterial({ color: CHROME, flatShading: true, roughness: 0.3, metalness: 0.85 });
-    steel.envMapIntensity = 2.4;
+    const steel = chrome();
     this.gears = new THREE.InstancedMesh(gearGeo(), steel, PARTS);
     this.springs = new THREE.InstancedMesh(springGeo(), steel, PARTS);
     this.confettis = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(1, 1),
+      paperGeo(),
       new THREE.MeshStandardMaterial({ color: '#FFFFFF', flatShading: true, roughness: 0.6, side: THREE.DoubleSide }),
       CONFETTI,
     );
+    // 色が変わるのは塗装と紙だけ。銀の部品にはインスタンスごとの色バッファを持たせない。
+    for (const im of [this.chunks, this.confettis]) im.setColorAt(0, hue('#FFFFFF'));
     for (const im of [this.chunks, this.gears, this.springs, this.confettis]) {
       im.frustumCulled = false;
-      im.setColorAt(0, new THREE.Color('#FFFFFF'));
       im.count = 0;
       this.group.add(im);
     }
@@ -142,18 +194,15 @@ export class ToyBits {
     size: number,
     power = 1,
   ): void {
-    if (age >= 1) return;
+    if (age < 0 || age >= 1) return;
+    const phase = hash01(seed + 14.2);
     for (let k = 0; k < n && this.n.chunk < CHUNKS; k++) {
       const r1 = hash01(seed + k * 2.7),
-        r2 = hash01(seed + k * 5.1),
-        r3 = hash01(seed + k * 9.3);
-      const a = r1 * Math.PI * 2;
-      const [dist, yy, spin] = toss(age * 1.1, h, (50 + r2 * 90) * power, (90 + r3 * 110) * power, 0.3);
-      tmpP.set(x - 300 + Math.cos(a) * dist, yy + size * 0.4, y - 300 + Math.sin(a) * dist);
-      tmpE.set(r1 * 6 + spin * (8 + r2 * 10), r2 * 6 + spin * (6 + r2 * 7), r3 * 6);
-      tmpQ.setFromEuler(tmpE);
-      const s = size * (0.6 + r3 * 0.8) * (age > 0.8 ? (1 - age) / 0.2 : 1);
-      tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * 0.7, s));
+        r2 = hash01(seed + k * 5.1 + 1.9),
+        r3 = hash01(seed + k * 9.3 + 3.1);
+      const a = (phase + (k + 0.75 * r1) / n) * TAU,
+        s = size * (0.65 + r3 * 0.8) * Math.min(1, (1 - age) / 0.2);
+      toss(x, y, h, age * 1.2, a, (65 + r2 * 95) * power, (85 + r3 * 100) * power, 0.31, s);
       this.chunks.setMatrixAt(this.n.chunk, tmpM);
       this.chunks.setColorAt(this.n.chunk, hue(colors[k % colors.length]));
       this.n.chunk++;
@@ -174,29 +223,20 @@ export class ToyBits {
   ): void {
     const age = t / life;
     if (age >= 1 || t < 0) return;
+    const phase = hash01(seed + 5.9);
     for (let k = 0; k < n; k++) {
       const spring = k % 2 === 1;
       const im = spring ? this.springs : this.gears;
       const i = spring ? this.n.spring : this.n.gear;
       if (i >= PARTS) continue;
       const r1 = hash01(seed + k * 3.9),
-        r2 = hash01(seed + k * 6.3),
-        r3 = hash01(seed + k * 8.1);
-      const a = r1 * Math.PI * 2;
-      const [dist, yy, spin] = toss(t, h, (40 + r2 * 80) * power, (120 + r3 * 120) * power, spring ? 0.62 : 0.35);
-      const s = size * (0.75 + r3 * 0.6) * (age > 0.82 ? (1 - age) / 0.18 : 1);
-      tmpP.set(x - 300 + Math.cos(a) * dist, yy + s * (spring ? 0.8 : 0.2), y - 300 + Math.sin(a) * dist);
-      // 飛んでいる間は回り、止まると歯車は寝て、ばねは立つ
-      const rest = yy <= 0.01 && spin > 0 ? 0 : 1;
-      tmpE.set(
-        spring ? rest * spin * 9 : Math.PI / 2 + rest * spin * 11,
-        r1 * 6 + spin * 5,
-        rest * (r3 * 6 + spin * 7),
-      );
-      tmpQ.setFromEuler(tmpE);
-      // ばねは跳ねた瞬間に縮み、宙でのびる
-      const stretch = spring ? 1 + Math.min(0.5, yy / 60) - (yy < 2 ? 0.25 : 0) : 1;
-      tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * stretch, s));
+        r2 = hash01(seed + k * 6.3 + 1.2),
+        r3 = hash01(seed + k * 8.1 + 2.8);
+      const a = (phase + (k + 0.66 * r1) / n) * TAU,
+        s = size * (0.78 + r3 * 0.52) * Math.min(1, (1 - age) / 0.18);
+      const speed = (55 + r2 * 54) * power,
+        vy = (135 + r3 * 86) * power;
+      toss(x, y, h, t, a, speed, vy, spring ? 0.58 : 0.32, s, spring);
       im.setMatrixAt(i, tmpM);
       if (spring) this.n.spring++;
       else this.n.gear++;
@@ -218,26 +258,38 @@ export class ToyBits {
     spread = 1,
   ): void {
     if (t < 0 || t >= life) return;
+    const phase = hash01(seed + 5.3),
+      fade = Math.min(1, (life - t) / 0.6);
     for (let k = 0; k < n && this.n.confetti < CONFETTI; k++) {
       const r1 = hash01(seed + k * 1.7),
-        r2 = hash01(seed + k * 4.3),
-        r3 = hash01(seed + k * 7.9);
-      const a = r1 * Math.PI * 2;
-      const out = ((30 + r2 * 95) * spread * (1 - Math.exp(-2.2 * t))) / 2.2;
-      const up = ((210 + r3 * 190) * (1 - Math.exp(-3 * t))) / 3;
-      const yy = h + up - (24 + r2 * 16) * t;
-      const land = yy <= 0.8;
+        r2 = hash01(seed + k * 4.3 + 0.7),
+        r3 = hash01(seed + k * 7.9 + 2.2);
+      const time = t - 0.11 * r1;
+      if (time < 0) continue;
+      // 頂点まで勢いよく上がり、落下の最初の 0.5 秒で終端速度へ。
+      // 結果画面で再生が止まるまでにすべて落とす。着地時刻で横風も止める。
+      const peak = 0.36 + 0.19 * r2,
+        rise = 47 + 42 * r3,
+        land = 1.82 + 0.7 * r1,
+        speed = (h + rise) / (land - peak - 0.25),
+        down = Math.max(0, time - peak),
+        fall = speed * (down < 0.5 ? down * down : down - 0.25),
+        lift = Math.max(0, h + rise * (1 - Math.max(0, 1 - time / peak) ** 3) - fall);
+      const a = (phase + (k + r1) / n) * TAU,
+        drift = Math.min(time, land),
+        out = (22 + 82 * r2) * spread * (1 - Math.exp(-2.8 * drift)),
+        air = THREE.MathUtils.smoothstep(lift, 0, 11),
+        sway = Math.min(1, time * 3) * air,
+        wave = time * (6 + r1 * 4) + a;
       tmpP.set(
-        x - 300 + Math.cos(a) * out * 2.2 + (land ? 0 : Math.sin(t * 5 + r1 * 9) * 3),
-        land ? 0.8 + r3 * 0.6 : yy,
-        y - 300 + Math.sin(a) * out * 2.2 + (land ? 0 : Math.cos(t * 4 + r2 * 9) * 3),
+        x - 300 + Math.cos(a) * out + Math.sin(wave) * 5 * sway,
+        lift + 0.46 + r3 * 0.18,
+        y - 300 + Math.sin(a) * out + Math.cos(wave * 0.75) * 4 * sway,
       );
-      if (land) tmpE.set(-Math.PI / 2, 0, r1 * 6);
-      else tmpE.set(t * (5 + r1 * 6), t * (3 + r2 * 5), r3 * 6);
-      tmpQ.setFromEuler(tmpE);
-      const fade = t > life - 0.6 ? (life - t) / 0.6 : 1;
-      const s = (3.4 + r3 * 2.2) * fade;
-      tmpM.compose(tmpP, tmpQ, tmpS.set(s, s * 0.55, 1));
+      // 着地前に風でひるがえる量を絞り、折り目を上に寝かせる。
+      tmpE.set(-Math.PI / 2 + air * Math.sin(wave) * 1.36, a + drift * 2.3, r2 * TAU, 'YXZ');
+      const s = (4.1 + r3 * 2.3) * fade;
+      tmpM.compose(tmpP, tmpQ.setFromEuler(tmpE), tmpS.set(s, s * (k % 3 ? 0.46 : 0.75), s));
       this.confettis.setMatrixAt(this.n.confetti, tmpM);
       this.confettis.setColorAt(this.n.confetti, hue(colors[k % colors.length]));
       this.n.confetti++;
