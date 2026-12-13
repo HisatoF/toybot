@@ -134,9 +134,9 @@ function pencilTray(): THREE.Group {
   for (let k = 0; k < spectrum.length; k++) {
     const x = ((k - 2.5) * 200) / spectrum.length;
     const paint = mat(spectrum[k]);
-    put(g, cyl(4.4, 4.4, 23, 6, paint), x - 4.5, 9.2).rotation.z = -Math.PI / 2;
-    put(g, cyl(1.4, 4.4, 6.5, 6, mat('#F7DBA7')), x + 10.25, 9.2).rotation.z = -Math.PI / 2;
-    put(g, cyl(0.28, 1.4, 2.5, 6, paint), x + 14.75, 9.2).rotation.z = -Math.PI / 2;
+    put(g, cyl(4.4, 4.4, 23, 6, paint, 'bottom'), x - 4.5, 9.2).rotation.z = -Math.PI / 2;
+    put(g, cyl(1.4, 4.4, 6.5, 6, mat('#F7DBA7'), 'none'), x + 10.25, 9.2).rotation.z = -Math.PI / 2;
+    put(g, cyl(0.28, 1.4, 2.5, 6, paint, 'top'), x + 14.75, 9.2).rotation.z = -Math.PI / 2;
   }
   return g;
 }
