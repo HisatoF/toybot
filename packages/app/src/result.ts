@@ -239,7 +239,7 @@ function coachBox(c: CoachView): HTMLElement {
 
 /**
  * 振り返りの欄（たたんでおける。負け・引き分けのときは開いて出す）:
- * 左に「何に削られたか」の棒、右に「作戦の働き」（チップごとの選ばれていた時間。0 のチップは「一度も当てはまらず」）。
+ * 左に「何に削られたか」の棒、右に「作戦の働き」（チップごとの選ばれていた時間。0 のチップは「一度も選ばれず」）。
  * 左右の行は同じ高さ・同じ間隔で並べ、段をそろえる（hisato:「リザルトの内訳は左右で段を合わせてほしい」）。
  * そのため役割（移動・攻撃・防御）は見出しの行にせず、その役割の最初の行の頭に書く。
  * toChip があれば、チップの行は押せる（作戦タブのその札へ行く）
@@ -282,7 +282,9 @@ function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number
     chips.append(h('span', 'rvrole', c.role !== role ? (role = c.role) : ''));
     const idle = c.share === 0;
     const go = toChip && (() => toChip(c.key, c.n));
-    chips.append(bar(idle ? 'use idle' : 'use', c.text, c.share, idle ? t('rvIdle') : '', go));
+    const row = bar(idle ? 'use idle' : 'use', c.text, c.share, idle ? t('rvIdle') : '', go);
+    row.title += '\n' + t(idle ? 'chipIdleHint' : 'chipUseHint');
+    chips.append(row);
   }
   cols.append(hurt, chips);
   box.append(cols);

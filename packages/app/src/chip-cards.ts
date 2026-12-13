@@ -3,7 +3,7 @@
  * 役割（移動・攻撃・防御）ごとに上から並べ、上ほど優先（ADR-047）。枚数は合計で上限まで（ADR-050）。
  * - 条件・行動の積み木を押すと、札の下に選び窓が開く（プルダウンの代わり。パッドでも十字キーで選べる）
  * - パーツが要る行動は、付けていなければ選べない（tactics-needs.ts）。入っている物は外せるように残し、要るパーツを短く出す
- * - 前の自分の試合で、その札が動いていた時間の割合を札の右に出す（一度も当てはまらなかった札が分かる。review.ts）
+ * - 前の自分の試合で、その札が選ばれていた時間の割合を札の右に出す（review.ts）
  * - 結果の札の振り返りから来たときは、押されたチップの札を少しの間だけ光らせる（tactics-memo.ts）
  * - 3 つの役割の下に、チーム戦の「狙い」の段を置く（ADR-201）: 1 枚 = 「もし〔条件〕▷ 狙う〔相手〕」。
  *   チップの枚数には数えない（上限は AIM_MAX 枚）。段の作りは役割の段と同じ（laneOf）
@@ -246,7 +246,7 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
       const usage = use === undefined ? '' : use === 0 ? t('chipIdle') : percent(use);
       if (usage) {
         const u = h('span', 'tacuse' + (use === 0 ? ' idle' : ''), usage);
-        u.title = t('chipUseHelp');
+        u.title = t(use === 0 ? 'chipIdleHint' : 'chipUseHint');
         if (here) u.prepend(h('span', 'tacfrom', t('rvTitle')));
         card.append(u);
       } else if (here) card.append(h('span', 'tacuse tacfrom', t('rvTitle')));

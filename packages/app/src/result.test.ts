@@ -48,6 +48,16 @@ describe('試合の次の一手', () => {
     expect(practice.at(-1)?.run).toBe(free[1].run);
   });
 
+  it.each([
+    ['ja', '一度も選ばれず', '選ばれ'],
+    ['en', 'never selected', 'selected'],
+  ] as const)('作戦の内訳とガレージは札が選ばれた時間を示す（%s）', (locale, idle, selected) => {
+    vi.stubGlobal('document', { documentElement: { lang } });
+    setLang(locale);
+    expect(t('rvIdle')).toBe(idle);
+    for (const key of ['rvChips', 'rvUnused', 'rvActive', 'chipUseHelp'] as const) expect(t(key)).toContain(selected);
+  });
+
   it('観戦には再挑戦を出さず、専用の戻り先があればそちらを使う', () => {
     for (const mine of [true, false]) {
       const actions = resultActions({ mine, win: 1, back: '大会へ' }, leave, replay, again);
@@ -85,11 +95,13 @@ describe('振り返りから整備へ', () => {
     ]);
     expect(facts[0].caption).toBe(t('rvDamageShare').replace('{0}', '67%'));
     expect(facts[1].caption).toBe(t('rvShotShare').replace('{0}', '23%'));
+    expect(facts[2].caption).toBe(t('rvUnused'));
     expect(facts[2].text).toBe('C');
   });
   it('一瞬でも使われていれば出番なしにせず、最も長く使った作戦を選ぶ', () => {
     const facts = findings({ hurt: [], chips: chips.slice(0, 2), stop: [{ kind: 'idle', name: 'far', share: 0.23 }] });
     expect(facts[0].caption).toBe(t('rvTimeShare').replace('{0}', '23%'));
+    expect(facts[1].caption).toBe(t('rvActive').replace('{0}', '90%'));
     expect(facts[1].target).toEqual({ tab: 'chips', role: 'mv', n: 1 });
     expect(findings({ hurt: [], chips: [] })).toEqual([]);
   });

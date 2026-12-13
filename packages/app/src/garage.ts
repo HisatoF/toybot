@@ -120,7 +120,12 @@ export class GarageScreen {
   }
 
   set(patch: Partial<Build>): void {
-    this.build = { ...this.build, ...patch, paint: { ...this.build.paint!, ...(patch.paint ?? {}) } };
+    this.replaceBuild({ ...this.build, ...patch, paint: { ...this.build.paint!, ...(patch.paint ?? {}) } });
+  }
+
+  /** マシンの切り替えでは、狙いの札などの任意項目も含めて構成ごと入れ替える。 */
+  replaceBuild(build: Build): void {
+    this.build = build;
     this.onChange(this.build);
     this.onStand = null;
     this.view.setBuild(this.build, GAME_DATA.frames[this.build.frame].r);

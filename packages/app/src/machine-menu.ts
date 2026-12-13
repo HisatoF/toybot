@@ -44,7 +44,7 @@ export class MachineMenu {
    * @param wallet 今の持ち物（替える前に、持っているパーツだけで組めるかを見る）
    */
   constructor(
-    private garage: { readonly build: Build; set(patch: Partial<Build>): void },
+    private garage: { readonly build: Build; set(patch: Partial<Build>): void; replaceBuild(build: Build): void },
     private wallet: () => Wallet,
   ) {
     this.box.setAttribute('role', 'dialog');
@@ -105,16 +105,7 @@ export class MachineMenu {
 
   /** i 番のマシンに替える（持ち物に合わせ直してから、ガレージへ渡す） */
   private use(i: number): void {
-    const b = refit(useMachine(i), this.wallet().loot ?? []);
-    // 前のマシンの癖・特殊チップが残らないように、無い項目は消してから入れる
-    this.garage.set({
-      opts: undefined,
-      ench: undefined,
-      special: undefined,
-      specialSub: undefined,
-      tip: undefined,
-      ...b,
-    });
+    this.garage.replaceBuild(refit(useMachine(i), this.wallet().loot ?? []));
   }
 
   private row(b: Build, i: number, cur: number, n: number): HTMLElement {
