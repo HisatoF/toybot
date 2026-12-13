@@ -262,3 +262,12 @@ export class SettingsPanel {
     return [box];
   }
 }
+
+export function labelSettingsButtons(): void {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.setBtn')) {
+    b.innerHTML = GEAR_SVG;
+    if (!b.classList.contains('icon')) b.append(t('settings'));
+    b.title = t('settings');
+    b.setAttribute('aria-label', t('settings'));
+  }
+}

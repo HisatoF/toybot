@@ -64,8 +64,8 @@
   --tape-2: #c3dbe6;
 
   /* ---------- 色: 工作マット（画面の地） ---------- */
-  --bg: #1f3d3a; /* マットの地 */
-  --bg-lit: #366a62; /* 机の明かりが当たる所 */
+  --bg: #173b3b; /* マットの地 */
+  --bg-lit: #305d57; /* 机の明かりが当たる所 */
   --bg-lit-2: #3c746b;
   --mat-line: rgba(214, 240, 228, 0.06); /* 方眼の細い線 */
   --mat-line-2: rgba(214, 240, 228, 0.12); /* 方眼の太い線（5 ますごと） */
@@ -82,7 +82,30 @@
   --shadow: 0 10px 30px rgba(8, 12, 20, 0.35), 0 2px 6px rgba(8, 12, 20, 0.25);
   --shadow-sm: 0 6px 14px rgba(8, 12, 20, 0.25);
   /* マットに置いた紙の札の影（下の縁の厚み＋落ちる影） */
-  --shadow-card: 0 3px 0 rgba(8, 20, 18, 0.35), 0 12px 26px rgba(6, 18, 16, 0.38);
+  --shadow-card: 0 3px 0 rgba(8, 20, 24, 0.4), 0 9px 24px rgba(6, 18, 18, 0.29);
+
+  /* 行き先の札。見出しと矢印は紙、機体は印刷した対戦ポスターと設計図の上に置く。 */
+  --poster-a: #126962;
+  --poster-b: #9d403a;
+  --poster-cool: #2b5180;
+  --poster-blue: #162f4a;
+  --poster-purple: #564782;
+  --poster-plum: #302c54;
+  --ink-deep: #111d2a;
+  --screen-edge: rgba(6, 18, 24, 0.36);
+  --foil: rgba(255, 255, 255, 0.12);
+  --shade-ink: rgba(9, 21, 36, 0.42);
+  --shadow-lift: 0 5px 0 var(--screen-edge), 0 16px 26px var(--shade-ink);
+  --shadow-figure: drop-shadow(0 6px 1px var(--screen-edge)) drop-shadow(0 10px 9px var(--shade-ink));
+  --button-face: linear-gradient(var(--sheen), transparent 60%);
+  --ring-focus: var(--glow);
+  --control-h: 36px;
+  --control-small: 30px;
+  --focus-offset: 3px;
+  --line-tight: 1.2;
+  --line-text: 1.5;
+  --checker: conic-gradient(var(--foil) 25%, transparent 0 50%, var(--foil) 0 75%, transparent 0) 0 0 / 20px 20px;
+  --halftone: radial-gradient(circle, var(--foil) 1px, transparent 1.45px) 0 0 / 7px 7px;
 
   /* ---------- 文字 ---------- */
   --font: 'M PLUS Rounded 1c', system-ui, 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', sans-serif;
@@ -202,6 +225,7 @@
 .stc,
 .stpromo,
 .on-paper {
+  --ring-focus: #095554;
   --fg: var(--ink);
   --on-fg: var(--card);
   --muted: rgba(27, 31, 46, 0.68);

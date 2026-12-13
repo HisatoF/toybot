@@ -4,12 +4,15 @@
  */
 import type { BattleEvent, Build } from '@toybot/types';
 import type { FrameRecord } from '@toybot/types';
-import { machineRow, readMachine, readMachines } from '@toybot/record';
-import type { BattleView } from '@toybot/render';
+import { machineRow, readMachine, readMachines, type MachineSnapshot } from '@toybot/record';
+import { FPS, FX_COLOR, specialFxOf, type BattleView } from '@toybot/render';
 import { actionName, npcName, t } from './i18n';
 import { gearRow, showCooldowns, type GearIcon } from './hud-gear';
+import { DamageLabels } from './hud-damage';
+import { placeHeads, topBand, type Head } from './hud-layout';
+import { motionReduced } from './settings';
 import { specialName } from './special-text';
-import { momentAt, momentsOf, type Moment } from './moments';
+import { momentAt, MomentTrack } from './moments';
 
 export interface HudMatch {
   /** マシンの番号の順（1 対 1 は 2 台。チーム戦は 4 台で、2 = A の相棒、3 = B の相棒） */
@@ -40,6 +43,7 @@ type Ev = BattleEvent & {
   rd?: boolean;
   ar?: boolean;
   special?: string;
+  spEnd?: string;
   /** 特殊チップの副が効き始めた */
   sub?: boolean;
   /** 合図なしの付き直し（効いている間の絵のためだけの記録） */
@@ -62,15 +66,30 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
   return e;
 };
 
-/** 行動名を出す長さ（試合の 30 フレーム = 1 秒）と、終わりに薄れていく長さ */
 /** 副の特殊チップの合図を、主の合図より下げて出す量（px）。主の文字 1 行ぶん */
 const SUB_POP_DROP = 24;
+
+/** 発動名は効果の演出と同じ色。終了・無言の更新は回避の判定に渡さず、ほかの出来事だけ通常の表示に回す。 */
+export function specialPop(ev: Pick<Ev, 'special' | 'spEnd' | 'quiet' | 'sub'>) {
+  if (ev.spEnd !== undefined || (ev.special && ev.quiet)) return 'skip';
+  if (!ev.special) return;
+  const name = specialName(ev.special);
+  return {
+    text: ev.sub ? name : `${name}！`,
+    color: FX_COLOR[specialFxOf(ev.special)],
+    size: ev.sub ? 15 : 22,
+    // 主と同時に効き始めても文字が重ならないよう、副は一段下に出す
+    dy: ev.sub ? SUB_POP_DROP : 0,
+  };
+}
+
 /** 読みの流れの文字の合図（読み勝ち → 撃ち返し → 読みクリティカル）。デザインの見本も同じ表から描く */
 export const READ_POPS = {
   readWin: { color: '#9B8CFF', size: 22 },
   counterPop: { color: '#B9A8FF', size: 17 },
   readCritPop: { color: '#B9A8FF', size: 20 },
 } as const;
+/** 行動名を出す長さと終わりに薄れていく長さ（記録のフレーム数）。 */
 const TAG_FRAMES = 18;
 const TAG_FADE = 5;
 
@@ -83,62 +102,13 @@ interface Over {
   num: HTMLElement;
 }
 
-/** 頭上の札が重ならないように、近い札を上へずらす（画面の上にある順に見る） */
-export function unstack(at: { x: number; y: number }[], w = 140, h = 44): void {
-  const order = at.map((_, k) => k).sort((p, q) => at[q].y - at[p].y);
-  for (let n = 1; n < order.length; n++) {
-    const me = at[order[n]];
-    for (let j = 0; j < n; j++) {
-      const o = at[order[j]];
-      if (Math.abs(me.x - o.x) < w && Math.abs(me.y - o.y) < h) me.y = o.y - h;
-    }
-  }
-}
-
-/** 上の端の名札・時間が占める四角（#hud の中の座標。b は下の端） */
-export interface Band {
-  l: number;
-  r: number;
-  b: number;
-}
-
-/**
- * 頭上の札が上の端の名札・時間の下に潜らないよう、重なるときは帯の下まで下げる（hisato: 時間よりHPが前に出ている）。
- * y は札の下の端（札は translate(-50%, -100%) で置く）。横に重ならない帯は見ない
- */
-export function belowBand(x: number, y: number, w: number, h: number, bands: readonly Band[]): number {
-  for (const z of bands) if (x - w / 2 < z.r && x + w / 2 > z.l && y - h < z.b) y = z.b + h;
-  return y;
-}
-
-/** 行動名の札の高さ（頭上の札の上に出るぶん。すき間こみ） */
-const TAG_H = 32;
-/** 時計をよけるときに見る札の横幅（いちばん長い行動名の札こみ） */
-const CLOCK_W = 320;
-
-/**
- * 残り時間の時計（上の真ん中）に重なる札は、時計の下へずらす（時計が読めなくならないように）。
- * clock = 時計の左・右・下の端。札は (x, y) が下の辺の真ん中。w は、行動名の札こみの横幅で渡す。
- * 行動名が時計に重なる高さの札には true を返す（行動名を札の下に出す）。2 台とも時計の下なら、縦に並べる
- */
-export function clearClock(
-  at: { x: number; y: number }[],
-  clock: { l: number; r: number; b: number },
-  w = 140,
-  h = 44,
-): boolean[] {
-  const moved = at.map(() => false);
-  // 札（と、その上の行動名）の上の端が、ここより上なら避ける（画面の上にある札から順に見る）
-  let floor = clock.b + 6;
-  for (const k of at.map((_, n) => n).sort((p, q) => at[p].y - at[q].y)) {
-    const p = at[k];
-    if (p.x + w / 2 > clock.l && p.x - w / 2 < clock.r && p.y - h - TAG_H < floor) {
-      p.y = Math.max(p.y, floor + h);
-      floor = p.y;
-      moved[k] = true;
-    }
-  }
-  return moved;
+/** 自分のチーム戦では自機が倒れたら相棒の狙いを示す。耐久の強調は手動の指定を優先する。 */
+export function hudFocus(snaps: readonly Pick<MachineSnapshot, 'hp' | 'target'>[], mine: boolean, selected?: number) {
+  if (!mine || snaps.length <= 2) return { focus: selected ?? (mine ? 0 : -1), aimed: undefined };
+  const active = snaps[0].hp > 0 ? 0 : snaps[2].hp > 0 ? 2 : -1;
+  const target = snaps[active]?.target;
+  const aimed = target !== undefined && target & 1 && snaps[target]?.hp > 0 ? target : undefined;
+  return { focus: selected ?? active, aimed };
 }
 
 export class Hud {
@@ -151,19 +121,19 @@ export class Hud {
     mate: HTMLElement;
     mgear: HTMLElement;
   }[] = [];
-  /** 頭上の耐久の札の位置（下の辺の真ん中と、幅の半分）。ダメージの数字が札に重ならないように使う */
-  private overAt: { x: number; y: number; hw: number }[] = [];
   private overs: Over[] = [];
   /** 名札の装備のアイコン（再使用待ちを出す先。hud-gear.ts） */
   private gears: GearIcon[] = [];
   private timer: HTMLElement;
   /** 実況の札（先制・逆転・追い上げ・あとわずか）と、その試合の山場の一覧 */
   private telop: HTMLElement;
-  private moments: { frames: unknown; list: Moment[] } | null = null;
+  private moments!: MomentTrack;
   private popPool: HTMLElement[] = [];
+  private damage = new DamageLabels();
   private m: HudMatch | null = null;
   /** 大きく見せる1台（自分のマシンなど）。無ければ全員同じ大きさ */
   private focus = -1;
+  private selected?: number;
 
   constructor(
     private root: HTMLElement,
@@ -191,20 +161,36 @@ export class Hud {
       this.overs.push({ box, tag, ghost, bar: el('', track, 'i'), num: el('onum', g) });
     }
     this.timer = el('timer', root);
+    this.timer.setAttribute('role', 'timer');
     this.telop = el('telop', root);
     this.telop.hidden = true;
   }
 
   load(m: HudMatch): void {
     this.m = m;
+    this.moments = new MomentTrack(m.maxHp);
     this.root.classList.toggle('team', m.builds.length > 2);
-    this.overs.forEach((o, k) => (o.box.hidden = k >= m.builds.length));
-    this.setFocus(m.mine ? 0 : -1);
+    this.overs.forEach((o, k) => {
+      o.box.hidden = k >= m.builds.length;
+      if (!o.box.hidden) {
+        o.num.setAttribute('role', 'meter');
+        o.num.setAttribute('aria-valuemin', '0');
+        o.num.setAttribute('aria-valuemax', String(Math.ceil(m.maxHp[k])));
+      }
+    });
+    this.selected = undefined;
+    this.showFocus(m.mine ? 0 : -1);
     this.relabel();
   }
 
   /** 注目の1台を大きく見せる（-1 で無し）。全員分の頭上ゲージはそのまま出す */
   setFocus(k: number): void {
+    this.selected = k;
+    this.showFocus(k);
+  }
+
+  private showFocus(k: number): void {
+    if (k === this.focus) return;
     this.focus = k;
     this.overs.forEach((o, n) => o.box.classList.toggle('focus', n === k));
   }
@@ -220,12 +206,14 @@ export class Hud {
     const m = this.m;
     if (!m) return;
     const team = m.builds.length > 2;
+    this.timer.setAttribute('aria-label', t('hudRemaining'));
     this.gears = [];
     m.builds.forEach((b, k) => {
       const p = this.plates[k & 1],
         name = (k === 0 && m.mine) || (k === 2 && m.mateMine) ? b.name : npcName(b.name);
       // チーム戦は、頭上の札にも名前を出す（同じ色の 2 台を見分ける）
-      (this.overs[k].box.firstElementChild as HTMLElement).textContent = team ? name : '';
+      this.overs[k].box.firstElementChild!.textContent = team ? name : '';
+      this.overs[k].num.setAttribute('aria-label', name + ' · ' + t('hp'));
       if (k < 2) {
         p.name.textContent = name;
         p.mate.hidden = p.mgear.hidden = !team;
@@ -252,27 +240,37 @@ export class Hud {
     return TAG_FRAMES;
   }
 
-  /** 上の端の名札と時間の四角（少し隙間を足す） */
-  private bands(): Band[] {
-    const base = this.root.getBoundingClientRect();
-    return [this.timer, ...this.plates.map((p) => p.box)].map((e) => {
-      const r = e.getBoundingClientRect();
-      return { l: r.left - base.left, r: r.right - base.left, b: r.bottom - base.top + 6 };
+  /** DOM への書き込みと実寸の計測をまとめる。先に全員分を測り、後の台の行動名も避ける。 */
+  private layout(view: BattleView, count: number): number {
+    const width = this.root.clientWidth,
+      height = this.root.clientHeight;
+    const bands = [topBand(this.timer, true), ...this.plates.map((p) => topBand(p.box))];
+    if (!this.telop.hidden) bands.push(topBand(this.telop, true));
+    const at: Head[] = this.overs.slice(0, count).map(({ box, tag }, k) => ({
+      ...view.overhead(k),
+      hw: box.offsetWidth / 2,
+      h: box.offsetHeight,
+      tagWidth: tag.offsetWidth,
+      tagHeight: tag.offsetHeight,
+    }));
+    this.damage.begin(placeHeads(at, bands, width, height), height);
+    at.forEach((p, k) => {
+      const { box, tag } = this.overs[k];
+      box.style.left = p.x + 'px';
+      box.style.top = p.y + 'px';
+      if (p.tag) {
+        tag.style.left = p.tag.l - p.x + p.hw + 'px';
+        tag.style.top = p.tag.t - p.y + p.h + 'px';
+      }
     });
+    return width;
   }
 
   /** 実況の札: 記録の耐久の動きから拾った山場を、起きてから 1.6 秒だけ時計の下に出す（再生位置から決まる） */
   private showMoment(frames: readonly FrameRecord[], i: number, post: number): void {
     const m = this.m!,
       team = m.builds.length > 2;
-    if (this.moments?.frames !== frames) {
-      // チーム戦は、チームの耐久の合計で山場を拾う
-      const sum = (f: FrameRecord, s: number) =>
-        (machineRow(f, s)[2] as number) + (team ? (machineRow(f, s + 2)[2] as number) : 0);
-      const hp = frames.map((f) => [sum(f, 0), sum(f, 1)] as const);
-      const max = [0, 1].map((s) => m.maxHp[s] + (team ? m.maxHp[s + 2] : 0)) as [number, number];
-      this.moments = { frames, list: momentsOf(hp, max) };
-    }
+    this.moments.extend(frames);
     const hit = post === 0 ? momentAt(this.moments.list, i) : null;
     this.telop.hidden = !hit;
     if (!hit) return;
@@ -286,7 +284,8 @@ export class Hud {
     // 出るときに少し弾み、終わりに薄れる
     const a = hit.age;
     this.telop.style.opacity = String(Math.min(1, a * 8, (1 - a) * 4));
-    this.telop.style.transform = `translateX(-50%) scale(${(1 + 0.25 * Math.max(0, 1 - a * 6)).toFixed(3)})`;
+    const lift = motionReduced() ? 0 : Math.max(0, 1 - a * 6) * 5;
+    this.telop.style.transform = `translate(-50%, -${lift}px)`;
   }
 
   update(view: BattleView, frames: readonly FrameRecord[], pos: number, post: number): void {
@@ -295,17 +294,10 @@ export class Hud {
     const i = Math.max(0, Math.min(frames.length - 1, Math.floor(pos)));
     const f = frames[i];
     const snaps = readMachines(f);
-    const at = snaps.map((s) => view.project(s.x, s.y, 70 + s.height * 60));
-    unstack(at);
-    const bands = this.bands();
-    // 時計は left: 50% から左へ半分ずらして置いてある（offsetLeft は、ずらす前の左の端）
-    const tm = this.timer,
-      tl = tm.offsetLeft - tm.offsetWidth / 2;
-    // 横幅は、いちばん長い行動名の札に合わせて広めに見る
-    const under = clearClock(at, { l: tl, r: tl + tm.offsetWidth, b: tm.offsetTop + tm.offsetHeight }, CLOCK_W);
+    const { focus, aimed } = hudFocus(snaps, !!m.mine, this.selected);
+    this.showFocus(focus);
     const before = frames[Math.max(0, i - 14)];
     const prev = readMachines(before);
-    this.overAt = at.map((p, k) => ({ x: p.x, y: p.y, hw: k === this.focus ? 108 : 82 }));
     snaps.forEach((s, k) => {
       const o = this.overs[k];
       const hp = Math.max(0, s.hp),
@@ -313,34 +305,29 @@ export class Hud {
       o.bar.style.width = `${100 * ratio}%`;
       o.ghost.style.width = `${(100 * Math.max(hp, prev[k].hp)) / m.maxHp[k]}%`;
       // 倒れたマシンは、数字の代わりにバッテン。上の名札の名前と装備にも付ける（ADR-197）
-      o.num.textContent = hp > 0 ? String(Math.ceil(hp)) : '';
+      const points = String(Math.ceil(hp));
+      if (o.num.getAttribute('aria-valuenow') !== points) {
+        o.num.textContent = hp > 0 ? points : '';
+        o.num.setAttribute('aria-valuenow', points);
+      }
       o.box.classList.toggle('low', ratio > 0 && ratio < 0.3);
       o.box.classList.toggle('down', hp <= 0);
-      // チーム戦: 自分のマシンがいま狙っている敵に、的のアイコンを付ける（狙いの札の働きが見える、ADR-201）
-      o.box.classList.toggle(
-        'aimed',
-        !!m.mine && snaps.length > 2 && snaps[0].hp > 0 && hp > 0 && snaps[0].target === k,
-      );
+      o.box.classList.toggle('aimed', aimed === k);
       const pl = this.plates[k & 1];
       (k < 2 ? pl.name : pl.mate).classList.toggle('down', hp <= 0);
       (k < 2 ? pl.gear : pl.mgear).classList.toggle('down', hp <= 0);
-      o.box.classList.toggle('under', under[k]);
       // 注目の1台は手前に重ねる
       o.box.style.zIndex = k === this.focus ? '2' : '1';
       // 行動名は作戦が切り替わったときだけ短く出す（hisato: 0.6秒くらい）
       const label = this.label(s);
       const age = this.sinceChange(frames, i, k, label);
-      const show = post === 0 && age < TAG_FRAMES;
+      const show = hp > 0 && post === 0 && age < TAG_FRAMES;
       o.tag.hidden = !show;
       if (show) {
         o.tag.textContent = label;
         o.tag.classList.toggle('wind', s.windingUp);
         o.tag.style.opacity = String(Math.min(1, (TAG_FRAMES - age) / TAG_FADE));
       }
-      // 行動名の出し入れで札の高さが変わるので、置き場所は中身を決めた後に決める
-      const y = belowBand(at[k].x, at[k].y, o.box.offsetWidth, o.box.offsetHeight, bands);
-      o.box.style.left = `${at[k].x}px`;
-      o.box.style.top = `${y}px`;
     });
     showCooldowns(
       this.gears,
@@ -349,14 +336,22 @@ export class Hud {
       snaps.map((s) => s.hp > 0),
     );
     this.showMoment(frames, i, post);
-    const sec = Math.max(0, 60 - i / 30);
-    this.timer.textContent = sec.toFixed(0);
+    const sec = Math.max(0, 60 - i / FPS);
+    const seconds = String(Math.ceil(sec));
+    if (this.timer.textContent !== seconds) {
+      this.timer.textContent = seconds;
+      this.timer.style.setProperty('--left', (Number(seconds) / 60) * 100 + '%');
+    }
     this.timer.classList.toggle('hurry', sec <= 10 && post === 0);
 
     // 命中の数字・読み勝ちなど（最近 36 フレーム）
     let used = 0;
-    for (const { e, age } of view.eventsAround(i, 36)) {
+    const screen = this.layout(view, snaps.length);
+    const calm = motionReduced();
+    for (const { e, age } of view.eventsAround(pos + post * FPS, 36)) {
       const ev = e as Ev;
+      const chip = specialPop(ev);
+      if (chip === 'skip') continue;
       let text = '',
         color = '#F3F1EA',
         size = 16,
@@ -392,16 +387,10 @@ export class Hud {
         color = '#FF8A5C';
         size = 26;
         life = 1;
-      } else if (ev.special && ev.quiet) continue;
-      else if (ev.special) {
+      } else if (chip) {
         // 特殊チップが効き始めた: 付けたマシンの上に名前を出す
         const me = snaps[ev.from];
-        // 副（もう 1 つの効き目）は、名前だけを小さく控えめに
-        text = ev.sub ? specialName(ev.special) : `${specialName(ev.special)}！`;
-        color = '#FFC845';
-        size = ev.sub ? 15 : 22;
-        // 主と同じ瞬間に効き始めても文字が重ならないよう、副は一段下に出す
-        if (ev.sub) dy = SUB_POP_DROP;
+        ({ text, color, size, dy } = chip);
         life = 1;
         px = me.x;
         py = me.y;
@@ -440,17 +429,12 @@ export class Hud {
       p.textContent = text;
       p.style.color = color;
       p.style.fontSize = `${size}px`;
-      const left = at.x + 14;
-      let top = at.y - k * 30 + dy;
-      // 頭上の耐久の札に重なるなら、札の下へ出す（数字で耐久が読めなくならないように）
-      const ph = size * 1.3;
-      for (const o of this.overAt)
-        if (Math.abs(left - o.x) < o.hw + 26 && top > o.y - 38 && top - ph < o.y + 2) top = o.y + ph + 4;
-      p.style.left = `${left}px`;
-      p.style.top = `${top}px`;
+      const { x, y } = this.damage.place(at.x + 14, at.y - k * 30 + dy, text, size, screen);
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
       p.style.opacity = String(Math.min(1, (1 - k) * 1.6));
       // ぽんと大きく出てから落ち着く
-      const sc = k < 0.1 ? 0.5 + (k / 0.1) * 0.8 : Math.max(1, 1.3 - (k - 0.1) * 2);
+      const sc = calm ? 1 : k < 0.1 ? 0.5 + (k / 0.1) * 0.8 : Math.max(1, 1.3 - (k - 0.1) * 2);
       p.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(3)})`;
       p.classList.toggle('big', size >= 20);
     }

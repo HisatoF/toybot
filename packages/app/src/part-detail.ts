@@ -45,6 +45,8 @@ export interface Entry {
   /** sheet: 詳しくの札に出すとき（癖の欄・特徴の欄と重なる札は省く） */
   tags: (sheet?: boolean) => HTMLElement[];
   warn: string | null;
+  /** 注意がある場合、重量超過は出られず、出力不足は鈍るだけ（ADR-184）。 */
+  strain?: boolean;
   patch: Partial<Build>;
   loot?: Loot;
   /** 武装の品か（癖の欄を出す。癖なしの品も同じ大きさの空きの欄にして札の大きさを揃える） */
@@ -62,6 +64,7 @@ export function detailSheet(
   e: Entry,
   close: () => void,
   fav: { on: boolean; toggle: () => void } | null = null,
+  equipped?: Entry,
 ): HTMLElement {
   const box = h('div', 'psheet' + (e.on ? ' on' : ''));
   box.setAttribute('role', 'dialog');
@@ -71,6 +74,8 @@ export function detailSheet(
   const ic = h('span', 'picon');
   ic.innerHTML = partIcon(e.icon, 36);
   const nm = h('div', 'sname');
+  const prior = !e.on ? equipped : undefined;
+  if (prior) nm.append(h('small', 'sfrom', `${t('equipped')}　${prior.title}`));
   nm.append(h('b', '', e.title));
   const tags = e.tags(true);
   if (e.on) tags.unshift(h('span', 'ptag worn', `✓ ${t('equipped')}`));
@@ -97,9 +102,13 @@ export function detailSheet(
   const body = h('div', 'sbody');
   // 数値: 大きな数字と棒
   const grid = h('div', 'sgrid');
-  for (const n of e.nums) grid.append(tile(n));
-  for (const n of e.cost) grid.append(tile(n, e.warn ? 'bad' : 'cost'));
+  for (const n of e.nums) grid.append(tile(n, prior?.nums));
+  for (const n of e.cost) {
+    const marked = e.warn && n.k === (e.strain ? 'output' : 'weight');
+    grid.append(tile(n, prior?.cost, marked ? (e.strain ? 'strain' : 'bad') : 'cost'));
+  }
   if (grid.childElementCount) body.append(grid);
+  if (e.warn) body.append(h('p', e.strain ? 'swarn strain' : 'swarn', `⚠ ${e.warn}`));
   // 挙動のタグと、作戦を組むときの手がかり（ADR-206）。数値のすぐ下（開いてすぐ読める所）に置く
   const traits = traitPanel(e.traits);
   if (traits) body.append(traits);
@@ -118,7 +127,6 @@ export function detailSheet(
   }
   if (e.arm) body.append(quirkPanel(e.loot, g.build));
 
-  if (e.warn) body.append(h('p', 'swarn', `⚠ ${e.warn}`));
   const text = h('div', 'stext');
   for (const l of e.lines) if (l) text.append(h('p', '', l));
   if (text.childElementCount) body.append(text);
@@ -155,11 +163,14 @@ export function detailSheet(
   return box;
 }
 
-function tile(n: Num, cls = ''): HTMLElement {
+function tile(n: Num, before?: Num[], cls = ''): HTMLElement {
   const c = h('div', 'stile' + (cls ? ' ' + cls : '') + (n.vs === 1 ? ' up' : n.vs === -1 ? ' down' : ''));
   const label = h('small', '');
   label.append(keyLabel(n.k, t(n.k)));
-  c.append(label, h('b', '', n.txt));
+  const old = before?.find((x) => x.k === n.k);
+  const value = h('b', '', n.txt);
+  if (old && old.txt !== n.txt) c.append(label, h('span', 'swas', old.txt + ' →'), value);
+  else c.append(label, value);
   if (n.bar !== undefined) {
     const bar = h('i', 'bar');
     bar.style.setProperty('--w', String(Math.max(0.08, Math.min(1, n.bar))));

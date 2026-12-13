@@ -1,5 +1,94 @@
 import { describe, expect, it } from 'vitest';
-import { belowBand, clearClock, unstack } from './hud';
+import { FX_COLOR, SPECIAL_LOOKS } from '@toybot/render';
+import { hudFocus, specialPop } from './hud';
+import { belowBand, clearClock, tagSide, unstack, placeHeads, type Head } from './hud-layout';
+import { DamageLabels } from './hud-damage';
+import { elapsed, playAction } from './hud-playback';
+import { specialName } from './special-text';
+
+it('再生バーの先頭と途中はコマの時刻、末尾ではリザルトと同じ決着時刻になる', () => {
+  const end = 607,
+    seconds = 608 / 30;
+  expect(elapsed(0, end, seconds)).toBe(0);
+  expect(elapsed(60, end, seconds)).toBe(2);
+  expect(elapsed(end, end, seconds).toFixed(1)).toBe('20.3');
+  expect(elapsed(1799, 1799, 60)).toBe(60);
+});
+
+describe('チーム戦で強調する耐久と狙い', () => {
+  const team = (me: number, mate: number) => [{ hp: me, target: 1 }, { hp: 90 }, { hp: mate, target: 3 }, { hp: 80 }];
+
+  it('自機の撃破から相棒に引き継ぎ、全滅で消え、巻き戻すとそのコマの状態に戻る', () => {
+    expect(hudFocus(team(100, 50), true)).toEqual({ focus: 0, aimed: 1 });
+    expect(hudFocus(team(0, 50), true)).toEqual({ focus: 2, aimed: 3 });
+    expect(hudFocus(team(0, 0), true)).toEqual({ focus: -1, aimed: undefined });
+    expect(hudFocus(team(1, 0), true)).toEqual({ focus: 0, aimed: 1 });
+  });
+
+  it('倒れた敵や古い記録で狙い先がないときは的を消す', () => {
+    const snaps = team(0, 50);
+    snaps[3].hp = 0;
+    expect(hudFocus(snaps, true)).toEqual({ focus: 2, aimed: undefined });
+    expect(
+      hudFocus(
+        team(0, 50).map(({ hp }) => ({ hp })),
+        true,
+      ),
+    ).toEqual({ focus: 2, aimed: undefined });
+  });
+
+  it('観戦と1対1では引き継がず、手動で選んだ機体や強調なしを保つ', () => {
+    const snaps = team(0, 50);
+    expect(hudFocus(snaps, false)).toEqual({ focus: -1, aimed: undefined });
+    expect(hudFocus(snaps, false, 3)).toEqual({ focus: 3, aimed: undefined });
+    expect(hudFocus(snaps.slice(0, 2), true)).toEqual({ focus: 0, aimed: undefined });
+    expect(hudFocus(snaps, true, 1).focus).toBe(1);
+    expect(hudFocus(snaps, true, -1).focus).toBe(-1);
+  });
+});
+
+describe('特殊チップの発動名', () => {
+  it('主も副も効果の演出と同じ色。副は名前だけを一段下に小さく出す', () => {
+    for (const [special, { fx }] of Object.entries(SPECIAL_LOOKS)) {
+      const name = specialName(special);
+      const color = FX_COLOR[fx];
+      expect(specialPop({ special })).toEqual({ text: `${name}！`, color, size: 22, dy: 0 });
+      expect(specialPop({ special, sub: true })).toEqual({ text: name, color, size: 15, dy: 24 });
+    }
+  });
+
+  it('終了と合図なしの更新を回避に数えず、ほかの出来事は通常の処理に渡す', () => {
+    expect(specialPop({ spEnd: 'guts' })).toBe('skip');
+    expect(specialPop({ spEnd: 'brace', sub: true })).toBe('skip');
+    expect(specialPop({ special: 'guts', quiet: true })).toBe('skip');
+    expect(specialPop({})).toBeUndefined();
+  });
+});
+
+it('同じ所の連続命中は数字を左右に分け、画面端と巻き戻しでも位置が崩れない', () => {
+  const labels = new DamageLabels();
+  const row = (x: number) => {
+    labels.begin();
+    return [3, 4, 6].map((n) => labels.place(x, 80, '-' + n, 15, 700).x);
+  };
+  const first = row(200);
+  expect(first[1]).toBeLessThan(first[0]);
+  expect(first[2]).toBeGreaterThan(first[0]);
+  expect(labels.place(200, 180, '-4', 15, 700).x).toBe(200);
+  const edge = row(680);
+  expect(new Set(edge).size).toBe(3);
+  expect(Math.max(...edge)).toBeLessThan(685);
+  expect(row(200)).toEqual(first);
+});
+
+it('時計をよけた行動名は、名札とほかの耐久ゲージを避けて横に出す。狭いときは下へ戻す', () => {
+  const at = [{ x: 400, y: 115, hw: 80 }];
+  expect(tagSide(at, 0, 100, 900, [])).toBe('right');
+  at.push({ x: 560, y: 120, hw: 80 });
+  expect(tagSide(at, 0, 100, 900, [])).toBe('left');
+  expect(tagSide(at, 0, 100, 900, [{ l: 130, r: 265, b: 90 }])).toBe('');
+  expect(tagSide([{ x: 150, y: 110, hw: 80 }], 0, 110, 300, [])).toBe('');
+});
 
 describe('頭上の札の重なりよけ', () => {
   it('離れていれば動かさない', () => {
@@ -62,4 +151,60 @@ describe('時計との重なりよけ', () => {
     expect(clearClock(at, clock)).toEqual([false, false, false]);
     expect(at.map((p) => p.y)).toEqual([60, 200, 60]);
   });
+});
+
+describe('頭上の実寸とダメージ表示', () => {
+  it.each([0, 640, 1279])('4台が同時に上端の x=%i へ来ても名札・実況・ゲージ・行動名・連続命中が重ならない', (x) => {
+    const at: Head[] = Array.from({ length: 4 }, (_, k) => ({
+      x,
+      y: 20,
+      hw: k === 0 ? 100 : 75,
+      h: k === 0 ? 54 : 48,
+      tagWidth: k % 2 ? 280 : 125,
+      tagHeight: 28,
+    }));
+    const bands = [
+      { l: 590, r: 690, b: 62 },
+      { l: 16, r: 168, b: 126 },
+      { l: 1104, r: 1264, b: 126 },
+      { l: 510, r: 770, b: 113 },
+    ];
+    const boxes = placeHeads(at, bands, 1280, 660);
+    const labels = new DamageLabels();
+    labels.begin(boxes, 660);
+    for (const hit of ['読みクリティカル -35', '-4', '-7']) labels.place(x, 145, hit, 20, 1280);
+    expect(boxes).toHaveLength(bands.length + 4 + 4 + 3);
+    for (let i = bands.length; i < boxes.length; i++) {
+      const p = boxes[i];
+      expect(p.l).toBeGreaterThanOrEqual(0);
+      expect(p.r).toBeLessThanOrEqual(1280);
+      expect(p.t).toBeGreaterThanOrEqual(0);
+      expect(p.b).toBeLessThanOrEqual(660);
+      for (const q of boxes.slice(0, i)) expect(p.l >= q.r || p.r <= q.l || p.t >= q.b || p.b <= q.t).toBe(true);
+    }
+  });
+
+  it('札のない空き地ではマシンの上に留まり、行動名はゲージの上へ出す', () => {
+    const p: Head = { x: 200, y: 280, hw: 75, h: 26, tagWidth: 108, tagHeight: 28 };
+    placeHeads([p], [{ l: 590, r: 690, b: 62 }], 1280, 660);
+    expect([p.x, p.y]).toEqual([200, 280]);
+    expect(p.tag!.b).toBeLessThan(280 - 26);
+  });
+
+  it('下端に寄っても画面外に行動名や耐久を出さない', () => {
+    const p: Head = { x: 1278, y: 740, hw: 75, h: 26, tagWidth: 326, tagHeight: 28 };
+    const boxes = placeHeads([p], [{ l: 590, r: 690, b: 62 }], 1280, 660);
+    for (const b of boxes) {
+      expect(b.b).toBeLessThanOrEqual(660);
+      expect(b.r).toBeLessThanOrEqual(1280);
+    }
+  });
+});
+
+it('再生ボタンに、今押したときの動作を表示する', () => {
+  expect(playAction(true, false, true)).toBe('hudSkip');
+  expect(playAction(false, false, true)).toBe('pause');
+  expect(playAction(false, false, false)).toBe('play');
+  expect(playAction(false, true, true)).toBe('again');
+  expect(playAction(false, true, false)).toBe('again');
 });

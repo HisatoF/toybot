@@ -4,6 +4,18 @@
 export const PLAY = {
   // 試合の振り返り（結果の札）
   rvTitle: { ja: '振り返り', en: 'Review' },
+  rvTune: { ja: 'ガレージで見直す', en: 'Tune in the garage' },
+  rvDamageShare: { ja: '受けたダメージの {0}', en: '{0} of damage taken' },
+  rvShotShare: { ja: '撃った弾の {0}', en: '{0} of shots fired' },
+  rvTimeShare: { ja: '試合時間の {0}', en: '{0} of match time' },
+  rvUnused: { ja: '一度も選ばれなかった作戦', en: 'Tactic never used' },
+  rvActive: { ja: '試合の {0} で選ばれた作戦', en: 'Tactic active for {0} of the match' },
+  rvDetail: { ja: '詳しい内訳', en: 'Full breakdown' },
+  rvChipEdit: { ja: '作戦を選ぶと、そのチップを編集できます', en: 'Select a tactic to edit its chip' },
+  rvLast: { ja: '直前の試合', en: 'Last match' },
+  rvPractice: { ja: 'この相手と練習', en: 'Practice against this rival' },
+  rvPracticeNext: { ja: '次の相手と練習', en: 'Practice next rival' },
+  rvPreview: { ja: '賞金やリーグの進みは変わりません', en: 'No prizes or changes to league progress' },
   rvHurt: { ja: '何に削られたか', en: 'What hurt you' },
   rvChips: { ja: '作戦の働き（選ばれていた時間）', en: 'Your tactics (time active)' },
   rvIdle: { ja: '一度も当てはまらず', en: 'never matched' },
@@ -34,23 +46,33 @@ export const PLAY = {
   mChase: { ja: '追い上げ！', en: 'Closing in!' },
   mClutch: { ja: 'どちらもあとわずか！', en: 'Both on the brink!' },
   // はじめての案内（ホームの上の「次の一歩」）
+  hudSeek: { ja: '再生位置', en: 'Playback position' },
+  hudBack: { ja: '1秒戻す', en: 'Back 1 second' },
+  hudForward: { ja: '1秒進める', en: 'Forward 1 second' },
+  hudSkip: { ja: '演出を飛ばす', en: 'Skip intro' },
+  hudRemaining: { ja: '残り時間', en: 'Time left' },
+  garagePreview: { ja: '試着中', en: 'Preview' },
+  garageCompare: { ja: '比較中', en: 'Comparing' },
+  garagePractice: { ja: '練習試合', en: 'Practice' },
+  prepGarage: { ja: 'マシンを整備', en: 'Edit build' },
+  gotoTactics: { ja: '作戦を開く', en: 'Open tactics' },
   gdTitle: { ja: 'つぎの一歩', en: 'Next step' },
   gdFight: {
-    ja: 'まずは1試合。マシンは組んだ作戦どおりに、完全オートで戦います。挑戦して、作戦がどう働くか見てみましょう。',
-    en: 'Start with one match. Your machine fights fully automatically, exactly as your tactics say. Challenge someone and watch the plan work.',
+    ja: 'まずはリーグ戦へ。マシンが作戦どおりに戦う様子を見てみよう。',
+    en: 'Start with a League match. Watch your machine carry out its tactics automatically.',
   },
   gdManual: {
-    ja: '『自分で動かす』が開きました。設定で入れると、移動だけ自分で動かせます。勝敗を決めるのは作戦のままです。',
-    en: 'Driving is unlocked. Turn it on in Settings to steer movement only — tactics still decide the match.',
+    ja: '手動移動が使えるようになりました。設定でオンにすると、自分で移動できます。',
+    en: 'Driving unlocked. Turn it on in Settings to steer while your tactics handle the rest.',
   },
   gdToSettings: { ja: '設定へ', en: 'To Settings' },
   gdScout: {
-    ja: '次の相手を下見しましょう。リーグ戦の画面の「相手を見る」で、得意な距離と装備が分かります。',
-    en: 'Scout your next rival. "Scout" on the League screen shows their best range and loadout.',
+    ja: '次の相手を下見して、得意な距離と装備を確かめよう。',
+    en: 'Scout your next rival to see their range and equipment.',
   },
   gdRead: {
-    ja: '読みチップを使ってみましょう。ガレージの「作戦」で、相手の溜めを見て構える1枚を足せます。',
-    en: 'Try a read chip. In Garage > Tactics you can add one that guards when the rival winds up.',
+    ja: '作戦に読みチップを追加して、相手の溜めに備えよう。',
+    en: 'Add a read chip to your tactics to react when your rival winds up.',
   },
   gdShop: {
     ja: '賞金でパーツを買いましょう。店には今のリーグの品が並んでいます。',
@@ -69,6 +91,7 @@ export const PLAY = {
   mood2: { ja: '夜のあかり', en: 'Lamplight' },
   mood3: { ja: '決勝の舞台', en: 'Showtime' },
   // 練習試合（賞金・進みなし。作戦をすぐ確かめる）
+  practiceAgain: { ja: 'もう一度練習する', en: 'Practice again' },
   practiceBtn: { ja: '練習試合で試す', en: 'Try in practice' },
   practiceNote: {
     ja: '練習試合です。賞金とリーグの進みは変わりません',

@@ -58,7 +58,7 @@ export const MENU = {
     en: 'Watch league rivals fight each other for ideas.',
   },
   watchGo: { ja: '観戦する', en: 'Watch' },
-  rebuild: { ja: 'ガレージに戻る', en: 'Back to garage' },
+  rebuild: { ja: 'ガレージで組み直す', en: 'Tune in garage' },
   nextMatch: { ja: '次の試合', en: 'Next match' },
   toGarage: { ja: 'ガレージへ', en: 'Garage' },
 } as const;

@@ -26,11 +26,28 @@
 }
 #gname {
   position: absolute;
-  left: 24px;
-  top: 20px;
+  left: var(--sp-6);
+  top: var(--sp-4);
+  max-width: calc(100% - 210px);
   pointer-events: none;
+  padding-left: var(--sp-3);
+  border-left: 5px solid var(--a);
+}
+#garageScr #gmach {
+  top: 78px;
+}
+#garageScr .machbtn {
+  background: var(--panel-solid);
+  border: 1px solid var(--fill-4);
+  box-shadow: var(--shadow-sm);
+}
+#garageScr .machbtn:hover {
+  background: var(--surface);
 }
 #gname .big {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--fs-5xl);
   font-weight: 900;
   letter-spacing: 0.02em;
@@ -41,8 +58,20 @@
   right: 18px;
   top: 24px;
   font-size: var(--fs-xs);
-  opacity: 0.72;
+  color: var(--fg);
+  background: var(--panel);
+  padding: 6px var(--sp-3);
+  border-radius: var(--r-pill);
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
   pointer-events: none;
+}
+#ghint::before {
+  content: '↻';
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: var(--a);
 }
 #gstats {
   position: absolute;
@@ -51,22 +80,28 @@
   bottom: 18px;
   display: grid;
   /* 左に耐久・速さ、右に重量と出力を縦2段。使える行動と注意は下に全幅で置く（行動が多くても棒の位置が動かない） */
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(195px, 42%) minmax(0, 1fr);
   grid-template-areas:
     'nums weight'
     'nums output'
     'acts acts'
     'warn warn';
-  gap: 8px 20px;
+  gap: 6px var(--sp-4);
   align-items: center;
+  border: 1px solid var(--sheen);
   background: var(--panel);
   border-radius: var(--r-lg);
   padding: 12px 16px;
 }
 #gstats .nums {
   grid-area: nums;
-  display: flex;
-  gap: 18px;
+  display: grid;
+  align-self: stretch;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  background: var(--fill-1);
+  border-radius: var(--r-md);
+  padding-block: var(--sp-1);
 }
 #gstats .m-weight {
   grid-area: weight;
@@ -79,7 +114,11 @@
   flex-direction: column;
   align-items: center;
 }
+#gstats .num + .num {
+  border-left: 1px solid var(--edge);
+}
 #gstats .num b {
+  line-height: 1.15;
   font-size: var(--fs-4xl);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -88,7 +127,8 @@
 #gstats .num > span:not(.delta),
 #gstats .k {
   font-size: var(--fs-sm);
-  opacity: 0.72;
+  color: var(--muted);
+  font-weight: 800;
 }
 /* 重量・出力: 見出しと数字を左右に、その下に太めの棒 */
 .meter {
@@ -110,10 +150,21 @@
 }
 .meter .track {
   grid-column: span 2;
-  height: 10px;
+  position: relative;
+  height: 8px;
   border-radius: var(--r-xs);
   background: var(--fill-3);
   overflow: hidden;
+}
+.meter .v .from {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.meter .track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), var(--surface) calc(10% - 1px) 10%);
 }
 .meter .track i {
   display: block;
@@ -138,6 +189,9 @@
 }
 #gstats .acts {
   grid-area: acts;
+  padding-top: var(--sp-2);
+  margin-top: var(--sp-1);
+  border-top: 1px dashed var(--fill-4);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -200,6 +254,25 @@ button.pill.on {
   flex-direction: column;
   background: var(--surface);
   border-left: 1px solid var(--fill-1);
+}
+#garageScr:not(.shopping) #gtabs {
+  background: var(--fill-2);
+  border-radius: var(--r-md);
+  gap: var(--sp-1);
+}
+#garageScr:not(.shopping) #gtabs button {
+  min-height: 38px;
+  border-radius: var(--r-sm);
+}
+#garageScr:not(.shopping) #gtabs button.on {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow:
+    inset 0 -3px var(--a),
+    0 2px var(--fill-3);
+}
+#garageScr:not(.shopping) #gtabs button.on svg {
+  color: var(--a);
 }
 .tabs {
   display: flex;
@@ -412,12 +485,103 @@ input.name {
   opacity: 0.72;
   line-height: 1.5;
 }
-.gfoot {
+#garageScr .gfoot {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
   background: var(--ink);
+  flex: none;
+}
+.gfoot .secondary {
+  min-height: 52px;
+  justify-content: center;
+}
+#fightBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+  min-height: 54px;
+  padding-inline: var(--sp-5);
+}
+.gfoot .gpractice {
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+#gopp .gscout {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  cursor: pointer;
+  min-width: 0;
+  margin: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  text-align: left;
+  color: var(--fg);
+  font: inherit;
+  gap: var(--sp-2);
+  border: 1px solid var(--fill-3);
+  background: var(--fill-1);
+}
+#gopp .gscout:hover,
+#gopp .gscout.on {
+  border-color: var(--a);
+  background: var(--fill-3);
+}
+.gportrait:has(img) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  background: radial-gradient(ellipse, var(--fill-4), var(--fill-1));
+  border-radius: var(--r-sm);
+  border-bottom: 3px solid var(--b);
+}
+.gportrait img {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+#gopp .gbrief {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: center;
+}
+#gopp .gbrief small {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--a);
+}
+#gopp .gbrief small::after {
+  content: ' ›';
+}
+#gopp .gbrief .grival,
+#gopp .k > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#gopp .k > .dots {
+  flex: none;
+}
+#gopp .scout {
+  max-height: calc(100vh - 240px);
+  overflow: auto;
+}
+#gopp .scout .group {
+  margin-top: var(--sp-1);
+}
+#gopp .scout .scnums {
+  gap: var(--sp-3);
+}
+#gopp .k {
+  flex-basis: 100%;
+  min-width: 0;
 }
 #gopp {
   flex: 1;
@@ -425,12 +589,12 @@ input.name {
   flex-direction: column;
   min-width: 0;
 }
-#gopp .k,
-#gopp .sub {
+#gopp .k {
   font-size: var(--fs-xs);
-  opacity: 0.65;
+  color: var(--muted);
+  font-weight: 700;
 }
-#gopp b {
+#gopp .grival {
   font-size: var(--fs-xl);
 }
 .primary {
@@ -453,10 +617,6 @@ input.name {
   opacity: 0.4;
   cursor: not-allowed;
 }
-button:focus-visible {
-  outline: 3px solid var(--glow);
-  outline-offset: 2px;
-}
 
 /* 先読み（触れた候補の増減）と、できない理由（ADR-102） */
 .delta {
@@ -478,7 +638,38 @@ button:focus-visible {
   background: rgba(255, 122, 107, 0.14);
 }
 #gstats.previewing {
-  box-shadow: 0 0 0 2px rgba(255, 200, 69, 0.55);
+  box-shadow:
+    0 0 0 2px var(--a),
+    var(--shadow-card);
+}
+#gstats.previewing::before {
+  display: none;
+}
+#gstats .gcompare {
+  position: absolute;
+  bottom: 100%;
+  left: var(--sp-3);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: calc(100% - var(--sp-8));
+  padding: 5px var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--a);
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  pointer-events: none;
+}
+.gcompare b {
+  flex: none;
+}
+.gcompare span {
+  padding-left: var(--sp-2);
+  border-left: 1px solid var(--fill-5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pill.new {
   background: rgba(127, 224, 176, 0.3);
@@ -523,6 +714,52 @@ button:focus-visible {
   font-size: var(--fs-xs);
   font-weight: 800;
   margin-top: 2px;
+}
+.glast:not([hidden]),
+.glast-info {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.glast {
+  margin-right: var(--sp-5);
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+.glast-info {
+  border-left: 3px solid var(--b);
+  padding-left: var(--sp-3);
+}
+.glast-info small,
+.glast-info span {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.glast-info b {
+  max-width: 11em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grehearse {
+  border: 1px solid var(--a);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--a) 12%, transparent);
+  color: var(--a);
+  padding: var(--sp-2) var(--sp-3);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  min-height: var(--control-h);
+}
+.grehearse:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--a);
+}
+.grehearse:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 #gmoney {
   margin-left: auto;

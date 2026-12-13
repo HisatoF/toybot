@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
-import { momentAt, momentsOf } from './moments';
+import type { FrameRecord } from '@toybot/types';
+import { momentAt, momentsOf, MomentTrack } from './moments';
 
 /** 耐久の動きを手で作る（1秒 = 30 フレーム）。[秒, A, B] の点を直線でつなぐ */
 function track(points: [number, number, number][]): [number, number][] {
@@ -74,4 +75,49 @@ describe('試合の山場', () => {
     expect(ms.length).toBeGreaterThan(0);
     for (let k = 1; k < ms.length; k++) expect(ms[k].f - ms[k - 1].f).toBeGreaterThanOrEqual(60);
   });
+});
+
+it('手動戦で同じ記録が伸びても先制と逆転を拾い、再描画や巻き戻しで重複しない', () => {
+  const result = sim(GAME_DATA, NPCS[2], NPCS[7], 'open', 3, true);
+  const frames: FrameRecord[] = [];
+  const max: [number, number] = [Number(result.F[0].a[2]), Number(result.F[0].b[2])];
+  const live = new MomentTrack(max);
+  live.extend(frames);
+  for (let start = 0; start < result.F.length; start += 7) {
+    frames.push(...result.F.slice(start, start + 7));
+    live.extend(frames);
+  }
+  const all = momentsOf(
+    result.F.map((f) => [Number(f.a[2]), Number(f.b[2])]),
+    max,
+  );
+  expect(live.list).toEqual(all);
+  live.extend(frames);
+  expect(live.list).toEqual(all);
+  expect(momentAt(live.list, 0)).toBeNull();
+  expect(momentAt(live.list, all[0].f)?.m).toEqual(all[0]);
+});
+
+it('チーム戦で味方だけが削られた時も合計耐久で実況する', () => {
+  const frame = (mate: number): FrameRecord => ({
+    a: [0, 0, 100],
+    b: [0, 0, 100],
+    x: [
+      [0, 0, mate],
+      [0, 0, 100],
+    ],
+    m: [],
+    tu: [],
+    bo: [],
+    cf: [],
+    pr: [],
+    mg: [],
+  });
+  const frames = [frame(100)];
+  const live = new MomentTrack([100, 100, 100, 100]);
+  live.extend(frames);
+  expect(live.list).toEqual([]);
+  frames.push(frame(74));
+  live.extend(frames);
+  expect(live.list).toEqual([{ f: 1, kind: 'first', side: 1 }]);
 });

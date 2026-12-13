@@ -5,6 +5,7 @@ import { GAME_DATA } from '@toybot/data';
 import type { Build } from '@toybot/types';
 import type { BattleRecord } from '@toybot/record';
 import { npcName, stageName, t } from './i18n';
+import { h } from './dom';
 
 /** 左右の名前（表示用）。チーム戦は「自分 ＆ 相棒」の形で 1 行にする。mine = A が自分、mateMine = A の相棒も自分 */
 export function namesOf(rec: BattleRecord, mine: boolean, mateMine: boolean): [string, string] {
@@ -21,34 +22,30 @@ export function namesOf(rec: BattleRecord, mine: boolean, mateMine: boolean): [s
 export function fillIntro(el: HTMLElement, rec: BattleRecord, names: [string, string], mood: number): void {
   const [na, nb] = names;
   const side = (cls: string, name: string) => {
-    const d = document.createElement('div');
-    const parts = name.split(' ＆ ');
-    d.className = `iside ${cls}` + (parts.length > 1 ? ' duo' : '');
+    const parts = rec.input.mates ? name.split(' ＆ ') : [name];
+    const d = h('div', `iside ${cls}` + (parts.length > 1 ? ' duo' : ''));
     // 名前だけ（大きさの名前・相手の型の一言は付けない、ADR-202）
     parts.forEach((p, i) => {
-      const n = document.createElement('b');
-      n.textContent = (i ? '＆ ' : '') + p;
-      d.append(n);
+      const label = (i ? '＆ ' : '') + p;
+      const b = h('b', '', label, d);
+      // 長い名前だけを札の幅に合わせて縮める。先頭の全角記号にも幅を取る。
+      b.style.setProperty('--letters', String(Math.max(1, Array.from(label).length)));
     });
     return d;
   };
-  const vs = document.createElement('div');
-  vs.className = 'ivs';
-  vs.textContent = 'VS';
-  const st = document.createElement('div');
-  st.className = 'istage';
+  const vs = h('div', 'ivs', 'VS');
+  const st = h('div', 'istage');
   const sk = rec.input.stage;
   // ステージの名前と、机の上の時間帯（リーグが進むと変わる）
   const moodKey = (['mood0', 'mood1', 'mood2', 'mood3'] as const)[((mood % 4) + 4) % 4];
-  // 場外のあるステージは、決まりを一言添える
-  const fall = GAME_DATA.stages[sk]?.fall ? ` · ${t('fallHint')}` : '';
-  st.textContent = `${stageName(sk, GAME_DATA.stages[sk]?.name ?? sk)} · ${t(moodKey)}${fall}`;
-  const go = document.createElement('div');
-  go.className = 'igo';
-  go.textContent = t('start');
-  const skip = document.createElement('div');
-  skip.className = 'iskip';
-  skip.textContent = t('skip');
+  h('b', '', stageName(sk, GAME_DATA.stages[sk]?.name ?? sk), st);
+  h('span', '', t(moodKey), st);
+  if (GAME_DATA.stages[sk]?.fall) h('span', 'ifall', t('fallHint'), st);
+  const go = h('div', 'igo', t('start'));
+  const skip = h('button', 'iskip', t('skip'));
+  skip.type = 'button';
+  // 手動の試合でも、札を押した指をステージの移動操作として捕まえない。
+  el.onpointerdown = (e) => e.stopPropagation();
   el.replaceChildren(side('a', na), vs, side('b', nb), st, go, skip);
   el.classList.remove('go');
 }

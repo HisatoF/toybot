@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_DATA, PRESETS, presetChips } from '@toybot/data';
-import { cleanChips, clearSpot, spotChip, spotNow, takeSpotTab } from './tactics-memo';
-import { splitName } from './chip-cards';
+import { DEFAULT_BUILD, GAME_DATA, PRESETS, presetChips } from '@toybot/data';
+import { cleanChips, clearSpot, spotChip, spotNow, takeSpotFocus, takeSpotTab } from './tactics-memo';
+import { closeChipPicker, splitName } from './chip-cards';
+
+const build = {
+  ...DEFAULT_BUILD,
+  chips: {
+    mv: [],
+    at: [
+      { if: 'always', do: 'main' },
+      { if: 'always', do: 'main' },
+    ],
+    df: [],
+  },
+};
 
 describe('作戦タブが覚えておく物', () => {
   it('取っておいた作戦は、今のデータにある条件・行動だけなら読める', () => {
@@ -23,16 +35,46 @@ describe('作戦タブが覚えておく物', () => {
   it('札への案内: 作戦タブへの切り替えは 1 回だけ、光らせるのは少しの間だけ', () => {
     clearSpot();
     expect(takeSpotTab()).toBe(false);
-    expect(spotNow(0)).toBeNull();
+    expect(spotNow(0, build)).toBeNull();
     spotChip('at', 1);
+    expect(spotNow(0, build)).toBeNull();
     expect(takeSpotTab()).toBe(true);
     expect(takeSpotTab()).toBe(false);
-    expect(spotNow(1000)).toMatchObject({ role: 'at', n: 1 });
-    expect(spotNow(3000)).toMatchObject({ role: 'at', n: 1 });
-    expect(spotNow(1000 + 4001)).toBeNull();
+    expect(spotNow(1000, build)).toMatchObject({ role: 'at', n: 1 });
+    expect(spotNow(3000, build)).toMatchObject({ role: 'at', n: 1 });
+    expect(spotNow(1000 + 4000, build)).toBeNull();
     spotChip('df', 0);
     clearSpot();
-    expect(spotNow(0)).toBeNull();
+    expect(spotNow(0, build)).toBeNull();
+  });
+  it('続けて描き直しても最初の1回だけ焦点を移し、開いた選び窓から奪わない', () => {
+    spotChip('at', 1);
+    takeSpotTab();
+    const target = spotNow(0, build)!;
+    expect(takeSpotFocus(target)).toBe(true);
+    expect(takeSpotFocus(spotNow(100, build)!)).toBe(false);
+    expect(spotNow(200, build)).toMatchObject({ role: 'at', n: 1 });
+    clearSpot();
+  });
+  it('機体・試合が替わると、同じ段と番号でも前の案内を持ち越さない', () => {
+    spotChip('at', 1);
+    takeSpotTab();
+    const first = spotNow(0, build)!;
+    expect(spotNow(10, { ...build })).toBeNull();
+    expect(spotNow(15, build)).toBeNull();
+    spotChip('at', 1);
+    takeSpotTab();
+    const second = spotNow(20, build)!;
+    expect(takeSpotFocus(first)).toBe(false);
+    closeChipPicker();
+    expect(takeSpotFocus(second)).toBe(false);
+    expect(spotNow(30, build)).toBeNull();
+  });
+  it('すでにない札に案内せず、後で足してもその札に飛ばない', () => {
+    spotChip('at', 1);
+    takeSpotTab();
+    expect(spotNow(0, { ...build, chips: { ...build.chips, at: [] } })).toBeNull();
+    expect(spotNow(1, build)).toBeNull();
   });
 });
 

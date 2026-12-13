@@ -39,6 +39,10 @@ const presetOf = (c: ChipSet) =>
   });
 /** 作戦タブの中で見ている所（作戦チップ／特殊チップ）。描き直しても保つ */
 let pane: 'tactics' | 'special' = 'tactics';
+/** 初回の案内・試合の振り返りでチップを直接見に来たときの行き先。 */
+export function showTactics(): void {
+  pane = 'tactics';
+}
 const CHIP_ICON =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>';
 /** 「パーツが足りない見本」を開いたままにするか（画面を描き直しても閉じないように） */

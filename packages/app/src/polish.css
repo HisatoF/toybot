@@ -22,12 +22,12 @@ strong {
 
 /* 画面の切り替え */
 .screen.enter {
-  animation: screenIn 0.32s var(--ease-out);
+  animation: screenIn var(--dur) var(--ease-out);
 }
 @keyframes screenIn {
   from {
     opacity: 0;
-    transform: scale(1.012);
+    transform: translateY(var(--sp-1));
   }
 }
 
@@ -39,577 +39,12 @@ strong {
 #hud {
   transition: opacity 0.3s;
 }
-/* 対戦中の札は、立体の上でも読めるよう透けない紙にして、落ちる影で浮かせる */
-.plate {
-  box-shadow: var(--shadow-card);
-  background: var(--panel);
-}
-.plate .name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.timer {
-  box-shadow: var(--shadow-card);
-  min-width: 68px;
-  text-align: center;
-  background: var(--panel);
-}
-.timer.hurry {
-  color: var(--b-fg);
-  animation: hurry 1s steps(1) infinite;
-}
-@keyframes hurry {
-  50% {
-    transform: translateX(-50%) scale(1.08);
-  }
-}
-.tag {
-  border: 1px solid var(--edge);
-  font-weight: 800;
-  box-shadow: 0 3px 8px rgba(8, 12, 20, 0.3);
-}
-.pop {
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  will-change: transform, opacity;
-}
-.pop.big {
-  text-shadow:
-    0 3px 0 var(--ink),
-    0 -2px 0 var(--ink),
-    3px 0 0 var(--ink),
-    -3px 0 0 var(--ink),
-    0 6px 12px rgba(0, 0, 0, 0.35);
-}
-
-/* 試合前の VS */
-#intro {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  grid-template-rows: 1fr auto auto 1fr;
-  align-items: center;
-  column-gap: 28px;
-  padding: 0 6%;
-  cursor: pointer;
-  background: linear-gradient(
-    90deg,
-    rgba(79, 209, 197, 0.2),
-    rgba(27, 31, 46, 0.1) 45%,
-    rgba(27, 31, 46, 0.1) 55%,
-    rgba(255, 122, 107, 0.2)
-  );
-}
-#intro .iside {
-  grid-row: 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 16px 22px;
-  border-radius: var(--r-xl);
-  background: var(--panel);
-  box-shadow: var(--shadow-card);
-  min-width: 0;
-}
-#intro .iside b {
-  font-size: clamp(22px, 3.4vw, 40px);
-  font-weight: 800;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* チーム戦は 2 台の名前を 2 行で（少し小さく） */
-#intro .iside.duo b {
-  font-size: clamp(20px, 2.8vw, 34px);
-}
-#intro .iside.a {
-  border-left: 8px solid var(--a);
-  animation: slideL 0.55s var(--ease-out) both;
-}
-#intro .iside.b {
-  border-right: 8px solid var(--b);
-  text-align: right;
-  animation: slideR 0.55s var(--ease-out) both;
-}
-#intro .ivs {
-  grid-row: 2;
-  font-size: clamp(40px, 6vw, 72px);
-  font-weight: 800;
-  color: var(--glow-fg);
-  font-style: italic;
-  text-shadow:
-    0 4px 0 var(--ink),
-    0 10px 24px rgba(0, 0, 0, 0.35);
-  animation: vsIn 0.5s 0.25s var(--ease-spring) both;
-}
-#intro .istage {
-  grid-row: 3;
-  grid-column: 1 / -1;
-  justify-self: center;
-  margin-top: 16px;
-  font-size: var(--fs-base);
-  font-weight: 800;
-  padding: 6px 16px;
-  border-radius: var(--r-pill);
-  background: var(--panel);
-  box-shadow: var(--shadow-sm);
-  animation: fadeUp 0.4s 0.45s var(--ease-out) both;
-}
-#intro .igo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) scale(0.4);
-  font-size: clamp(48px, 8vw, 96px);
-  font-weight: 800;
-  color: var(--glow-fg);
-  text-shadow:
-    0 5px 0 var(--ink),
-    0 12px 30px rgba(0, 0, 0, 0.4);
-  opacity: 0;
-  pointer-events: none;
-}
-#intro .iskip {
-  position: absolute;
-  right: 18px;
-  bottom: 14px;
-  font-size: var(--fs-xs);
-  opacity: 0.72;
-}
-#intro.go .iside,
-#intro.go .ivs,
-#intro.go .istage {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-#intro.go {
-  background: transparent;
-  transition: background 0.3s;
-}
-#intro.go .igo {
-  animation: goIn 0.75s var(--ease-spring) forwards;
-}
-@keyframes slideL {
-  from {
-    transform: translateX(-60px);
-    opacity: 0;
-  }
-}
-@keyframes slideR {
-  from {
-    transform: translateX(60px);
-    opacity: 0;
-  }
-}
-@keyframes vsIn {
-  from {
-    transform: scale(2.2) rotate(-8deg);
-    opacity: 0;
-  }
-}
 @keyframes fadeUp {
   from {
     transform: translateY(10px);
     opacity: 0;
   }
 }
-@keyframes goIn {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.4);
-  }
-  30% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.08);
-  }
-  75% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1.25);
-  }
-}
-
-/* 結果カード */
-#banner.result {
-  top: 50%;
-  padding: 0;
-  background: none;
-  border-radius: 0;
-  width: min(520px, calc(100% - 32px));
-}
-.rcard {
-  /* 結果は紙の成績表 */
-  background: var(--surface);
-  border-radius: var(--r-xl);
-  box-shadow: var(--shadow-card);
-  padding: 22px 26px 20px;
-  animation: cardIn 0.45s var(--ease-spring) both;
-}
-@keyframes cardIn {
-  from {
-    transform: translateY(24px) scale(0.92);
-    opacity: 0;
-  }
-}
-.rbig {
-  font-size: var(--fs-6xl);
-  font-weight: 800;
-  line-height: 1.15;
-  /* 勝ちは黄の蛍光ペンで下半分に線を引く（紙の上では黄の文字は読めない） */
-  display: inline-block;
-  padding: 0 0.2em;
-  color: var(--fg);
-  background: linear-gradient(transparent 58%, var(--glow) 58%, var(--glow) 92%, transparent 92%);
-}
-.result.lose .rbig,
-.result.draw .rbig {
-  background: none;
-}
-.result.lose .rbig {
-  opacity: 0.9;
-}
-.rhow {
-  font-size: var(--fs-md);
-  opacity: 0.7;
-  margin-top: 2px;
-}
-.rstats {
-  margin: 16px 0 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-variant-numeric: tabular-nums;
-}
-.rrow {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 12px;
-  align-items: center;
-  padding: 5px 10px;
-  border-radius: var(--r-sm);
-}
-.rrow:nth-child(even) {
-  background: var(--fill-1);
-}
-.rrow .rk {
-  font-size: var(--fs-xs);
-  opacity: 0.65;
-  text-align: center;
-  white-space: nowrap;
-}
-.rrow .ra {
-  text-align: left;
-}
-.rrow .rb {
-  text-align: right;
-}
-.rrow .ra,
-.rrow .rb {
-  font-size: var(--fs-xl);
-  font-weight: 800;
-  opacity: 0.72;
-}
-.rrow .lead {
-  opacity: 1;
-}
-.rrow .ra.lead {
-  color: var(--a-fg);
-}
-.rrow .rb.lead {
-  color: var(--b-fg);
-}
-.rrow.rhead .ra,
-.rrow.rhead .rb {
-  font-size: var(--fs-sm);
-  opacity: 0.9;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rrow.rhead.duo .ra,
-.rrow.rhead.duo .rb {
-  white-space: pre-line;
-}
-.rrow.rhead .ra {
-  color: var(--a-fg);
-}
-.rrow.rhead .rb {
-  color: var(--b-fg);
-}
-.rnote {
-  margin-top: 12px;
-  padding: 10px 14px;
-  border-radius: var(--r-md);
-  background: rgba(127, 224, 176, 0.12);
-  color: var(--good-fg);
-  font-size: var(--fs-lg);
-  font-weight: 800;
-  animation: fadeUp 0.4s 0.25s var(--ease-out) both;
-}
-/* 昇格・制覇: リボンの見出しと紙吹雪 */
-.rcard.promo {
-  position: relative;
-  overflow: hidden auto;
-}
-.rpromo {
-  display: inline-block;
-  margin-bottom: var(--sp-2);
-  padding: var(--sp-1) var(--sp-5);
-  border-radius: var(--r-pill);
-  background: var(--glow);
-  color: var(--ink);
-  font-size: var(--fs-xl);
-  font-weight: 900;
-  box-shadow: 0 3px 0 var(--glow-deep);
-  animation: vsIn 0.5s 0.2s var(--ease-spring) both;
-}
-.rconf {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.rconf i {
-  position: absolute;
-  top: -12px;
-  left: calc(var(--k) * 5.6%);
-  width: 8px;
-  height: 14px;
-  border-radius: var(--r-xs);
-  background: var(--a);
-  animation: confFall calc(1.6s + var(--k) * 0.07s) calc(var(--k) * 0.05s) ease-in both;
-}
-.rconf i:nth-child(3n) {
-  background: var(--b);
-}
-.rconf i:nth-child(3n + 1) {
-  background: var(--glow);
-}
-.rconf i:nth-child(4n) {
-  background: var(--read);
-}
-@keyframes confFall {
-  from {
-    transform: translateY(0) rotate(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(420px) rotate(540deg);
-    opacity: 0;
-  }
-}
-/* 振り返り（何に削られたか・作戦の働き）。たためる */
-.rview {
-  margin-top: var(--sp-3);
-  text-align: left;
-  border-top: 1px solid var(--edge);
-  padding-top: var(--sp-2);
-}
-.rview summary {
-  cursor: pointer;
-  /* 押す所は高さ 32px 以上にする */
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  font-size: var(--fs-sm);
-  font-weight: 800;
-  color: var(--muted);
-}
-.rview summary::before {
-  content: '▸';
-}
-.rview[open] summary::before {
-  content: '▾';
-}
-/* 左（何に削られたか）と右（作戦の働き）の行は、同じ高さ・同じ間隔で並べて段をそろえる */
-.rvcols {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.45fr);
-  gap: var(--sp-4);
-  margin-top: var(--sp-2);
-}
-.rvcol {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-/* 右の列: 役割の名前（その役割の最初の行だけ）＋ チップの行 */
-.rvcol.rvuse {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 6px;
-}
-.rvcol > b {
-  grid-column: 1 / -1;
-  font-size: var(--fs-xs);
-  line-height: 1.5;
-  color: var(--muted);
-}
-.rvrole {
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  white-space: nowrap;
-}
-.rvrow {
-  box-sizing: border-box;
-  /* 左右とも同じ高さ（右の押せる行に合わせて 32px） */
-  min-height: 32px;
-  padding: 4px 8px 5px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: center;
-  align-items: center;
-  gap: 0 var(--sp-2);
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-  border-radius: var(--r-sm);
-  background: var(--fill-1);
-}
-.rvname {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-}
-.rvnum {
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.rvbar {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  height: 5px;
-  border-radius: var(--r-xs);
-  background: linear-gradient(90deg, var(--a-fg) calc(var(--w) * 100%), var(--fill-2) 0);
-}
-.rvrow.hurt .rvbar {
-  background: linear-gradient(90deg, var(--b-fg) calc(var(--w) * 100%), var(--fill-2) 0);
-}
-.rvrow.idle .rvname,
-.rvrow.idle .rvbar {
-  opacity: 0.72;
-}
-.rvrow.idle .rvnum {
-  color: var(--b-fg);
-}
-/* 攻撃が止められた所（ADR-237）: 2 列の下の別の欄。行は 2 つずつ並べる。当たりは自分の色、外れ・減った傷・撃てなかった時間は灰の棒 */
-.rvstop {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px var(--sp-2);
-  margin-top: var(--sp-3);
-}
-.rvstop > b {
-  grid-column: 1 / -1;
-  font-size: var(--fs-xs);
-  line-height: 1.5;
-  color: var(--muted);
-}
-.rvrow.stop:not(.s-hit) .rvbar {
-  background: linear-gradient(90deg, var(--muted) calc(var(--w) * 100%), var(--fill-2) 0);
-}
-.rvnone {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-#banner.result:has(.rview[open]) {
-  width: min(640px, calc(100% - 32px));
-}
-.rcard {
-  max-height: calc(100vh - 150px);
-  overflow-y: auto;
-}
-/* 振り返りが長くても、次の一手のボタンは札の下に残す */
-.rcard .rbtns {
-  position: sticky;
-  bottom: -20px;
-  margin: var(--sp-3) -26px -20px;
-  padding: var(--sp-3) 26px 20px;
-  background: var(--surface);
-  border-top: 1px solid var(--edge);
-}
-.rbtns {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 16px;
-}
-.rreplay {
-  font: inherit;
-  font-weight: 800;
-  font-size: var(--fs-base);
-  color: var(--fg);
-  background: var(--fill-2);
-  border: 1px solid var(--fill-4);
-  border-radius: var(--r-lg);
-  padding: 12px 18px;
-  cursor: pointer;
-}
-.rreplay:hover {
-  background: var(--fill-3);
-}
-
-/* 下の操作の帯 */
-#bar {
-  border-top: 1px solid var(--edge);
-}
-#bar button {
-  font-weight: 800;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-  transition: transform 0.08s;
-}
-#bar button:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
-}
-/* 再生位置の棒: 見た目は細い棒のまま、押せる高さは 24px（つかみやすくする） */
-#seek {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 24px;
-  background: none;
-  cursor: pointer;
-}
-#seek::-webkit-slider-runnable-track {
-  height: 8px;
-  border-radius: var(--r-xs);
-  background: linear-gradient(90deg, var(--glow) var(--p, 0%), var(--fill-3) var(--p, 0%));
-}
-#seek::-moz-range-track {
-  height: 8px;
-  border-radius: var(--r-xs);
-  background: linear-gradient(90deg, var(--glow) var(--p, 0%), var(--fill-3) var(--p, 0%));
-}
-#seek::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  margin-top: -5px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--fg);
-  border: 3px solid var(--glow);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
-}
-#seek::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--fg);
-  border: 3px solid var(--glow);
-}
-
 /* ---------- ガレージ ---------- */
 .gview {
   /* 机の明かり → マットの方眼 → マットの地 */
@@ -681,27 +116,32 @@ strong {
 }
 .tabs button.on {
   opacity: 1;
-}
-.tabs button.on {
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
 }
 .tabs button svg {
   flex: none;
 }
+.money,
 #gmoney {
   position: relative;
+  min-height: var(--control-h);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--glow-fg);
+  border: 1px solid var(--edge);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 6px 12px 6px 8px;
   border-radius: var(--r-pill);
-  background: rgba(255, 200, 69, 0.12);
-  font-size: var(--fs-xl);
+  background: var(--shade-ink);
+  font-size: var(--fs-base);
 }
 #gmoney small {
   font-size: var(--fs-xs);
   opacity: 0.85;
 }
+.money .coin,
 #gmoney .coin {
   width: 18px;
   height: 18px;
@@ -840,7 +280,7 @@ strong {
   transition:
     transform 0.08s,
     filter 0.15s;
-  background-image: linear-gradient(var(--sheen), rgba(255, 255, 255, 0) 55%);
+  background-image: var(--button-face);
 }
 .primary:not(:disabled):hover {
   filter: brightness(1.06);
@@ -898,8 +338,8 @@ strong {
   background-clip: padding-box;
 }
 :focus-visible {
-  outline: 3px solid var(--glow);
-  outline-offset: 2px;
+  outline: 3px solid var(--ring-focus);
+  outline-offset: var(--focus-offset);
 }
 
 /* 動きを減らす設定では、演出の動きを止める */
@@ -914,10 +354,8 @@ strong {
   }
 }
 
-/* ガレージの上の帯: タブ・コイン・言語が 1280 幅で収まるように詰める */
 .ghead #gmoney {
   margin-right: 0;
-  font-size: var(--fs-base);
 }
 .tabs button.on,
 .tabs button.on:hover {
@@ -954,25 +392,4 @@ strong {
 }
 #vignette {
   box-shadow: inset 0 0 120px 30px rgba(155, 140, 255, 0.85);
-}
-/* リーグ前半の案内（ADR-178）: 負けたときの一言。黄の札で、振り返りより上に出す */
-.rcoach {
-  margin-top: var(--sp-3);
-  padding: var(--sp-2) var(--sp-3);
-  text-align: left;
-  color: var(--ink);
-  background: var(--glow-soft);
-  border-left: 4px solid var(--glow);
-  border-radius: var(--r-sm);
-}
-.rcoach b {
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  color: var(--glow-fg);
-}
-.rcoach p {
-  margin: 2px 0 0;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  line-height: 1.5;
 }

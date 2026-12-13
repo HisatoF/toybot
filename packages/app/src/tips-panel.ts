@@ -219,8 +219,9 @@ export class TipsPanel {
     const body = h('div', 'tipmain');
     body.append(list, detail);
     this.box.replaceChildren(top, body);
-    // 選んだ行が見える所まで一覧を流す
-    list.querySelector<HTMLElement>('.trow.on')?.scrollIntoView({ block: 'nearest' });
+    // 見本ページを含め、外の画面を動かさずに一覧の中だけをスクロールする。
+    const row = list.querySelector<HTMLElement>('.trow.on');
+    if (row) list.scrollTop = Math.max(0, row.offsetTop - list.offsetTop - list.clientHeight + row.offsetHeight);
   }
 
   /** 開いている分類（覚えた物が無ければ、選んでいる分類だけ）。選んでいる物の分類はいつも開く */

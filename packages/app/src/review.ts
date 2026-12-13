@@ -138,9 +138,18 @@ export function reviewOf(
 let last: Review | null = null;
 /** 振り返りを覚えておく（そのまま返す）。どの札も動いた記録がない試合（結果だけの記録）は覚えない */
 export const keepReview = (r: Review): Review => ((last = r.chips.some((c) => c.share > 0) ? r : null), r);
-/** 最後の自分の試合で、同じ条件・同じ行動の札が選ばれていた時間の割合（その札がなかったら undefined） */
-export const lastUse = (role: Role, c: { if: string; do: string }): number | undefined =>
-  last?.chips.find((x) => x.role === role && x.if === c.if && x.do === c.do)?.share;
+type Rule = Pick<ChipUse, 'if' | 'do'>;
+/** 前の試合で同じ札が選ばれた時間の割合。同じ条件・行動を複数並べたときは、同じ札の中で上から何枚目かで照合する。 */
+export function lastUse(role: Role, c: Rule, earlier: readonly Rule[] = []): number | undefined {
+  const same = (x: Rule) => x.if === c.if && x.do === c.do;
+  const n = earlier.filter(same).length;
+  return last?.chips.filter((x) => x.role === role && same(x))[n]?.share;
+}
+
+/** 結果とガレージで同じ割合を示す。一瞬だけ選ばれた札にも 0% と書かない。 */
+export function percent(share: number): string {
+  return share > 0 && share < 0.005 ? '<1%' : Math.round(share * 100) + '%';
+}
 
 /** 結果の札に出す形（訳した名前と割合）。hurt は多い順に上位3つ、chips は役割ごとに上から */
 export interface ReviewView {

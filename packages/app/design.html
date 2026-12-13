@@ -5,30 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Toybot デザインの見本</title>
     <!-- 開発用（vite で /design.html）。本番の画面と同じ CSS を同じ順で読む -->
-    <link rel="stylesheet" href="./src/tokens.css" />
-    <link rel="stylesheet" href="./src/title.css" />
-    <link rel="stylesheet" href="./src/style.css" />
-    <link rel="stylesheet" href="./src/garage.css" />
-    <link rel="stylesheet" href="./src/polish.css" />
-    <link rel="stylesheet" href="./src/hud.css" />
-    <link rel="stylesheet" href="./src/parts.css" />
-    <link rel="stylesheet" href="./src/plist.css" />
-    <link rel="stylesheet" href="./src/shop-look.css" />
-    <link rel="stylesheet" href="./src/special.css" />
-    <link rel="stylesheet" href="./src/tactics.css" />
-    <link rel="stylesheet" href="./src/nav.css" />
-    <link rel="stylesheet" href="./src/menu.css" />
-    <link rel="stylesheet" href="./src/stars.css" />
-    <link rel="stylesheet" href="./src/settings.css" />
-    <link rel="stylesheet" href="./src/tips.css" />
-    <link rel="stylesheet" href="./src/predict.css" />
-    <link rel="stylesheet" href="./src/predict-week.css" />
-    <link rel="stylesheet" href="./src/ranked-season.css" />
-    <link rel="stylesheet" href="./src/cup.css" />
+    <link rel="stylesheet" href="./src/app.css" />
     <link rel="stylesheet" href="./src/design.css" />
   </head>
-  <body class="ds">
-    <main>
+  <body class="ds ds-guide">
+    <nav class="ds-nav" aria-label="見本の目次">
+      <div>
+        <a href="#ds-top">TOYBOT</a>
+        <div class="ds-links">
+          <a href="#ds-colors">色</a>
+          <a href="#ds-buttons">操作</a>
+          <a href="#ds-parts">パーツ</a>
+          <a href="#ds-home">ホーム</a>
+          <a href="#ds-battle">対戦 HUD</a>
+          <a href="#ds-stats">数値</a>
+        </div>
+        <select id="dsJump" aria-label="見本を選んで移動"></select>
+      </div>
+    </nav>
+    <main id="ds-top">
       <header>
         <h1>デザインの見本</h1>
         <p>
@@ -38,18 +33,12 @@
         </p>
       </header>
 
-      <section>
-        <h2>トンマナ（面の見立て）</h2>
+      <section id="ds-basics">
+        <h2>工作マットと紙の札</h2>
         <p class="lead">
-          舞台は子ども部屋の机の上。画面の地は工作マット（深い緑に方眼）、その上に生成りの紙の札（説明書・値札）と積み木のボタンが載る。
-          面は「マットの面」と「紙の面」の2種類で、色の名前（<code>--fg</code>・<code>--muted</code>・<code>--fill-N</code>・<code
-            >--a-fg</code
-          >
-          など）は載っている面に合わせて値が切り替わる。部品の CSS は面を気にせず同じ名前を使う。紙の面にしたい入れ物は
-          <code>tokens.css</code> の「紙の面」の並びに足す（見本や一時的な物は <code>on-paper</code>・<code
-            >on-mat</code
-          >
-          の class でもよい）。 対戦中の表示だけは、動く立体の上で読めるよう濃いガラスの板のまま。
+          深緑の工作マットに生成りの札と積み木のボタンを重ねる。紙の上は濃い紺の文字、マットの上は生成りの文字。
+          <code>--fg</code>・<code>--muted</code>・<code>--fill-N</code> などは、載せる面に合わせて切り替わる。 見本では
+          <code>.on-paper</code> と <code>.on-mat</code> を使う。
         </p>
         <div class="ds-mat">
           <div class="ds-card on-paper">
@@ -60,7 +49,7 @@
               <button class="ghost">控えめ</button><span class="delta up">+12</span><span class="delta down">-4</span>
             </div>
           </div>
-          <div class="ds-onmat">
+          <div class="ds-onmat on-mat">
             <b>マットの面</b>
             <p>文字は生成り。見出しの帯・トーナメント表・絵の窓がここ。</p>
             <div class="row">
@@ -71,12 +60,33 @@
         </div>
       </section>
 
-      <section>
-        <h2>色</h2>
-        <div id="colors" class="grid"></div>
+      <section id="ds-colors">
+        <h2>色と使い分け</h2>
+        <p class="lead">
+          青緑は自分と選択中の印、赤橙は相手と警告、紫は読みの合図。黄は試合中の溜めと、次に進む主な操作に使う。
+        </p>
+        <div class="ds-search">
+          <label for="dsQuery">色を探す</label>
+          <input type="search" id="dsQuery" placeholder="名前・色の値で絞り込み" autocomplete="off" />
+          <output id="dsCount" for="dsQuery"></output>
+        </div>
+        <div class="ds-palette">
+          <h3>共通の色</h3>
+          <div id="colors" class="grid"></div>
+        </div>
+        <div class="ds-pair">
+          <div class="ds-palette on-paper">
+            <h3>紙の面</h3>
+            <div id="dsPaper" class="grid"></div>
+          </div>
+          <div class="ds-palette on-mat">
+            <h3>マットの面</h3>
+            <div id="dsMat" class="grid"></div>
+          </div>
+        </div>
       </section>
 
-      <section>
+      <section id="ds-type">
         <h2>文字の段</h2>
         <p class="lead">
           本文は base（15）、補足は sm（13）、いちばん小さい文字は xs（12）。それより小さい文字は使わない。
@@ -84,17 +94,19 @@
         <div id="type"></div>
       </section>
 
-      <section>
-        <h2>角の丸み・余白・影</h2>
+      <section id="ds-scale">
+        <h2>形・余白・影・動き</h2>
+        <h3>角の丸み</h3>
         <div id="radii" class="row"></div>
+        <h3>余白と操作の寸法</h3>
         <div id="space"></div>
-        <div class="row">
-          <div class="box" style="box-shadow: var(--shadow-sm)">--shadow-sm</div>
-          <div class="box" style="box-shadow: var(--shadow)">--shadow</div>
-        </div>
+        <h3>影と表面の模様</h3>
+        <div id="dsSamples" class="row"></div>
+        <h3>書体・行間・動き・重なり</h3>
+        <dl id="dsValues"></dl>
       </section>
 
-      <section>
+      <section id="ds-buttons">
         <h2>ボタン</h2>
         <p class="lead">次の一手は黄の大ボタン1つ（ADR-102 の 5）。ほかは控えめな面のボタン。</p>
         <div class="row">
@@ -109,7 +121,7 @@
         </div>
       </section>
 
-      <section>
+      <section id="ds-switches">
         <h2>タブ・切り替え・選び窓</h2>
         <div class="row">
           <div class="tabs">
@@ -154,7 +166,7 @@
         </div>
       </section>
 
-      <section>
+      <section id="ds-parts">
         <h2>パーツの一覧</h2>
         <p class="lead">
           ガレージの一覧は持ち物だけ（買う物は混ぜず、店の画面へ）。持ち物の中は「オプションなし」「オプションあり」に分け、札で種類ごとに出す・隠す（点線で薄い札は隠している種類）。
@@ -169,7 +181,7 @@
         <div class="ds-panel narrow on-paper" id="dsList"></div>
       </section>
 
-      <section>
+      <section id="ds-icons">
         <h2>パーツの絵</h2>
         <p class="lead">
           一覧・詳しくの札・偵察で、名前の横に出す線の絵（24×24、線の太さ
@@ -182,25 +194,16 @@
         <div class="ds-panel on-paper ds-icons" id="dsIcons"></div>
       </section>
 
-      <section>
+      <section id="ds-home">
         <h2>ホーム（入り口）と見出し</h2>
         <p class="lead">
-          入り口は独立した画面（ADR-137 を更新。形は ADR-204）。タイトルの次に出し、行き先を大きな札 3 枚で選ぶ:
-          左に主役の「対戦」（自分と次の相手を斜めに向かい合わせる）、右に上下でガレージ（自分の機体の絵）と店（棚の絵と
-          NEW の数）。絵は札いっぱいに大きく。「対戦」を押すと、戦い方を選ぶ画面（2 つ目の見本）:
-          左にリーグ戦の大きな札（リーグの進み）、右に 2
-          段で、上の段いっぱいにフリー対戦（勝てばもらえるコインの数、ADR-147）、下の段にチーム戦（自分の 2
-          台。出せるマシンが 2
-          台そろうまでは絵を薄くして理由を出す、ADR-203）・予想と観戦（2台の絵）。勝ち抜き戦は今は出さない（ADR-215。modes.ts
-          の表から外せば、2 段 × 2
-          列に戻って右上に入る）。フリー対戦は、組みが出力オーバーなら札は押せず、理由を札の下に出す。
-          リーグ戦の画面は真ん中にリーグのトーナメント表の全体（左右から勝ち上がって中央の決勝で当たる普通のトーナメントの見た目。当たる順は内部でリーグの順に決まっていて、その相手が各回戦で隣の山から上がってくるように並べる。空いた枠はリーグ外の
-          NPC、回戦の数・札の大きさ・列の幅はリーグの人数から計算し、少ないほど札が大きい（見本の 2
-          つ目は3人）。5回戦を超える分（7人のリーグの最初の2人）は上の「予選」に出す、ADR-141、倒した所まで道を青緑、次の試合を黄色。SVG
-          で枠に合わせて縮む）、上にリーグの並び、下の帯に次の試合と挑戦（ADR-140）。右上にコインと⚙。
-          行き先の画面の見出しは「戻る＋画面の絵と名前」で、どの画面でも同じ位置。戦い方の画面の「戻る」は「対戦」へ戻る。画面の中のタブ（ガレージなら車体・武装・作戦・塗り、店なら棚）は見出しの下の段に、押す札の形で幅いっぱいに等分。
-          ガレージと店は展示台を左に出し、ほかは全面を使う。Esc・パッドの B で1つ上へ（戦い方の画面 → 対戦 → ホーム →
-          タイトル）。言語は設定の中だけ（初めての起動で1度聞く）。
+          ホームでは「対戦」「ガレージ」「店」から行き先を選ぶ（ADR-204）。対戦ではリーグ戦を大きく、フリー対戦・チーム戦・予想と観戦を右に並べる。
+          参加条件を満たしていないモードは理由を示す。戻るボタンには戻り先の名前を出し、Esc・パッドの B
+          でも同じ画面へ戻る。
+        </p>
+        <p class="lead">
+          リーグ戦のトーナメント表は勝った道を青緑、次の試合を黄で示す。人数に応じて札の大きさが変わる。下の見本は通常の表と
+          3 人の表（ADR-141）。
         </p>
         <div class="ds-panel ds-home">
           <div id="homeScr" class="mscreen">
@@ -238,7 +241,7 @@
         </div>
       </section>
 
-      <section>
+      <section id="ds-tips">
         <h2>ヒント集</h2>
         <p class="lead">
           遊びの決まりの要点を、絵と数字で並べる窓（ADR-170）。どの画面でも、見出しの右端の歯車（設定）の左にある i
@@ -260,7 +263,7 @@
         </div>
       </section>
 
-      <section>
+      <section id="ds-tactics">
         <h2>作戦の見本</h2>
         <p class="lead">
           ガレージの「作戦」タブ（本番の renderChips
@@ -271,10 +274,10 @@
         <div class="ds-panel narrow on-paper" id="dsTactics"></div>
       </section>
 
-      <section>
+      <section id="ds-shop">
         <h2>店の画面</h2>
         <p class="lead">
-          買う物はガレージの外の店の画面に出す（ADR-135）。ホームの「店」で開き、見出しの下の段で車体・武装・読みチップの棚を切り替える。下の挑戦ボタンは隠し、右の枠を広げる。
+          買う物はガレージの外の店の画面に出す（ADR-135）。ホームの「店」で開き、見出しの下の段で車体・武装・特殊チップの棚を切り替える。下の挑戦ボタンは隠し、右の枠を広げる。
           品はパーツの絵が主役の札（パネル）で並べる（ADR-139）。主武器は砲塔と砲身だけを大きく、車体はその車体の機体、サブ・装置は形の絵。札の下は名前・NEW・値段・今より良い／悪い数値だけ。
           札を押すとモーダルの専用画面（左に品の大きな絵、右に詳しくの札、外側を押すか Esc
           で閉じる）が開き、そこで確かめて買って付ける（ADR-140）。「並んでいる品」と畳んだ「これから並ぶ品」に分ける。
@@ -298,7 +301,7 @@
         <div class="ds-panel narrow on-paper" id="dsShelf"></div>
       </section>
 
-      <section>
+      <section id="ds-detail">
         <h2>詳しくの札・オプションの欄</h2>
         <p class="lead">
           札の大きさは中身で変えない（オプションのあり・なしやエンチャントの開閉で揺れない）。中身は札の中で流し、次の一手のボタンは下に固定。
@@ -315,12 +318,12 @@
         </div>
       </section>
 
-      <section>
-        <h2>試合の上の帯と結果カード</h2>
+      <section id="ds-battle">
+        <h2>対戦 HUD と結果カード</h2>
         <p class="lead">
-          上の端は名札2つと時間だけで、いつも頭上ゲージより手前（ADR-147）。台が上の端に寄って頭上ゲージが帯と重なるときは、ゲージを帯の下まで下げる（hud.ts
-          の
-          belowBand、下の見本は時間の真下に来た台）。結果カードは控えめなボタン（もう一度見る・組み直す）が上の段で幅を分け合い、大きなボタン1つが下の段に全幅。ボタンの数や言葉の長さでカードの幅は変えず、はみ出さない。
+          名札と時計を画面上部に置き、頭上の耐久ゲージが重なるときは帯の下へ移す。下の見本は時計の真下にいる機体を
+          <code>hud-layout.ts</code> の <code>belowBand</code> で配置したもの（ADR-147）。
+          陣営は名札の縁で区別する。結果カードでは次に進む操作を大きく示す。
         </p>
         <div class="ds-panel ds-band" id="dsBand"></div>
         <div class="ds-panel ds-result"><div id="dsResult"></div></div>
@@ -339,7 +342,7 @@
         <div class="ds-panel" id="dsAimGuide"></div>
       </section>
 
-      <section>
+      <section id="ds-cup">
         <h2>世界大会</h2>
         <p class="lead">
           世界大会はエントリー制の自動マッチ（ADR-183）。いつでも1試合するランクマッチ（ADR-150）とは別の窓。上から届いた報酬の知らせ、順位とスコアの大きな数字、エントリーの札（出してあるマシンの姿・次の組み合わせまでの残り・出す／出し直す・取り下げる）、
@@ -349,7 +352,7 @@
         <div class="ds-online" id="dsCup"></div>
       </section>
 
-      <section>
+      <section id="ds-predict">
         <h2>週の予想ランキング</h2>
         <p class="lead">
           勝敗予想の窓の中の板（ADR-222）。順位の丸（1〜3
@@ -364,7 +367,7 @@
         <div class="ds-panel" id="dsPredShop"></div>
       </section>
 
-      <section>
+      <section id="ds-season">
         <h2>ランクマッチの季節</h2>
         <p class="lead">
           4 週で 1 季節（ADR-221）。報酬は季節の順位だけで 8 段（1・2・3 位は勲章、5・10・50・100・500
@@ -375,7 +378,7 @@
         <div class="ds-panel" id="dsRankSeason"></div>
       </section>
 
-      <section>
+      <section id="ds-stats">
         <h2>タグ・行動・数値の棒</h2>
         <div class="row">
           <span class="fit">S向き</span><span class="fit hit">M向き</span>
@@ -407,6 +410,7 @@
         <div id="gstats" class="demo-stats">
           <div class="nums">
             <div class="num"><b>620</b><span>耐久</span></div>
+            <div class="num"><b>48</b><span>装甲</span></div>
             <div class="num"><b>132</b><span>速さ</span></div>
           </div>
           <div class="meter m-weight exceed">
@@ -423,7 +427,7 @@
         </div>
       </section>
 
-      <section>
+      <section id="ds-pad">
         <h2>パッドの案内</h2>
         <div class="row">
           <span class="phint"><i class="pbtn p-a">A</i>決定</span>

@@ -43,8 +43,13 @@ export const navIcon = (d: Dest | 'back', size = 18) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[d]}</svg>`;
 
 /** 行き先の画面の見出し（左側）: 戻るボタンと、画面の絵と名前。「対戦」の中の画面は、戻る先が「対戦」 */
-export function renderHead(el: HTMLElement, cur: Dest, back: () => void): void {
-  const backLabel: UiKey = UNDER_PLAY.includes(cur) ? 'navPlay' : 'navHome';
+export function renderHead(
+  el: HTMLElement,
+  cur: Dest,
+  back: () => void,
+  parent: Dest | 'home' = UNDER_PLAY.includes(cur) ? 'play' : 'home',
+): void {
+  const backLabel: UiKey = parent === 'home' ? 'navHome' : DEST_LABEL[parent];
   const b = h('button', 'sback') as HTMLButtonElement;
   b.innerHTML = navIcon('back', 20);
   b.append(h('span', '', t(backLabel)));

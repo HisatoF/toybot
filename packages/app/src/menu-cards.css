@@ -1,0 +1,456 @@
+/* 入口と戦い方（ADR-204）。左の対戦ポスターと右の札は毎回同じ位置に置く。 */
+#homeBody,
+#playBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  gap: var(--sp-4) var(--sp-5);
+}
+#homeBody {
+  grid-template-areas: 'p g' 'p s';
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+#homeBody.guided {
+  grid-template-areas: 'n n' 'p g' 'p s';
+  grid-template-rows: auto repeat(2, minmax(0, 1fr));
+}
+#playBody {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-template-areas: 'v f' 'v r' 'v t' 'v w';
+}
+#playBody.no-run {
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-areas: 'v f' 'v t' 'v w';
+}
+.hlogo,
+.home-emblem,
+.league-link,
+.hguide {
+  display: flex;
+  align-items: center;
+}
+.hlogo {
+  color: var(--fg);
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  gap: var(--sp-2);
+  letter-spacing: 0.035em;
+  margin: 0;
+}
+.league-link {
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--a);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--edge);
+  background: var(--fill-2);
+  min-height: var(--control-h);
+}
+.league-link .navmark svg {
+  width: 16px;
+}
+.league-link:hover {
+  background: var(--fill-4);
+}
+.hguide {
+  grid-area: n;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-size: var(--fs-base);
+  gap: var(--sp-3);
+}
+.hguide b {
+  color: var(--a);
+  border-right: 1px solid var(--fill-4);
+  padding-right: var(--sp-3);
+}
+.hguide span {
+  flex: 1;
+  min-width: 0;
+}
+.hguide .primary {
+  min-height: var(--control-h);
+  font-size: var(--fs-base);
+  padding: var(--sp-2) var(--sp-5);
+  border-radius: var(--r-sm);
+  margin-bottom: var(--sp-1);
+}
+.hguide .ghost {
+  min-width: var(--control-h);
+  min-height: var(--control-small);
+}
+.htile.t-play {
+  grid-area: p;
+}
+.htile.t-versus {
+  grid-area: v;
+}
+.htile.t-garage {
+  grid-area: g;
+}
+.htile.t-shop {
+  grid-area: s;
+}
+.htile.t-free {
+  grid-area: f;
+}
+.htile.t-run {
+  grid-area: r;
+}
+.htile.t-team {
+  grid-area: t;
+}
+.htile.t-watch {
+  grid-area: w;
+}
+.htile {
+  --ring-focus: var(--glow);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'art art' 'title act' 'sub act';
+  text-align: left;
+  font: inherit;
+  color: var(--fg);
+  border-radius: var(--r-xl);
+  border: 0;
+  background: var(--surface);
+  padding: var(--sp-2) var(--sp-2) var(--sp-4);
+  min-height: 0;
+  min-width: 0;
+  gap: var(--sp-1) var(--sp-3);
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast);
+}
+.hname {
+  grid-area: title;
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  line-height: var(--line-tight);
+  font-weight: 900;
+  font-size: var(--fs-3xl);
+  padding: var(--sp-2) 0 0 var(--sp-3);
+}
+.hname svg {
+  color: var(--a-fg);
+}
+.hname .n {
+  font-size: var(--fs-xs);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--card);
+}
+.t-shop .hname .n {
+  background: var(--shop-head-2);
+  color: var(--white);
+}
+.hsub {
+  grid-area: sub;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  word-break: auto-phrase;
+  line-height: var(--line-text);
+  padding-left: var(--sp-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hsub b {
+  color: var(--fg);
+}
+.hsub.why {
+  color: var(--b-fg);
+}
+.navmark {
+  display: inline-grid;
+  place-items: center;
+}
+.htile .navmark {
+  grid-area: act;
+  color: var(--fg);
+  align-self: center;
+  margin: var(--sp-2) var(--sp-3) 0 0;
+  width: 42px;
+  height: 42px;
+  background: var(--fill-2);
+  border-radius: 50%;
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+.navmark .closed,
+.htile:disabled .navmark .next {
+  display: none;
+}
+.htile:disabled .navmark .closed {
+  display: block;
+}
+.htile:disabled {
+  cursor: not-allowed;
+  background: var(--surface-sunk);
+}
+.htile:disabled .hart {
+  filter: grayscale(0.75);
+}
+.htile:disabled .hpic {
+  opacity: 0.62;
+}
+.t-play .hname,
+.t-versus .hname {
+  font-size: var(--fs-4xl);
+}
+.t-play .navmark,
+.t-versus .navmark {
+  width: 54px;
+  height: 46px;
+  border-radius: var(--r-md);
+  background: var(--button-face), var(--glow);
+  box-shadow: 0 3px 0 var(--glow-deep);
+}
+.htile:not(:disabled):is(:hover, :focus-visible) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+.htile:not(:disabled):is(:hover, :focus-visible) .navmark {
+  transform: translateX(3px);
+}
+.htile:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: var(--shadow-sm);
+}
+#playBody .htile:not(.t-versus) {
+  grid-template-areas: 'art title act' 'art sub act';
+  grid-template-columns: 34% minmax(0, 1fr) auto;
+  grid-template-rows: 1fr 1fr;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2);
+}
+#playBody .htile:not(.t-versus) .hname {
+  align-self: end;
+  padding: 0;
+  font-size: var(--fs-2xl);
+}
+#playBody .htile:not(.t-versus) .hsub {
+  align-self: start;
+  padding: 0;
+}
+#playBody .htile:not(.t-versus) .navmark {
+  margin: 0 var(--sp-2) 0 0;
+  width: var(--control-h);
+  height: var(--control-h);
+}
+
+/* 機体は紙面の対角、空いた隅に名前。 */
+.hart {
+  grid-area: art;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: radial-gradient(ellipse at center, var(--bg-lit), var(--bg));
+}
+.hpic {
+  height: 100%;
+  aspect-ratio: 1;
+  max-width: 100%;
+  min-width: 0;
+}
+.hpic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: var(--shadow-figure);
+}
+.hart.duel {
+  container-type: size;
+  display: block;
+  background:
+    linear-gradient(113deg, transparent 49.45%, var(--ink) 49.55% 50.45%, transparent 50.55%),
+    linear-gradient(113deg, transparent 49.85%, var(--poster-b) 50%), var(--poster-a);
+}
+.duel::before,
+.duel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.duel::before {
+  background:
+    linear-gradient(transparent 50%, var(--shade-ink)),
+    repeating-conic-gradient(from 9deg at 50% 50%, transparent 0 7deg, var(--fill-1) 7deg 13deg),
+    radial-gradient(ellipse at 25% 61%, var(--a), transparent 48%),
+    radial-gradient(ellipse at 74% 40%, var(--b), transparent 49%);
+}
+.duel::after {
+  background: var(--halftone);
+  mask-image: linear-gradient(147deg, black, transparent 41% 60%, black);
+  z-index: -1;
+}
+.duel .hpic {
+  position: absolute;
+  width: min(52%, 90cqh);
+  height: auto;
+  top: 58%;
+  left: 26%;
+  transform: translate(-50%, -50%);
+  transition: translate var(--dur) var(--ease-out);
+}
+.duel .rival.hpic {
+  top: 42%;
+  left: 74%;
+}
+.duel .rival img {
+  transform: scaleX(-1);
+}
+.htile:is(:hover, :focus-visible) .duel .me.hpic {
+  translate: 1.5% -1%;
+}
+.htile:is(:hover, :focus-visible) .duel .rival.hpic {
+  translate: -1.5% 1%;
+}
+.duel .mmark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  height: clamp(48px, 11cqw, 82px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: clamp(var(--fs-3xl), 5cqw, var(--fs-6xl));
+  background: var(--ink);
+  color: var(--paper);
+  font-style: italic;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 7px 0 var(--screen-edge);
+}
+.duel .driver {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-lg);
+  letter-spacing: 0.02em;
+  color: var(--white);
+  text-shadow: var(--shadow-text);
+  max-width: 46%;
+  overflow-wrap: anywhere;
+}
+.driver::before {
+  content: '';
+  width: 22px;
+  height: 10px;
+  background: repeating-linear-gradient(110deg, currentColor 0 4px, transparent 4px 7px);
+}
+.driver.me {
+  top: var(--sp-4);
+  left: var(--sp-5);
+}
+.driver.rival {
+  bottom: var(--sp-4);
+  right: var(--sp-5);
+  flex-direction: row-reverse;
+}
+.driver.me::before {
+  color: var(--a);
+}
+.driver.rival::before {
+  color: var(--b);
+}
+
+/* 設計図、木の棚、賞金、チーム、観戦は小さくても色と輪郭で判別する。 */
+.t-garage .hart {
+  background: var(--mat-bg), radial-gradient(ellipse at center, var(--poster-cool), var(--poster-blue));
+}
+.t-garage .hart::before,
+.t-garage .hart::after {
+  position: absolute;
+  content: '';
+  height: 123%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px dashed var(--fill-4);
+  z-index: -1;
+}
+.t-garage .hart::after {
+  height: 91%;
+  border: 1px solid var(--fill-5);
+}
+.t-garage .hpic {
+  height: 119%;
+}
+.t-shop .hart {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 66px, var(--screen-edge) 67px 68px, var(--foil) 68px 69px),
+    radial-gradient(ellipse at 50% 40%, var(--shop-head), var(--shop-head-2));
+}
+.t-shop .hart::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 11%;
+  background: repeating-linear-gradient(90deg, var(--awning) 0 28px, var(--awning-2) 28px 56px);
+  box-shadow: 0 4px 0 var(--screen-edge);
+}
+.t-free .hart {
+  color: var(--glow);
+  background: var(--checker), linear-gradient(125deg, var(--bg), var(--ink-deep));
+  font-size: var(--fs-5xl);
+  gap: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 0 var(--ink);
+}
+.hfree .coin {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid var(--glow-hi);
+  background: radial-gradient(circle, var(--glow) 49%, var(--coin-deep) 52% 59%, var(--glow) 62%);
+  box-shadow:
+    0 4px 0 var(--coin-deep),
+    var(--shadow-sm);
+}
+.t-team .hart,
+.t-run .hart {
+  background: var(--mat-bg), linear-gradient(125deg, var(--poster-cool), var(--poster-blue));
+}
+.t-watch .hart {
+  background: var(--halftone), linear-gradient(125deg, var(--poster-purple), var(--poster-plum));
+}
+.t-watch .hart .mmark {
+  margin: 0 -0.4em;
+  font-size: var(--fs-md);
+  color: var(--white);
+}
+.t-watch .hpic:last-child img {
+  transform: scaleX(-1);
+}
+.t-team .hpic,
+.t-watch .hpic {
+  max-width: 54%;
+}
+.t-team .hpic:only-child {
+  max-width: 85%;
+}

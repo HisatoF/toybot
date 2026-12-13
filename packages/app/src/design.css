@@ -9,6 +9,91 @@ body.ds {
   display: block;
   background: var(--surface);
 }
+body.ds-guide {
+  overflow: visible;
+}
+.ds-nav {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-hints);
+  background: var(--surface-sunk);
+  box-shadow: var(--shadow-sm);
+}
+.ds-nav > div,
+.ds-links,
+.ds-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ds-nav > div {
+  max-width: 980px;
+  padding: var(--sp-3) var(--sp-6);
+  margin-inline: auto;
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+.ds-links {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.ds-nav a,
+.ds-guide main > section > h2 > a {
+  color: var(--fg);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-sm);
+}
+.ds-nav > div > a {
+  padding-left: 0;
+  color: var(--a);
+  letter-spacing: 0.08em;
+}
+.ds-nav :is(a:hover, a:focus-visible) {
+  background: var(--fill-3);
+}
+.ds-nav select,
+.ds-search input {
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--ink);
+  height: var(--control-h);
+  padding-inline: var(--sp-2);
+  font: inherit;
+}
+.ds-nav select {
+  width: min(220px, 36vw);
+}
+.ds-guide :is(#ds-top, main > section) {
+  scroll-margin-top: 76px;
+}
+.ds-guide :is(a, input, select):focus-visible {
+  outline: 2px solid var(--ring-focus);
+  outline-offset: var(--focus-offset);
+}
+.ds-guide main > section > h2 > a {
+  display: inline-block;
+  margin-right: var(--sp-3);
+  vertical-align: middle;
+  font-size: var(--fs-md);
+  color: var(--a);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-sunk);
+}
+.ds-guide main > section:is(:target) > h2 > a,
+.ds-guide main > section > h2 > a:hover {
+  background: var(--a);
+  color: var(--ink);
+}
+.ds-guide main > section > h3,
+.ds-palette > h3 {
+  margin: var(--sp-4) 0 var(--sp-3);
+  font-size: var(--fs-xl);
+}
 .ds main {
   max-width: 980px;
   margin: 0 auto;
@@ -18,11 +103,11 @@ body.ds {
   font-size: var(--fs-5xl);
   margin: 0 0 var(--sp-2);
 }
-.ds h2 {
+.ds main > section > h2 {
   font-size: var(--fs-3xl);
   margin: 0 0 var(--sp-3);
 }
-.ds header p,
+.ds main > header p,
 .ds p.lead {
   color: var(--muted);
   font-size: var(--fs-base);
@@ -33,10 +118,34 @@ body.ds {
   font-size: var(--fs-sm);
   color: var(--glow-fg);
 }
-.ds section {
+.ds main > section {
   margin-top: var(--sp-8);
   padding-top: var(--sp-6);
   border-top: 1px solid var(--edge);
+}
+.ds-search {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  flex-wrap: wrap;
+}
+.ds-search input {
+  width: min(320px, 100%);
+}
+.ds-search output {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ds-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--sp-3);
+}
+.ds-pair > .ds-palette {
+  padding: 0 var(--sp-4) var(--sp-4);
+  margin-top: var(--sp-5);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-lg);
 }
 .ds .grid {
   display: grid;
@@ -54,12 +163,17 @@ body.ds {
   border-radius: var(--r-sm);
   border: 1px solid var(--edge);
   margin-bottom: var(--sp-1);
-  /* 半透明の色が分かるように市松の地 */
-  background-image: conic-gradient(var(--fill-2) 25%, transparent 0 50%, var(--fill-2) 0 75%, transparent 0);
+  overflow: hidden;
+  background: conic-gradient(var(--fill-2) 25%, transparent 0 50%, var(--fill-2) 0 75%, transparent 0) 0 0 / 16px 16px;
+}
+.ds .swatch i > span {
+  display: block;
+  height: 100%;
 }
 .ds .swatch small {
   color: var(--muted);
   word-break: break-all;
+  font-size: var(--fs-xs);
 }
 .ds .typerow {
   display: flex;
@@ -69,7 +183,7 @@ body.ds {
 }
 .ds .typerow code {
   flex: none;
-  width: 140px;
+  width: 186px;
 }
 .ds .row {
   display: flex;
@@ -86,6 +200,31 @@ body.ds {
   font-size: var(--fs-xs);
   background: var(--fill-2);
   border-radius: var(--r-md);
+}
+.ds #dsSamples .box {
+  width: 150px;
+}
+.ds .box.ds-shadow {
+  color: var(--ink);
+  background: var(--card);
+  font-weight: 800;
+}
+.ds .box small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.ds #dsValues {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--sp-2) var(--sp-5);
+  font: var(--fs-sm) / var(--line-text) monospace;
+}
+.ds #dsValues dt {
+  color: var(--glow-fg);
+}
+.ds #dsValues dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 .ds .spbar {
   display: block;
@@ -147,7 +286,7 @@ body.ds {
 .ds-band {
   position: relative;
   display: block;
-  height: 170px;
+  height: 194px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 60%, var(--bg-lit), var(--bg));
 }
@@ -157,7 +296,7 @@ body.ds {
 }
 .ds-result #dsResult,
 .ds-result #dsResultCoach {
-  width: min(520px, 100%);
+  width: min(970px, 100%);
   text-align: center; /* 本番は #banner が中央寄せ */
 }
 

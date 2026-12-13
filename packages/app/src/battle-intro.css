@@ -1,0 +1,186 @@
+/* 試合の入場札。名前だけを大きく見せ、背景の両機は暗くしすぎない。 */
+#intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-3);
+  padding: 0 10%;
+  cursor: pointer;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--a) 25%, transparent),
+    color-mix(in srgb, var(--ink) 30%, transparent) 45%,
+    color-mix(in srgb, var(--ink) 30%, transparent) 55%,
+    color-mix(in srgb, var(--b) 25%, transparent)
+  );
+}
+#intro .iside {
+  grid-row: 2;
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-height: 90px;
+  padding: var(--sp-3) var(--sp-6);
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  animation: enterSide var(--dur-slow) var(--ease-out) both;
+}
+#intro .iside b {
+  font-size: clamp(var(--fs-2xl), 99cqi / var(--letters), var(--fs-6xl));
+  line-height: 1.3;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#intro .iside.duo b {
+  font-size: clamp(var(--fs-2xl), 99cqi / var(--letters), var(--fs-5xl));
+}
+#intro .iside.a {
+  --team: var(--a);
+  --from: -48px;
+  border-left: var(--sp-3) solid var(--team);
+  padding-left: 52px;
+}
+#intro .iside.b {
+  --team: var(--b);
+  --from: 48px;
+  border-right: var(--sp-3) solid var(--team);
+  text-align: right;
+  padding-right: 52px;
+}
+#intro .iside::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 32px;
+  background: conic-gradient(var(--team) 25%, transparent 0 50%, var(--team) 0 75%, transparent 0) 0 0/16px 16px;
+  opacity: 0.52;
+}
+#intro .iside.a::before {
+  left: 0;
+}
+#intro .iside.b::before {
+  right: 0;
+}
+#intro .ivs {
+  grid-row: 2;
+  padding-inline: var(--sp-3);
+  font-size: calc(var(--fs-6xl) * 1.5);
+  font-weight: 900;
+  color: var(--paper);
+  font-style: italic;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow:
+    0 5px 0 var(--ink),
+    var(--shadow-sm);
+  animation: versusIn var(--dur-slow) 0.15s var(--ease-spring) both;
+}
+#intro .istage {
+  grid-row: 3;
+  grid-column: 1/-1;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+  background: var(--surface);
+  font-size: var(--fs-base);
+  font-weight: 800;
+  animation: fadeUp var(--dur-slow) 0.3s var(--ease-out) both;
+}
+#intro .istage b {
+  font-size: var(--fs-xl);
+}
+#intro .istage span {
+  margin-left: var(--sp-3);
+  padding-left: var(--sp-3);
+  border-left: 2px dotted var(--fill-5);
+}
+#intro .ifall {
+  color: var(--worse-fg);
+}
+#intro .igo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: calc(var(--fs-6xl) * 2);
+  font-weight: 900;
+  color: var(--glow);
+  -webkit-text-stroke: 6px var(--ink);
+  paint-order: stroke fill;
+  text-shadow:
+    0 6px 0 var(--ink),
+    var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+}
+#intro .iskip {
+  position: absolute;
+  bottom: var(--sp-4);
+  right: var(--sp-4);
+  min-height: var(--control-h);
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--fill-5);
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+#intro .iskip:hover {
+  border-color: var(--paper);
+}
+#intro.go .iside,
+#intro.go .ivs,
+#intro.go .istage,
+#intro.go .iskip {
+  animation: none;
+  opacity: 0;
+  transition: opacity var(--dur);
+}
+#intro.go {
+  background: transparent;
+}
+#intro.go .igo {
+  animation: goIn 0.75s var(--ease-spring) both;
+}
+@keyframes enterSide {
+  from {
+    transform: translateX(var(--from));
+    opacity: 0;
+  }
+}
+@keyframes versusIn {
+  from {
+    transform: scale(1.5) rotate(-6deg);
+    opacity: 0;
+  }
+}
+@keyframes goIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  30%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
