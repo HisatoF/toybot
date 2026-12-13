@@ -26,26 +26,29 @@ describe('動きを減らす設定（fxMotion.calm）', () => {
     fxMotion.calm = false;
   });
 
-  it('ふだんは、特殊チップの演出が動く（筋・輪・照り返しが出て、チップの絵が回る）', () => {
-    const a = scene(1),
+  it('輪と光柱は発動時だけ出て、持続中は立ちのぼる印だけが残る', () => {
+    const start = scene(0.1),
+      a = scene(1),
       b = scene(2);
-    specialFx(a.S, 0, 100, 100, 0, 17, 'guts', true);
-    specialFx(b.S, 0, 100, 100, 0, 17, 'guts', true);
-    expect([...names(a.calls)].sort()).toEqual(['aura', 'flare', 'glow', 'icon', 'ring', 'streak']);
-    expect(of(a.calls, 'icon')[0].args.slice(1, 4)).not.toEqual(of(b.calls, 'icon')[0].args.slice(1, 4));
+    for (const sample of [start, a, b]) specialFx(sample.S, 0, 100, 100, 0, 17, 'guts', true);
+    expect([...names(start.calls)].sort()).toEqual(['aura', 'glow', 'ring', 'streak']);
+    for (const { S, calls } of [a, b]) {
+      expect(calls.map((c) => c.name)).toEqual(['aura']);
+      expect(calls[0].args[8]).toBe(S.t);
+    }
   });
 
   it('動きを減らすと、特殊チップの演出は止まった形で残る（効いている印は消さない）', () => {
     fxMotion.calm = true;
-    const a = scene(1),
+    const a = scene(0.1),
       b = scene(2);
     for (const key of ['guts', 'keen', 'brace', 'opening', 'rewind']) {
       specialFx(a.S, 0, 100, 100, 0, 17, key, true);
       specialFx(b.S, 0, 100, 100, 0, 17, key, true);
     }
-    // 動く飾り（立ちのぼる筋・広がる輪・きらめき）は出さない。オーラ・光・チップの絵は出す
-    expect([...names(a.calls)].sort()).toEqual(['aura', 'flare', 'glow', 'icon']);
-    // 時刻が進んでも、呼び出しがまったく同じ（＝絵が動かない）
+    // 発動直後から全種類の印だけを残し、時刻が進んでも動かさない。
+    expect([...names(a.calls)]).toEqual(['aura']);
+    expect(a.calls.map((c) => c.args[0])).toEqual(['flame', 'spark', 'shield', 'wind', 'heal']);
     expect(a.calls).toEqual(b.calls);
   });
 

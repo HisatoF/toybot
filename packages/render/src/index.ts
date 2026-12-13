@@ -3,6 +3,7 @@
  * 使ってよい先: types, record, three。エンジンは使わない（記録だけを見て描く）。
  */
 export { BattleView, BIG_HIT, FPS } from './view';
+export { cheerOf, impactOf, type Impact } from './impact';
 export { AIM_GUIDE_COLORS, type AimGuideSpec } from './aim-guide';
 export type { Match, ViewOptions } from './view';
 export { ShowroomView } from './showroom';

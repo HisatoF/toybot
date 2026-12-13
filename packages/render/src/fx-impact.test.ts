@@ -1,0 +1,199 @@
+import * as THREE from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { drawEffects } from './fx-director';
+import { Effects } from './fx';
+import { CRIT, READ, type FxScene } from './fx-event';
+import { Ribbons } from './fx-ribbon';
+import { fxMotion } from './motion';
+import { PlaybackIndex } from './playback-index';
+import { RelayCam } from './relay-cam';
+import { FPS } from './track';
+
+vi.mock('./tex', async (original) => ({
+  ...(await original<typeof import('./tex')>()),
+  glowTex: () => new THREE.Texture(),
+  ringTex: () => new THREE.Texture(),
+  sootTex: () => new THREE.Texture(),
+}));
+
+afterEach(() => {
+  fxMotion.calm = false;
+  vi.restoreAllMocks();
+});
+
+const hit = { f: 0, hit: true, kind: 'main', from: 0, sx: 120, sy: 300, tx: 360, ty: 300, dmg: 25 };
+function scene(events: unknown[]): FxScene {
+  const snaps = [
+    { x: 120, y: 300, hp: 65, height: 0 },
+    { x: 360, y: 300, hp: 60, height: 1 },
+  ];
+  return {
+    fx: new Effects(),
+    camera: new THREE.PerspectiveCamera(),
+    i: 0,
+    pos: 0,
+    post: 0,
+    t: 0,
+    win: -1,
+    arms: [],
+    shots: [],
+    rigs: snaps.map(() => ({ R: 17, barrel: new THREE.Group(), muzzles: [new THREE.Vector3(1, 2, 3)] })),
+    builds: snaps.map(() => ({ main: 'blaster', legs: 'dash' })),
+    frames: [{}],
+    snaps,
+    snapAt: snaps.map((s) => [s]),
+    evAt: [events],
+    head: [[0], [0]],
+  } as unknown as FxScene;
+}
+
+describe('衝撃の演出', () => {
+  it('軽打とガードは車体で受け、画面の揺れとねじの飛び散りは強さに合わせる', () => {
+    const shake = (dmg: number, g = false) => drawEffects(scene([{ ...hit, dmg, g }])).shake;
+    expect(shake(19)).toBe(0);
+    expect(shake(50, true)).toBe(0);
+    expect(shake(20)).toBeGreaterThan(0);
+    expect(shake(35)).toBeGreaterThan(shake(34));
+    for (const dmg of [34, 35]) {
+      const S = scene([{ ...hit, dmg }]);
+      const parts = vi.spyOn(S.fx, 'parts');
+      drawEffects(S);
+      expect(parts).toHaveBeenCalledTimes(dmg === 35 ? 1 : 0);
+    }
+  });
+  it('同時に何発受けても盾の弧は一つ。クリティカルと高さの情報も残る', () => {
+    const guarded = { ...hit, g: true };
+    const S = scene([guarded, guarded, { ...guarded, crit: true }]);
+    const ribbon = vi.spyOn(S.fx, 'ribbon'),
+      star = vi.spyOn(S.fx, 'star');
+    drawEffects(S);
+    const arc = ribbon.mock.calls.filter((line) => line[7] === READ);
+    expect(arc).toHaveLength(12);
+    expect(arc.every((line) => line[0] < hit.tx && line[2] > 3 * 17)).toBe(true);
+    expect(star).toHaveBeenCalledTimes(1);
+    expect(star.mock.calls[0][6]).toBe(CRIT);
+    expect(star.mock.calls[0][0]).toBeLessThan(hit.tx);
+  });
+  it('爆風を受けたときは実際に届いた爆心の側で盾が光る', () => {
+    const S = scene([
+      { ...hit, g: true, kind: 'bomb' },
+      { ...hit, boom: true, kind: 'bomb', tx: hit.tx + 40, rad: 55, dmg: 0 },
+    ]);
+    const ribbon = vi.spyOn(S.fx, 'ribbon');
+    drawEffects(S);
+    const arc = ribbon.mock.calls.filter((line) => line[7] === READ);
+    expect(arc.length).toBeGreaterThan(0);
+    expect(arc.every((line) => line[0] > hit.tx)).toBe(true);
+  });
+  it('最終フレームの発射と着弾は決着後も経過し、巻き戻すと同じ位置に戻る', () => {
+    const S = scene([hit, { f: 0, fire: true, from: 0, kind: 'main' }]);
+    const ribbon = vi.spyOn(S.fx, 'ribbon'),
+      star = vi.spyOn(S.fx, 'star');
+    const shake = drawEffects(S).shake;
+    expect(shake).toBeGreaterThan(0);
+    expect(S.fx.light.power).toBeGreaterThan(0);
+    const first = star.mock.calls[0],
+      flash = ribbon.mock.calls[0];
+    expect(flash.slice(0, 3)).toEqual([301, 303, 2]);
+    S.post = 1;
+    expect(drawEffects(S).shake).toBe(0);
+    expect(S.fx.light.power).toBe(0);
+    expect(star).toHaveBeenCalledTimes(1);
+    expect(ribbon).toHaveBeenCalledTimes(2);
+    S.post = 0;
+    expect(drawEffects(S).shake).toBe(shake);
+    expect(star.mock.calls[1]).toEqual(first);
+    expect(ribbon.mock.calls[2]).toEqual(flash);
+  });
+  it('爆心は丸い雲、直撃は反射を一つ。巻き戻しても同じ粒が出る', () => {
+    const S = scene([
+      { ...hit, kind: 'bomb' },
+      { ...hit, boom: true, kind: 'bomb', dmg: 0, rad: 55, tx: hit.tx + 40 },
+    ]);
+    const star = vi.spyOn(S.fx, 'star'),
+      puff = vi.spyOn(S.fx, 'puff');
+    drawEffects(S);
+    expect(star).toHaveBeenCalledTimes(1);
+    const cloud = puff.mock.calls.slice();
+    expect(cloud.length).toBeGreaterThan(1);
+    S.post = 1;
+    drawEffects(S);
+    puff.mockClear();
+    S.post = 0;
+    drawEffects(S);
+    expect(puff.mock.calls).toEqual(cloud);
+    fxMotion.calm = true;
+    puff.mockClear();
+    drawEffects(S);
+    expect(puff.mock.calls.length).toBeLessThan(cloud.length);
+  });
+
+  it('地響きには床の輪を出し、爆発の星と焦げ跡は出さない', () => {
+    const S = scene([{ ...hit, boom: true, kind: 'quake', rad: 44 }]);
+    const star = vi.spyOn(S.fx, 'star'),
+      ring = vi.spyOn(S.fx, 'ring'),
+      mark = vi.spyOn(S.fx, 'scorchMark');
+    drawEffects(S);
+    expect(ring).toHaveBeenCalledTimes(1);
+    expect(star).not.toHaveBeenCalled();
+    expect(mark).not.toHaveBeenCalled();
+  });
+  it('動きを減らしても星と盾を出す。照り返し、揺れ、観客の跳ねは抑える', () => {
+    const S = scene([hit, { ...hit, g: true }]);
+    S.post = 2 / FPS;
+    const star = vi.spyOn(S.fx, 'star'),
+      ribbon = vi.spyOn(S.fx, 'ribbon');
+    fxMotion.calm = true;
+    expect(drawEffects(S)).toEqual({ shake: 0, cheer: 0 });
+    expect(S.fx.light.power).toBe(0);
+    expect(star).toHaveBeenCalledTimes(1);
+    expect(ribbon.mock.calls.some((line) => line[7] === READ)).toBe(true);
+  });
+  it('決着直後は倒れた側に寄り、その後は離れた勝者も画面に収める', () => {
+    const index = new PlaybackIndex(),
+      cam = new RelayCam(),
+      c = new THREE.PerspectiveCamera(38, 16 / 9, 10, 3000);
+    const a = [15, 30, 90, ...new Array(16).fill(0)];
+    const frame = (hp: number) => ({
+      a,
+      b: [580, 565, hp, ...new Array(16).fill(0)],
+      m: [],
+      tu: [],
+      bo: [],
+      cf: [],
+      pr: [],
+      mg: [],
+    });
+    index.extend([frame(90), frame(0)], []);
+    function aim(post: number) {
+      cam.aim(c, index, [17, 17], 1, post);
+      c.updateMatrixWorld();
+      return index.frames[1].map((m) => new THREE.Vector3(m.x - 300, 20, m.y - 300).project(c));
+    }
+    expect(Math.abs(aim(0.1)[0].x)).toBeGreaterThan(1);
+    for (const p of aim(1.6)) expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(0.95);
+  });
+});
+
+it('帯は反射を挟んでも断面が連続し、次のフレームに頂点を持ち越さない', () => {
+  const batch = new Ribbons(),
+    q = new THREE.Quaternion();
+  const g = batch.mesh.geometry;
+  batch.begin(q);
+  batch.segment(300, 300, 0, 310, 300, 0, 2, READ, 0.4);
+  batch.segment(300, 300, 1, 310, 300, 1, 1, CRIT, 0.5);
+  batch.segment(310, 300, 0, 320, 300, 7, 4, READ, 0.8);
+  batch.segment(310, 300, 0, 310, 300, 0, 1, READ, 1);
+  batch.end();
+  expect(g.drawRange.count).toBe(18);
+  for (const key of ['position', 'color']) {
+    const a = g.getAttribute(key);
+    const pair = (i: number) => Array.from(a.array.slice(i * a.itemSize, (i + 2) * a.itemSize));
+    expect(pair(2)).toEqual(pair(8));
+    expect(a.array.every(Number.isFinite)).toBe(true);
+  }
+  batch.begin(q);
+  batch.end();
+  expect(batch.mesh.visible).toBe(false);
+  expect(g.drawRange.count).toBe(0);
+});

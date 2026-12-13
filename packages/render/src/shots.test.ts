@@ -1,0 +1,101 @@
+import { describe, expect, it, vi } from 'vitest';
+import { Group, Vector3 } from 'three';
+import type { MachineSnapshot } from '@toybot/record';
+import { drawEffects, type FxScene } from './fx-director';
+import { Props } from './props';
+import { ShotBatch, type ShotRow } from './shots';
+import type { VehicleRig } from './vehicle';
+
+const snaps = [300, 400].map((x) => ({ x, y: 300, height: 0 }) as MachineSnapshot);
+const rig = () =>
+  ({
+    R: 18,
+    port: new Vector3(-10, 15, 0),
+    body: new Group(),
+    barrel: new Group(),
+    muzzles: [new Vector3(34, 18, 0)],
+  }) as VehicleRig;
+const row = (shape: string, x: number): ShotRow => [x, 300, 0, 4, shape, 0];
+
+describe('今のフレームに見える弾', () => {
+  it('砲身の中は飛ばして記録順を保つ。空のフレームから巻き戻しても同じ入れ物と座標になる', () => {
+    const batch = new ShotBatch(),
+      rigs = [rig(), rig()];
+    const rows = [row('dot', 302), row('hook', 318), row('dot', 309), row('dot', 362)];
+    const visible = batch.visible;
+    batch.update(rows, snaps, rigs);
+    expect(visible.map((v) => v.q)).toEqual([rows[1], rows[3]]);
+    const [a, b] = visible;
+    expect(a.room).toBe(18);
+    expect(b.x).toBe(362);
+    const original = visible.map((v) => ({ ...v }));
+    batch.update([row('reflect', 341)], snaps, rigs);
+    expect(visible).toHaveLength(1);
+    expect(visible[0]).toMatchObject({ x: 341, h: 18 * 0.8, room: 1000 });
+    batch.update([], snaps, rigs);
+    expect(visible).toHaveLength(0);
+    batch.update(rows, snaps, rigs);
+    expect(visible[0]).toBe(a);
+    expect(visible[1]).toBe(b);
+    expect(visible).toEqual(original);
+  });
+
+  it('にらみ札は背負い物から見え始め、弾と尾は同じ座標を使う', () => {
+    const batch = new ShotBatch(),
+      rigs = [rig(), rig()];
+    const fromPort = vi.spyOn(rigs[0].body, 'localToWorld');
+    const pr = [row('card', 300)];
+    batch.update(pr, snaps, rigs);
+    const v = batch.visible[0];
+    expect(v).toMatchObject({ x: 290, y: 300, h: 15, room: 0 });
+    const props = new Props();
+    props.beginFrame();
+    props.shot(v.q, v);
+    props.endFrame();
+    expect(props.group.children[0].position.toArray()).toEqual([-10, 15, 0]);
+    const fx = { begin: vi.fn(), end: vi.fn(), glow: vi.fn(), streak: vi.fn() };
+    drawEffects({
+      fx,
+      frames: [{ pr }],
+      shots: batch.visible,
+      rigs,
+      snaps,
+      snapAt: snaps.map((s) => [s]),
+      builds: [{}, {}],
+      head: [[0], [0]],
+      evAt: [[]],
+      arms: [],
+      pos: 0,
+      i: 0,
+      post: 0,
+      t: 0,
+    } as unknown as FxScene);
+    expect(fx.glow.mock.calls[0].slice(0, 3)).toEqual([v.x, v.y, v.h]);
+    expect(fromPort).toHaveBeenCalledTimes(1);
+  });
+
+  it('弾・綱・置いた物は次のフレームで使わなければすべて隠す。戻すときに増えない', () => {
+    const props = new Props(),
+      batch = new ShotBatch(),
+      rigs = [rig(), rig()];
+    batch.update([row('hook', 348)], snaps, rigs);
+    const draw = () => {
+      props.beginFrame();
+      for (const v of batch.visible) props.shot(v.q, v);
+      props.snares.draw({ shots: batch.visible, snaps, rigs, evAt: [[]], snapAt: [], pos: 0, i: 0, t: 0 });
+      props.mine([120, 120, 0]);
+      props.mud([240, 240, 1, 1, 30], 0);
+      props.endFrame();
+    };
+    draw();
+    const items = props.group.children;
+    const count = items.length;
+    expect(count).toBeGreaterThan(4);
+    props.beginFrame();
+    props.endFrame();
+    expect(items.every((m) => !m.visible)).toBe(true);
+    draw();
+    expect(items.length).toBe(count);
+    expect(items.every((m) => m.visible)).toBe(true);
+  });
+});

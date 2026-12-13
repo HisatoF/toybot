@@ -9,50 +9,102 @@ interface Ev {
   from?: number;
   special?: unknown;
   spEnd?: unknown;
+  quiet?: boolean;
   sub?: unknown;
 }
-/** 効いている区間 [始まり, 終わり（このフレームは含まない）, 鍵] */
-type Span = [number, number, string];
+/** チップの有効区間。開始フレームを含み、終了フレームは含まない。quiet は合図を省く付き直し。 */
+interface Span {
+  start: number;
+  end: number;
+  key: string;
+  quiet: boolean;
+}
 /** いま効いている特殊チップ（鍵）。効いていなければ undefined */
 export interface SpecialNow {
   main?: string;
   sub?: string;
 }
 
-/** 出来事の並びごとに 1 回だけ作る表: spans[陣営][0 = 主, 1 = 副] */
-const cache = new WeakMap<object, Span[][][]>();
+/** 同じ記録には後ろから追記される。マシンごとに主・副の順で効いている区間を持つ */
+interface SpanIndex {
+  machines: Map<number, [Span[], Span[]]>;
+  read: number;
+  /** フレーム別の記録で、最後のフレーム内のどこまで読んだか */
+  tail: number;
+}
+const cache = new WeakMap<object, SpanIndex>();
 
-function spansOf(events: readonly Ev[]): Span[][][] {
-  let all = cache.get(events);
-  if (all) return all;
-  all = [
-    [[], []],
-    [[], []],
-  ];
-  for (const e of events) {
-    if (e.from !== 0 && e.from !== 1) continue;
-    const list = all[e.from][e.sub ? 1 : 0];
-    const open = list.length && list[list.length - 1][1] === Infinity ? list[list.length - 1] : undefined;
-    if (typeof e.special === 'string') {
-      // 効いている最中の付き直し（合図だけ出し直した分）は、同じ区間のまま
-      if (!open) list.push([e.f, Infinity, e.special]);
-    } else if (typeof e.spEnd === 'string' && open) open[1] = e.f;
+function indexOf(rows: readonly unknown[]): SpanIndex {
+  let index = cache.get(rows);
+  if (!index || index.read > rows.length) {
+    index = { machines: new Map(), read: 0, tail: 0 };
+    cache.set(rows, index);
   }
-  cache.set(events, all);
-  return all;
+  return index;
 }
 
-/** events はフレームの順に並んだ出来事（記録の events そのまま）。side の i フレーム目に効いている物を返す */
-export function specialsAt(events: readonly Ev[], side: number, i: number): SpecialNow {
-  const [main, sub] = spansOf(events)[side] ?? [[], []];
-  const hit = (list: Span[]) => list.find((s) => s[0] <= i && i < s[1])?.[2];
-  return { main: hit(main), sub: hit(sub) };
+function add(index: SpanIndex, e: Ev): void {
+  if (e.from === undefined || e.from < 0 || (typeof e.special !== 'string' && typeof e.spEnd !== 'string')) return;
+  let slots = index.machines.get(e.from);
+  if (!slots) index.machines.set(e.from, (slots = [[], []]));
+  const list = slots[e.sub ? 1 : 0];
+  const last = list.at(-1);
+  // 効いている最中の付き直し（合図だけ出し直した分）は、同じ区間のまま
+  if (typeof e.special === 'string') {
+    if (last?.end !== Infinity) list.push({ start: e.f, end: Infinity, key: e.special, quiet: !!e.quiet });
+  } else if (last?.end === Infinity) last.end = e.f;
 }
 
-/** フレームごとに分けた出来事（view が持つ evAt）から引く版。並べ直すのは試合ごとに 1 回だけ */
-const flat = new WeakMap<object, Ev[]>();
-export function specialsAtFrames(evAt: readonly (readonly Ev[])[], side: number, i: number): SpecialNow {
-  let all = flat.get(evAt);
-  if (!all) flat.set(evAt, (all = evAt.flat()));
-  return specialsAt(all, side, i);
+function hit(list: Span[], i: number): Span | undefined {
+  for (const span of list) {
+    if (i < span.start) break;
+    if (i < span.end) return span;
+  }
+}
+
+const NONE: SpecialNow = Object.freeze({ main: undefined, sub: undefined });
+
+function now(index: SpanIndex, machine: number, i: number): SpecialNow {
+  const slots = index.machines.get(machine);
+  if (!slots) return NONE;
+  const main = hit(slots[0], i)?.key,
+    sub = hit(slots[1], i)?.key;
+  return main || sub ? { main, sub } : NONE;
+}
+
+/** events はフレーム順の出来事（記録の events そのまま）。機体番号ごとに i フレーム目の効き目を返す */
+export function specialsAt(events: readonly Ev[], machine: number, i: number): SpecialNow {
+  const index = indexOf(events);
+  while (index.read < events.length) add(index, events[index.read++]);
+  return now(index, machine, i);
+}
+
+/** フレームに分けた出来事もそのまま読んで、手動操作中は最後のフレームへの追記と新しい分だけを足す */
+export function specialsAtFrames(evAt: readonly (readonly Ev[])[], machine: number, i: number): SpecialNow {
+  return now(frameIndex(evAt), machine, i);
+}
+
+/** 持続中の印の時刻を、試合開始ではなく発動フレームに合わせる。 */
+export function chipSpanAt(
+  evAt: readonly (readonly Ev[])[],
+  machine: number,
+  i: number,
+  sub: boolean,
+): Readonly<Span> | undefined {
+  const slots = frameIndex(evAt).machines.get(machine);
+  return slots && hit(slots[sub ? 1 : 0], i);
+}
+
+function frameIndex(evAt: readonly (readonly Ev[])[]): SpanIndex {
+  const index = indexOf(evAt);
+  if (index.read) {
+    const tail = evAt[index.read - 1];
+    while (index.tail < tail.length) add(index, tail[index.tail++]);
+  }
+  while (index.read < evAt.length) {
+    const row = evAt[index.read++];
+    for (const e of row) add(index, e);
+    index.tail = row.length;
+  }
+  return index;
 }

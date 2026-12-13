@@ -9,7 +9,10 @@
  * - 山場では観客（crowd.ts）が跳ねる。盛り上がりもここで出来事から決める
  */
 import * as THREE from 'three';
-import { hash01, sparkColor } from './fx';
+import { hash01 } from './fx';
+import { blastFx, guardArc, hitFx } from './fx-impact';
+import { cheerOf, impactOf } from './impact';
+import { FPS } from './track';
 import { fireFx } from './fx-fire';
 import { finaleFx, machineFx, paintsOf, specialFx } from './fx-machines';
 import { fxMotion } from './motion';
@@ -18,9 +21,9 @@ import { meleeFx } from './fx-melee';
 import { MAIN_LOOKS } from './vehicle-arms';
 import { CRIT, READ, type FxEvent, type FxOut, type FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
-import { bodyHeight, muzzleAt, portAt, shotView, type ShotView } from './shots';
+import { bodyHeight, muzzleAt, portAt } from './shots';
 import { foeOf, hitOf, nearFoe } from './team';
-import { FX_COLOR, specialFxOf } from './special-looks';
+import { specialFxOf } from './special-looks';
 import { TOY_COLORS } from './stationery';
 
 /** 横・背後からの当たり（ADR-169）: 体のまわりに、来た向きへ開く白黄の輪 */
@@ -31,14 +34,16 @@ const HEAL_SHOW = 36;
 export type { FxEvent, FxScene } from './fx-event';
 
 const tmp = new THREE.Vector3();
-const sv: ShotView = { x: 0, y: 0, h: 0, room: 0 };
+const forward = new THREE.Vector3();
 /** 返す入れ物（毎フレーム作らない） */
 const result: FxOut = { shake: 0, cheer: 0 };
+const guards: FxEvent[] = [];
 
 /** i までの最近 span フレームの出来事を、何フレーム前か（小数）つきで回す */
 function recent(S: FxScene, span: number, fn: (e: FxEvent, ago: number) => void): void {
-  const frac = S.pos - S.i;
-  for (let f = Math.max(0, S.i - span + 1); f <= S.i; f++) for (const e of S.evAt[f] ?? []) fn(e, S.i - f + frac);
+  const clock = S.pos + S.post * FPS;
+  for (let f = Math.max(0, Math.floor(clock) - span + 1); f <= S.i; f++)
+    for (const e of S.evAt[f] ?? []) fn(e, clock - f);
 }
 
 /** 1フレームぶんの演出を積む。返り値は画面の揺れと観客の盛り上がり（0〜1） */
@@ -49,39 +54,24 @@ export function drawEffects(S: FxScene): FxOut {
     cheer = 0;
   const bump = (v: number) => (shake = Math.max(shake, v));
 
-  // ---- 命中・爆発・読み勝ちなど（最近 16 フレーム）
-  recent(S, 16, (e, ago) => {
+  // ---- 命中・爆発・読み勝ちなど。破片は 26 フレーム、ほかは最長 16 フレーム。
+  guards.length = 0;
+  recent(S, 26, (e, ago) => {
     const seed = e.f * 13.7 + (e.from ?? 0) * 101 + (e.tx ?? 0) * 0.37;
     const tgt = Math.max(0, hitOf(e, S.rigs.length));
+    const impact = impactOf(e);
+    const big = impact === 'solid' || impact === 'heavy' || !!e.crit;
+    if (ago >= 16 && !big) return;
+    if (e.g && e.hit && ago < 10) guards[tgt] = e;
     if (quirkFx(X, e, ago, seed, bump)) return;
     if (e.hit && !e.boom && e.dmg) {
       const R = S.rigs[tgt]?.R ?? 17,
-        h = R * 1.3;
-      const col = e.crit ? CRIT : sparkColor(!!e.g, e.kind === 'reflected');
-      const big = e.dmg >= 20 || !!e.crit;
+        h = R * (1.44 + 3 * (S.snapAt[tgt]?.[e.f]?.height ?? 0));
       // 近接の主武器の命中は、武器が触れた所の演出（fx-melee.ts）で見せるので、中心の星と光は出さない（二重にしない）。
       // 腕や杭が相手の体まで動く武器（move）は、火花と白い輪も触れた所に出す
       const melee = e.kind === 'main' && e.from !== undefined ? MAIN_LOOKS[S.builds[e.from]?.main] : undefined,
         own = !!melee?.move;
-      if (!own)
-        X.sparkBurst(
-          e.tx,
-          e.ty,
-          h,
-          e.tx - e.sx,
-          e.ty - e.sy,
-          ago / 11,
-          seed,
-          Math.min(18, 4 + Math.floor(e.dmg / 3)),
-          col,
-        );
-      // 命中の星: 「バン！」と開いて縮む。大きいほど大きく長く
-      if (!melee?.strike) {
-        X.star(e.tx, e.ty, h + 2, Math.min(30, 7 + e.dmg * 0.45), ago / (big ? 9 : 6), seed, col);
-        const a = ago / (big ? 6 : 4);
-        if (a < 1) X.glow(e.tx, e.ty, h, R * (big ? 4.6 : 2.8), col, (1 - a) * 0.9);
-        X.flare(e.tx, e.ty, h + 12, col, Math.min(1, 0.25 + e.dmg / 50) * Math.max(0, 1 - ago / 5));
-      }
+      hitFx(S, e, ago, seed, R, h, !!melee?.strike, own);
       // からめ取る弾（網と綱そのものは props-snare.ts）: 網は白い輪が体へ縮んで閉じる。
       // ワイヤーは引かれている間、体の後ろから引く側へ速い線が流れる
       if (e.kind === 'net') X.ring(e.tx, e.ty, R * (3.4 - 2 * Math.min(1, ago / 5)), ago / 8, '#F6F0DC', h * 0.4);
@@ -101,8 +91,6 @@ export function drawEffects(S: FxScene): FxOut {
             '#FFFFFF',
           );
       }
-      // 盾で受けた: 紫の輪が体の前に立つ
-      if (e.g) X.ring(e.tx, e.ty, R * 2.2, ago / 8, READ, h * 0.6);
       // クリティカル: 装甲を抜いた印に、赤みのある輪を二重に開く
       if (e.crit) X.ring(e.tx, e.ty, 20 + e.dmg * 0.5, ago / 6, CRIT, 1.8);
       // 壁ばさみ（ADR-171）: 挟まれた側に、壁へ押し付ける白い輪を 2 つ重ねて縮める
@@ -122,9 +110,13 @@ export function drawEffects(S: FxScene): FxOut {
         if (!own) X.ring(e.tx, e.ty, 26 + e.dmg * 0.7, ago / 9, '#FFFFFF');
         X.debris(e.tx, e.ty, h, ago / 26, seed, Math.min(6, 2 + Math.floor(e.dmg / 12)), paintsOf(S.builds[tgt]), 2.6);
         // とても大きな当たりは、ねじが飛ぶ
-        if (e.dmg >= 32) X.parts(e.tx, e.ty, h, ago / 30, 0.53, seed + 9, 2, R * 0.16, 0.7);
+        if (impact === 'heavy') X.parts(e.tx, e.ty, h, ago / 30, 0.53, seed + 9, 2, R * 0.16, 0.7);
       }
-      bump(Math.min(1, e.dmg / 50) * Math.max(0, 1 - ago / 8) ** 2);
+      // 小さな連続ヒットは車体で受ける。画面全体を揺らすのは強打から。
+      if (big && impact !== 'guard') {
+        const heavy = impact === 'heavy';
+        bump((heavy ? 0.88 : 0.36) * Math.max(0, 1 - ago / (heavy ? 7 : 4)) ** 2);
+      }
     } else if (e.brk !== undefined) {
       // 積み木の塔が崩れた: 積み木の色の破片が散り、ほこりが立つ（ADR-181）
       const r = e.rad || 26;
@@ -146,32 +138,7 @@ export function drawEffects(S: FxScene): FxOut {
       bump(0.3 * Math.max(0, 1 - ago / 8));
     } else if (e.boom) {
       const r = e.rad || 18;
-      X.ring(e.tx, e.ty, r * 1.5, ago / 12, GLOW);
-      X.ring(e.tx, e.ty, r * 0.9, ago / 7, '#FFFFFF', 1.6);
-      X.sparkBurst(e.tx, e.ty, 6, 0, 0, ago / 13, seed, Math.min(16, 5 + r / 4), GLOW);
-      // 火の玉: 白い芯と橙の光、床の照り返し、「ドン！」の星
-      for (let k = 0; k < (r >= 24 ? 3 : 1); k++) {
-        const an = hash01(seed + k) * 6.28,
-          d = k ? r * 0.35 : 0;
-        tmp.set(e.tx - 300 + Math.cos(an) * d, 6 + k * 3, e.ty - 300 + Math.sin(an) * d);
-        X.flash(tmp, r * (0.5 - k * 0.1), ago / (7 + k * 2), k ? '#FF9A3C' : '#FFE08A');
-      }
-      X.glow(e.tx, e.ty, 1.5, r * 5, '#FFC27A', Math.max(0, 1 - ago / 10) * 0.8, true);
-      if (r >= 14) X.star(e.tx, e.ty, 9, r * 0.95, ago / 9, seed + 3, GLOW);
-      X.flare(e.tx, e.ty, 24, '#FFD08A', Math.min(1.4, r / 28) * Math.max(0, 1 - ago / 7));
-      for (let k = 0; k < 5; k++) {
-        const an = k * 1.26 + hash01(seed) * 6;
-        X.puff(
-          e.tx + Math.cos(an) * r * 0.3,
-          e.ty + Math.sin(an) * r * 0.3,
-          4,
-          r * 0.36,
-          ago / 16,
-          seed + k * 3.3,
-          '#EDE3CF',
-          16,
-        );
-      }
+      blastFx(X, e, ago, seed);
       bump(Math.min(1, r / 45) * Math.max(0, 1 - ago / 9) ** 2);
     } else if (e.read) {
       // 読み勝ち: 紫の輪が二重に広がり、光の柱が立つ
@@ -197,43 +164,52 @@ export function drawEffects(S: FxScene): FxOut {
       X.glow(e.tx, e.ty, 1.6, 220, GLOW, Math.max(0, 1 - ago / 10) * 0.6, true);
       X.flare(e.tx, e.ty, 34, GLOW, Math.max(0, 1 - ago / 8));
       bump(0.5 * Math.max(0, 1 - ago / 8));
-    } else if (e.special !== undefined && e.from !== undefined && !e.quiet) {
-      // 特殊チップが効き始めた: 付けたマシンの足もとから輪が開き、光の柱が立つ（副は小さく）。
-      // 色は、効いている間の演出（fx-machines.ts）と同じ、チップの種類の色
-      const m = S.snaps[e.from],
-        k = e.sub ? 0.6 : 1,
-        col = FX_COLOR[specialFxOf(e.special)];
-      X.ring(m.x, m.y, 56 * k, ago / 14, col, 2);
-      X.ring(m.x, m.y, 34 * k, ago / 9, '#FFFFFF', 2.2);
-      if (ago < 10) X.streak(m.x, m.y, 0, 0, 80 * k * (1 - ago / 10), 5 * k * (1 - ago / 10), col, true);
-      X.glow(m.x, m.y, 1.6, 130 * k, col, Math.max(0, 1 - ago / 12) * 0.45, true);
     }
   });
+
+  // 連続で受けても弧は 1 台につき直近の 1 本だけ。火花とクリティカルは各命中で残す。
+  for (let k = 0; k < guards.length; k++) {
+    const e = guards[k];
+    if (!e) continue;
+    const R = S.rigs[k]?.R ?? 17;
+    guardArc(S, e, R * (1.44 + 3 * (S.snapAt[k]?.[e.f]?.height ?? 0)), R, (S.pos + S.post * FPS - e.f) / 10);
+  }
 
   // ---- 回復の特殊チップ（効くのは一瞬）: 効き始めから 1.2 秒、緑の光と絵を出して、何が起きたかを見せる
   recent(S, HEAL_SHOW, (e, ago) => {
     const who = e.from ?? -1;
     if (e.special === undefined || e.quiet || !S.snaps[who] || specialFxOf(e.special) !== 'heal') return;
     const m = S.snaps[who],
+      next = S.snapAt[who][S.i + 1] ?? m,
+      u = S.pos - S.i,
       R = S.rigs[who]?.R ?? 17;
-    specialFx(S, who, m.x, m.y, m.height * R * 3, R, e.special, !e.sub, Math.max(0, 1 - ago / HEAL_SHOW));
+    if (m.hp <= 0 || S.post > 0) return;
+    specialFx(
+      S,
+      who,
+      m.x + (next.x - m.x) * u,
+      m.y + (next.y - m.y) * u,
+      (m.height + (next.height - m.height) * u) * R * 3,
+      R,
+      e.special,
+      !e.sub,
+      Math.max(0, 1 - (ago / HEAL_SHOW) ** 2),
+      ago / FPS,
+    );
   });
 
   // ---- 観客の盛り上がり（山場のあと 1.5 秒ほど跳ねる）と、爆発の焦げ跡（3 秒ほど床に残る）
   recent(S, 90, (e, ago) => {
-    const big = e.finish
-      ? 1
-      : e.read
-        ? 0.8
-        : e.launch
-          ? 0.6
-          : e.boom && (e.rad || 0) >= 24
-            ? 0.5
-            : e.hit && (e.dmg ?? 0) >= 20
-              ? 0.55
-              : 0;
+    const big = cheerOf(e);
     if (big && ago < 44) cheer = Math.max(cheer, big * Math.min(1, ago / 3) * (1 - ago / 44));
-    if (e.boom && (e.rad || 0) >= 12 && e.kind !== 'chaff' && e.kind !== 'absorb' && e.kind !== 'spring')
+    if (
+      e.boom &&
+      (e.rad || 0) >= 12 &&
+      e.kind !== 'chaff' &&
+      e.kind !== 'absorb' &&
+      e.kind !== 'spring' &&
+      e.kind !== 'quake'
+    )
       X.scorchMark(e.tx, e.ty, (e.rad || 18) * 0.5, ago / 90, e.f * 3.1 + e.tx);
   });
 
@@ -272,16 +248,15 @@ export function drawEffects(S: FxScene): FxOut {
       // 主武器: 砲口の光と、前へ伸びる短い光、白い煙。口が2つある武器は交互に光る
       const p = muzzleAt(rig, e.f, tmp);
       if (a < 1) {
-        const L = rig.R * 1.4 * (1 - a);
-        X.streak(
-          p.x + 300 + Math.cos(ang) * L,
-          p.z + 300 + Math.sin(ang) * L,
-          p.y,
-          ang,
-          L,
-          rig.R * 0.22 * (1 - a),
-          GLOW,
-        );
+        forward.set(1, 0, 0).transformDirection(rig.barrel.matrixWorld);
+        const L = rig.R * (fxMotion.calm ? 0.72 : 1.45) * (1 - a);
+        const x = p.x + 300,
+          y = p.z + 300;
+        const ex = x + forward.x * L,
+          ey = y + forward.z * L,
+          eh = p.y + forward.y * L;
+        X.ribbon(x, y, p.y, ex, ey, eh, rig.R * 0.32 * (1 - a), GLOW, 1 - a);
+        X.ribbon(x, y, p.y, ex, ey, eh, rig.R * 0.14 * (1 - a), '#FFFFFF', 1 - a);
         X.flare(p.x + 300, p.z + 300, p.y + 8, '#FFE9A8', 0.3 * (1 - a));
         X.flash(p, rig.R * 0.3, a);
       }
@@ -306,33 +281,23 @@ export function drawEffects(S: FxScene): FxOut {
 
   // ---- 弾: 向きの後ろへ尾を伸ばし、頭に陣営の色の光。ロケット・砲弾は煙と火を引く。
   // 位置と高さは shots.ts（砲口・発射口から出たように寄せた位置。まだ砲身の中の弾は描かない）
-  for (const q of S.frames[S.i].pr as unknown[][]) {
-    const v = shotView(q, S.snaps, S.rigs, sv);
-    if (!v) continue;
-    const [, , o, size, shape, ang] = q as [number, number, number, number, string, number];
-    const { x, y, h, room } = v;
+  for (const { q, x, y, h, room } of S.shots) {
+    const [, , o, size, shape, ang] = q;
     const col = SIDE[o < 0 ? -1 : o & 1] ?? GLOW;
     const sz = Math.max(2, size);
     if (shape === 'rocket' || shape === 'shell' || shape === 'fireball') {
-      for (let k = 1; k <= 4; k++) {
+      for (let k = 1; k <= (fxMotion.calm ? 1 : 4); k++) {
         const d = k * 6;
         if (d > room) break;
-        X.puff(
-          x - Math.cos(ang) * d,
-          y - Math.sin(ang) * d,
-          h - 2,
-          sz * 0.7,
-          k / 5,
-          x * 0.13 + y * 0.07 + k,
-          '#F3F1EA',
-          4,
-        );
+        X.puff(x - Math.cos(ang) * d, y - Math.sin(ang) * d, h - 2, sz * 0.7, k / 5, o * 13.7 + k * 4.3, '#F3F1EA', 4);
       }
       X.streak(x, y, h - 2, ang, Math.min(sz * 3, room), sz * 0.7, '#FFB061');
       X.glow(x - Math.cos(ang) * sz * 1.4, y - Math.sin(ang) * sz * 1.4, h - 1, sz * 4.5, '#FF9A3C', 0.7);
     } else if (shape !== 'net' && shape !== 'hook' && shape !== 'ball') {
-      X.streak(x, y, h - 2, ang, Math.min(sz * 5 + 8, room), sz * 0.9, col);
-      X.glow(x, y, h, sz * 5.5 + 6, col, 0.6);
+      const len = Math.min(sz * (fxMotion.calm ? 2 : 5) + 6, room);
+      if (len > 0.2) X.ribbon(x - Math.cos(ang) * len, y - Math.sin(ang) * len, h, x, y, h, sz * 0.65, col, 0.68);
+      X.streak(x, y, h, ang, len, sz * 0.48, '#FFFFFF');
+      X.glow(x, y, h, sz * 4 + 5, col, 0.48);
     }
   }
 
@@ -342,7 +307,7 @@ export function drawEffects(S: FxScene): FxOut {
   const fin = finaleFx(S);
   if (S.post > 0 && (S.win === 0 || S.win === 1)) cheer = Math.max(cheer, S.post < 4 ? 1 : 0.5);
   X.end();
-  result.shake = Math.max(shake, fin);
+  result.shake = fxMotion.calm ? 0 : Math.max(shake, fin);
   result.cheer = fxMotion.calm ? 0 : cheer;
   return result;
 }

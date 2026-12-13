@@ -14,8 +14,8 @@ import type { MachineSnapshot } from '@toybot/record';
 import { foeOf } from './team';
 import type { VehicleRig } from './vehicle';
 
-/** サブ武器の弾の形（data の parts.json の sub・device の形。主武器の形とは重ならない） */
-const SUB_SHAPES = new Set([
+/** 背負い物から飛ぶ形（サブ武器と、その子弾）。app の点検で parts.json と照合する */
+export const SUB_SHAPES: ReadonlySet<string> = new Set([
   'rocket',
   'net',
   'cluster',
@@ -26,8 +26,12 @@ const SUB_SHAPES = new Set([
   'beacon',
   'hack',
   'superball',
+  'card',
 ]);
 const tmp = new THREE.Vector3();
+
+/** 記録の弾の 1 行。座標は見た目の補正を掛ける前のもの */
+export type ShotRow = readonly [x: number, y: number, owner: number, size: number, shape: string, angle: number];
 
 /** 弾を描く位置（場の座標）と高さ */
 export interface ShotView {
@@ -36,6 +40,28 @@ export interface ShotView {
   h: number;
   /** 出た口からここまでの距離（尾をこれより長く伸ばさない。口の手前まで尾が食い込まないように） */
   room: number;
+}
+
+export interface VisibleShot extends ShotView {
+  q: ShotRow;
+}
+
+/** 車体を動かしたあとに 1 回だけ位置を求め、弾の形・綱・光や煙に同じ結果を渡す */
+export class ShotBatch {
+  private readonly pool: VisibleShot[] = [];
+  /** 配列も各要素も使い回す。次の update までの描画専用 */
+  readonly visible: VisibleShot[] = [];
+
+  update(rows: readonly unknown[], snaps: readonly MachineSnapshot[], rigs: readonly VehicleRig[]): void {
+    let n = 0;
+    for (const q of rows as readonly ShotRow[]) {
+      const v = (this.pool[n] ??= { q, x: 0, y: 0, h: 0, room: 0 });
+      if (!shotView(q, snaps, rigs, v)) continue;
+      v.q = q;
+      this.visible[n++] = v;
+    }
+    this.visible.length = n;
+  }
 }
 
 /** 主武器の砲口の今の位置（3D の座標）。which は口の番号（口が2つある武器は交互に使う） */
@@ -56,12 +82,12 @@ export const bodyHeight = (rig: VehicleRig, s: MachineSnapshot): number => rig.R
  * 車体の姿勢を使うので、車体を動かしたあと（matrixWorld を更新したあと）に呼ぶ
  */
 export function shotView(
-  q: readonly unknown[],
-  snaps: MachineSnapshot[],
-  rigs: VehicleRig[],
+  q: ShotRow,
+  snaps: readonly MachineSnapshot[],
+  rigs: readonly VehicleRig[],
   out: ShotView,
 ): ShotView | null {
-  const [x, y, o, , shape, ang] = q as [number, number, number, number, string, number];
+  const [x, y, o, , shape, ang] = q;
   out.x = x;
   out.y = y;
   out.h = 10;
