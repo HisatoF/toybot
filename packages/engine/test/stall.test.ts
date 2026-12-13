@@ -1,5 +1,5 @@
-// しびれを切らす決まり（rules.stall）と、撃ち筋の帯（rules.motion.clearShot）。
-// hisato:「お互いが物陰に隠れたまま動かない膠着は、見ていてつまらない」
+// 待ち続けられない決まり（rules.stall）と、撃ち筋の帯（rules.motion.clearShot）。ADR-242。
+// お互いが物陰に隠れたまま動かない膠着（見ている側には何も起きない時間）をなくす。
 // 決まり: どのマシンにも傷が入らない時間が after 秒続いたら、次に傷が入るまで 隠れる・距離をとる・留まる は選べない。
 // 作戦は次のチップへ進み、選べるチップがなければ「詰める」。傷が入ったら、また選べる。
 import { describe, expect, it } from 'vitest';
@@ -47,7 +47,7 @@ function longestQuiet(b: Battle): number {
 }
 const npc = (name: string) => NPCS.find((n) => n.name === name)!;
 
-describe('しびれを切らす決まり', () => {
+describe('待ち続けられない決まり', () => {
   it('データの値: 4 秒で、隠れる・距離をとる・留まるが選べなくなり、選べるチップがなければ詰める', () => {
     expect(RULE).toEqual({ after: 4, acts: ['hide', 'retreat', 'hold'], then: 'approach' });
   });

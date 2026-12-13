@@ -39,7 +39,7 @@ export function handAct(hand: readonly [number, number], ux: number, uy: number)
 }
 
 /**
- * 撃ち筋が通るか。rules.motion.clearShot があれば、見通しの線ではなく「弾の太さ＋その幅」の帯で見る
+ * 撃ち筋が通るか（ADR-242）。rules.motion.clearShot があれば、見通しの線ではなく「弾の太さ＋その幅」の帯で見る
  * （線は通るのに弾が柱の角に当たる所で、撃ち合ったまま当たらないのを減らす）。無ければ見通しの線だけ
  */
 export function laneClear(ctx: World, me: Machine, en: Machine): boolean {
