@@ -124,9 +124,7 @@
       <section id="ds-switches">
         <h2>タブ・切り替え・選び窓</h2>
         <div class="row">
-          <div class="tabs">
-            <button class="on">車体</button><button>武装</button><button>作戦</button><button>塗り</button>
-          </div>
+          <div class="tabs" id="dsGarageTabs"></div>
           <div class="seg">
             <button class="on">端末に合わせる</button><button>減らす</button><button>減らさない</button>
           </div>
@@ -182,13 +180,11 @@
       </section>
 
       <section id="ds-icons">
-        <h2>パーツの絵</h2>
+        <h2>行き先・操作・パーツの絵</h2>
         <p class="lead">
-          一覧・詳しくの札・偵察で、名前の横に出す線の絵（24×24、線の太さ
-          1.8、色は文字の色）。パーツの性質から選ぶので、data
-          に足すだけで絵が付く。異なるパーツは同じ絵を使わない（ADR-182）。性質の似たパーツを足して絵が重なると、テスト（part-icons.test.ts）が止めるので、
-          見分ける性質と絵を part-icons.ts に足す。下は今のパーツ全部を、本番の partKind・partIcon
-          で描いたもの。立体の見た目の一覧は
+          24×24 の原画を、ホームと見出しは大きく、タブと操作は実寸の 20px で表示。店のチップとガレージの作戦は同じ印。
+          車体は車格・足回り・防御を組み合わせる。パーツの性質から絵を選ぶので、追加時に絵が重なったら
+          <code>part-icons.test.ts</code> が知らせる（ADR-182・252）。立体の見た目の一覧は
           <a href="./looks.html">見た目の型の見本</a>。
         </p>
         <div class="ds-panel on-paper ds-icons" id="dsIcons"></div>
