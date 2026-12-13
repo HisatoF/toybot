@@ -59,7 +59,27 @@ describe('出来事から鳴らす音', () => {
     const got = pickCues(evs, 4, undefined, pan);
     expect(got.map((c) => c.key)).toEqual(['hit', 'fire', 'bounce']);
     expect(got[0].pan).toBe(1);
-    expect(pickCues([{ read: true }, ...evs], 2).map((c) => c.key)).toEqual(['read', 'cheer']);
+    expect(pickCues([{ read: true }, ...evs], 2).map((c) => c.key)).toEqual(['read', 'hit']);
     expect(pickCues([])).toEqual([]);
+  });
+  it('姿勢・スローと同じ境目で音を替える。無傷や爆心を重い一撃にしない', () => {
+    const hits = [0, 1, 19, 20, 34, 35].map((dmg) => keys({ hit: true, dmg }).at(-1));
+    expect(hits).toEqual([undefined, 'hit', 'hit', 'hitBig', 'hitBig', 'hitHuge']);
+    expect(keys({ hit: true, dmg: 40, g: true })).toEqual(['cheer', 'guard']);
+    expect(keys({ hit: true, dmg: 40, boom: true, rad: 40 })).toEqual(['cheer', 'boomBig']);
+    expect(cheerOf({ hit: true, dmg: 40, g: true })).toBeLessThan(cheerOf({ hit: true, dmg: 40 }));
+  });
+  it('複数の命中が重なると最大の打音を残し、装甲の音は一つ、爆風は一歩奥で鳴らす', () => {
+    const boom = { hit: true, boom: true, rad: 40 };
+    const got = pickCues([
+      { hit: true, dmg: 19 },
+      { hit: true, dmg: 30 },
+      { hit: true, dmg: 45, crit: true, fc: 2, kind: 'pin' },
+      boom,
+    ]);
+    expect(got.map((c) => c.key)).toEqual(['hitHuge', 'boomBig', 'crit', 'cheer']);
+    expect(got[1].gain).toBeLessThan(pickCues([boom])[0].gain);
+    expect(got[2].gain).toBeLessThan(got[0].gain);
+    expect(pickCues([{ brk: 0 }])[0].key).toBe('scatter');
   });
 });

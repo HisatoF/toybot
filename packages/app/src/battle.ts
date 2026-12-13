@@ -5,23 +5,25 @@
  * 見せ方の流れ（演出は再生の側だけで、試合の結果は変えない）:
  * 試合前の寄り（VS） → 再生 → 決着の直前はスロー → 勝ち負けの動き → 結果カード
  */
-import type { BattleEvent, StageKey, Winner } from '@toybot/types';
+import type { StageKey, Winner } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { ENGINE_VERSION, sim, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import { BattleView, FPS, type Match } from '@toybot/render';
-import { PlaybackPace } from './playback-pace';
+import { PlaybackPace, ringOutAtEnd } from './playback-pace';
 import { aimGuideSpec } from './aim-guide';
 import { fillIntro, namesOf } from './battle-intro';
 import { HandInput } from './hand-input';
 import { LiveBattle, recordOf, type MatchInput } from './live-battle';
 import { Hud } from './hud';
+import { PlaybackBar, playAction } from './hud-playback';
 import { getLang, t, type Lang, type UiKey } from './i18n';
 import { renderResult, type SideStats } from './result';
+import type { EditTarget } from './result-tuning';
 import { keepReview, reviewOf, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced, settings } from './settings';
-import { guidePlayedCount, liveHintText, manualUnlocked } from './guide';
+import { guidePlayedCount, manualUnlocked } from './guide';
 import { BattleAudio } from './audio/battle-audio';
 import { sound } from './audio/player';
 import type { MusicKey } from './audio/sounds';
@@ -30,15 +32,6 @@ import { $ } from './dom';
 
 /** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
 const INTRO = 2.6;
-/**
- * 決着の直前をゆっくり見せる長さ（画面で見える秒数）と速さ。
- * 36 フレーム前から（見える長さ 3.4 秒）→ 18 フレーム前から（1.7 秒）でもまだ長いと hisato。
- * 0.1 秒にして、とどめの一瞬だけ溜める
- */
-const SLOW_SEC = 0.1;
-const SLOW_RATE = 0.35;
-/** ゆっくりにする記録のフレーム数（見える秒数 × 速さ） */
-const SLOW_FRAMES = SLOW_SEC * FPS * SLOW_RATE;
 /** 決着から結果カードを出すまで（秒） */
 const RESULT_AT = 1.1;
 
@@ -61,6 +54,8 @@ export interface MatchSetup extends MatchInput {
   ) => string | { note?: string; promo?: string; coach?: CoachView } | undefined;
   /** 戻るボタンの言葉（勝ち抜き戦は「つぎへ」）。あれば、結果の札に「次の試合」は出さない */
   backLabel?: string;
+  /** 練習はもう一度練習、リーグは負けたときに再挑戦と示す。 */
+  rematch?: 'always' | 'loss';
   /** 流す BGM（ADR-173、audio/scene-music.ts）。なければ 1周目の対戦の曲 */
   music?: MusicKey;
   /** 動かすのは自分が前提のモード（勝ち抜き戦・チーム戦）。解放済みなら設定によらず手で動かす */
@@ -86,13 +81,8 @@ export class BattleScreen {
   private audio = new BattleAudio();
   private stats: [SideStats, SideStats] | null = null;
   private resultShown = false;
-  /** 結果カードを書いたときの言語。違うときだけ書き直す（同じ言語で書き直すと出る動きがもう一度走る） */
   private resultLang: Lang | undefined;
-  private seek = $<HTMLInputElement>('seek');
-  private playBtn = $<HTMLButtonElement>('playBtn');
-  private speedBtn = $<HTMLButtonElement>('speedBtn');
-  private nextBtn = $<HTMLButtonElement>('nextBtn');
-  private clock = $('clock');
+  private bar: PlaybackBar;
   private canvas = $<HTMLCanvasElement>('view');
   private banner = $('banner');
   /** 机の上の時間帯と、昇格・制覇の見出し */
@@ -105,10 +95,9 @@ export class BattleScreen {
   /** 画面全体の光（KO の白い閃光・読み勝ちの紫のふち） */
   private flashEl: HTMLElement;
   private vignetteEl: HTMLElement;
-  /** 一瞬止める残り秒数と、最後に調べたフレーム */
+  /** 再生の間と、音を鳴らした最後のフレーム */
   private readonly pace = new PlaybackPace();
-  private checked = 0;
-  /** 音を鳴らし終えたフレーム（飛ばして見たときは鳴らさない） */
+  private ringOut = false;
   private heard = 0;
   private koHeard = false;
   /** 手で動かす試合（設定「自分で動かす」。進めている間だけ）と、その入力・始めたときの頼み・描画に渡した試合 */
@@ -116,14 +105,13 @@ export class BattleScreen {
   private hand = new HandInput($('stage'));
   private setup: MatchSetup | null = null;
   private shown: Match | null = null;
-  private drove = false;
   /** 自分の初試合か（結果の振り返りをコーチがあっても開く、ADR-210） */
   private firstMatch = false;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ）。onAgain: 自分の試合の後の「次の試合」 */
   constructor(
     pixelRatio: number,
-    private onNext: () => void,
+    private onNext: (target?: EditTarget) => void,
     private onAgain?: () => void,
   ) {
     this.view = new BattleView(this.canvas, { pixelRatio });
@@ -139,22 +127,15 @@ export class BattleScreen {
     this.vignetteEl.id = 'vignette';
     $('stage').insertBefore(this.vignetteEl, $('hud'));
     $('stage').insertBefore(this.flashEl, $('hud'));
-    this.playBtn.onclick = () => this.togglePlay();
-    this.speedBtn.onclick = () => {
-      this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1;
-      this.speedBtn.textContent = `${this.speed}×`;
-    };
-    this.nextBtn.onclick = () => this.leave();
-    this.seek.oninput = () => this.jump(Number(this.seek.value));
+    this.bar = new PlaybackBar({
+      toggle: () => this.togglePlay(),
+      faster: () => (this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1),
+      leave: () => this.leave(),
+      jump: (frame) => this.jump(frame),
+      step: (direction) => this.jump(Math.floor(this.pos) + direction * FPS),
+    });
     // 手で動かす試合の途中で画面を閉じても、結果のない試合を残さない
     window.addEventListener('pagehide', () => this.live && this.endLive());
-  }
-
-  /** 下の帯の一言: 自分で動かしている間と、手を離している間（作戦どおり）で言い分ける（guide.ts） */
-  private liveHint(driving: boolean, force = false): void {
-    if (driving === this.drove && !force) return;
-    this.drove = driving;
-    $('liveHint').textContent = liveHintText(driving, !!this.live, this.mine, this.replaying);
   }
 
   /** 試合の画面を出る。手で動かす試合の途中なら、残りを作戦どおりに計算して結果にしてから出る */
@@ -170,21 +151,21 @@ export class BattleScreen {
 
   private togglePlay(): void {
     if (this.intro > 0) return this.skipIntro();
-    if (this.ended) this.replay();
-    else this.playing = !this.playing;
-    this.labels();
+    if (this.ended) return this.replay();
+    this.playing = !this.playing;
+    this.playbackLabels();
   }
 
   /** 最初から見直す（寄りは飛ばす） */
   private replay(): void {
-    this.checked = 0;
     this.heard = 0;
     this.koHeard = false;
     this.pos = 0;
     this.post = 0;
     this.playing = true;
     this.hideResult();
-    this.labels();
+    this.pace.reset();
+    this.playbackLabels();
   }
 
   /** 再生位置を動かす（止めて見る）。最後まで動かしたら決着の絵と結果を出す */
@@ -192,14 +173,13 @@ export class BattleScreen {
     if (this.live) return;
     this.skipIntro();
     this.pos = Math.max(0, Math.min(this.view.frameCount - 1, frame));
-    this.checked = Math.floor(this.pos);
-    this.heard = this.checked;
+    this.heard = Math.floor(this.pos);
     this.koHeard = this.ended;
     this.pace.reset();
     this.post = this.ended ? RESULT_AT + 0.5 : 0;
     this.playing = false;
     if (!this.ended) this.hideResult();
-    this.labels();
+    this.playbackLabels();
   }
 
   private skipIntro(): void {
@@ -208,18 +188,14 @@ export class BattleScreen {
     this.intro = 0;
     this.introEl.hidden = true;
     this.hud.setVisible(true);
+    this.playbackLabels();
   }
 
   /** キーボード: スペース=再生/一時停止、←→=1秒戻す/進める、Enter=次へ（結果が出ているとき） */
   key(e: KeyboardEvent): void {
-    if (e.target instanceof HTMLInputElement && e.target.type !== 'range') return;
-    if (e.code === 'Space') {
-      e.preventDefault();
-      this.togglePlay();
-    } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
-      e.preventDefault();
-      this.jump(Math.floor(this.pos) + (e.code === 'ArrowLeft' ? -FPS : FPS));
-    } else if (e.code === 'Escape') this.leave();
+    if (this.resultShown && e.target instanceof HTMLElement && this.banner.contains(e.target) && e.code !== 'Escape')
+      return;
+    this.bar.key(e);
   }
 
   /** 試合を1つ計算して記録にし、再生の用意をする。自分の試合で「自分で動かす」設定のときは、計算しながら見せる */
@@ -246,9 +222,9 @@ export class BattleScreen {
       // 手で動かした試合: 画面はそのまま、結果だけ入れ替える（あとは記録の再生と同じ）
       this.rec = rec;
       this.stats = stats;
-      this.ko = r.ko;
+      this.preparePlayback(rec);
       if (this.shown) this.shown.win = r.win;
-      this.seek.max = String(r.F.length - 1);
+      this.bar.reset(r.F.length - 1, r.t, this.pos);
     } else this.load(rec, maxHp, stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
     this.review = m.mine && !m.mates ? keepReview(reviewOf(r.F, r.E, m.a, 0, stats[0].stop, r.t)) : null;
@@ -262,11 +238,12 @@ export class BattleScreen {
   private endLive(): void {
     const L = this.live!;
     this.live = null;
+    const skipped = !L.over;
     L.finish();
     this.hand.enable(false);
-    this.view.reindex();
+    this.view.appendFrames();
     this.pos = this.view.frameCount - 1;
-    this.heard = this.checked = Math.floor(this.pos);
+    if (skipped) this.heard = this.pos;
     this.settle(L.result().r, L.hand);
     this.labels();
   }
@@ -280,6 +257,8 @@ export class BattleScreen {
     this.mateMine = false;
     this.backKey = back;
     this.replaying = true;
+    this.promo = undefined;
+    this.firstMatch = false;
     this.setup = null;
     this.mood = 0;
     const rec = createRecord(
@@ -295,7 +274,7 @@ export class BattleScreen {
   private load(rec: BattleRecord, maxHp: number[], stats: [SideStats, SideStats]): void {
     this.rec = rec;
     this.note = this.coach = undefined;
-    this.ko = rec.result.ko;
+    this.preparePlayback(rec);
     this.stats = stats;
     const { a, b, stage } = rec.input;
     const F = rec.frames!,
@@ -311,6 +290,7 @@ export class BattleScreen {
         stageKey: stage,
         mood: this.mood,
         frames: F,
+        hand: rec.input.hand,
         events: E,
         win: rec.result.win,
         shrink: GAME_DATA.stages[stage].shrink,
@@ -325,11 +305,9 @@ export class BattleScreen {
       mateMine: this.mateMine,
     });
     this.audio.load(all, F, stage, this.mood);
-    this.seek.max = String(F.length - 1);
-    this.checked = 0;
+    this.bar.reset(F.length - 1, rec.result.t);
     this.heard = 0;
     this.koHeard = false;
-    this.pace.reset();
     this.pos = 0;
     this.post = 0;
     this.playing = true;
@@ -349,13 +327,23 @@ export class BattleScreen {
     this.hud.setVisible(this.intro <= 0);
   }
 
+  /** 観戦リプレイの戻り先は直前の画面。結果と下の操作帯で呼び方をそろえる。 */
+  private get backLabel(): string | undefined {
+    return this.replaying ? t(this.mine ? this.backKey : 'padBack') : this.setup?.backLabel;
+  }
+
+  private playbackLabels(): void {
+    this.bar.labels(
+      playAction(this.intro > 0, this.ended, this.playing),
+      this.speed,
+      this.backLabel ?? t(this.mine ? 'back' : 'next'),
+    );
+  }
+
   /** 言語を変えたときなど、文言を書き直す */
   labels(): void {
-    this.playBtn.textContent = this.ended ? t('again') : this.playing ? t('pause') : t('play');
-    this.liveHint(this.drove, true);
-    this.nextBtn.textContent =
-      this.setup?.backLabel ??
-      (this.mine && this.replaying ? t(this.backKey) : this.mine || this.replaying ? t('back') : t('next'));
+    this.playbackLabels();
+    this.bar.liveHint(!!this.live, this.mine, this.replaying);
     this.hud.relabel();
     if (this.resultShown && this.resultLang !== getLang()) this.showResult(false);
   }
@@ -368,15 +356,20 @@ export class BattleScreen {
       {
         win: rec.result.win,
         ko: this.ko,
-        out: rec.events?.some((e) => (e as { out?: boolean }).out),
+        out: this.ringOut,
         mine: this.mine,
         team: !!rec.input.mates,
         names: namesOf(rec, this.mine, this.mateMine),
+        machines: this.shown?.builds,
+        stage: rec.input.stage,
+        seconds: rec.result.t,
+        edit: this.replaying ? undefined : this.onNext,
         stats: this.stats,
         note: this.note,
         promo: this.promo,
         coach: this.coach,
-        back: this.mine && this.replaying ? t(this.backKey) : this.setup?.backLabel,
+        back: this.backLabel,
+        rematch: this.setup?.rematch,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
         reviewOpen: this.firstMatch,
       },
@@ -402,14 +395,12 @@ export class BattleScreen {
     this.resultShown = false;
   }
 
-  /** 新しく進んだフレームの大きな当たりで、一瞬止め・見せ場のスローを入れる（playback-pace.ts） */
-  private hitStop(): void {
-    const now = Math.floor(this.pos);
-    if (now <= this.checked) return;
-    const span = now - this.checked;
-    this.checked = now;
-    if (this.speed > 1 || motionReduced()) return;
-    this.pace.feed(this.view.eventsAround(now, span));
+  /** 手動で動かした試合も、終わったら同じ記録からリプレイの間を作る。 */
+  private preparePlayback(rec: BattleRecord): void {
+    const count = rec.frames!.length;
+    this.ko = rec.result.ko;
+    this.ringOut = this.ko && ringOutAtEnd(rec.events!, count - 1, rec.result.win);
+    this.pace.load(rec.events!, count, this.ko, !!rec.input.mates);
   }
 
   /** 新しく進んだフレームの出来事の音を鳴らす。早送りでは大事な音だけ */
@@ -425,7 +416,7 @@ export class BattleScreen {
 
   /** 画面全体の光: KO の瞬間は白く光り、読み勝ちでは紫のふちが脈打つ */
   private screenLight(post: number): void {
-    const flash = this.ko && post > 0 && !motionReduced() ? Math.max(0, 1 - post / 0.28) * 0.85 : 0;
+    const flash = this.ko && post > 0 && !motionReduced() ? Math.max(0, 1 - post / 0.16) ** 2 * 0.28 : 0;
     this.flashEl.style.opacity = flash.toFixed(3);
     let read = 0;
     for (const { e, age } of this.view.eventsAround(Math.floor(this.pos), 14))
@@ -451,25 +442,13 @@ export class BattleScreen {
     }
     // 手で動かす試合: 入力を読んで 1 フレームずつ計算し、いちばん新しいフレームを見せる
     if (this.playing && this.live) {
-      if (this.live.advance(dt, this.hand.read(), this.speed)) this.view.reindex();
-      this.liveHint(this.live.driving);
+      if (this.live.advance(dt, this.hand.read(), this.speed)) this.view.appendFrames();
+      this.bar.liveHint(true, this.mine, this.replaying, this.live.driving);
       this.pos = this.live.pos;
-      this.listen();
       if (this.live.over) this.endLive();
-    }
-    const end = this.view.frameCount - 1;
-    if (this.playing && !this.live) {
-      if (this.pace.stop > 0) this.pace.stop -= dt;
-      else if (this.pos < end) {
-        // 決着の直前はゆっくり（KO のときだけ）。見せ場のスローも重ねる
-        const slow = Math.min(
-          this.ko && this.pos > end - SLOW_FRAMES && !motionReduced() ? SLOW_RATE : 1,
-          this.pace.rate(dt),
-        );
-        this.pos = Math.min(end, this.pos + dt * FPS * this.speed * slow);
-        this.hitStop();
-        this.listen();
-      } else {
+    } else if (this.playing) {
+      if (!this.ended) this.pos = this.pace.advance(this.pos, dt, this.speed, motionReduced());
+      else {
         this.post += dt;
         if (this.post > RESULT_AT + 2.4) {
           this.playing = false;
@@ -477,20 +456,20 @@ export class BattleScreen {
         }
       }
     }
-    const post = !this.live && this.pos >= end ? Math.max(this.post, 1e-3) : 0;
+    const post = this.ended ? Math.max(this.post, 1e-3) : 0;
+    // 音の左右はこの瞬間に描いたカメラで決める。止めた間は同じ音を重ねない。
+    this.view.draw(this.pos, post);
+    if (this.playing) this.listen();
     if (post > 0 && this.playing && !this.koHeard) {
       this.koHeard = true;
-      this.audio.finish(this.ko, !!rec.events?.some((e) => (e as { out?: boolean }).out), rec.result.win);
+      this.audio.finish(this.ko, this.ringOut, rec.result.win);
     }
     if (post > RESULT_AT && !this.resultShown) {
       this.showResult();
       this.labels();
     }
-    this.view.draw(this.pos, post);
     this.hud.update(this.view, rec.frames!, this.pos, post);
     this.screenLight(post);
-    this.seek.value = String(Math.floor(this.pos));
-    this.seek.style.setProperty('--p', `${(100 * this.pos) / Math.max(1, end)}%`);
-    this.clock.textContent = (this.pos / FPS).toFixed(1);
+    if (!this.live) this.bar.update(this.pos, this.view.frameCount - 1);
   }
 }

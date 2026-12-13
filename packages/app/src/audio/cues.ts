@@ -4,11 +4,14 @@
  * 演出が絵を重ねる出来事（クリティカル・背後から・壁ばさみ）は、音も主の音に重ねる（ADR-180）。
  * 一度にたくさん重なるとうるさいので、大事な順に並べて上限までにする。
  */
-import { specialFxOf, type SpecialFx } from '@toybot/render';
+import { cheerOf, impactOf, specialFxOf, type SpecialFx } from '@toybot/render';
 import type { SoundKey } from './sounds';
+
+export { cheerOf };
 
 /** 音を選ぶのに使う出来事の項目（記録の BattleEvent のうち音に使う物だけ） */
 export interface CueEvent {
+  f?: number;
   from?: number;
   fire?: boolean;
   beam?: boolean;
@@ -38,6 +41,8 @@ export interface CueEvent {
   dmg?: number;
   rad?: number;
   kind?: string;
+  sx?: number;
+  sy?: number;
   tx?: number;
   ty?: number;
 }
@@ -55,14 +60,21 @@ const ORDER: SoundKey[] = [
   'fall',
   'read',
   'hitHuge',
-  'boomBig',
   'hitBig',
-  'crit',
-  'flank',
-  'pin',
+  'guard',
+  'hit',
+  'boomBig',
   'launch',
   'counter',
-  'cheer',
+  'crit',
+  'pin',
+  'ricochet',
+  'flank',
+  'scatter',
+  'charge',
+  'dodge',
+  'dash',
+  'sputter',
   'chipFlame',
   'chipSpark',
   'chipShield',
@@ -71,11 +83,8 @@ const ORDER: SoundKey[] = [
   'quirk',
   'swap',
   'hack',
-  'guard',
   'boing',
   'boom',
-  'ricochet',
-  'hit',
   'beam',
   'fireCannon',
   'fireRocket',
@@ -83,7 +92,11 @@ const ORDER: SoundKey[] = [
   'zap',
   'fire',
   'bounce',
+  'cheer',
 ];
+
+const IMPACTS = new Set<SoundKey>(['hitHuge', 'hitBig', 'hit']);
+const ACCENTS = new Set<SoundKey>(['crit', 'pin', 'ricochet', 'flank']);
 
 /** 守りの装置が弾を消したときの爆発（音は「受けた」に寄せる） */
 const GUARD_KINDS = new Set(['absorb', 'chaff', 'decoy', 'reflect']);
@@ -119,16 +132,6 @@ export type FireSound = (from: number, kind: string) => [SoundKey, number];
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-/** 観客の盛り上がり（fx-director の cheer と同じ物差し）。0 なら鳴らさない */
-export function cheerOf(e: CueEvent): number {
-  if (e.finish) return 1;
-  if (e.read) return 0.8;
-  if (e.launch) return 0.6;
-  if (e.hit && !e.boom && (e.dmg ?? 0) >= 20) return 0.55;
-  if (e.boom && (e.rad ?? 0) >= 24) return 0.5;
-  return 0;
-}
-
 /** 1つの出来事の音（重ねる音を含む）と、その大きさ。鳴らさない出来事は空 */
 export function cuesOf(e: CueEvent, fire?: FireSound): Array<[SoundKey, number]> {
   const out: Array<[SoundKey, number]> = [];
@@ -150,12 +153,14 @@ export function cuesOf(e: CueEvent, fire?: FireSound): Array<[SoundKey, number]>
     else if (e.kind === 'spring') out.push(['boing', 1]);
     else if (e.kind === 'quake' || r >= 24) out.push(['boomBig', clamp01(0.75 + r / 100)]);
     else out.push(['boom', clamp01(0.6 + r / 40)]);
-  } else if (e.hit && e.dmg) {
-    const d = e.dmg;
-    if (e.g) out.push(['guard', 1]);
-    else if (d >= 32) out.push(['hitHuge', 1]);
-    else if (d >= 20) out.push(['hitBig', clamp01(0.8 + (d - 20) / 60)]);
-    else out.push(['hit', clamp01(0.45 + d / 36)]);
+  } else if (e.hit) {
+    const weight = impactOf(e);
+    if (weight === 'none') return out;
+    const d = e.dmg ?? 0;
+    if (weight === 'guard') out.push(['guard', clamp01(0.6 + d / 74)]);
+    else if (weight === 'heavy') out.push(['hitHuge', clamp01(0.72 + d / 200)]);
+    else if (weight === 'solid') out.push(['hitBig', clamp01(0.55 + d / 90)]);
+    else out.push(['hit', clamp01(0.4 + d / 32)]);
     if (e.crit) out.push(['crit', 1]);
     if (e.fc) out.push(['flank', e.fc === 2 ? 1 : 0.6]);
     if (e.kind === 'pin') out.push(['pin', 1]);
@@ -168,16 +173,41 @@ export function cuesOf(e: CueEvent, fire?: FireSound): Array<[SoundKey, number]>
 
 /**
  * 進んだ間の出来事から、鳴らす音を大事な順に max 個まで（同じ音は1回。いちばん大きいときの大きさと左右で）。
- * pan は出来事の場所を画面の左右（-1〜1）に移す係（なければ真ん中）
+ * pan は出来事の場所を画面の左右（-1〜1）に移す係（なければ真ん中）。状態の変わり目も同じ上限に数える。
  */
-export function pickCues(events: Iterable<CueEvent>, max = 4, fire?: FireSound, pan?: (e: CueEvent) => number): Cue[] {
+export function pickCues(
+  events: Iterable<CueEvent>,
+  max = 4,
+  fire?: FireSound,
+  pan?: (e: CueEvent) => number,
+  states: readonly Cue[] = [],
+): Cue[] {
   const got = new Map<SoundKey, Cue>();
+  for (const cue of states) if (!got.has(cue.key)) got.set(cue.key, cue);
   for (const e of events)
     for (const [key, gain] of cuesOf(e, fire)) {
       const was = got.get(key);
       if (!was || gain > was.gain) got.set(key, { key, gain, pan: key === 'cheer' || !pan ? 0 : pan(e) });
     }
-  return ORDER.filter((k) => got.has(k))
-    .slice(0, max)
-    .map((k) => got.get(k)!);
+  // 散弾と爆風が同時に当たっても、打音は最も重い一つ。装甲の音などは一つだけ小さく重ねる。
+  // 盾で受けた音は別に残し、歓声は枠が余ったときだけ鳴らす。
+  const mix: Cue[] = [];
+  let struck = false,
+    accent = false;
+  for (const key of ORDER) {
+    if (mix.length >= max) break;
+    const cue = got.get(key);
+    if (!cue) continue;
+    let gain = cue.gain;
+    if (IMPACTS.has(key)) {
+      if (struck) continue;
+      struck = true;
+    } else if (ACCENTS.has(key)) {
+      if (accent) continue;
+      accent = true;
+      gain *= 0.55;
+    } else if (struck && (key === 'boomBig' || key === 'boom' || key === 'guard')) gain *= 0.6;
+    mix.push({ ...cue, gain });
+  }
+  return mix;
 }

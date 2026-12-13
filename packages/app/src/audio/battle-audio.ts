@@ -12,9 +12,24 @@ import type { Build, FrameRecord } from '@toybot/types';
 import { machineRow, readMachine, readMachines } from '@toybot/record';
 import { ambienceFor } from './ambience';
 import { fireSoundOf, stateCues } from './battle-cues';
-import { pickCues, type CueEvent, type FireSound } from './cues';
+import { pickCues, type Cue, type CueEvent, type FireSound } from './cues';
 import { sound } from './player';
-import type { SoundKey } from './sounds';
+
+/** 命中は着弾点、光線は出発点。発射記録には位置がないので、そのフレームの機体・置き砲台を使う。 */
+function eventPan(e: CueEvent, frames: FrameRecord[], pan: (x: number, y: number) => number): number {
+  if (e.tx !== undefined && e.ty !== undefined) return pan(e.tx, e.ty);
+  if (e.sx !== undefined && e.sy !== undefined) return pan(e.sx, e.sy);
+  if (!e.fire || e.f === undefined || e.from === undefined) return 0;
+  const frame = frames[e.f];
+  if (!frame) return 0;
+  if (e.kind === 'turret') {
+    for (const t of frame.tu) if (Array.isArray(t) && t[2] === e.from) return pan(t[0], t[1]);
+    return 0;
+  }
+  if (e.from < 0 || e.from >= 2 + (frame.x?.length ?? 0)) return 0;
+  const { x, y } = readMachine(machineRow(frame, e.from));
+  return pan(x, y);
+}
 
 export class BattleAudio {
   private fire: FireSound = () => ['fire', 1];
@@ -43,20 +58,17 @@ export class BattleAudio {
   ): void {
     const events: CueEvent[] = [];
     for (const { e } of around) events.push(e as CueEvent);
-    const at = (e: CueEvent) => (e.tx === undefined || e.ty === undefined ? 0 : pan(e.tx, e.ty));
-    for (const c of pickCues(events, fast ? 2 : 4, this.fire, at)) sound.play(c.key, c.pan, c.gain);
-    if (fast) return;
     const F = this.frames;
-    const played = new Set<SoundKey>();
-    for (let f = Math.max(1, from + 1); f <= to && f < F.length; f++)
+    const states: Cue[] = [];
+    for (let f = Math.max(1, from + 1); !fast && f <= to && f < F.length; f++)
       for (let k = 0; k < this.maxHp.length; k++) {
         const now = readMachine(machineRow(F[f], k));
         for (const key of stateCues(readMachine(machineRow(F[f - 1], k)), now, this.maxHp[k])) {
-          if (played.has(key)) continue;
-          played.add(key);
-          sound.play(key, pan(now.x, now.y));
+          states.push({ key, pan: pan(now.x, now.y), gain: 1 });
         }
       }
+    const at = (e: CueEvent) => eventPan(e, F, pan);
+    for (const c of pickCues(events, fast ? 2 : 4, this.fire, at, states)) sound.play(c.key, c.pan, c.gain);
   }
 
   /** 決着の瞬間（再生が終わりに着いた）。ko = どちらかが倒れた、out = 場外、win = 勝った側（引き分けは -1） */
