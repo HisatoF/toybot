@@ -1,5 +1,7 @@
 # 指示書: ハンマー・くいうちバンカー・うちあげアームの見た目を当たりに合わせ、武器ごとの動きと当たった瞬間の演出を作る
 
+**状態: 済み（2026-12-13、[ADR-243](../adr/ADR-243.md)）。下は、頼んだときの指示のまま。**
+
 2026-12-12 に書いた、別の開発者（とその Claude）向けの作業の指示書です。このプロジェクトの会話やメモは見られない前提で、必要なことはここに書きました。作業の前に [README.md](README.md) の読む順（decisions → working-agreements → status）と、リポジトリの [CLAUDE.md](../../CLAUDE.md)、[packages/render/README.md](../../packages/render/README.md)（絵の決まり）を読んでください。
 
 ## 一言でいうと
