@@ -26,6 +26,8 @@ export interface Settings {
    * （選んでいない保存値は既定の切。試合済みの既存プレイヤーは migrateManual で実効値を維持する）
    */
   manualPicked: boolean;
+  /** 旧版の既定値を引き継ぐかどうかは、初回起動の時点で一度だけ決める。 */
+  manualMigrationDone: boolean;
   /** 音量（0・25・50・75・100）。全体・BGM・効果音。実際の大きさは 全体×各項目 */
   master: number;
   bgm: number;
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aimGuide: false,
   manual: false,
   manualPicked: false,
+  manualMigrationDone: false,
   master: 100,
   bgm: 50,
   se: 75,
@@ -61,6 +64,7 @@ export function sanitizeSettings(x: unknown): Settings {
     aimGuide: typeof o.aimGuide === 'boolean' ? o.aimGuide : DEFAULT_SETTINGS.aimGuide,
     manual: o.manualPicked === true && typeof o.manual === 'boolean' ? o.manual : DEFAULT_SETTINGS.manual,
     manualPicked: o.manualPicked === true,
+    manualMigrationDone: o.manualMigrationDone === true,
     master: isStep(o.master) ? o.master : DEFAULT_SETTINGS.master,
     bgm: isStep(o.bgm) ? o.bgm : DEFAULT_SETTINGS.bgm,
     se: isStep(o.se) ? o.se : DEFAULT_SETTINGS.se,
@@ -72,8 +76,9 @@ export function sanitizeSettings(x: unknown): Settings {
  * 今までの実効値（入）を自分で選んだ値として保存し直し、体感を変えない。新規・未試合は既定の切のまま。
  */
 export function migrateManual(s: Settings, played: number, started: boolean): Settings {
-  if (s.manualPicked || (played < 1 && !started)) return s;
-  return { ...s, manual: true, manualPicked: true };
+  if (s.manualMigrationDone || s.manualPicked) return s;
+  if (played < 1 && !started) return { ...s, manualMigrationDone: true };
+  return { ...s, manual: true, manualPicked: true, manualMigrationDone: true };
 }
 
 let current: Settings = DEFAULT_SETTINGS;

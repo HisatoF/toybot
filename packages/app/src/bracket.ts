@@ -200,7 +200,9 @@ export function bracket(next: NextMatch, me: Build, anim = false): HTMLElement {
   });
   champ.append(el('rect', { x: -40, y: -34, width: 80, height: 68, rx: 14 }));
   champ.append(el('text', { class: 'crown', x: 0, y: 4, 'text-anchor': 'middle' }, '👑'));
-  champ.append(el('text', { class: 'bksub', x: 0, y: 26, 'text-anchor': 'middle' }, t('bkFinal')));
+  champ.append(
+    el('text', { class: 'bksub', x: 0, y: 26, 'text-anchor': 'middle' }, t(played >= R ? 'bkChampion' : 'bkFinal')),
+  );
   cards.append(champ);
 
   // 出場者の札（左の山は左端、右の山は右端）

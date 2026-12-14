@@ -192,7 +192,7 @@ function onResult(
   if (online && ticket) online.addMatch(ticket, kind, rec, sm);
   saveWallet((wallet = x.state.wallet));
   if (x.state.progress !== before) saveProgress((progress = x.state.progress));
-  if (kind === 'league' && win === 0) menus.won();
+  if (kind === 'league' && win === 0) menus.won(LEAGUES[before.league], x.outcome);
   const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
   const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
   const note = x.outcome ? leagueNote(win, before.league, x, progress, itemName) : undefined;
@@ -226,8 +226,9 @@ const battle = new BattleScreen(
     garage.setNext(garageNext());
     // リーグ戦は、トーナメントの表で勝ち上がりを見せてから次の試合へ（ADR-189）。星のリーグは星の表で次の相手を選ぶ（ADR-217）
     if (lastKind === 'league' && menus.pending) {
+      const completed = menus.openCompletedTournament();
       show('versus');
-      if (garageNext().stars) return;
+      if (completed || garageNext().stars) return;
     }
     menus.advance(() => startFight(garage.build, lastKind, battle.rec?.input));
   },
