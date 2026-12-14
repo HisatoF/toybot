@@ -7,7 +7,8 @@
  * - 予想・観戦: 勝敗予想と NPC どうしの観戦を、2台の絵の札で
  * ガレージと店は展示台を使うので garage.ts が描く。
  */
-import type { Build } from '@toybot/types';
+import type { Build, League } from '@toybot/types';
+import type { Outcome } from '@toybot/economy';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
@@ -17,6 +18,7 @@ import { scoutCard } from './scout';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
 import { starBoard, starCount, taskLines } from './star-board';
+import { completedTournament, renderTournamentEnd } from './tournament-end';
 import { modeShown } from './modes';
 import { leagueName, npcName, stageName, t } from './i18n';
 import { $, h } from './dom';
@@ -97,13 +99,25 @@ export class MenuScreens {
 
   /** リーグで勝った直後か（次に対戦の画面を描くとき、勝ち上がりの動きを付ける。ADR-189） */
   private fresh = false;
+  private completed?: League;
+  private completedView?: League;
   private timer = 0;
   /** 勝った後に表を経ず整備して次の試合をした場合も、前の勝利を持ち越さない。 */
   beginLeagueMatch(): void {
     this.fresh = false;
+    this.completed = this.completedView = undefined;
   }
-  won(): void {
+  won(league: League | undefined, outcome: Outcome | undefined): void {
     this.fresh = true;
+    this.completed = completedTournament(league, outcome);
+  }
+  openCompletedTournament(): boolean {
+    this.completedView = this.completed;
+    this.completed = undefined;
+    if (!this.completedView) return false;
+    this.fresh = false;
+    this.scout = false;
+    return true;
   }
   get pending(): boolean {
     return this.fresh;
@@ -130,7 +144,10 @@ export class MenuScreens {
 
   render(p: MenuPlace): void {
     clearTimeout(this.timer);
-    if (p !== 'versus') this.scout = false;
+    if (p !== 'versus') {
+      this.scout = false;
+      this.completedView = undefined;
+    }
     const focus = document.activeElement as HTMLElement | null;
     const route = focus?.dataset.route;
     const redraw = focus?.closest('.mscreen')?.id === p + 'Scr';
@@ -357,6 +374,16 @@ export class MenuScreens {
     const n = this.hk.next();
     const me = this.hk.build();
     const lg = n.league;
+    if (this.completedView) {
+      const end = renderTournamentEnd(this.completedView, n, me, () => {
+        this.completedView = undefined;
+        if (!lg) return this.hk.go('play');
+        this.versus();
+        this.first('versus')?.focus({ preventScroll: true });
+      });
+      $('versusBody').replaceChildren(...end);
+      return;
+    }
     const ok = stats(GAME_DATA, me).valid;
 
     const side = (b: Build, s: 0 | 1, who: string) => {
