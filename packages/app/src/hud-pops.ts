@@ -53,6 +53,11 @@ interface Pop {
   shield?: boolean;
 }
 
+const CRIT_REPEAT = 10;
+const CRIT_LIFE = 30;
+// 表示中のクリティカルが連続の何発目かは、シークしても初撃を含めて判定する。
+const HISTORY = Math.max(36, CRIT_LIFE + CRIT_REPEAT);
+
 function damage(e: Ev, total: number, repeat: boolean): Pop | undefined {
   const shield = !!e.g;
   if (total <= 0) return shield ? { text: t('guardPop'), color: '#C9BCFF', size: 16, life: 20, shield } : undefined;
@@ -61,7 +66,7 @@ function damage(e: Ev, total: number, repeat: boolean): Pop | undefined {
       text: `${repeat ? '✦' : t(e.rd ? 'readCritPop' : 'critPop')} -${total}`,
       color: e.rd ? READ_POPS.readCritPop.color : '#FF8A5C',
       size: repeat ? 18 : READ_POPS.readCritPop.size,
-      life: repeat ? 20 : 30,
+      life: repeat ? 20 : CRIT_LIFE,
       shield,
     };
   const text = '-' + total;
@@ -86,7 +91,7 @@ function signal(e: Ev): Pop | undefined {
   if (chip && chip !== 'skip') return { ...chip, life: 36 };
 }
 
-type Row = Pop & { f: number; x: number; y: number; follow?: number };
+type Row = Pop & { event: BattleEvent; x: number; y: number; follow?: number };
 type Around = readonly { e: BattleEvent }[];
 
 /** 記録はコマ順。同じ発生元・相手・効果の同時命中だけをまとめ、元の記録には書き込まない。 */
@@ -98,21 +103,21 @@ export function popRows(events: Around): Row[] {
     const e = events[i].e as Ev;
     const follow = e.charged || e.special ? e.from : undefined;
     if (follow === undefined && (typeof e.tx !== 'number' || typeof e.ty !== 'number')) continue;
-    let pop: Pop | undefined;
+    let pop: Pop | undefined,
+      event = e;
     if (e.hit === true && !e.boom && typeof e.dmg === 'number') {
-      let total = e.dmg,
-        strongest = e;
+      let total = e.dmg;
       for (let j = i + 1; j < events.length && events[j].e.f === e.f; j++) {
         const b = events[j].e as Ev;
         if (typeof b.dmg !== 'number' || !sameHit(e, b)) continue;
         (merged ??= new Set()).add(j);
         total += b.dmg;
-        if (b.dmg > strongest.dmg!) strongest = b;
+        if (b.dmg > event.dmg!) event = b;
       }
       // 同じ機体へのクリティカルが続くときは、最初の文字を残し、後続を星で示す。
       let repeat = false;
       if (e.crit) {
-        for (let j = i - 1; j >= 0 && e.f - events[j].e.f <= 10; j--) {
+        for (let j = i - 1; j >= 0 && e.f - events[j].e.f <= CRIT_REPEAT; j--) {
           const prev = events[j].e;
           if (prev.hit && prev.crit && !prev.boom && prev.from === e.from && prev.to === e.to && !!prev.rd === !!e.rd) {
             repeat = true;
@@ -120,14 +125,14 @@ export function popRows(events: Around): Row[] {
           }
         }
       }
-      pop = damage(strongest, total, repeat);
+      pop = damage(event, total, repeat);
     } else if (e.hit === false) {
       // 読み勝ちと回避は同じ位置に二重表示しない。近接の空振りには攻撃元の座標がない。
       if (events.some(({ e: b }) => b.f === e.f && b.read && b.tx === e.tx && b.ty === e.ty)) continue;
       const miss = e.kind === 'main' && e.sx === undefined && e.sy === undefined;
       pop = { text: t(miss ? 'missed' : 'dodged'), color: '#F3F1EA', size: 14, life: 20 };
     } else pop = signal(e);
-    if (pop) rows.push({ ...pop, f: e.f, x: Number(e.tx ?? 0), y: Number(e.ty ?? 0), follow });
+    if (pop) rows.push({ ...pop, event, x: Number(e.tx ?? 0), y: Number(e.ty ?? 0), follow });
   }
   return rows;
 }
@@ -145,7 +150,7 @@ export class PopTrack {
   at(view: BattleView, clock: number, count: number) {
     const f = Math.floor(clock);
     if (f !== this.frame || count !== this.count) {
-      this.rows = popRows(view.eventsAround(f, 36));
+      this.rows = popRows(view.eventsAround(f, HISTORY)).filter((row) => f - row.event.f < row.life);
       this.frame = f;
       this.count = count;
     }

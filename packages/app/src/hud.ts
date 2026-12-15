@@ -5,7 +5,7 @@
 import type { Build, FrameRecord } from '@toybot/types';
 import { machineRow, readMachine, readMachines, type MachineSnapshot } from '@toybot/record';
 import { FPS, type BattleView } from '@toybot/render';
-import { actionName, npcName, t } from './i18n';
+import { actionName, getLang, npcName, t } from './i18n';
 import { gearRow, showCooldowns, type GearIcon } from './hud-gear';
 import { DamageLabels } from './hud-damage';
 import { placeHeads, topBand, type Head } from './hud-layout';
@@ -86,6 +86,7 @@ export class Hud {
     snaps: MachineSnapshot[];
   };
   private damage = new DamageLabels();
+  private popLang = getLang();
   private m: HudMatch | null = null;
   /** 大きく見せる1台（自分のマシンなど）。無ければ全員同じ大きさ */
   private focus = -1;
@@ -125,6 +126,7 @@ export class Hud {
 
   load(m: HudMatch): void {
     this.m = m;
+    this.damage.reset();
     this.moments = new MomentTrack(m.maxHp);
     this.root.classList.toggle('team', m.builds.length > 2);
     this.overs.forEach((o, k) => {
@@ -165,6 +167,10 @@ export class Hud {
     if (!m) return;
     this.shown = undefined;
     this.signals.reset();
+    if (this.popLang !== getLang()) {
+      this.popLang = getLang();
+      this.damage.reset();
+    }
     const team = m.builds.length > 2;
     this.timer.setAttribute('aria-label', t('hudRemaining'));
     this.gears = [];
@@ -328,8 +334,7 @@ export class Hud {
     const rows = this.signals.at(view, clock, frames.length);
     const screen = this.layout(view, snaps, rows.length > 0);
     for (const row of rows) {
-      const k = (clock - row.f) / row.life;
-      if (k >= 1) continue;
+      const k = (clock - row.event.f) / row.life;
       const { text, color, size, dy = 0, shield = false } = row;
       const anchor = row.follow === undefined ? row : snaps[row.follow];
       if (!anchor) continue;
@@ -354,7 +359,7 @@ export class Hud {
         p.style.fontSize = `${size}px`;
         p.classList.toggle('big', size >= 20);
       }
-      const { x, y } = this.damage.place(at.x + 14, at.y - k * 30 + dy, text, size, screen, shield);
+      const { x, y } = this.damage.place(at.x + 14, at.y - k * 30 + dy, text, size, screen, shield, row.event);
       p.style.opacity = String(Math.min(1, (1 - k) * 1.6));
       // 小さな数字は最初から読める大きさにし、強打だけくっきり弾ませる。
       const peak = size >= 20 ? 1.3 : 1.08;

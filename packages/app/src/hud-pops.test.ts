@@ -85,6 +85,24 @@ it('連続クリティカルは同じ対象だけを短くし、初撃・読み�
   expect(burst[1].shield).toBe(true);
 });
 
+it('連続クリティカルの星が消えた後、初撃が表示範囲を外れても長い表記で復活しない', () => {
+  const first = { ...hit, crit: true, to: 1 };
+  const second = { ...first, f: 20, dmg: 7 };
+  const view = {
+    eventsAround: (f: number, span: number) =>
+      [first, second].filter((e) => f - span < e.f && e.f <= f).map((e) => ({ e })),
+  } as unknown as BattleView;
+  const track = new PopTrack();
+  const atFrame = (f: number) => track.at(view, f, 60);
+  expect(atFrame(20)[1].event).toBe(second);
+  expect(atFrame(39.9)[1].text).toBe('✦ -7');
+  for (let f = 40; f < 50; f++) expect(atFrame(f)).toEqual([]);
+  expect(atFrame(21)[1].event).toBe(second);
+  expect(atFrame(21)[1].text).toBe('✦ -7');
+  track.reset();
+  expect(atFrame(49)).toEqual([]);
+});
+
 it('ガードと装甲の違いを残し、ガード中のクリティカルも区別する', () => {
   const guard = { ...hit, g: true };
   expect(rows({ ...guard, dmg: 0 })[0]).toMatchObject({ text: t('guardPop'), shield: true });

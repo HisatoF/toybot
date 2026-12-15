@@ -1,4 +1,5 @@
-/** 数字・合図の置き場所はその時点の記録と札だけで決める。DOM の文字幅を毎回測らない。 */
+/** 出現時にだけ空きを探す。画面上の絶対位置を固定せず、着弾点からのずれを保つ。 */
+import type { BattleEvent } from '@toybot/types';
 import { fitRow, inside, type Area } from './hud-layout';
 
 function labelWidth(text: string, size: number): number {
@@ -9,18 +10,36 @@ function labelWidth(text: string, size: number): number {
 }
 
 export class DamageLabels {
+  // 表示用の行は毎コマ作り直すため、試合記録の同じ出来事を鍵にする。
+  private offsets = new WeakMap<BattleEvent, { dx: number; dy: number; hw: number; h: number }>();
+  private width = 0;
   private positions: Area[] = [];
   private occupied: Area[] = [];
   private used = 0;
   private height = Infinity;
 
+  reset(): void {
+    this.offsets = new WeakMap();
+  }
+
   begin(occupied: Area[] = [], height = Infinity): void {
+    if (this.height !== height) this.reset();
     this.occupied = occupied;
     this.height = height;
     this.used = 0;
   }
 
-  place(x: number, y: number, text: string, size: number, screen: number, shield = false): { x: number; y: number } {
+  place(x: number, y: number, text: string, size: number, screen: number, shield = false, event?: BattleEvent) {
+    if (this.width !== screen) {
+      this.width = screen;
+      this.reset();
+    }
+    const saved = event && this.offsets.get(event);
+    if (saved) {
+      const left = inside(x + saved.dx, saved.hw, screen);
+      const bottom = inside(y + saved.dy - saved.h / 2, saved.h / 2, this.height) + saved.h / 2;
+      return this.reserve(left, bottom, saved.hw, saved.h);
+    }
     const hw = labelWidth(text, size) + (shield ? Math.ceil((size + 3) * 0.65) : 0),
       h = Math.ceil(size * 1.63);
     // 同じ場所の連続命中は左右に振る。長い合図は縦に避け、別の台の上まで飛ばさない。
@@ -37,6 +56,12 @@ export class DamageLabels {
           bottom = next;
         }
       }
+    if (event) this.offsets.set(event, { dx: left - x, dy: bottom - y, hw, h });
+    return this.reserve(left, bottom, hw, h);
+  }
+
+  /** 先に出た数字の現在位置は、新しく出る数字が避ける。 */
+  private reserve(left: number, bottom: number, hw: number, h: number) {
     const slot = (this.positions[this.used++] ??= { l: 0, r: 0, t: 0, b: 0 });
     slot.l = left - hw;
     slot.r = left + hw;
