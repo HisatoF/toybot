@@ -29,6 +29,7 @@ import { sound } from './audio/player';
 import type { MusicKey } from './audio/sounds';
 import type { CoachView } from './coach';
 import { $ } from './dom';
+import type { FrameProfile } from './frame-profile';
 
 /** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
 const INTRO = 2.6;
@@ -75,6 +76,8 @@ export class BattleScreen {
   private post = 0;
   private intro = 0;
   private playing = true;
+  private still = false;
+  private run = 0;
   private speed = 1;
   private note: string | undefined;
   private ko = false;
@@ -136,6 +139,9 @@ export class BattleScreen {
     });
     // 手で動かす試合の途中で画面を閉じても、結果のない試合を残さない
     window.addEventListener('pagehide', () => this.live && this.endLive());
+    const refresh = () => (this.still = false);
+    document.addEventListener('visibilitychange', refresh);
+    this.canvas.addEventListener('webglcontextrestored', refresh);
   }
 
   /** 試合の画面を出る。手で動かす試合の途中なら、残りを作戦どおりに計算して結果にしてから出る */
@@ -158,6 +164,7 @@ export class BattleScreen {
 
   /** 最初から見直す（寄りは飛ばす） */
   private replay(): void {
+    this.run++;
     this.heard = 0;
     this.koHeard = false;
     this.pos = 0;
@@ -272,6 +279,7 @@ export class BattleScreen {
   }
 
   private load(rec: BattleRecord, maxHp: number[], stats: [SideStats, SideStats]): void {
+    this.run++;
     this.rec = rec;
     this.note = this.coach = undefined;
     this.preparePlayback(rec);
@@ -333,6 +341,7 @@ export class BattleScreen {
   }
 
   private playbackLabels(): void {
+    this.still = false;
     this.bar.labels(
       playAction(this.intro > 0, this.ended, this.playing),
       this.speed,
@@ -424,18 +433,29 @@ export class BattleScreen {
   }
 
   resize(): void {
+    this.still = false;
     const r = this.canvas.getBoundingClientRect();
     this.view.resize(Math.max(1, r.width), Math.max(1, r.height));
   }
 
-  tick(dt: number): void {
+  tick(dt: number, profile?: FrameProfile): void {
     const rec = this.rec;
     if (!rec) return;
+    if (profile) {
+      const overlay = this.intro > 0 ? 'intro' : this.resultShown ? 'result' : null;
+      const phase = !this.playing ? 'paused' : this.ended ? 'finish' : this.live ? 'manual' : 'battle';
+      profile.battle(overlay ?? phase, this.run, rec.input, this.speed);
+    }
+    // 停止中は同じ絵。シーク・設定変更・画面復帰などで無効になったときにだけ描き直す。
+    if (this.still && !this.playing) return;
     if (this.intro > 0) {
       this.intro = Math.max(0, this.intro - dt);
       this.introEl.classList.toggle('go', this.intro < 0.75);
       if (this.intro === 0) this.skipIntro();
+      profile?.draw(0);
       this.view.draw(0, 0, Math.min(1, this.intro / (INTRO - 0.75)));
+      profile?.drawn();
+      profile?.hud();
       this.hud.update(this.view, rec.frames!, 0, 0);
       return;
     }
@@ -457,7 +477,9 @@ export class BattleScreen {
     }
     const post = this.ended ? Math.max(this.post, 1e-3) : 0;
     // 音の左右はこの瞬間に描いたカメラで決める。止めた間は同じ音を重ねない。
+    profile?.draw(this.pos / FPS);
     this.view.draw(this.pos, post);
+    profile?.drawn();
     if (this.playing) this.listen();
     if (post > 0 && this.playing && !this.koHeard) {
       this.koHeard = true;
@@ -467,8 +489,10 @@ export class BattleScreen {
       this.showResult();
       this.labels();
     }
+    profile?.hud();
     this.hud.update(this.view, rec.frames!, this.pos, post);
     this.screenLight(post);
     if (!this.live) this.bar.update(this.pos, this.view.frameCount - 1);
+    this.still = !this.playing;
   }
 }

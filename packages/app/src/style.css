@@ -44,11 +44,45 @@ body {
 #dev {
   position: fixed;
   left: 8px;
-  bottom: 64px;
+  bottom: 72px;
+  z-index: 20;
+  pointer-events: none;
   font:
-    12px ui-monospace,
+    var(--fs-xs) ui-monospace,
     monospace;
   background: rgba(0, 0, 0, 0.6);
   padding: 4px 8px;
   border-radius: var(--r-sm);
+}
+#dev.perf {
+  padding: 0;
+  background: transparent;
+}
+#dev.perf div,
+#dev.perf button {
+  border: 1px solid var(--bg-lit-2);
+  background: var(--ink);
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--r-sm);
+  color: var(--paper);
+  font:
+    var(--fs-md) / 1.55 ui-monospace,
+    monospace;
+  padding: 10px 14px;
+}
+#dev.perf div {
+  white-space: pre;
+  margin-bottom: 6px;
+}
+#dev.perf button {
+  pointer-events: auto;
+  color: var(--a);
+  cursor: pointer;
+  min-height: 44px;
+}
+#dev.perf button::before {
+  content: '▴ ';
+}
+#dev.perf button[aria-expanded='true']::before {
+  content: '▾ ';
 }
