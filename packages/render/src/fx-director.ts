@@ -10,7 +10,18 @@
  */
 import * as THREE from 'three';
 import { hash01 } from './fx';
-import { blastFx, bounceFx, chaffFx, contactFx, expireFx, guardArc, hitFx } from './fx-impact';
+import {
+  blastFx,
+  bounceFx,
+  chaffFx,
+  contactFx,
+  expireFx,
+  guardArc,
+  hitFx,
+  hitHeight,
+  hitRing,
+  HIT_RING_FRAMES,
+} from './fx-impact';
 import { cheerOf, impactOf, sameHit } from './impact';
 import { FPS } from './track';
 import { fireFx } from './fx-fire';
@@ -19,15 +30,13 @@ import { fxMotion } from './motion';
 import { quirkFx } from './fx-quirks';
 import { meleeFx } from './fx-melee';
 import { MAIN_LOOKS } from './vehicle-arms';
-import { CRIT, READ, type FxEvent, type FxOut, type FxScene } from './fx-event';
+import { READ, type FxEvent, type FxOut, type FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { bodyHeight, hasExhaust, muzzleAt, portAt } from './shots';
 import { foeOf, hitOf, nearFoe } from './team';
 import { specialFxOf } from './special-looks';
 import { TOY_COLORS } from './stationery';
 
-/** 横・背後からの当たり（ADR-169）: 体のまわりに、来た向きへ開く白黄の輪 */
-const FLANK = '#FFE46A';
 /** 回復の特殊チップの演出を出しておく長さ（フレーム。1.2 秒） */
 const HEAL_SHOW = 36;
 
@@ -38,6 +47,7 @@ const forward = new THREE.Vector3();
 /** 返す入れ物（毎フレーム作らない） */
 const result: FxOut = { shake: 0, cheer: 0 };
 const guards: FxEvent[] = [];
+const rings: FxEvent[] = [];
 const visible: FxEvent[] = [];
 
 /** 同時に重なる火花や輪には最も強い実際の 1 発を使う。合計で重さを判定しない。 */
@@ -74,6 +84,7 @@ export function drawEffects(S: FxScene): FxOut {
 
   // ---- 命中・爆発・読み勝ちなど。破片は 26 フレーム、ほかは最長 16 フレーム。
   guards.length = 0;
+  rings.length = 0;
   recent(S, 26, drawImpact, strongestHits);
   function drawImpact(e: FxEvent, ago: number) {
     const seed = e.f * 13.7 + (e.from ?? 0) * 101 + (e.tx ?? 0) * 0.37;
@@ -89,12 +100,17 @@ export function drawEffects(S: FxScene): FxOut {
     if (quirkFx(X, e, ago, seed, bump)) return;
     if (e.hit && !e.boom && e.dmg) {
       const R = S.rigs[tgt]?.R ?? 17,
-        h = R * (1.44 + 3 * (S.snapAt[tgt]?.[e.f]?.height ?? 0));
+        h = hitHeight(S, e, tgt, R);
       // 近接の主武器の命中は、武器が触れた所の演出（fx-melee.ts）で見せるので、中心の星と光は出さない（二重にしない）。
-      // 腕や杭が相手の体まで動く武器（move）は、火花と白い輪も触れた所に出す
+      // 腕や杭が相手の体まで動く武器（move）には専用の火花と衝撃がある。
       const melee = e.kind === 'main' && e.from !== undefined ? MAIN_LOOKS[S.builds[e.from]?.main] : undefined,
         own = !!melee?.move;
-      hitFx(S, e, ago, seed, R, h, !!melee?.strike, own);
+      if (!own) hitFx(S, e, ago, seed, R, h, !!melee?.strike);
+      // 直近の 1 発を優先し、同じコマなら最大の 1 発にする。近接でも読みや方向の印は残す。
+      if (ago < HIT_RING_FRAMES && (e.crit || (!e.g && !e.ar && (e.fc || (big && !own))))) {
+        const last = rings[tgt];
+        if (!last || e.f > last.f || e.dmg > (last.dmg ?? 0)) rings[tgt] = e;
+      }
       // からめ取る弾（網と綱そのものは props-snare.ts）: 網は白い輪が体へ縮んで閉じる。
       // ワイヤーは引かれている間、体の後ろから引く側へ速い線が流れる
       if (e.kind === 'net') X.ring(e.tx, e.ty, R * (3.4 - 2 * Math.min(1, ago / 5)), ago / 8, '#F6F0DC', h * 0.4);
@@ -114,26 +130,16 @@ export function drawEffects(S: FxScene): FxOut {
             '#FFFFFF',
           );
       }
-      // クリティカルの星は朱。読み勝ちの見返りなら、輪を読みの紫にする。
-      if (e.crit) X.ring(e.tx, e.ty, 20 + e.dmg * 0.5, ago / 6, e.rd ? READ : CRIT, 1.8);
-      // 壁ばさみ（ADR-171）: 挟まれた側に、壁へ押し付ける白い輪を 2 つ重ねて縮める
+      // 壁ばさみ（ADR-171）: 車体を囲む白い輪を縮める
       if (e.kind === 'pin') {
         X.ring(e.tx, e.ty, R * 3 * (1 - Math.min(1, ago / 8)) + R, ago / 8, '#FFFFFF', h * 0.5);
         bump(0.25 * Math.max(0, 1 - ago / 6));
       }
-      // 横・背後から入った: 黄色の輪を開く（背後は二重で大きく、画面も少し揺らす）
-      if (e.fc) {
-        X.ring(e.tx, e.ty, R * (e.fc === 2 ? 3.2 : 2.4), ago / 7, FLANK, h * 0.4);
-        if (e.fc === 2) {
-          X.ring(e.tx, e.ty, R * 4.4, ago / 10, FLANK, h * 0.4);
-          bump(0.35 * Math.max(0, 1 - ago / 6));
-        }
-      }
+      if (e.fc === 2) bump(0.35 * Math.max(0, 1 - ago / 6));
       if (big) {
-        if (!own) X.ring(e.tx, e.ty, 26 + e.dmg * 0.7, ago / 9, '#FFFFFF');
         X.debris(e.tx, e.ty, h, ago / 26, seed, Math.min(6, 2 + Math.floor(e.dmg / 12)), paintsOf(S.builds[tgt]), 2.6);
         // とても大きな当たりは、ねじが飛ぶ
-        if (impact === 'heavy') X.parts(e.tx, e.ty, h, ago / 30, 0.53, seed + 9, 2, R * 0.16, 0.7);
+        if (impact === 'heavy') X.parts(e.tx, e.ty, h, ago / 30, 0.53, seed + 9, 2, 2.8, 0.7);
       }
       // 小さな連続ヒットは車体で受ける。画面全体を揺らすのは強打から。
       if (big && impact !== 'guard') {
@@ -190,7 +196,11 @@ export function drawEffects(S: FxScene): FxOut {
     }
   }
 
-  // 連続で受けても弧は 1 台につき直近の 1 本だけ。
+  // 連続で受けても被撃の輪と盾の弧は 1 台につき各 1 本だけ。
+  for (let k = 0; k < rings.length; k++) {
+    const e = rings[k];
+    if (e) hitRing(S, e, k, S.pos + S.post * FPS - e.f);
+  }
   for (let k = 0; k < guards.length; k++) {
     const e = guards[k];
     if (e && S.rigs[k]) guardArc(S, e, k, (S.pos + S.post * FPS - e.f) / 10);

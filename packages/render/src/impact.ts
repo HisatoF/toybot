@@ -4,6 +4,11 @@ import type { FxEvent } from './fx-event';
 export const BIG_HIT = 35;
 export const SOLID_HIT = 20;
 
+/** 被撃の輪は受けた 1 発の傷で決める。大きな一撃でも周囲の機体を覆わない。 */
+export function hitRadius(damage: number): number {
+  return Math.min(43, 16 + damage * 0.7);
+}
+
 export type Impact = 'none' | 'guard' | 'light' | 'solid' | 'heavy';
 
 type Hit = Pick<FxEvent, 'f'> & Partial<FxEvent>;

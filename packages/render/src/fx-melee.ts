@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import type { MachineSnapshot } from '@toybot/record';
 import { hash01, sparkColor } from './fx';
 import { CRIT, READ, type FxScene } from './fx-event';
+import { hitRadius } from './impact';
 import { H_DOWN, U_UP, armPoint, armPose, lastStrike, riseAt } from './melee-pose';
 import type { ArmPose, ArmTrack, Strike } from './melee-track';
 import { HEAD_RADIUS } from './hammer-head';
@@ -133,7 +134,6 @@ function hammerHit(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
   if (v >= 16) return 0;
   const X = S.fx,
     R = S.rigs[T.k].R,
-    foeR = S.rigs[s.to]?.R ?? R,
     // 頭の真ん中の下（頭が載った所）
     c = armPoint(T, s, s.ang, R, s.len - HEAD_RADIUS, s.lift, A, s.rise, s.dive),
     h = s.h * R,
@@ -163,26 +163,28 @@ function hammerHit(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
   X.sparkBurst(c.x + sx * edge, c.y + sy * edge, h, sx, sy, v / 11, seed, n, col);
   X.sparkBurst(c.x - sx * edge, c.y - sy * edge, h, -sx, -sy, v / 11, seed + 9, n, col);
   X.flare(c.x, c.y, h + 12, col, Math.min(1, 0.25 + s.dmg / 50) * Math.max(0, 1 - v / 5));
+  const radius = hitRadius(s.dmg);
   if (s.top) {
-    // 上から床へ押し込んだ: 相手の足もとから輪が二重に広がり、ほこりが立つ
-    const foe = S.snapAt[s.to][s.f];
-    X.ring(foe.x, foe.y, foeR * 2.6, v / 9, s.g ? READ : HAMMER, 1.4);
-    if (v >= 2) X.ring(foe.x, foe.y, foeR * 3.8, (v - 2) / 11, '#FFFFFF', 1.2, 0.6);
+    // ほこりの出る位置は相手の足もと。輪とほこりの大きさは一撃の重さでそろえる。
+    const foe = S.snapAt[s.to][s.f],
+      rim = (S.rigs[s.to]?.R ?? R) * 1.05;
+    X.ring(foe.x, foe.y, radius * 0.8, v / 9, s.g ? READ : HAMMER, 1.4);
+    if (v >= 2) X.ring(foe.x, foe.y, radius, (v - 2) / 11, '#FFFFFF', 1.2, 0.6);
     if (v >= 1)
       for (let j = 0; j < 5; j++) {
         const an = s.ang + (j - 2) * 1.15 + hash01(seed + j) * 0.5;
         X.puff(
-          foe.x + Math.cos(an) * foeR * 1.05,
-          foe.y + Math.sin(an) * foeR * 1.05,
+          foe.x + Math.cos(an) * rim,
+          foe.y + Math.sin(an) * rim,
           2,
-          foeR * 0.36,
+          radius * 0.18,
           (v - 1) / 13,
           seed + j * 3.7,
           DUST,
           10,
         );
       }
-  } else X.ring(c.x, c.y, R * 2.2, v / 8, s.g ? READ : HAMMER, h);
+  } else X.ring(c.x, c.y, radius, v / 8, s.g ? READ : HAMMER, h);
   return 0.3 * Math.max(0, 1 - v / 6);
 }
 
@@ -210,7 +212,7 @@ function pileFx(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
   }
   if (!fxMotion.calm) X.flash(tmp.set(mouth.x - 300, mouth.h, mouth.y - 300), R * 0.32, v / 4, PILE);
   if (s.hit) {
-    const foeR = S.rigs[s.to]?.R ?? R,
+    const radius = hitRadius(s.dmg),
       foe = S.snapAt[s.to][s.f],
       h = s.h * R,
       col = s.crit ? CRIT : PILE,
@@ -221,7 +223,7 @@ function pileFx(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
       qx = me.x + cos * s.far * R,
       qy = me.y + sin * s.far * R;
     X.star(ex, ey, h + 3, Math.min(30, 9 + s.dmg * 0.45), v / 9, seed, col);
-    if (s.guard) X.ring(ex, ey, foeR * 2.4, v / 7, READ, h * 0.6);
+    if (s.guard) X.ring(ex, ey, radius * 0.65, v / 7, READ, h * 0.6);
     if (fxMotion.calm) return 0;
     if (v < 7 && !down) {
       // 背中へ突き抜ける光: 刺さった所から、相手の背中の先まで伸びる（打ち下ろしは床へ抜けるので出さない）
@@ -232,8 +234,8 @@ function pileFx(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
     }
     if (!down) X.sparkBurst(qx, qy, h, cos, sin, v / 12, seed, 6, PILE);
     X.sparkBurst(ex, ey, h, -cos, -sin, v / 9, seed + 5, 3, col);
-    X.ring(ex, ey, foeR * 2.8, v / 8, '#FFFFFF', h);
-    if (v >= 1.5) X.ring(foe.x, foe.y, foeR * 4.4, (v - 1.5) / 12, PILE, 1.2);
+    X.ring(ex, ey, radius * 0.8, v / 8, '#FFFFFF', h);
+    if (v >= 1.5) X.ring(foe.x, foe.y, radius, (v - 1.5) / 12, PILE, 1.2);
     X.flare(ex, ey, h + 14, PILE, Math.max(0, 1 - v / 6) * 1.2);
     if (s.guard) X.debris(ex, ey, h, v / 22, seed + 3, 6, SHARDS, 2.4, 1.2);
     shake = 0.6 * Math.max(0, 1 - v / 8);
