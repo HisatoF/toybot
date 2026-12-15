@@ -4,6 +4,7 @@ import { GAME_DATA, PRESETS } from '@toybot/data';
 import type { BattleEvent, Build } from '@toybot/types';
 import { createBattle, sim, stepBattle } from '../src';
 import { hurt } from '../src/combat';
+import { fireOn } from '../src/fire';
 import type { Battle } from '../src/sim';
 import type { Machine } from '../src/state';
 
@@ -148,6 +149,41 @@ describe('燃える地面', () => {
     // 火の向こうへ抜けている（止まっていない）
     expect(M[1].x).toBeLessThan(260);
     expect(M[1].hp).toBe(M[1].s.hp);
+  });
+
+  it('火のいちばん近い縁を色鉛筆が塞いでいたら、柱の脇を通って火を出る', () => {
+    const keep = still({ frame: 'S', chips: { mv: [{ if: 'always', do: 'keep' }], at: [], df: [] } });
+    const b = createBattle(GAME_DATA, still(), keep, 'corridor', 1, false);
+    const [en, me] = b.ctx.M;
+    at(en, 320, 350);
+    at(me, 390, 190);
+    me.head = -Math.PI / 2;
+    me.dir = 1;
+    me.dirT = 100;
+    me.cd = en.cd = 100;
+    b.ctx.fires.push({ x: 380, y: 240, o: 0, life: 3, rad: 50, dmg: 5, via: 'main' });
+    expect(fireOn(b.ctx, me)).not.toBeNull();
+    run(b, 2);
+    expect(b.ctx.fires).toHaveLength(1);
+    expect(fireOn(b.ctx, me)).toBeNull();
+  });
+
+  it('火の中でベルトに押されて柵を離れられないとき、作戦ならベルトを降り、手動なら入力に従う', () => {
+    const keep = still({ frame: 'L', legs: 'treads', chips: { mv: [{ if: 'always', do: 'keep' }], at: [], df: [] } });
+    for (const manual of [false, true]) {
+      const b = createBattle(GAME_DATA, still(), keep, 'factory', 1, false);
+      const [en, me] = b.ctx.M;
+      // 終盤の左の柵と、左向きのベルトの上端。
+      b.ctx.edge = 180;
+      at(en, 380, 360);
+      at(me, b.ctx.edge + me.s.r, 390.5);
+      me.head = 0;
+      me.cd = en.cd = 100;
+      b.ctx.fires.push({ x: 140, y: 380, o: 0, life: 3, rad: 50, dmg: 5, via: 'main' });
+      run(b, 2, manual ? HOLD_B : undefined);
+      expect(me.y < 390).toBe(!manual);
+      expect(!!fireOn(b.ctx, me)).toBe(manual);
+    }
   });
 
   it('近接で詰めるマシンは、狙う相手が火のそばにいれば、炎を踏んででも殴りに行く', () => {

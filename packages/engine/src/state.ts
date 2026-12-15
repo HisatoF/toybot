@@ -156,6 +156,13 @@ export interface Machine {
   sideT?: number;
   /** 今の移動のチップを選んでからの秒 */
   mvT?: number;
+  /** 固定物のそばで進めないときだけ、抜け出すまでの短い進路を持つ。 */
+  escape?: {
+    since: number;
+    move: ActionKey;
+    target: number;
+    exit?: { x: number; y: number; dx: number; dy: number; length: number };
+  };
   /** 条件「壁際」「押している」「押されている」の今の成り立ち（遊び幅つき） */
   wallOn?: boolean;
   aheadOn?: boolean;

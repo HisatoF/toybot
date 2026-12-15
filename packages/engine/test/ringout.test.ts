@@ -176,7 +176,15 @@ describe('場外とふち', () => {
   it('押し出しの決まりがないデータでは、打ち上げても飛ばない（今までどおり、その場で浮く）', () => {
     const none: GameData = JSON.parse(JSON.stringify(GAME_DATA));
     delete none.rules.ringOut;
-    for (let seed = 1; seed <= 4; seed++)
-      expect(outOf(sim(none, npc('ウチアゲ'), npc('イレカエ'), 'desk', seed, true).E)).toBeUndefined();
+    // 着地の衝撃波は打ち上げとは独立に押し出せるため、ここではジャンプを外す。
+    const upper = structuredClone(npc('ウチアゲ'));
+    upper.chips.at = upper.chips.at.filter((chip) => chip.do !== 'jump');
+    let launches = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      const { E } = sim(none, upper, npc('イレカエ'), 'desk', seed, true);
+      launches += E.filter((e) => e.launch).length;
+      expect(outOf(E)).toBeUndefined();
+    }
+    expect(launches).toBeGreaterThan(0);
   });
 });
