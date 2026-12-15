@@ -13,7 +13,7 @@ import { drawEffects, type FxScene } from './fx-director';
 import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { crushOf, meleeMove } from './melee-move';
-import { armTrack, type ArmTrack } from './melee-track';
+import { indexedArmTrack, type IndexedArmTrack } from './melee-track';
 import { AimGuide, type AimGuideSpec } from './aim-guide';
 import { BIG_HIT, RelayCam } from './relay-cam';
 import { foeOf, nearFoe } from './team';
@@ -91,7 +91,7 @@ export class BattleView {
   private rigs: VehicleRig[] = [];
   private match: Match | null = null;
   /** 近接の武器の振りの並び（melee-track.ts。動きのある近接でなければ null） */
-  private arms: (ArmTrack | null)[] = [];
+  private arms: (IndexedArmTrack | null)[] = [];
   private tmp = new THREE.Vector3();
   private readonly viewport = new THREE.Vector2();
   private cam = new RelayCam();
@@ -162,16 +162,23 @@ export class BattleView {
   /** 記録を丸ごと差し替えた時は、台数・状態も含めて作り直す。 */
   reindex(): void {
     this.index = new PlaybackIndex();
+    this.arms = [];
+    this.fxScene = null;
     this.appendFrames();
   }
 
-  /** 補助操作でフレームが増えたときだけ呼ぶ。近接は前後の当たりと空振りを照合するため、振りの並びは再判定する。 */
+  /** 補助操作でフレームが増えたとき、索引と近接の振りを一緒に伸ばす。 */
   appendFrames(): void {
     const m = this.match;
     if (!m) return;
     this.index.extend(m.frames, m.events);
-    this.arms = m.builds.map((b, k) => armTrack(b.main, b.frame, k, this.index.snapAt, m.events, this.rigs, m.frames));
-    this.fxScene = null;
+    if (!this.arms.length && this.index.frames.length) {
+      this.arms = m.builds.map((b, k) =>
+        indexedArmTrack(b.main, b.frame, k, this.index.snapAt, this.index.evAt, this.rigs, m.frames),
+      );
+    } else {
+      for (const arm of this.arms) arm?.extend();
+    }
   }
 
   get frameCount(): number {

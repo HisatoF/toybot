@@ -476,11 +476,11 @@ function back(): void {
   show(flow.parent(screen));
 }
 
-// 速さの計測（?dev=1 のときだけ表示。dev-stats.ts）
-const frameStats = devStats($('dev'), dev);
+// ?perf=1 だけなら開発用ガイドを足さず、普段の描画で測る。
+const frameStats = devStats($('dev'), dev, q.get('perf') === '1', { battle, garage, title });
 
 function tick(now: number): void {
-  const dt = frameStats(now, screen, () => (screen === 'garage' ? garage : screen === 'battle' ? battle : title).view);
+  const dt = frameStats.begin(now);
   const presses = pad.poll(dt);
   if (presses.length) {
     sound.unlock(); // パッドのボタンでも音を鳴らし始める
@@ -489,7 +489,8 @@ function tick(now: number): void {
   renderPadHints(pad.active, padCtx);
   if (screen === 'garage') garage.tick(dt);
   else if (screen === 'title') title.tick(dt);
-  else if (screen === 'battle') battle.tick(dt);
+  else if (screen === 'battle') battle.tick(dt, frameStats.profile);
+  frameStats.end(screen);
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);

@@ -64,14 +64,15 @@ export class ShotBatch {
   }
 }
 
+// 車体の姿勢は view.ts で確定済み。弾や光ごとに localToWorld で親まで行列を更新し直さない。
 /** 主武器の砲口の今の位置（3D の座標）。which は口の番号（口が2つある武器は交互に使う） */
 export function muzzleAt(rig: VehicleRig, which = 0, out = new THREE.Vector3()): THREE.Vector3 {
-  return rig.barrel.localToWorld(out.copy(rig.muzzles[Math.abs(which) % rig.muzzles.length]));
+  return out.copy(rig.muzzles[Math.abs(which) % rig.muzzles.length]).applyMatrix4(rig.barrel.matrixWorld);
 }
 
 /** サブ武器の発射口の今の位置（3D の座標）。背負い物がなければ砲口 */
 export function portAt(rig: VehicleRig, out = new THREE.Vector3()): THREE.Vector3 {
-  return rig.port ? rig.body.localToWorld(out.copy(rig.port)) : muzzleAt(rig, 0, out);
+  return rig.port ? out.copy(rig.port).applyMatrix4(rig.body.matrixWorld) : muzzleAt(rig, 0, out);
 }
 
 /** 相手の体の高さ（弾が向かう先） */

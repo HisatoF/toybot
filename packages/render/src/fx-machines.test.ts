@@ -21,11 +21,15 @@ function scene(pos: number, overrides: Partial<MachineSnapshot> = {}) {
     aura: vi.fn<FxScene['fx']['aura']>(),
     ring: vi.fn<FxScene['fx']['ring']>(),
     puff: vi.fn<FxScene['fx']['puff']>(),
+    scorchMark: vi.fn<FxScene['fx']['scorchMark']>(),
     flare: vi.fn(),
     glow: vi.fn(),
   };
   const i = Math.floor(pos);
-  const at = Array.from({ length: 11 }, () => ({ x: 300, y: 300, height: 0, hp: 10, ...overrides }) as MachineSnapshot);
+  const at = Array.from(
+    { length: Math.max(11, i + 2) },
+    () => ({ x: 300, y: 300, height: 0, hp: 10, ...overrides }) as MachineSnapshot,
+  );
   const S = {
     fx,
     i,
@@ -133,6 +137,35 @@ describe('特殊チップのオーラ', () => {
 });
 
 describe('マシンの動きの印', () => {
+  it('ドリフト痕は主の有効区間のうち直近45フレームだけを新しい順に描く。巻き戻しても同じ', () => {
+    const { S, fx, at } = scene(50);
+    S.evAt[0] = [{ ...chipEvent, f: 0, special: 'drift' }];
+    S.evAt[6] = [{ ...chipEvent, f: 6, spEnd: 'drift' }];
+    S.evAt[7] = [{ ...chipEvent, f: 7, special: 'drift', sub: true }];
+    S.evAt[46] = [{ ...chipEvent, f: 46, special: 'drift' }];
+    S.evAt[49] = [{ ...chipEvent, f: 49, spEnd: 'drift' }];
+    S.evAt[50] = [{ ...chipEvent, f: 50, special: 'drift' }];
+    const check = (pos: number, frames: number[]) => {
+      S.pos = pos;
+      S.i = Math.floor(pos);
+      S.snaps[0] = at[S.i];
+      fx.scorchMark.mockClear();
+      fx.puff.mockClear();
+      machineFx(S);
+      // 1 フレームに左右 3 点ずつ。煙は偶数フレームだけ。
+      expect(fx.scorchMark.mock.calls.map((mark) => mark[3])).toEqual(
+        frames.flatMap((j) => Array(6).fill((pos - j) / 45)),
+      );
+      expect(fx.puff.mock.calls.map((puff) => puff[4])).toEqual(
+        frames.filter((j) => j % 2 === 0).map((j) => (pos - j) / 20),
+      );
+    };
+    check(49.5, [48, 47, 46, 5]);
+    check(50, [50, 48, 47, 46]);
+    check(1, [1]);
+    check(49.5, [48, 47, 46, 5]);
+  });
+
   it('溜め始めから輪と黄の山形が縮む。動きを減らしても一定の形で残る', () => {
     const charge = (pos: number) => {
       const { S, fx } = scene(pos, { windingUp: true });

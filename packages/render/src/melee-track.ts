@@ -165,7 +165,7 @@ const AIM = { lift: 0, len: 0, dive: 0 };
 
 /**
  * k 番のマシンの主武器が、動きのある近接（MAIN_LOOKS の move）なら、その試合の振りの並びを作る。違えば null。
- * 記録が伸びるたびに作り直す（view.ts の reindex）
+ * 記録全体を一度に渡す場合。手動戦闘では BattleView のフレーム別の索引を直接使う。
  */
 export function armTrack(
   main: string,
@@ -176,13 +176,32 @@ export function armTrack(
   rigs: readonly VehicleRig[],
   frames: readonly FrameRecord[],
 ): ArmTrack | null {
+  if (!MAIN_LOOKS[main]?.move || !snapAt[k]?.length) return null;
+  const evAt: StrikeEvent[][] = [];
+  for (const e of events) if (e.f >= 0 && e.f < snapAt[k].length) (evAt[e.f] ??= []).push(e);
+  return indexedArmTrack(main, frame, k, snapAt, evAt, rigs, frames);
+}
+
+export interface IndexedArmTrack extends ArmTrack {
+  /** 記録とフレーム別の索引に追加された分を反映する。 */
+  extend(): void;
+}
+
+export function indexedArmTrack(
+  main: string,
+  frame: 'S' | 'M' | 'L',
+  k: number,
+  snapAt: MachineSnapshot[][],
+  evAt: readonly (readonly StrikeEvent[])[],
+  rigs: readonly VehicleRig[],
+  frames: readonly FrameRecord[],
+): IndexedArmTrack | null {
   const look = MAIN_LOOKS[main],
     at = snapAt[k],
     rig = rigs[k];
   if (!look?.move || !look.reach || !at?.length || !rig) return null;
   const move = look.move,
     R = rig.R,
-    n = at.length,
     // 砲塔は車体の中心から少しずれて載っている（大きさごと）。長さは中心から測る
     ox = rig.turret.position.x / R,
     rest = look.muzzle.x + ox,
@@ -190,9 +209,9 @@ export function armTrack(
     px = (move === 'pile' ? 0 : ARM_PIVOT) + ox,
     hp = (rig.turret.position.y + rig.barrel.position.y) / R,
     float = rig.hover ? HOVER : 0,
-    cd = (f: number) => frames[clamp(f, 0, n - 1)]?.cd?.[k * 4],
+    cd = (f: number) => frames[clamp(f, 0, at.length - 1)]?.cd?.[k * 4],
     strikes: Strike[] = [],
-    seen = new Set<number>(),
+    isMain = (e: StrikeEvent) => e.from === k && e.kind === 'main' && !e.fire && !e.boom,
     foeOf = (f: number) => at[f].target ?? k ^ 1;
   const add = (f: number, e: StrikeEvent | null, to: number) => {
     const me = at[f],
@@ -276,36 +295,57 @@ export function armTrack(
       crit: !!e?.crit,
       g: !!e?.g,
     });
-    seen.add(f);
   };
-  for (const e of events) {
-    if (e.from !== k || e.kind !== 'main' || e.fire || e.boom || e.f < 0 || e.f >= n || seen.has(e.f)) continue;
-    add(e.f, e, typeof e.to === 'number' ? e.to : foeOf(e.f));
-  }
-  // うちあげアーム: 主武器の振りかぶりのフレームを拾う。振りかぶりは「再使用が明けていて、腕が相手に届いている」ときに始まる
-  // （エンジンの決まり）。そうでない溜めはサブ武器（ミサイルなど）の物なので、腕は動かさない
-  let wind: Uint8Array | null = null;
-  if (move === 'upper') {
-    wind = new Uint8Array(n);
-    let mine = false;
-    for (let f = 0; f < n; f++) {
+  let next = 0,
+    winding: 'main' | 'sub' | null = null,
+    pendingMiss = false,
+    wind = move === 'upper' ? new Uint8Array(at.length) : null;
+  const pose = { ang: 0, tip: rest, kick: 0, up: 0, turn: 0, dive: 0, aim: 0 };
+  const track: IndexedArmTrack = { move, k, rest, reach, px, hp, float, strikes, wind, cd, pose, extend };
+  function extend(): void {
+    const n = at.length;
+    if (next === n) return;
+    if (wind) {
+      // 追記ごとに過去の振りかぶりをコピーしない。外からは記録の長さだけ見せる。
+      if (wind.length < n) {
+        const grown = new Uint8Array(Math.max(n, wind.length * 2));
+        grown.set(wind);
+        wind = grown;
+      }
+      track.wind = wind.length === n ? wind : wind.subarray(0, n);
+    }
+    for (let f = next; f < n; f++) {
+      const e = evAt[f]?.find(isMain);
+      // 振りかぶり終了の前後 1 フレームに実際の振りがあれば、空振りを重ねない。
+      // 翌フレームが届くまでは最後の空振りだけが仮の値。
+      if (pendingMiss && e) strikes.pop();
+      pendingMiss = false;
+      if (e) add(f, e, typeof e.to === 'number' ? e.to : foeOf(f));
+      if (!wind) continue;
+
+      // うちあげアーム: 再使用が明け、相手に届く距離で始めた溜めだけが主武器の振りかぶり。
+      // それ以外はサブ武器なので腕は動かさない。
       const s = at[f];
       if (!s.windingUp || s.attackPose !== null) {
         // 出来事のない空振り: 振りかぶりの終わりに腕が届いていなかった（再使用だけが半分かかる）
-        if (mine && !seen.has(f) && !seen.has(f - 1) && !seen.has(f + 1) && (cd(f) ?? 0) > 0) add(f, null, foeOf(f));
-        mine = false;
+        if (winding === 'main' && !e && strikes.at(-1)?.f !== f - 1 && (cd(f) ?? 0) > 0) {
+          add(f, null, foeOf(f));
+          pendingMiss = true;
+        }
+        winding = null;
         continue;
       }
-      if (!(f > 0 && at[f - 1].windingUp && at[f - 1].attackPose === null)) {
+      if (!winding) {
         const foe = snapAt[foeOf(f)]?.[f],
           L = foe && line(s, foe, s.face ?? Math.atan2(foe.y - s.y, foe.x - s.x)),
           t = L ? clamp(L.along, R, reach * R) : 0;
-        mine = !!L && (cd(f) ?? 0) === 0 && Math.hypot(L.along - t, L.off) <= (rigs[foeOf(f)]?.R ?? R) + 3;
+        winding =
+          L && (cd(f) ?? 0) === 0 && Math.hypot(L.along - t, L.off) <= (rigs[foeOf(f)]?.R ?? R) + 3 ? 'main' : 'sub';
       }
-      if (mine) wind[f] = 1;
+      if (winding === 'main') wind[f] = 1;
     }
+    next = n;
   }
-  strikes.sort((a, b) => a.f - b.f);
-  const pose = { ang: 0, tip: rest, kick: 0, up: 0, turn: 0, dive: 0, aim: 0 };
-  return { move, k, rest, reach, px, hp, float, strikes, wind, cd, pose };
+  extend();
+  return track;
 }
