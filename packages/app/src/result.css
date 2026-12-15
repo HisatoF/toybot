@@ -1,5 +1,6 @@
 @import './battle-intro.css';
 @import './result-tuning.css';
+@import './coach.css';
 
 /* 結果と重複する表示だけを隠す。下のシーク位置は変えず、巻き戻したら元に戻す。 */
 #stage:has(> #banner.result:not([hidden])) > :is(#hud, #pops),
@@ -264,28 +265,6 @@
   color: var(--good-ink);
   font-size: var(--fs-base);
   font-weight: 900;
-}
-.rcoach {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-2);
-  margin-top: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  text-align: left;
-  background: var(--glow-soft);
-  border-left: 4px solid var(--glow);
-  border-radius: var(--r-sm);
-}
-.rcoach b {
-  flex: none;
-  font-size: var(--fs-md);
-  color: var(--glow-fg);
-}
-.rcoach p {
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 700;
-  line-height: var(--line-text);
 }
 
 /* 振り返り。閉じている時は最も削られた要因を1つだけ見せる。 */

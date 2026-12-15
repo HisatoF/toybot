@@ -31,6 +31,8 @@ interface Turn {
   uy: number;
   /** 防御の判断に使った相手。動作の途中で新たな判断をしないときは null */
   dfBy: Machine | null;
+  /** 振り返り用。選び直した札より直前の移動を優先した。 */
+  held?: boolean;
 }
 
 export function thinkAndSteer(ctx: World): void {
@@ -46,6 +48,10 @@ export function thinkAndSteer(ctx: World): void {
     turns.push(turn);
   }
   for (const turn of turns) turn.dfBy = choose(ctx, turn);
+  if (ctx.onChipDecision) {
+    const a = turns[0];
+    ctx.onChipDecision(a.d, !a.dfBy ? 'busy' : a.held ? 'held' : 'free');
+  }
   for (const turn of turns) {
     if (ctx.team && turn.me.hp <= 0) continue;
     actAndSteer(ctx, turn);
@@ -106,7 +112,8 @@ function advance(ctx: World, { me, en, d, ux, uy }: Turn): void {
 }
 
 /** 防御 → 攻撃 → 移動。ここでは行動の選択だけを記録し、相手から見える盾・回避・溜めはまだ変えない。 */
-function choose(ctx: World, { me, en, d, ux, uy }: Turn): Machine | null {
+function choose(ctx: World, turn: Turn): Machine | null {
+  const { me, en, d, ux, uy } = turn;
   const hand = ctx.manual?.[me.i];
   if (me.subHold) me.subOrder = undefined;
   // 溜めは発射フレームまで一つの動作。同時に溜めた両者が直前に盾に替えて撃てなくなるのを防ぐ。
@@ -138,8 +145,10 @@ function choose(ctx: World, { me, en, d, ux, uy }: Turn): Machine | null {
     keepMove = me.mvT !== undefined && (me.mvT < hold || (dfa === 'dodge' && turnsOnDodge(ctx, me))),
     cur = me.act.mv;
   // ハッキングで止まった先頭札は保持しない。手を離したら直ちに作戦に戻す。
-  if (keepMove && !hand && cur && mvk !== me.rule.mv && !(me.hackT && me.rule.mv === 0) && usable(ctx, me, cur, d))
+  if (keepMove && !hand && cur && mvk !== me.rule.mv && !(me.hackT && me.rule.mv === 0) && usable(ctx, me, cur, d)) {
+    if (ctx.onChipDecision) turn.held = true;
     [mva, mvk] = [cur, me.rule.mv];
+  }
   me.mvT = hand ? undefined : mvk === me.rule.mv ? (me.mvT ?? 0) + ctx.dt : 0;
   setRule(ctx, me, 'mv', mvk, mva);
   return dfBy;

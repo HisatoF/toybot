@@ -3,27 +3,40 @@
  * ブリキリーグの相手は直し方（coach.json の fix）があり、ボタン1つで付けて再戦できる。パーツが要るときは持っていれば持ち替え、なければ店へ。
  * 対戦の計算はしない。狙いと答えの正しさは tools の npm run lessons と data のテストで確かめる（ADR-177）。
  */
-import { COACH, GAME_DATA, PRESETS, presetChips, type CoachFix } from '@toybot/data';
+import { COACH, GAME_DATA, PRESETS, presetChips, validateBuild, type CoachFix } from '@toybot/data';
 import type { Build, Chip, Role } from '@toybot/types';
+import { stats, actUsable } from '@toybot/engine';
+import { equipPlain } from '@toybot/economy';
+import { trialChanges, type TrialChange } from './trial-changes';
 import { COACH_HINTS } from './i18n-coach';
 import { getLang, t } from './i18n';
 
 /** 結果の札に出す物。btn があれば大きなボタンの隣に出す */
 export interface CoachView {
   text: string;
+  preferRetry?: boolean;
+  changes?: TrialChange[];
+  retry?: { won: boolean; before: number; now: number; restore?: () => void };
   btn?: { label: string; run: () => void };
 }
 
-/** 直し方を構成に当てる（見本は作戦ごと替える。足すチップは役割の一番上、もう付いていれば何もしない） */
+/** 直し方を構成に当てる（見本は作戦ごと替える。足すチップは役割の一番上、下にある同じ札は重ねずに先頭へ移す） */
 export function applyFix(b: Build, fix: CoachFix): Build {
-  let out: Build = { ...b, ...(fix.parts ?? {}) };
+  let out: Build = { ...b };
+  for (const slot of ['main', 'sub', 'device'] as const) {
+    const item = fix.parts?.[slot];
+    if (item && item !== out[slot]) out = { ...out, ...equipPlain(out, slot, item) };
+  }
   const p = fix.preset ? PRESETS.find((x) => x.name === fix.preset) : undefined;
   const c = p && presetChips(p);
   if (c) out = { ...out, chips: { mv: [...c.mv], at: [...c.at], df: [...c.df] } };
   for (const a of fix.add ?? []) {
     const role: Role = a.role;
-    if (out.chips[role].some((x) => x.if === a.if && x.do === a.do)) continue;
-    const chips = { ...out.chips, [role]: [{ if: a.if, do: a.do } as Chip, ...out.chips[role]] };
+    const list = out.chips[role].slice();
+    const pos = list.findIndex((x) => x.if === a.if && x.do === a.do);
+    if (pos === 0) continue;
+    const first: Chip = pos > 0 ? list.splice(pos, 1)[0] : { if: a.if, do: a.do };
+    const chips = { ...out.chips, [role]: [first, ...list] };
     // 枚数の上限を超えたら、いちばん多い役割の一番下を外す
     const total = () => chips.mv.length + chips.at.length + chips.df.length;
     while (total() > GAME_DATA.rules.maxChips) {
@@ -59,8 +72,18 @@ export function coachView(
   if (win || !hint) return undefined;
   const text = hint[getLang()];
   const fix = COACH[npc]?.fix;
-  if (!fix) return { text };
+  if (!fix) return { text, preferRetry: npc === 'バラバラ' };
+  const next = applyFix(me, fix);
+  const spec = stats(GAME_DATA, next);
+  const usable = (c: Chip) => actUsable(GAME_DATA, c.do, spec.acts);
+  if (fix.add?.some((c) => !usable(c))) return { text: t('coachShield') };
+  if (fix.preset && Object.values(next.chips).some((list) => !list.every(usable)))
+    return { text: t('coachPresetParts') };
+  const changes = trialChanges(me, next);
+  if (!changes.length) return { text: t('coachAlready') };
   const item = missingFor(fix, owned);
   if (item) return { text, btn: { label: t('coachShop'), run: () => go.shop(item) } };
-  return { text, btn: { label: t(fix.parts ? 'coachOwnedFix' : 'coachFix'), run: () => go.retry(applyFix(me, fix)) } };
+  if (!spec.valid || validateBuild(next).length) return { text: t('coachWeight') };
+  const label = fix.preset ? 'coachPreset' : fix.parts ? 'coachOwnedFix' : 'coachFix';
+  return { text: fix.parts ? t('coachRifle') : text, changes, btn: { label: t(label), run: () => go.retry(next) } };
 }

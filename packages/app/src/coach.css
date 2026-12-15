@@ -1,0 +1,69 @@
+.rcoach {
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  background: var(--glow-soft);
+  border-left: 4px solid var(--glow);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: var(--line-text);
+}
+.rcoach.won {
+  background: color-mix(in srgb, var(--a) 14%, transparent);
+  border-color: var(--a-fg);
+}
+.coach-lead,
+.coach-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.coach-lead b {
+  color: var(--glow-fg);
+  flex: none;
+}
+.won .coach-lead b {
+  color: var(--a-fg);
+}
+.coach-lead p {
+  margin: 0;
+}
+.coach-stat {
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  white-space: nowrap;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+}
+.coach-tools {
+  margin-top: var(--sp-1);
+  flex-wrap: wrap;
+}
+.coach-tools details[open] {
+  flex-basis: 100%;
+}
+.coach-tools summary {
+  display: list-item;
+  cursor: pointer;
+  font-weight: 900;
+  color: var(--a-fg);
+  padding-block: var(--sp-2);
+}
+.coach-tools small {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.coach-tools .rtrial-undo {
+  position: static;
+  margin-inline-start: auto;
+  font-size: var(--fs-sm);
+}
+.coach-tools .rchanges {
+  background: var(--surface);
+  padding: var(--sp-2);
+  border-radius: var(--r-sm);
+}
+.rcard:has(.rcoach) .rbtns:has(> :nth-child(4):last-child) .primary {
+  flex: 1.4 1 0;
+}

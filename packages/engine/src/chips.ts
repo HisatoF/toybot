@@ -1,5 +1,5 @@
 // AIチップの評価：行動が使えるか・条件が成り立つか・役割ごとに1枚選ぶ（ADR-045〜048）
-import type { ActionKey, ConditionKey, Role } from '@toybot/types';
+import type { ActionKey, Chip, ConditionKey, Role } from '@toybot/types';
 import { devList } from './devices';
 import { losOK } from './queries';
 import { qadd } from './quirks';
@@ -10,41 +10,66 @@ import type { World } from './world';
 /** 待ち続けられない決まり（rules.stall、ADR-242）が掛かっているか: どのマシンにも傷が入らない時間が続いた */
 export const restless = (ctx: World): boolean => !!ctx.stall && elapsed(ctx.t - ctx.hurtAt, ctx.stall.after);
 
+/** 作戦選択と振り返りで同じ判定を使う。使えるときは理由なし。 */
+export type ActionBlock = 'equipment' | 'wait' | 'range' | 'sight' | 'slow' | 'limit' | 'terrain' | 'stall';
+
+function subBlock(ctx: World, me: Machine, d: number): ActionBlock | undefined {
+  const sb = me.s.p.sub;
+  if (!sb.range || sb.noAuto) return 'equipment';
+  if (!(me.focusRec <= 0 && me.scd <= 0)) return 'wait';
+  if (!(d <= sb.range)) return 'range';
+  if (!sb.radius && !losOK(ctx, me, foe(ctx, me.i))) return 'sight';
+}
+
 /** サブの選択と発射に共通の条件。発射時には旋回後の向きも確かめる。 */
 export function canFireSub(ctx: World, me: Machine, d: number): boolean {
-  const sb = me.s.p.sub;
-  return (
-    !!sb.range &&
-    !sb.noAuto &&
-    me.focusRec <= 0 &&
-    me.scd <= 0 &&
-    d <= sb.range &&
-    (!!sb.radius || losOK(ctx, me, foe(ctx, me.i)))
-  );
+  return !subBlock(ctx, me, d);
+}
+
+export function actionBlock(ctx: World, me: Machine, act: ActionKey, d: number): ActionBlock | undefined {
+  const p = me.s.p;
+  // 待ち続けられない決まりが掛かったら、傷が入るまで 隠れる・距離をとる などは選べない
+  if (restless(ctx) && ctx.stall!.acts.includes(act)) return 'stall';
+  switch (act) {
+    case 'guard':
+      if (!p.defense.guard) return 'equipment';
+      return me.guardCd <= 0 ? undefined : 'wait';
+    case 'dodge':
+      if (!p.legs.dodgeCd) return 'equipment';
+      if (!(me.dodgeCd <= 0)) return 'wait';
+      return ctx.slowNoDodge && me.slowT > 0 ? 'slow' : undefined;
+    case 'lunge':
+      if (!p.main.melee) return 'equipment';
+      if (!(me.lungeCd <= 0)) return 'wait';
+      return d < 200 ? undefined : 'range';
+    case 'focus':
+      return me.focusCd <= 0 ? undefined : 'wait';
+    case 'place': {
+      const dv = p.device;
+      if (!dv.act) return 'equipment';
+      if (!(me.placeCd <= 0)) return 'wait';
+      const n = devList(ctx, dv).filter((o) => o.o === me.i).length;
+      return n < dv.max + qadd(me, 'place') ? undefined : 'limit';
+    }
+    case 'hide':
+      return ctx.obs.length ? undefined : 'terrain';
+    case 'sub':
+      return subBlock(ctx, me, d);
+    // 物陰越しの締め：見通しがなくても山なりに撃てる（rules.lob、ADR-144）
+    case 'finish':
+      if (!p.sub.perChain) return 'equipment';
+      if (!(me.focusRec <= 0 && me.scd <= 0)) return 'wait';
+      return d <= p.sub.range ? undefined : 'range';
+    // 跳び込み：敵が射程外なら届く距離の外からでも跳べる（rules.leap、ADR-144）
+    case 'jump':
+      if (!me.s.jump) return 'equipment';
+      if (!(me.jumpCd <= 0)) return 'wait';
+      return d < me.s.jump.dist + 40 || me.farOn ? undefined : 'range';
+  }
 }
 
 export function usable(ctx: World, me: Machine, act: ActionKey, d: number): boolean {
-  const p = me.s.p;
-  // 待ち続けられない決まりが掛かったら、傷が入るまで 隠れる・距離をとる などは選べない
-  if (restless(ctx) && ctx.stall!.acts.includes(act)) return false;
-  if (act === 'guard') return !!p.defense.guard && me.guardCd <= 0;
-  if (act === 'dodge') return !!p.legs.dodgeCd && me.dodgeCd <= 0 && !(ctx.slowNoDodge && me.slowT > 0);
-  if (act === 'lunge') return !!p.main.melee && me.lungeCd <= 0 && d < 200;
-  if (act === 'focus') return me.focusCd <= 0;
-  if (act === 'place') {
-    const dv = p.device;
-    if (!dv.act) return false;
-    const n = devList(ctx, dv).filter((o) => o.o === me.i).length;
-    return me.placeCd <= 0 && n < dv.max + qadd(me, 'place');
-  }
-  if (act === 'hide') return ctx.obs.length > 0;
-  // サブ武器を撃つ: 撃てる状態（再使用待ちが明け、射程の内。爆弾のほかは見通しも要る）のときだけ
-  if (act === 'sub') return canFireSub(ctx, me, d);
-  // 物陰越しの締め：見通しがなくても山なりに撃てる（rules.lob、ADR-144）
-  if (act === 'finish') return !!p.sub.perChain && me.focusRec <= 0 && me.scd <= 0 && d <= p.sub.range;
-  // 跳び込み：敵が射程外なら届く距離の外からでも跳べる（rules.leap、ADR-144）
-  if (act === 'jump') return !!me.s.jump && me.jumpCd <= 0 && (d < me.s.jump.dist + 40 || !!me.farOn);
-  return true;
+  return !actionBlock(ctx, me, act, d);
 }
 /** 自分が置いて、いま場に残っている装置（地雷・砲台・チャフ・磁石ブイ・おとり人形・ぬかるみ） */
 const mine = (ctx: World, me: Machine): readonly { x: number; y: number; o: number; rad?: number }[] =>
@@ -147,14 +172,25 @@ export function cond(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: n
  * 押している（sign = 1）・押されている（sign = -1）。遊び幅（rules.motion.steady.leadBand）があれば、
  * 一度成り立ったら差がその幅だけ縮むまで成り立ち続ける（境目で作戦が行き来しない。ADR-188）
  */
-function lead(ctx: World, me: Machine, en: Machine, sign: 1 | -1): boolean {
+function lead(ctx: World, me: Machine, en: Machine, sign: 1 | -1, remember = true): boolean {
   const diff = (me.hp / me.s.hp - en.hp / en.s.hp) * sign,
     B = ctx.motion.steady?.leadBand ?? 0,
     key = sign > 0 ? 'aheadOn' : 'behindOn',
     // 0.6 - 0.45 のように割合の差が丸めでわずかに小さくなる場合も境目を含める
     on = diff + Number.EPSILON >= ctx.situ.lead - (me[key] ? B : 0);
-  if (B) me[key] = on;
+  if (B && remember) me[key] = on;
   return on;
+}
+
+/** 1対1の振り返り専用。通常は読まない下位の札を見ても、優劣の遊び幅の記憶を更新しない。 */
+export function observeCondition(ctx: World, c: ConditionKey, me: Machine, en: Machine, d: number): boolean {
+  if (c === 'behind' || c === 'ahead') return lead(ctx, me, en, c === 'behind' ? -1 : 1, false);
+  return cond(ctx, c, me, en, d);
+}
+
+/** 「敵が溜め中→回避」は、溜めた攻撃が届く直前まで待つ（ADR-172）。ほかの札は通常の条件を見る。 */
+export function dodgeWindow(ctx: World, chip: Chip, me: Machine, en: Machine): boolean | undefined {
+  if (chip.if === 'ewind' && chip.do === 'dodge') return threat(ctx, me, en, ctx.readThreat.dodgeAt);
 }
 /**
  * 距離の条件の判定をフレームの頭で1回だけ進める。遊び幅（rules.motion.condBand）があれば、
@@ -188,10 +224,8 @@ export function pick(
     // ハッキング中は一番上のチップが止まる（癖パーツ）
     if (k === 0 && me.hackT) continue;
     const c = list[k];
-    // 「敵が溜め中→回避」は、溜めた攻撃が届く直前まで待って出す（早く出すと無敵が届く前に切れる。ADR-172）
-    const late = c.if === 'ewind' && c.do === 'dodge',
-      holds = (e: Machine, dd: number, raw: boolean) =>
-        late ? threat(ctx, me, e, ctx.readThreat.dodgeAt) : cond(ctx, c.if, me, e, dd, raw);
+    const holds = (e: Machine, dd: number, raw: boolean) =>
+      dodgeWindow(ctx, c, me, e) ?? cond(ctx, c.if, me, e, dd, raw);
     let by = en,
       ok = holds(en, d, false);
     if (!ok && alt && ctx.teamRule.wary!.includes(c.if)) {

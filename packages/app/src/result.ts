@@ -5,8 +5,9 @@
 import type { Build, StopTally, Winner } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { stageName, t } from './i18n';
-import { percent, type ReviewView } from './review';
+import { percent, shotCounts, type ReviewView } from './review';
 import type { CoachView } from './coach';
+import { coachBox } from './coach-box';
 import { portrait } from './menu-panels';
 import { tuningNotes, type EditTarget } from './result-tuning';
 import { h } from './dom';
@@ -28,6 +29,7 @@ export interface SideStats {
 
 export interface ResultInfo {
   comparison?: TrialPair;
+  restore?: () => void;
   win: Winner;
   ko: boolean;
   /** 場外で決まった（机のはし） */
@@ -88,7 +90,7 @@ export function resultActions(
       label: t(r.comparison ? 'trialNormal' : r.rematch === 'always' ? 'practiceAgain' : retry ? 'retry' : 'nextMatch'),
       run: onAgain,
     };
-    if (r.win === 0 && !r.comparison) {
+    if ((r.win === 0 || r.coach?.preferRetry) && !r.comparison) {
       actions.push(main);
       main = again;
     } else actions.push(again);
@@ -154,7 +156,7 @@ export function renderResult(
   body.append(scoreTable(r));
   if (r.note) h('div', 'rnote', r.note, body);
   const edit = r.mine && !r.back && !r.team ? r.edit : undefined;
-  if (r.comparison) body.append(trialView(r.comparison, edit));
+  if (r.comparison) body.append(trialView(r.comparison, edit, r.restore));
   if (r.coach) body.append(coachBox(r.coach));
   if (r.review) body.append(reviewBox(r.review, r.reviewOpen ?? false, edit));
 
@@ -172,22 +174,28 @@ export function renderResult(
   return main;
 }
 
+/** サーバーの録画には全ダメージの回数も含まれるので、内訳を優先する。 */
+function accuracyOf(s: SideStats): number | null {
+  const { hits, shots } = s.stop ? shotCounts(s.stop) : s;
+  return shots && hits <= shots ? Math.round((100 * hits) / shots) : null;
+}
+
 /** 札に見える整数で長さと優勢を比べる。命中率は100％、ほかは両者の大きい方が棒いっぱい。 */
 export function resultRows(stats: ResultInfo['stats']) {
-  const rows: [string, (s: SideStats) => number, boolean?][] = [
+  const rows: [string, (s: SideStats) => number | null, boolean?][] = [
     [t('resDealt'), (s) => Math.round(s.dealt)],
-    [t('resAcc'), (s) => (s.shots ? Math.round((s.hits / s.shots) * 100) : 0), true],
+    [t('resAcc'), accuracyOf, true],
     [t('resChain'), (s) => s.chain],
     [t('resReads'), (s) => s.reads],
   ];
   return rows.map(([label, get, accuracy]) => {
     const a = get(stats[0]),
       b = get(stats[1]);
-    const max = Math.max(a, b, accuracy ? 100 : 1);
-    const cell = (n: number, other: number) => ({
-      text: String(n) + (accuracy ? '%' : ''),
-      share: n / max,
-      lead: n > other,
+    const max = Math.max(a ?? 0, b ?? 0, accuracy ? 100 : 1);
+    const cell = (n: number | null, other: number | null) => ({
+      text: n === null ? '—' : String(n) + (accuracy ? '%' : ''),
+      share: (n ?? 0) / max,
+      lead: n !== null && other !== null && n > other,
     });
     return { label, left: cell(a, b), right: cell(b, a) };
   });
@@ -225,13 +233,6 @@ function scoreTable(r: ResultInfo) {
     row.append(cell('ra', left), th, cell('rb', right));
   }
   return table;
-}
-
-/** 案内の一言（見出し＋文）。直すボタンは下の大きなボタンになる */
-function coachBox(c: CoachView): HTMLElement {
-  const box = h('div', 'rcoach');
-  box.append(h('b', '', t('coachTitle')), h('p', '', c.text));
-  return box;
 }
 
 /**
@@ -284,8 +285,9 @@ function reviewBox(v: ReviewView, open: boolean, edit?: (target: EditTarget) => 
     chips.append(h('span', 'rvrole', c.role !== role ? (role = c.role) : ''));
     const idle = c.share === 0;
     const go = edit && (() => edit({ tab: 'chips', role: c.key, n: c.n }));
-    const row = bar(idle ? 'use idle' : 'use', c.text, c.share, idle ? t('rvIdle') : '', go);
-    row.title += '\n' + t(idle ? 'chipIdleHint' : 'chipUseHint');
+    const note = idle ? (c.reason ? t('chipIdle') + ' · ' + c.reason.short : t('rvIdle')) : '';
+    const row = bar(idle ? 'use idle' : 'use', c.text, c.share, note, go);
+    row.title += '\n' + (c.reason?.detail ?? t(idle ? 'chipIdleHint' : 'chipUseHint'));
     chips.append(row);
   }
   cols.append(hurt, chips);

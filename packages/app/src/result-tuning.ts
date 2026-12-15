@@ -33,7 +33,12 @@ export function findings(v: ReviewView): Finding[] {
   const chip = v.chips.find((c) => c.share === 0) ?? v.chips.reduce((a, b) => (b.share > a.share ? b : a), v.chips[0]);
   if (chip)
     list.push({
-      caption: chip.share === 0 ? t('rvUnused') : t('rvActive').replace('{0}', percent(chip.share)),
+      caption:
+        chip.share === 0
+          ? chip.reason
+            ? t('chipIdle') + ' · ' + chip.reason.short
+            : t('rvUnused')
+          : t('rvActive').replace('{0}', percent(chip.share)),
       text: chip.text,
       target: { tab: 'chips', role: chip.key, n: chip.n },
     });

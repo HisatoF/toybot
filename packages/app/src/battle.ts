@@ -8,7 +8,7 @@
 import { replayRecord, viewMatch, type MatchSetup } from './match-setup';
 export type { MatchSetup } from './match-setup';
 import { GAME_DATA } from '@toybot/data';
-import { sim, type BattleResult } from '@toybot/engine';
+import { sim, simWithChipReview, type BattleResult, type UnusedChip } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
 import { BattleView, FPS, type Match } from '@toybot/render';
 import { PlaybackPace, ringOutAtEnd } from './playback-pace';
@@ -85,7 +85,7 @@ export class BattleScreen {
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ）。onAgain: 自分の試合の後の「次の試合」 */
   constructor(
     pixelRatio: number,
-    private onNext: (target?: EditTarget) => void,
+    private onNext: (target?: EditTarget, restore?: boolean) => void,
     private onAgain?: () => void,
   ) {
     this.view = new BattleView(this.canvas, { pixelRatio });
@@ -188,6 +188,10 @@ export class BattleScreen {
     this.mood = m.mood ?? 0;
     this.setup = m;
     this.live = !m.compare && m.mine && manualUnlocked() && (m.manual || settings().manual) ? new LiveBattle(m) : null;
+    if (!this.live && m.mine && !m.mates && !m.backLabel) {
+      const { result, unused } = simWithChipReview(GAME_DATA, m.a, m.b, m.stage, m.seed);
+      return this.settle(result, undefined, unused);
+    }
     if (!this.live) return this.settle(sim(GAME_DATA, m.a, m.b, m.stage, m.seed, true, undefined, m.mates));
     // 手で動かす試合: 最初のフレームだけの記録で画面を用意する。結果は終わってから受け取る（endLive）
     const x = this.live.result();
@@ -196,7 +200,7 @@ export class BattleScreen {
   }
 
   /** 計算の終わった試合を結果として受け取る: 記録・成績・振り返りと、リーグの進み（onResult） */
-  private settle(r: BattleResult, hand?: number[]): void {
+  private settle(r: BattleResult, hand?: number[], unused?: UnusedChip[]): void {
     const m = this.setup!;
     const { rec, stats, maxHp } = recordOf(r, m, hand);
     if (hand) {
@@ -208,7 +212,7 @@ export class BattleScreen {
       this.bar.reset(r.F.length - 1, r.t, this.pos);
     } else this.load(rec, maxHp, stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
-    this.review = reviewForMatch(rec, this.mine, stats[0].stop);
+    this.review = reviewForMatch(rec, this.mine, stats[0].stop, unused);
     const out = m.onResult?.(r.win, rec, r);
     this.note = typeof out === 'string' ? out : out?.note;
     this.promo = typeof out === 'object' ? out.promo : undefined;
@@ -322,6 +326,7 @@ export class BattleScreen {
         stage: rec.input.stage,
         seconds: rec.result.t,
         comparison: trialPair(this.setup?.compare, this.trial),
+        restore: this.setup?.compare ? () => this.onNext(undefined, true) : undefined,
         edit: this.replaying ? undefined : this.onNext,
         stats: this.stats,
         note: this.note,

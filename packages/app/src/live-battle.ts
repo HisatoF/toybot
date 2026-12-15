@@ -24,6 +24,7 @@ import {
 } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
 import type { SideStats } from './result';
+import { shotCounts } from './review';
 
 /** エンジンの 1 フレーム（1/30 秒） */
 const FPS = 30;
@@ -58,10 +59,12 @@ export function recordOf(
   const stats = [0, 1].map((k) => {
     const ms = r.M.filter((x) => (x.i & 1) === k),
       sum = (get: (x: (typeof ms)[number]) => number) => ms.reduce((n, x) => n + get(x), 0);
+    // hits には着地や設置物のダメージも含まれる。命中率は当たり・外れを記録した攻撃だけで集計する。
+    const counts = ms.map((m) => shotCounts(m.stop));
     return {
       dealt: sum((x) => x.dealt),
-      hits: sum((x) => x.hits),
-      shots: sum((x) => x.shots),
+      hits: counts.reduce((n, c) => n + c.hits, 0),
+      shots: counts.reduce((n, c) => n + c.shots, 0),
       chain: Math.max(...ms.map((x) => x.maxChain ?? 0)),
       reads: reads[k],
       // 止められた内訳（ADR-237）は 1 対 1 の振り返りだけで使う

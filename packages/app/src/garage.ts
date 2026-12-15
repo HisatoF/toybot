@@ -6,6 +6,7 @@
  * 見出しは「戻る＋画面の名前」（nav.ts）。
  */
 import type { Build } from '@toybot/types';
+import type { Wallet } from '@toybot/economy';
 import { GAME_DATA } from '@toybot/data';
 import type { ShopAccess } from './shop-access';
 import { stats } from '@toybot/engine';
@@ -14,7 +15,9 @@ import { closeChipPicker, condShelf, renderChips, showTactics } from './chips';
 import { spotChip, takeSpotTab } from './tactics-memo';
 import type { EditTarget } from './result-tuning';
 import type { Kind, Rival } from './solo-match';
-import type { Trial } from './trial';
+import { TrialSession, type Trial, type TrialReport } from './trial';
+import { practiceLabel, trialControls } from './trial-garage';
+import { restoreTrial } from './trial-changes';
 import { isSeen } from './list-prefs';
 import { leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
 import { renderHead, navIcon, type Dest } from './nav';
@@ -27,7 +30,7 @@ import { GarageStats } from './garage-stats';
 import { guideScouted } from './guide';
 import { scoutCard } from './scout';
 import { starCount } from './star-board';
-import { leagueName, npcName, stageName, t } from './i18n';
+import { leagueName, npcName, t } from './i18n';
 import { GARAGE_TABS, garageTabs, type Tab } from './garage-tabs';
 import { h } from './dom';
 
@@ -56,7 +59,7 @@ export class GarageScreen {
   private next: NextMatch;
   private moneyEl = document.getElementById('gmoney')!;
   private previous?: Rival;
-  private trial?: Trial;
+  private trial?: TrialSession;
   private lastMatch = h('div', 'glast');
   private rehearse = h('button', 'grehearse');
   /** 車体・武装の一覧（picker.ts） */
@@ -79,6 +82,7 @@ export class GarageScreen {
     private onFight: (me: Build, kind: Kind, previous?: Rival) => void,
     /** 見出しの戻り先は、この画面を開いた所。 */
     private onBack: () => void,
+    private wallet: () => Wallet,
     private readonly backDest: () => Dest | 'home' = () => 'home',
   ) {
     this.next = next;
@@ -122,11 +126,16 @@ export class GarageScreen {
   }
 
   set(patch: Partial<Build>): void {
-    this.replaceBuild({ ...this.build, ...patch, paint: { ...this.build.paint!, ...(patch.paint ?? {}) } });
+    this.applyBuild({ ...this.build, ...patch, paint: { ...this.build.paint!, ...(patch.paint ?? {}) } });
   }
 
-  /** マシンの切り替えでは、狙いの札などの任意項目も含めて構成ごと入れ替える。 */
+  /** 控えへの切り替え・複製で別のマシンに比較元を上書きしない。 */
   replaceBuild(build: Build): void {
+    this.trial = undefined;
+    this.applyBuild(build);
+  }
+
+  private applyBuild(build: Build): void {
     this.build = build;
     this.onChange(this.build);
     this.onStand = null;
@@ -220,6 +229,7 @@ export class GarageScreen {
   leave(): void {
     this.previous = undefined;
     this.trial = undefined;
+    this.lastMatch.replaceChildren();
     if (this.dest === 'shop') leaveShop(this.shop);
     this.picker.closeDetail();
     this.scoutOpen = false;
@@ -227,12 +237,19 @@ export class GarageScreen {
   }
 
   /** 結果からの移動中だけ、直前の相手と場所を練習用に残す。 */
-  afterMatch({ b, stage }: Rival, target?: EditTarget, trial?: Trial): void {
+  afterMatch({ b, stage }: Rival, target?: EditTarget, trial?: TrialReport, restore?: boolean): void {
     this.previous = { b, stage };
-    this.trial = trial;
+    this.trial = trial && trial.a.name === this.build.name ? new TrialSession(trial) : undefined;
+    if (restore && this.trial?.previous) this.restore(this.trial, this.trial.previous);
     this.enter('garage', target?.tab);
     if (target?.tab === 'chips') spotChip(target.role, target.n);
     if (target?.tab === 'arms') this.picker.slot = 'main';
+  }
+
+  private restore(session: TrialSession, source: Trial): void {
+    if (session !== this.trial) return;
+    const build = restoreTrial(source.a, this.build, this.wallet());
+    if (build) this.applyBuild(build);
   }
 
   shopItem(item: string): void {
@@ -400,25 +417,24 @@ export class GarageScreen {
     this.lastMatch.hidden = !last || this.foot.hidden;
     this.tryBtn.hidden = !!last && last.b.name === this.next.opp.name && last.stage === this.next.league?.stage;
     if (!last || this.lastMatch.hidden) return;
-    const name = npcName(last.b.name);
-    const stage = stageName(last.stage, GAME_DATA.stages[last.stage]?.name ?? last.stage);
-    const label = h('span', 'glast-info');
-    label.append(h('small', '', t('rvLast')), h('b', '', name), h('span', '', stage));
-    this.rehearse.textContent = t('rvPractice');
-    this.rehearse.title = t('rvPreview');
-    this.rehearse.setAttribute('aria-label', `${t('rvPractice')} · ${name} · ${stage}`);
-    this.rehearse.disabled = !valid;
+    const session = this.trial;
+    const label = practiceLabel(last, this.rehearse, valid, session?.baseline.pinned);
     this.lastMatch.replaceChildren(label, this.rehearse);
-    if (this.trial) {
-      const button = h('button', 'gtrial', t('trialRun'), this.lastMatch);
-      button.disabled = !valid;
-      button.title = t('trialHint');
-      button.setAttribute('aria-label', `${t('trialRun')} · ${name} · ${stage} · ${t('trialHint')}`);
-      button.onclick = () => {
-        if (this.trial && stats(GAME_DATA, this.build).valid)
-          this.onFight(this.build, 'practice', { ...last, compare: this.trial });
-      };
-    }
+    if (!session) return;
+    this.lastMatch.append(
+      ...trialControls(session, this.build, valid, this.wallet(), {
+        run: () => {
+          if (session === this.trial && stats(GAME_DATA, this.build).valid)
+            this.onFight(this.build, 'practice', { ...last, compare: session.baseline });
+        },
+        restore: (source) => this.restore(session, source),
+        toggle: () => {
+          session.togglePin();
+          this.renderLast(valid);
+          this.lastMatch.querySelector<HTMLButtonElement>('.gtrial-pin')?.focus({ preventScroll: true });
+        },
+      }),
+    );
   }
 
   /** リーグのどこにいて、次は誰か。次の一手は大きなボタン1つ（ADR-102） */

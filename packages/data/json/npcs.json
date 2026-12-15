@@ -1046,7 +1046,7 @@
           "do": "place"
         },
         {
-          "if": "always",
+          "if": "near",
           "do": "lunge"
         }
       ],
@@ -1624,11 +1624,15 @@
         {
           "if": "ejustguard",
           "do": "focus"
+        },
+        {
+          "if": "near",
+          "do": "jump"
         }
       ],
       "df": [
         {
-          "if": "ewind",
+          "if": "ejustatk",
           "do": "guard"
         }
       ]
