@@ -43,4 +43,6 @@ npm run electron -w @toybot/app  # Electron の殻で起動
 
 画面の URL で試合を選べる: `?a=ドスコイ&b=ネライ&stage=blocks&seed=7&lang=en&dev=1`
 
+普段の画質でカクつきを調べるには `?perf=1` で開き、左下の数値を押す。[同じ試合で測る手順と数値の読み方](wiki/はじめかた.md#試合のカクつきを調べる)
+
 決定事項は `docs/adr/`（ADR、1件1ファイル）、技術の整理は「開発環境と技術スタックの整理」文書、製品化の段階は「製品化ロードマップ」にある（リンクは CLAUDE.md）。新しく加わる人は `docs/handoff/README.md` から読む。
