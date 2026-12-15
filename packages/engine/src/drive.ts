@@ -18,9 +18,9 @@ function turnTo(me: Machine, want: number, step: number, side: number): void {
 
 /**
  * どう動いているか。go = 作戦（または手）の移動、dash = 前へ飛び出す一気の動き（踏み込み・跳躍）、
- * slip = 車体を回さない動き（回避・打ち上げられている間）、brace = 踏み込み・跳躍の溜め（相手へ向き直る）
+ * dodge = ブースターの回避旋回、slip = 車体を回さない動き（テレポ・打ち上げなど）、brace = 踏み込み・跳躍の溜め
  */
-export type DriveMode = 'go' | 'dash' | 'slip' | 'brace';
+export type DriveMode = 'go' | 'dash' | 'dodge' | 'slip' | 'brace';
 
 /**
  * 進みたい向き (vx, vy)（長さ 1 以下）に合わせて車体の向きを 1 フレーム進め、速さにかける倍率を返す。
@@ -42,7 +42,7 @@ export function drive(
   // 車輪の足回りは、走る速さ ÷ 旋回半径より速くは向きを変えられない（ADR-229）。重機（L）は履帯で描くので履帯と同じに回れる。
   // 壁に鼻先を付けて止まったときなどに切り返せるよう、速さは少なくとも最高速の 3 割として数える（切り返しの分）
   const WR = ctx.body?.wheelR?.[me.b.legs];
-  if (WR && me.s.size !== 'L')
+  if (mode !== 'dodge' && WR && me.s.size !== 'L')
     step = Math.min(step, (Math.max(Math.hypot(me.vx, me.vy), me.s.spd * 0.3) / (WR * me.s.r)) * ctx.dt);
   const n = Math.hypot(vx, vy),
     moving = n >= 0.05,
@@ -50,6 +50,8 @@ export function drive(
   if (mode !== 'go') {
     me.backT = 0;
     me.backSide = undefined;
+    // ブースターは左右の噴射で停止中も旋回できる。真後ろの入力でも 0.25 秒で向き直り、残りで走る（ADR-261）。
+    if (mode === 'dodge' && moving) turnTo(me, want, (Math.PI * ctx.dt) / 0.25, me.dir);
     // 一気の動きは遅くしない。前へ飛び出すときは、車体も進む向きへ回す
     if (mode === 'dash' && moving) turnTo(me, want, step, me.dir);
     if (mode !== 'brace') return 1;

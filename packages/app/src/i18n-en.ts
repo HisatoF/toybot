@@ -227,7 +227,7 @@ export const PART_DESC_EN: Record<string, string> = {
 /** 車体の英語説明（chassis.json の d に対応） */
 export const CHASSIS_DESC_EN: Record<string, string> = {
   buggy: 'The lightest frame. No defensive tools — outrun everything.',
-  jump: 'Boosts sideways to dodge (dodge dash).',
+  jump: 'Turns and boosts forward to dodge (dodge dash).',
   mirror: 'Guards with a reflector plate and sends some bullets back.',
   apc: 'Guards with a round shield. Timing your guard is the skill.',
   hover: 'Hovers as it drives. Never triggers mines, but gets knocked back easily.',

@@ -310,10 +310,11 @@ export class BattleView {
         yaw(head),
         pitch * (rig.hover ? 1.4 : 1),
       );
-      // 突進は前に傾け、回避は横に揺らす
+      // ブースターは進路へ旋回するので、車体の傾きは走行と同じ。テレポだけ横に揺らす。
       if (post === 0 && !gone) {
         if (s.lunging) rig.body.rotation.z = pitch - 0.18;
-        else if (s.dodging && !fxMotion.calm) rig.body.rotation.x = 0.3 * Math.sin(t * 20);
+        else if (s.dodging && m.builds[k].legs === 'blink' && !fxMotion.calm)
+          rig.body.rotation.x = 0.3 * Math.sin(t * 20);
       }
       rig.body.rotation.z += reaction.pitch;
       rig.body.rotation.x += reaction.roll;

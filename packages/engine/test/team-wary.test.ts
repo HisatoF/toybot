@@ -114,9 +114,9 @@ describe('チーム戦の守り: 自分を狙っているもう 1 台の敵も�
     expect(dfPick(ctx, M)[0]).toBe(null);
   });
 
-  it('もう 1 台の敵に反応した回避は、その敵に対して横へ動く', () => {
+  it('もう 1 台の敵に反応した回避は、その敵の横を抜ける方向へ旋回する', () => {
     const { ctx, M } = setup([{ if: 'ewind', do: 'dodge' }]);
-    // 真下の 3 番が踏み込んでくる（届く直前）。回避は車体の真横へ出る（ADR-229）ので、車体を 3 番へ向けておく
+    // 真下の 3 番が踏み込んでくる（届く直前）。車体を 3 番へ向けた状態から避ける。
     M[3].lungeT = 0.1;
     M[0].head = Math.PI / 2;
     thinkAndSteer(ctx);
@@ -124,6 +124,8 @@ describe('チーム戦の守り: 自分を狙っているもう 1 台の敵も�
     // 3 番は真下にいるので、横 = 左右。1 番（右）に対して横なら上下になる
     expect(Math.abs(M[0].dx)).toBeGreaterThan(0.99);
     expect(Math.abs(M[0].dy)).toBeLessThan(0.1);
+    expect(M[0].vx * M[0].dx).toBeGreaterThan(0);
+    expect(Math.atan2(M[0].vy, M[0].vx)).toBeCloseTo(M[0].head!, 6);
   });
 
   it('1 対 1 には、もう 1 台の敵はいない', () => {

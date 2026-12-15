@@ -131,24 +131,21 @@ function chargeFx(S: FxScene, k: number, R: number, cx: number, cy: number, lift
   X.flare(cx, cy, lift + R, GLOW, 0.12 + 0.1 * pull);
 }
 
-/** ブースター。左右の噴射口を車体の傾きまで含めて追い、横へ回避するときは進行方向と反対の横の口だけを使う。 */
-function boosterFx(S: FxScene, k: number, dx: number, dy: number, speed: number): void {
+/** 回避ダッシュは後方の両方の炎を伸ばす。旋回中も噴射口の位置と向きは描画中の車体に合わせる。 */
+function boosterFx(S: FxScene, k: number, speed: number): void {
   const rig = S.rigs[k],
     R = rig.R,
     matrix = rig.body.matrixWorld,
     m = matrix.elements,
-    // 車体の +x が前、+z が右。移動を右向きの軸に射影して、使う噴射口の側を決める。
-    side = S.snaps[k].dodging ? (dx * m[8] + dy * m[10] > 0 ? -1 : 1) : 0,
-    angle = side ? Math.atan2(-side * m[10], -side * m[8]) : Math.atan2(m[2], m[0]),
-    power = Math.min(1, (speed - 60) / 140),
+    angle = Math.atan2(m[2], m[0]),
+    power = S.snaps[k].dodging ? 1.55 : Math.min(1, (speed - 60) / 140),
     flick = fxMotion.calm ? 0.8 : 0.9 + 0.1 * Math.sin(S.t * 18 + k),
     length = R * (0.45 + power * 1.32) * flick;
   for (const jet of rig.jets) {
-    if (side && Math.sign(jet.side.z) !== side) continue;
-    tmp.copy(side ? jet.side : jet.rear).applyMatrix4(matrix);
+    tmp.copy(jet).applyMatrix4(matrix);
     const x = tmp.x + 300,
       y = tmp.z + 300;
-    S.fx.streak(x, y, tmp.y, angle, length, R * (side ? 0.21 : 0.36), '#FF9345');
+    S.fx.streak(x, y, tmp.y, angle, length, R * 0.36, '#FF9345');
     S.fx.glow(x, y, tmp.y, R * (1 + power * 0.85), '#FFB061', 0.46 * flick);
   }
 }
@@ -175,9 +172,11 @@ export function machineFx(S: FxScene): void {
     const alive = team ? s.hp > 0 : S.post === 0 || s.hp > 0;
     if (!alive) continue;
     if (s.windingUp && S.post === 0) chargeFx(S, k, R, x, y, lift);
-    const prev = at[Math.max(0, S.i - 2)];
-    const dx = s.x - prev.x,
-      dy = s.y - prev.y,
+    // 回避の旋回には直前の走行を混ぜない。後ろへ向き直る間など、その場で回るコマは線も炎も出さない。
+    const boost = s.dodging && b.legs === 'booster',
+      prev = at[Math.max(0, S.i - (boost ? 1 : 2))],
+      dx = (s.x - prev.x) * (boost ? 2 : 1),
+      dy = (s.y - prev.y) * (boost ? 2 : 1),
       moved = Math.hypot(dx, dy);
     if (S.post === 0 && (s.dodging || s.lunging) && moved > 2) {
       // 回避は白い二本線。踏み込みは長い芯をもつ黄の三本線。向きは車体ではなく実際の移動から取る。
@@ -235,7 +234,7 @@ export function machineFx(S: FxScene): void {
       }
     }
     const speed = (moved / 2) * FPS;
-    if (S.post === 0 && b.legs === 'booster' && speed > 60) boosterFx(S, k, dx, dy, speed);
+    if (S.post === 0 && b.legs === 'booster' && speed > 60) boosterFx(S, k, speed);
     // 弱ると煙を吹く（残りが 3 割を切ったら。HP の最大は最初のフレームの値）
     const full = at[0].hp || 1;
     if (S.post === 0 && s.hp > 0 && s.hp / full < 0.3)

@@ -212,27 +212,44 @@ describe('マシンの動きの印', () => {
     expect(next[0][1]).not.toBe(first[1]);
   });
 
-  it('ブースターは車体の回転と傾きに追従し、直進時は後ろの両方、横へ回避するときは反対側の口から噴く', () => {
+  it('回避に入ってその場で向き直る間は、回避前の移動で線や炎が出ない', () => {
+    const { S, fx, at } = scene(2, { dodging: true });
+    S.builds[0].legs = 'booster';
+    at[0].x -= 16;
+    machineFx(S);
+    expect(fx.streak).not.toHaveBeenCalled();
+    expect(fx.glow).not.toHaveBeenCalled();
+  });
+
+  it('旋回中もブースターは後ろの両口から車体に沿って噴き、回避中は通常の最高速より炎が伸びる', () => {
     const body = new THREE.Group();
     const { jets } = buildLegs(body, 'wheels', 'booster', 'M', R, -1.2 * R, 0.32, { top: 1.02, halfW: 0.85 });
-    body.rotation.set(0.2, -Math.PI / 2, 0.05, 'YZX');
     body.position.set(0, 6, 0);
-    body.updateMatrixWorld();
     expect(jets).toHaveLength(2);
-    for (const dx of [0, -12, 12]) {
-      const { S, fx, at } = scene(2, { dodging: dx !== 0 });
+    expect(jets.every((p) => p.x < -1.2 * R)).toBe(true);
+    expect(jets[0].z * jets[1].z).toBeLessThan(0);
+    const draw = (yaw: number, dodging: boolean) => {
+      body.rotation.set(0.2, yaw, 0.05, 'YZX');
+      body.updateMatrixWorld();
+      const { S, fx, at } = scene(2, { dodging });
       S.builds[0].legs = 'booster';
       Object.assign(S.rigs[0], { jets, body });
-      at[0].x -= dx;
-      if (!dx) at[0].y -= 12;
+      at[0].y -= 16;
+      at[1].y -= 8;
       machineFx(S);
-      const mouths = dx ? [jets[dx > 0 ? 1 : 0].side] : jets.map((j) => j.rear);
-      const lines = fx.streak.mock.calls.filter((line) => line[6] !== '#FFFFFF');
-      expect(lines).toHaveLength(mouths.length);
-      mouths.forEach((mouth, i) => {
+      const lines = fx.streak.mock.calls.filter((line) => line[6] === '#FF9345');
+      expect(lines).toHaveLength(2);
+      expect(fx.glow).toHaveBeenCalledTimes(2);
+      jets.forEach((mouth, i) => {
         const p = body.localToWorld(mouth.clone());
         expect(lines[i].slice(0, 3)).toEqual([p.x + 300, p.z + 300, p.y]);
+        expect(fx.glow.mock.calls[i].slice(0, 3)).toEqual(lines[i].slice(0, 3));
+        expect(lines[i][3]).toBeCloseTo(-yaw);
+        expect(lines[i][4]).toBe(lines[0][4]);
       });
-    }
+      return lines[0][4];
+    };
+    const cruise = draw(-Math.PI / 2, false);
+    for (const yaw of [-0.4, -2.4]) expect(draw(yaw, true)).toBeGreaterThan(cruise);
   });
 });

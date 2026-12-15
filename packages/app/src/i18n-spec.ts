@@ -52,8 +52,8 @@ export const ACT_HELP: Record<string, [string, string]> = {
     'Raises the shield to cut incoming damage (a reflector bounces some shots back). You cannot fire while guarding.',
   ],
   dodge: [
-    '横へ素早く跳んで弾をかわす。使ったあとは、しばらく使えない。',
-    'A quick sideways dash to slip shots. It needs a moment before it can be used again.',
+    '車体を回して前へダッシュし、弾をかわす。使ったあとは、しばらく使えない。',
+    'Turns and dashes forward to dodge shots. It needs a moment before it can be used again.',
   ],
   focus: [
     '2 秒間だけ連射が速くなる。終わると 1 秒撃てない。',
