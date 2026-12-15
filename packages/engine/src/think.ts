@@ -9,8 +9,10 @@ import { avoidFire } from './fire';
 import { blastProps } from './loose';
 import { losOK } from './queries';
 import { foe, hunterOf } from './team';
+import { teamMove } from './team-move';
 import { takeGlare } from './kai';
 import { drive, type DriveMode } from './drive';
+import { DODGE_SPEED, DODGE_TIME, dodgeDir, turnsOnDodge } from './dodge';
 import { facingOK, partArc, subAng } from './facing';
 import { alongBody } from './weapons';
 import { escapeWall, handAct, moveDir, steer } from './steer';
@@ -131,18 +133,12 @@ function choose(ctx: World, { me, en, d, ux, uy }: Turn): Machine | null {
   } else setRule(ctx, me, 'at', -1, null);
   let [mva, mvk] = hand ? [handAct(hand, ux, uy), -1] : pick(ctx, me, en, d, 'mv');
   // 移動のチップは、切り替わった直後にまた切り替えない（今の行動が使える間だけ。境目で行き来しない。ADR-188）
+  // 自動回避の開始時も、実行できない移動を一瞬だけ発動させず、終了後に選び直す（ADR-264）。
   const hold = ctx.motion.steady?.mvHold ?? 0,
+    keepMove = me.mvT !== undefined && (me.mvT < hold || (dfa === 'dodge' && turnsOnDodge(ctx, me))),
     cur = me.act.mv;
   // ハッキングで止まった先頭札は保持しない。手を離したら直ちに作戦に戻す。
-  if (
-    hold &&
-    !hand &&
-    cur &&
-    mvk !== me.rule.mv &&
-    !(me.hackT && me.rule.mv === 0) &&
-    (me.mvT ?? hold) < hold &&
-    usable(ctx, me, cur, d)
-  )
+  if (keepMove && !hand && cur && mvk !== me.rule.mv && !(me.hackT && me.rule.mv === 0) && usable(ctx, me, cur, d))
     [mva, mvk] = [cur, me.rule.mv];
   me.mvT = hand ? undefined : mvk === me.rule.mv ? (me.mvT ?? 0) + ctx.dt : 0;
   setRule(ctx, me, 'mv', mvk, mva);
@@ -161,14 +157,15 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     me.guardT = me.guard ? me.guardT + dt : 0;
     if (wasG && !me.guard) me.evGuard = ctx.t;
     if (dfa === 'dodge') {
-      me.dodgeT = 0.35;
+      me.dodgeT = DODGE_TIME;
       me.dodgeCd = me.s.p.legs.dodgeCd;
       // 回避の目標方向。自動なら反応した相手の横を抜け、手動なら入力方向へ向き直る（ADR-261）。
       const hn = hand ? Math.hypot(hand[0], hand[1]) : 0,
         bd = Math.hypot(dfBy.x - me.x, dfBy.y - me.y) || 1,
         [sx, sy] = dfBy === en ? [ux, uy] : [(dfBy.x - me.x) / bd, (dfBy.y - me.y) / bd];
-      me.dx = hn > 0.05 ? hand![0] / hn : -sy * me.dir;
-      me.dy = hn > 0.05 ? hand![1] / hn : sx * me.dir;
+      if (hn > 0.05) [me.dx, me.dy] = [hand![0] / hn, hand![1] / hn];
+      else if (!hand && turnsOnDodge(ctx, me)) [me.dx, me.dy] = dodgeDir(ctx, me, sx, sy);
+      else [me.dx, me.dy] = [-sy * me.dir, sx * me.dir];
       me.evDodge = ctx.t;
       me.uses++;
       if (me.s.p.legs.blink) {
@@ -267,10 +264,10 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
         E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
     }
   } else if (me.dodgeT > 0) {
-    mode = ctx.body && me.head !== undefined && !me.s.p.legs.blink ? 'dodge' : 'slip';
+    mode = turnsOnDodge(ctx, me) ? 'dodge' : 'slip';
     vx = me.dx;
     vy = me.dy;
-    sp = me.s.spd * 3;
+    sp = me.s.spd * DODGE_SPEED;
     me.dodgeT -= dt;
     // ブースターで間合いが大きく変わる。次の判断で回避前の移動を強制せず、今の距離で選び直す。
     if (mode === 'dodge' && me.dodgeT <= 0) me.mvT = MO.steady?.mvHold;
@@ -298,6 +295,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     if (ctx.body && me.guard) mode = 'brace';
     [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
     if (!hand && mode === 'go' && me.windT <= 0) {
+      if (ctx.team) [vx, vy] = teamMove(ctx, me, en, vx, vy);
       const exit = escapeBlocked(ctx, me, en, d, vx, vy);
       if (exit) [vx, vy] = exit;
     }
@@ -309,7 +307,8 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   }
   if (hand || tm || mode !== 'go' || me.windT > 0) me.escape = undefined;
   // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
-  [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
+  // 回避専用の進路を、回避前の通常走行の壁沿い補正で曲げない。場外からは常に戻る。
+  [vx, vy] = escapeWall(me, hand || mode === 'dodge' ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
   const n = Math.hypot(vx, vy);
   if (n > 1) {
     vx /= n;

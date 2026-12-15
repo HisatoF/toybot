@@ -153,16 +153,24 @@ describe('膠着の長かった組み合わせ（宿題の例）', () => {
     expect(longestQuiet(originalPositions(OFF, 'corridor', 'カクレンボ', 'イレカエ'))).toBeGreaterThan(40);
   });
 
-  it('固定位置のドッカン改 対 ヨミスケ改は、種 1 では膠着の決まりが働く前に傷が入る', () => {
+  // 回避と隠れ場所の選び方で軌道が変わる（ADR-264）。従来の種も長い膠着がないことを確認する。
+  it.each([[...CASES[0], 1] as const, [...CASES[0], 81] as const, [...CASES[5], 1] as const])(
+    '%s の固定位置で %s 対 %s の最長の無傷時間が8秒未満（種 %i）',
+    (st, a, bn, seed) => {
+      expect(longestQuiet(createBattle(GAME_DATA, npc(a), npc(bn), st, seed, false))).toBeLessThan(8);
+    },
+  );
+
+  it('固定位置のドッカン改 対 ヨミスケ改は、種 3 では膠着の決まりが働く前に傷が入る', () => {
     const [st, a, bn] = CASES[0];
-    const longest = (data: GameData) => longestQuiet(createBattle(data, npc(a), npc(bn), st, 1, false));
+    const longest = (data: GameData) => longestQuiet(createBattle(data, npc(a), npc(bn), st, 3, false));
     const off = longest(OFF);
     expect(off).toBeLessThan(RULE.after);
     expect(longest(GAME_DATA)).toBe(off);
   });
 
-  // 回避が前進に変わり（ADR-261）、最初の組の種 1 では最長 3.27 秒。固定位置でも 4 秒を超える種で比べる。
-  it.each([[...CASES[0], 81] as const, [...CASES[2], 1] as const, [...CASES[5], 1] as const])(
+  // 待ち続けられない決まりを外すと 4 秒を超えて無傷のまま待ってしまう組み合わせで比べる。
+  it.each([[...CASES[0], 13] as const, [...CASES[2], 1] as const, [...CASES[5], 2] as const])(
     '%s の固定位置でも %s 対 %s の最長の無傷時間が短くなる（種 %i）',
     (st, a, bn, seed) => {
       const longest = (data: GameData) => longestQuiet(createBattle(data, npc(a), npc(bn), st, seed, false));

@@ -60,6 +60,30 @@ describe('作戦の自動走行で障害物や隅に詰まったとき', () => {
     expect(Math.max(me.x, me.y)).toBeGreaterThan(12 + 2 * me.s.r);
   });
 
+  it('射程維持で上の壁を右へ進んで隅に着いたら、右へ押し続けず両方の壁を離れる', () => {
+    const battle = createBattle(GAME_DATA, build('keep'), build('hold'), 'open', 1, false);
+    const [me, en] = battle.ctx.M;
+    Object.assign(me, { x: 588, y: 49, head: 0, slideX: 1, cd: 100, scd: 100 });
+    Object.assign(en, { x: 188, y: 23, cd: 100, scd: 100 });
+    for (let f = 0; f < 45; f++) stepBattle(battle);
+    expect(me.act.mv).toBe('keep');
+    expect(me.x).toBeLessThan(588 - me.s.r);
+    expect(me.y).toBeGreaterThan(49 + me.s.r);
+  });
+
+  it('射程維持で色鉛筆2本の間に入ったら、両方から離れる進路へ切り返す', () => {
+    const battle = createBattle(GAME_DATA, build('keep'), build('hold'), 'corridor', 1, false);
+    const [me, en] = battle.ctx.M;
+    // 上の列の (355,155) と (405,155) のくぼみ。相手は左下、開いているのは真下。
+    Object.assign(me, { x: 380, y: 184, head: -Math.PI / 2, dir: 1, dirT: 100, cd: 100, scd: 100 });
+    Object.assign(en, { x: 270, y: 210, cd: 100, scd: 100 });
+    for (let f = 0; f < 10; f++) stepBattle(battle);
+    expect(me.escape?.exit?.dy).toBeGreaterThan(0.99);
+    for (let f = 10; f < 45; f++) stepBattle(battle);
+    expect(me.y).toBeGreaterThan(184 + me.s.r);
+    expect(me.act.mv).toBe('keep');
+  });
+
   it('柱までまだ余裕があれば、そのまままっすぐ離れる', () => {
     const { me, gain } = run('keep', { gap: 80 });
     expect(gain).toBeGreaterThan(2 * me.s.r);

@@ -12,8 +12,17 @@ function wrap(a: number): number {
 
 /** 車体の向きを、向けたい角度 want へ 1 フレーム分だけ回す。真後ろのときは side の向きへ回る */
 function turnTo(me: Machine, want: number, step: number, side: number): void {
-  const d = wrap(want - me.head!);
-  me.head = Math.abs(d) <= step ? wrap(want) : wrap(me.head! + (Math.sign(d) || side) * step);
+  me.head = turnAngle(me.head!, want, step, side);
+}
+
+function turnAngle(head: number, want: number, step: number, side: number): number {
+  const d = wrap(want - head);
+  return Math.abs(d) <= step ? wrap(want) : wrap(head + (Math.sign(d) || side) * step);
+}
+
+/** 回避の進路選びと実際の旋回で同じ角速度を使う。真後ろから 0.25 秒で向き直る（ADR-261）。 */
+export function dodgeAngle(head: number, want: number, dt: number, side: number): number {
+  return turnAngle(head, want, (Math.PI * dt) / 0.25, side);
 }
 
 /**
@@ -51,7 +60,7 @@ export function drive(
     me.backT = 0;
     me.backSide = undefined;
     // ブースターは左右の噴射で停止中も旋回できる。真後ろの入力でも 0.25 秒で向き直り、残りで走る（ADR-261）。
-    if (mode === 'dodge' && moving) turnTo(me, want, (Math.PI * ctx.dt) / 0.25, me.dir);
+    if (mode === 'dodge' && moving) me.head = dodgeAngle(me.head, want, ctx.dt, me.dir);
     // 一気の動きは遅くしない。前へ飛び出すときは、車体も進む向きへ回す
     if (mode === 'dash' && moving) turnTo(me, want, step, me.dir);
     if (mode !== 'brace') return 1;

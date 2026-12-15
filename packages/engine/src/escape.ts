@@ -8,6 +8,24 @@ const SLOW = 12;
 const WAIT = 0.25;
 const TIMEOUT = 0.8;
 
+/** 射程維持の微速では隅で壁沿いの向きが残ったり、柱の間で旋回できなかったりする。
+ * 2 面以上に囲まれたら、それぞれから離れる向きを足して出口を探す。 */
+function pocketAngle(x: number, y: number, r: number, rim: number, obs: World['obs']): number | undefined {
+  // 壁沿いに進路を変える範囲（escapeWall）に合わせる。
+  const w = rim + 50;
+  let dx = x < w ? 1 : x > 600 - w ? -1 : 0;
+  let dy = y < w ? 1 : y > 600 - w ? -1 : 0;
+  let count = Math.abs(dx) + Math.abs(dy);
+  for (const [cx, cy, cr] of obs) {
+    const d = Math.hypot(x - cx, y - cy);
+    if (d > cr + r + 3 || !d) continue;
+    dx += (x - cx) / d;
+    dy += (y - cy) / d;
+    count++;
+  }
+  if (count >= 2 && Math.hypot(dx, dy) > 0.1) return Math.atan2(dy, dx);
+}
+
 function findExit(ctx: World, me: Machine, vx: number, vy: number) {
   const {
     x,
@@ -21,7 +39,8 @@ function findExit(ctx: World, me: Machine, vx: number, vy: number) {
   if (!atWall && !obs.some(([cx, cy, cr]) => (cx - x) ** 2 + (cy - y) ** 2 <= (cr + r + 3) ** 2)) return;
 
   // 進みたい方向に近い順に左右を試す。同じ角度なら今の回り込み側から。
-  const want = Math.atan2(vy, vx);
+  const out = me.act.mv === 'keep' ? pocketAngle(x, y, r, rim, obs) : undefined;
+  const want = out ?? Math.atan2(vy, vx);
   // 隅での回り込みは壁沿いの余裕（50）を抜けるまで走る。柱では車体1台分で元の移動に戻す。
   const length = atWall && me.act.mv === 'strafe' ? 60 : r * 2;
   const reach = Math.max(36, length);
@@ -33,7 +52,7 @@ function findExit(ctx: World, me: Machine, vx: number, vy: number) {
       ty = y + dy * reach;
     if (Math.min(tx, ty, 600 - tx, 600 - ty) < rim - 1e-6 || bodyBlocked(x, y, tx, ty, obs, r)) continue;
     // 元の進路が空いていれば、間合いの微調整や旋回を優先する。
-    if (i === 0) return;
+    if (i === 0 && out === undefined) return;
     return { x, y, dx, dy, length };
   }
 }

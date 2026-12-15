@@ -1,6 +1,7 @@
 // 燃える地面（ADR-208）: 着弾した所がしばらく燃え、触れた敵が傷を受ける。火を付ける・中にいるかを見る・避けて動く。
 // 傷を入れるのは devices.ts（置いた物を進めるフェーズ）
 import type { BurnSpec } from '@toybot/types';
+import { bodyBlocked, walls } from './nav';
 import type { Fire, Machine } from './state';
 import { sameTeam } from './team';
 import type { World } from './world';
@@ -32,6 +33,7 @@ export function fireOn(ctx: World, m: Machine): Fire | null {
  * 近接で詰めていて、狙う相手がその火のそばにいるときは避けない（炎を踏んででも殴りに行く）
  */
 export function avoidFire(ctx: World, me: Machine, en: Machine, vx: number, vy: number): [number, number] {
+  let inside = false;
   const w = me.s.p.main,
     rush = !!w.melee && me.act.mv === 'approach',
     // 横へ進めない車輪・履帯（ADR-229）は、曲がり切れるよう早めに避け始める（旋回半径＋体の大きさの分だけ遠くから）
@@ -51,6 +53,7 @@ export function avoidFire(ctx: World, me: Machine, en: Machine, vx: number, vy: 
     let nx = d > 1e-6 ? dx / d : sp > 1e-6 ? me.vx / sp : 1,
       ny = d > 1e-6 ? dy / d : sp > 1e-6 ? me.vy / sp : 0;
     if (d < R) {
+      inside = true;
       // 外へ出た先が壁の外になるときは、縁に沿って場の真ん中の側へ回る
       const ex = me.x + nx * (R - d),
         ey = me.y + ny * (R - d);
@@ -80,6 +83,22 @@ export function avoidFire(ctx: World, me: Machine, en: Machine, vx: number, vy: 
     if (n > 1) {
       vx /= n;
       vy /= n;
+    }
+  }
+  if (inside && ctx.motion.detour) {
+    const { x, y } = me;
+    const exit = me.escape?.exit;
+    // 火の縁へまっすぐ出ようとすると柱を押し続ける場合は、車体が通れる迂回路を使う。
+    const reach = me.s.r * 2;
+    if (exit && bodyBlocked(x, y, x + vx * reach, y + vy * reach, walls(ctx), me.s.r)) return [exit.dx, exit.dy];
+    // ベルトで柵に押しつけられているときは、ベルトからも離れるよう場の内側へ斜めに抜ける。
+    for (const [bx, by, bw, bh, ux, uy] of ctx.belts) {
+      if (x < bx || x > bx + bw || y < by || y > by + bh) continue;
+      const sx = Math.sign(300 - x) * Math.SQRT1_2,
+        sy = Math.sign(300 - y) * Math.SQRT1_2;
+      const stuckX = Math.min(x, 600 - x) <= lim && ux * sx < 0 && me.px * sx < 0 && (me.vx + me.px) * sx <= 0;
+      const stuckY = Math.min(y, 600 - y) <= lim && uy * sy < 0 && me.py * sy < 0 && (me.vy + me.py) * sy <= 0;
+      if ((stuckX || stuckY) && !bodyBlocked(x, y, x + sx * reach, y + sy * reach, walls(ctx), me.s.r)) return [sx, sy];
     }
   }
   return [vx, vy];

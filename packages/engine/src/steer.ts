@@ -1,6 +1,7 @@
 // 動かし方（ADR-115）：作戦の移動が向かいたい向きと、狙う速度へ脚ごとの加速の癖（legs.acc）で近づける速度の決め方。
 // 何をするかの判断は think.ts、どう動くかはここ
-import type { ActionKey, Obstacle } from '@toybot/types';
+import { coverDir } from './cover';
+import type { ActionKey } from '@toybot/types';
 import { clamp } from './geometry';
 import { bodyBlocked, navDir } from './nav';
 import { backAng } from './facing';
@@ -50,7 +51,7 @@ export function laneClear(ctx: World, me: Machine, en: Machine): boolean {
 
 /** 作戦の移動（詰める・離れる・回り込む・保つ・隠れる）が向かいたい向き。長さは 1 以下 */
 export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: number, uy: number): [number, number] {
-  const { obs, motion: MO } = ctx,
+  const { motion: MO } = ctx,
     w = me.s.p.main,
     mv = me.act.mv;
   let vx = 0,
@@ -119,37 +120,7 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     const side = MO.keepDrift * (1 - Math.abs(k));
     vx = ux * k - uy * me.dir * side;
     vy = uy * k + ux * me.dir * side;
-  } else if (mv === 'hide' && obs.length) {
-    // 隠れる物が全部壊れた後も、溜め・跳躍などの一気の動きの間は前の行動 hide が残る（作戦を選び直さない）。
-    // そのときは障害物を探さず、その場にとどまる（壊れる物のステージで落ちていた）
-    let best: Obstacle | null = null,
-      bd = 1e9;
-    for (const o of obs) {
-      const dd = Math.hypot(o[0] - me.x, o[1] - me.y);
-      if (dd < bd) {
-        bd = dd;
-        best = o;
-      }
-    }
-    best = best!;
-    const ex = best[0] - en.x,
-      ey = best[1] - en.y,
-      el = Math.hypot(ex, ey) || 1,
-      tx = best[0] + (ex / el) * (best[2] + me.s.r + 6),
-      ty = best[1] + (ey / el) * (best[2] + me.s.r + 6),
-      tl = Math.hypot(tx - me.x, ty - me.y);
-    if (tl > 6) {
-      // 障害物の縁に沿って陰を移る間は、周りを見ながらゆっくり動く（柱を挟んで追う側と同じ速さで回り続けないように。ADR-129）
-      const slow =
-        MO.hideCreep && Math.hypot(best[0] - me.x, best[1] - me.y) < best[2] + me.s.r + 24 ? MO.hideCreep : 1;
-      // 陰の点へ体ごと行けないときは、道をたどる（ADR-241）
-      [vx, vy] = MO.detour
-        ? navDir(ctx, me, tx, ty, (tx - me.x) / tl, (ty - me.y) / tl)
-        : [(tx - me.x) / tl, (ty - me.y) / tl];
-      vx *= slow;
-      vy *= slow;
-    }
-  }
+  } else if (mv === 'hide') return coverDir(ctx, me, en);
   return [vx, vy];
 }
 
