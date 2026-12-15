@@ -294,30 +294,57 @@
   font-size: var(--fs-md);
 }
 
-/* 行動札の位置は hud-layout.ts で、表示中のゲージ・ほかの札を避けて決める。 */
-.tag {
+/* 1対1では行動名の位置を hud-layout.ts で決める。 */
+.ocaption {
+  display: contents;
+}
+/* 行動は紺、予備動作は黄色。明るい名前・耐久と区別し、陣営の帯は耐久と同じ側へ。 */
+.over .tag {
   position: absolute;
   font-size: var(--fs-sm);
   font-weight: 800;
   line-height: 1.4;
-  background: var(--panel-solid);
-  padding: 3px var(--sp-2);
-  border: 1px solid var(--edge);
+  color: var(--paper);
+  background: var(--ink);
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--ink);
   border-radius: var(--r-sm);
-  box-shadow: 0 2px 5px var(--drop);
+  box-shadow: 0 2px 0 var(--drop);
   width: max-content;
   max-width: 336px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.tag.wind {
+.over .tag.wind {
+  color: var(--ink);
   background: var(--glow-soft);
   border-color: var(--glow-deep);
+}
+.over.a .tag {
+  border-left: 4px solid var(--side);
+}
+.over.b .tag {
+  border-right: 4px solid var(--side);
 }
 .tag.wind::after {
   content: ' !';
   color: var(--glow-fg);
+}
+/* チーム戦では名前の隣に行動名を固定。札の出入りでゲージの位置や重なり判定を変えない。 */
+#hud.team .ocaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  width: calc(var(--w) + 84px);
+  height: 22px;
+}
+#hud.team .tag {
+  position: static;
+  flex: none;
+  line-height: 1.25;
+  padding: 1px 6px;
 }
 .pop {
   position: absolute;

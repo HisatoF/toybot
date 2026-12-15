@@ -30,27 +30,6 @@ export function belowBand(x: number, y: number, w: number, h: number, bands: rea
 /** 行動名の札の高さ（頭上の札の上に出るぶん。すき間こみ） */
 const TAG_H = 32;
 
-/** 時計を避けた耐久ゲージは、空いている側に行動名を置いて真下のマシンを見せる。 */
-export function tagSide(
-  at: readonly { x: number; y: number; hw: number }[],
-  k: number,
-  width: number,
-  screen: number,
-  bands: readonly Band[],
-): string {
-  const p = at[k];
-  const first = p.x < screen / 2 ? 1 : -1;
-  for (const sign of [first, -first]) {
-    const x = p.x + sign * (p.hw + width / 2);
-    const l = x - width / 2,
-      r = x + width / 2;
-    if (l < 0 || r > screen || bands.some((b) => l < b.r && r > b.l && p.y - TAG_H < b.b)) continue;
-    if (at.some((q, j) => j !== k && Math.abs(q.y - p.y) < 48 && Math.abs(q.x - x) < q.hw + width / 2)) continue;
-    return sign > 0 ? 'right' : 'left';
-  }
-  return '';
-}
-
 /**
  * 残り時間の時計（上の真ん中）に重なる札は、時計の下へずらす（時計が読めなくならないように）。
  * clock = 時計の左・右・下の端。札は (x, y) が下の辺の真ん中。w は、行動名の札こみの横幅で渡す。
@@ -120,8 +99,38 @@ export function fitRow(x: number, y: number, hw: number, h: number, height: numb
   return Math.min(bottom, below);
 }
 
-/** 名札・時計・実況 → 耐久 → 行動名 → 数字、の順で空き場所を決める。 */
-export function placeHeads(at: Head[], bands: readonly Band[], width: number, height: number): Area[] {
+/** 重なりが深いほど横へ寄せる。中心を横切る瞬間にも左右の端へ飛ばないよう連続的に動かす。 */
+function besideBody(p: Head, k: number, width: number, bodies: readonly Area[], occupied: readonly Area[]): number {
+  let shift = 0;
+  for (const box of bodies) {
+    const depth = Math.min(p.y, box.b) - Math.max(p.y - p.h, box.t);
+    if (depth <= GAP) continue;
+    const dx = p.x - (box.l + box.r) / 2;
+    const overlap = p.hw + (box.r - box.l) / 2 - Math.abs(dx);
+    if (overlap <= 0) continue;
+    // 真上に並んだときは陣営側に寄せる。ゲージの端を機体の近くに残す。
+    const side = Math.max(-1, Math.min(1, dx / (p.hw / 2) + (k & 1 ? 1 : -1)));
+    shift += side * Math.min(1, (depth - GAP) / (p.h / 2)) * Math.min(p.hw + 16, overlap);
+  }
+  if (!shift) return p.x;
+  const limit = p.hw + 16;
+  let x = inside(p.x + Math.max(-limit, Math.min(limit, shift)), p.hw, width);
+  for (const box of occupied) {
+    if (p.y <= box.t - GAP || p.y - p.h >= box.b + GAP) continue;
+    if (p.x < box.l) x = Math.min(x, box.l - p.hw - GAP);
+    if (p.x > box.r) x = Math.max(x, box.r + p.hw + GAP);
+  }
+  return x;
+}
+
+/** 名札・時計・実況と機体を避けて、耐久 → 行動名 → 数字、の順で空き場所を決める。 */
+export function placeHeads(
+  at: Head[],
+  bands: readonly Band[],
+  width: number,
+  height: number,
+  bodies: readonly Area[] = [],
+): Area[] {
   const occupied: Area[] = bands.map((b) => ({ ...b, t: 0 }));
   const w = Math.max(...at.map((p) => p.hw)) * 2 + GAP;
   const h = Math.max(...at.map((p) => p.h)) + GAP;
@@ -134,8 +143,11 @@ export function placeHeads(at: Head[], bands: readonly Band[], width: number, he
     const next = belowBand(p.x, p.y, p.hw * 2, p.h + GAP, bands);
     under[k] ||= next > p.y;
     p.y = fitRow(p.x, next, p.hw, p.h, height, occupied);
+    if (at.length > 2) p.x = besideBody(p, k, width, bodies, occupied);
     occupied.push({ l: p.x - p.hw, r: p.x + p.hw, t: p.y - p.h, b: p.y });
   }
+  // 1対1の行動名と、命中時の数字も同じ機体の範囲を使う。
+  occupied.push(...bodies);
   for (const [k, p] of at.entries()) {
     if (!p.tagWidth) continue;
     const hw = p.tagWidth / 2,
@@ -144,13 +156,15 @@ export function placeHeads(at: Head[], bands: readonly Band[], width: number, he
     const top = p.y - p.h - GAP;
     let y = fitRow(x, top, hw, h, height, occupied);
     if (under[k] || y !== top) {
-      const side = tagSide(at, k, p.tagWidth + GAP * 2, width, bands);
-      if (side) {
-        const sideX = p.x + (side === 'left' ? -1 : 1) * (p.hw + hw + GAP);
+      const first = p.x < width / 2 ? 1 : -1;
+      for (const sign of [first, -first]) {
+        const sideX = p.x + sign * (p.hw + hw + GAP);
+        if (sideX - hw < GAP || sideX + hw > width - GAP) continue;
         const sideY = p.y + (h - p.h) / 2;
         if (fitRow(sideX, sideY, hw, h, height, occupied) === sideY) {
           x = sideX;
           y = sideY;
+          break;
         }
       }
     }

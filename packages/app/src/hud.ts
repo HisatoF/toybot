@@ -3,12 +3,13 @@
  * 文字は HTML で出す（くっきり読め、日英の切り替えが楽。ADR-095）。
  */
 import type { Build, FrameRecord } from '@toybot/types';
-import { machineRow, readMachine, readMachines, type MachineSnapshot } from '@toybot/record';
+import { readMachines, type MachineSnapshot } from '@toybot/record';
 import { FPS, type BattleView } from '@toybot/render';
-import { actionName, getLang, npcName, t } from './i18n';
+import { getLang, npcName, t } from './i18n';
+import { actionTags, actionText } from './hud-actions';
 import { gearRow, showCooldowns, type GearIcon } from './hud-gear';
 import { DamageLabels } from './hud-damage';
-import { placeHeads, topBand, type Head } from './hud-layout';
+import { placeHeads, topBand, type Area, type Head } from './hud-layout';
 import { motionReduced } from './settings';
 import { PopTrack } from './hud-pops';
 import { statIcon } from './stat-icons';
@@ -36,13 +37,10 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
 /** 動く札は左上を原点に固定し、位置の補間でレイアウトをやり直さない。 */
 const position = (x: number, y: number) => `translate(${x}px, ${y}px) translate(-50%, -100%)`;
 
-/** 行動名を出す長さと終わりに薄れていく長さ（記録のフレーム数）。 */
-const TAG_FRAMES = 18;
-const TAG_FADE = 5;
-
 /** 頭上の札1台分: 行動名と耐久のゲージ（ADR-113: どのモードでも全員分を頭上に出す） */
 interface Over {
   box: HTMLElement;
+  name: HTMLElement;
   tag: HTMLElement;
   bar: HTMLElement;
   ghost: HTMLElement;
@@ -110,13 +108,14 @@ export class Hud {
     for (const side of ['a', 'b', 'a', 'b']) {
       const box = el(`over ${side}`, root);
       box.style.left = box.style.top = '0';
-      el('oname', box);
-      const tag = el('tag', box);
+      const caption = el('ocaption', box);
+      const name = el('oname', caption);
+      const tag = el('tag', caption);
       const g = el('ohp', box);
       const track = el('track', g);
       // 減った分は少し遅れて消える（どれだけ削られたかが目で追える）
       const ghost = el('ghost', track, 'b');
-      this.overs.push({ box, tag, ghost, bar: el('', track, 'i'), num: el('onum', g) });
+      this.overs.push({ box, name, tag, ghost, bar: el('', track, 'i'), num: el('onum', g) });
     }
     this.timer = el('timer', root);
     this.timer.setAttribute('role', 'timer');
@@ -178,7 +177,7 @@ export class Hud {
       const p = this.plates[k & 1],
         name = (k === 0 && m.mine) || (k === 2 && m.mateMine) ? b.name : npcName(b.name);
       // チーム戦は、頭上の札にも名前を出す（同じ色の 2 台を見分ける）
-      this.overs[k].box.firstElementChild!.textContent = team ? name : '';
+      this.overs[k].name.textContent = team ? name : '';
       this.overs[k].num.setAttribute('aria-label', name + ' · ' + t('hp'));
       if (k < 2) {
         p.name.textContent = name;
@@ -189,38 +188,26 @@ export class Hud {
     });
   }
 
-  private label(x: ReturnType<typeof readMachine>): string {
-    const acts = this.m!.actions;
-    const nm = (k: string) => actionName(k, acts[k]?.name ?? k);
-    const parts: string[] = [];
-    if (x.defensePose) parts.push(nm(x.defensePose));
-    if (x.attackPose) parts.push(nm(x.attackPose));
-    if (x.move && x.move !== 'hold' && x.move !== x.defensePose) parts.push(nm(x.move));
-    return parts.join(' + ') || t('hold');
-  }
-
-  /** 今の行動名になってから何フレームたったか（TAG_FRAMES まで見る。試合の最初は切り替わりと見なさない） */
-  private sinceChange(frames: readonly FrameRecord[], i: number, k: number, label: string): number {
-    for (let n = 1; n <= TAG_FRAMES && i - n >= 0; n++)
-      if (this.label(readMachine(machineRow(frames[i - n], k))) !== label) return n - 1;
-    return TAG_FRAMES;
-  }
-
   /** DOM への書き込みと実寸の計測をまとめる。先に全員分を測り、後の台の行動名も避ける。 */
   private layout(view: BattleView, snaps: MachineSnapshot[], avoidBodies: boolean): number {
     const width = this.root.clientWidth,
       height = this.root.clientHeight;
     const bands = [topBand(this.timer, true), ...this.plates.map((p) => topBand(p.box))];
     if (!this.telop.hidden) bands.push(topBand(this.telop, true));
+    // チーム戦の行動名は名前と同じ行に収め、耐久と一緒に動かす。
+    const team = snaps.length > 2;
     const at: Head[] = this.overs.slice(0, snaps.length).map(({ box, tag }, k) => ({
       ...view.overhead(k),
       hw: box.offsetWidth / 2,
       h: box.offsetHeight,
-      tagWidth: tag.offsetWidth,
-      tagHeight: tag.offsetHeight,
+      tagWidth: team || tag.hidden ? 0 : tag.offsetWidth,
+      tagHeight: team || tag.hidden ? 0 : tag.offsetHeight,
     }));
-    const occupied = placeHeads(at, bands, width, height);
-    if (avoidBodies) for (let k = 0; k < snaps.length; k++) if (snaps[k].hp > 0) occupied.push(view.bodyBounds(k));
+    const bodies: Area[] = [];
+    if (team || avoidBodies || at.some((p) => p.tagWidth)) {
+      for (let k = 0; k < snaps.length; k++) if (snaps[k].hp > 0) bodies.push(view.bodyBounds(k));
+    }
+    const occupied = placeHeads(at, bands, width, height, bodies);
     this.damage.begin(occupied, height);
     at.forEach((p, k) => {
       const { box, tag } = this.overs[k];
@@ -273,6 +260,7 @@ export class Hud {
     const snaps = readMachines(frame);
     const { focus, aimed } = hudFocus(snaps, !!m.mine, this.selected);
     this.showFocus(focus);
+    const tags = ended ? [] : actionTags(frames, i, snaps, focus, aimed);
     const before = frames[Math.max(0, i - 14)];
     const prev = readMachines(before);
     snaps.forEach((s, k) => {
@@ -295,15 +283,13 @@ export class Hud {
       (k < 2 ? pl.gear : pl.mgear).classList.toggle('down', hp <= 0);
       // 注目の1台は手前に重ねる
       o.box.style.zIndex = k === this.focus ? '2' : '1';
-      // 行動名は作戦が切り替わったときだけ短く出す（hisato: 0.6秒くらい）
-      const label = this.label(s);
-      const age = this.sinceChange(frames, i, k, label);
-      const show = hp > 0 && post === 0 && age < TAG_FRAMES;
-      if (o.tag.hidden === show) o.tag.hidden = !show;
-      if (show) {
+      const tag = tags.find((item) => item.k === k);
+      if (o.tag.hidden === !!tag) o.tag.hidden = !tag;
+      if (tag) {
+        const label = actionText(tag.key, m.builds[k], m.actions);
         if (o.tag.textContent !== label) o.tag.textContent = label;
-        o.tag.classList.toggle('wind', s.windingUp);
-        o.tag.style.opacity = String(Math.min(1, (TAG_FRAMES - age) / TAG_FADE));
+        o.tag.classList.toggle('wind', tag.wind);
+        o.tag.style.opacity = String(tag.opacity);
       }
     });
     showCooldowns(

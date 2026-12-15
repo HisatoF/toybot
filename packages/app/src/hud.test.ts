@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
 import { FX_COLOR, SPECIAL_LOOKS, type BattleView } from '@toybot/render';
 import { Hud, hudFocus, specialPop } from './hud';
-import { belowBand, clearClock, tagSide, unstack, placeHeads, type Head } from './hud-layout';
+import { belowBand, clearClock, unstack, placeHeads, type Head } from './hud-layout';
 import { DamageLabels } from './hud-damage';
 import { elapsed, playAction } from './hud-playback';
 import { specialName } from './special-text';
@@ -44,7 +44,7 @@ it('コマ間では耐久と行動の表示を使い回し、頭上と命中の�
       project: (x: number, y: number) => ({ x: x + offset, y }),
     } as unknown as BattleView;
     const frames = [0, 1, 2].map((i) => ({
-      a: [200, 200, 100, i ? 'approach' : 'hold'],
+      a: [200, 200, 100, i === 1 ? 'approach' : 'hold', null, i ? 'dodge' : null],
       b: [700, 200, i ? 90 : 100],
       m: [],
       tu: [],
@@ -62,6 +62,7 @@ it('コマ間では耐久と行動の表示を使い回し、頭上と命中の�
       pop = get('pop'),
       telop = get('telop first a');
     expect(tag.hidden).toBe(false);
+    expect(tag.textContent).toBe('回避ダッシュ');
     expect(pop.textContent).toBe('-10');
     const writes = vi.fn();
     for (const node of [tag, pop, telop]) {
@@ -209,13 +210,22 @@ it('同じ数字の後続は先発を避け、先発が消えても位置を保�
   expect(draw(next, 200, 180, 600)).toEqual(a);
 });
 
-it('時計をよけた行動名は、名札とほかの耐久ゲージを避けて横に出す。狭いときは下へ戻す', () => {
-  const at = [{ x: 400, y: 115, hw: 80 }];
-  expect(tagSide(at, 0, 100, 900, [])).toBe('right');
-  at.push({ x: 560, y: 120, hw: 80 });
-  expect(tagSide(at, 0, 100, 900, [])).toBe('left');
-  expect(tagSide(at, 0, 100, 900, [{ l: 130, r: 265, b: 90 }])).toBe('');
-  expect(tagSide([{ x: 150, y: 110, hw: 80 }], 0, 110, 300, [])).toBe('');
+it('時計をよけた行動名はほかの耐久ゲージ・名札・機体を避けて左右に出し、狭いときは下へ戻す', () => {
+  const p: Head = { x: 400, y: 115, hw: 80, h: 28, tagWidth: 100, tagHeight: 24 };
+  const clock = { l: 370, r: 430, b: 72 };
+  placeHeads([p], [clock], 900, 600);
+  expect(p.tag!.l).toBeGreaterThan(480);
+  const q = { ...p, x: 570, tagWidth: 0 };
+  placeHeads([p, q], [clock], 900, 600);
+  expect(p.tag!.r).toBeLessThan(320);
+  placeHeads([p, q], [clock, { l: 130, r: 265, b: 110 }], 900, 600);
+  expect(p.tag!.t).toBeGreaterThan(p.y);
+  const bodies = [{ l: 350, r: 550, t: 195, b: 265 }];
+  p.y = 280;
+  const boxes = placeHeads([p], [clock], 900, 600, bodies);
+  expect(boxes).toContain(bodies[0]);
+  expect(p.y).toBe(280);
+  expect(p.tag!.r).toBeLessThan(320);
 });
 
 describe('頭上の札の重なりよけ', () => {
@@ -282,6 +292,29 @@ describe('時計との重なりよけ', () => {
 });
 
 describe('頭上の実寸とダメージ表示', () => {
+  it('チーム戦では奥の機体が隠れるほど札を横に寄せ、中心をまたいでも左右に飛ばさない', () => {
+    const left = (x: number, top: number) => {
+      const at: Head[] = [x, 200, 850, 1090].map((cx) => ({
+        x: cx,
+        y: 280,
+        hw: 89,
+        h: 50,
+        tagWidth: 0,
+        tagHeight: 0,
+      }));
+      const body = { l: 510, r: 570, t: top, b: top + 60 };
+      const boxes = placeHeads(at, [{ l: 590, r: 690, b: 62 }], 1280, 660, [body]);
+      expect(boxes).toContain(body);
+      expect(at[0].y).toBe(280);
+      return at[0].x;
+    };
+    expect(left(540, 285)).toBe(540);
+    expect(left(540, 260)).toBeGreaterThan(left(540, 230));
+    expect(left(540, 230) + 89).toBeLessThan(540);
+    expect(Math.abs(left(541, 230) - left(539, 230))).toBeLessThan(8);
+    expect(left(540, 230)).toBeGreaterThanOrEqual(200 + 2 * 89 + 5);
+  });
+
   it.each([0, 640, 1279])('4台が同時に上端の x=%i へ来ても名札・実況・ゲージ・行動名・連続命中が重ならない', (x) => {
     const at: Head[] = Array.from({ length: 4 }, (_, k) => ({
       x,
