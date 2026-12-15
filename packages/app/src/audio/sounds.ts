@@ -20,6 +20,9 @@ export type SoundKey =
   | 'pin'
   | 'ricochet'
   | 'guard'
+  | 'intercept'
+  | 'tap'
+  | 'bump'
   | 'boom'
   | 'boomBig'
   | 'boing'
@@ -37,13 +40,19 @@ export type SoundKey =
   | 'chipHeal'
   | 'bounce'
   | 'fall'
+  | 'fallStart'
+  | 'land'
   // マシンの動き（フレームの状態の変わり目、battle-audio.ts）
   | 'charge'
   | 'dash'
   | 'dodge'
   | 'sputter'
+  | 'wheels'
+  | 'tracks'
+  | 'hover'
   // 決着と観客
   | 'ko'
+  | 'koParts'
   | 'scatter'
   | 'cheer'
   | 'applause'
@@ -97,7 +106,11 @@ export const SOUNDS: Record<SoundKey, SoundDef> = {
   flank: se(['se/flank.ogg'], 0.5, 0.12),
   pin: se(['se/pin.ogg'], 0.8, 0.15),
   ricochet: se(['se/ricochet.ogg'], 0.45, 0.08),
-  guard: { ...se(['se/guard.ogg'], 0.48, 0.1), offset: 0.012, tail: 0.26 },
+  // 盾は厚みのある音、装置で消した弾は短い金属音。壁や小物は軽い木の音、車体同士は低い木の音。
+  guard: { ...se(['se/guard.ogg'], 0.48, 0.15), offset: 0.032, tail: 0.22 },
+  intercept: { ...se(['se/ricochet.ogg'], 0.36, 0.15), tail: 0.105 },
+  tap: { ...se(['se/swap.ogg'], 0.45, 0.13), offset: 0.005, tail: 0.1 },
+  bump: { ...se(['se/pin.ogg'], 0.36, 0.24), tail: 0.13 },
   boom: { ...se(['se/boom.ogg'], 0.6, 0.1), tail: 0.42 },
   boomBig: { ...se(['se/boom-big.ogg'], 0.85, 0.2), tail: 0.95 },
   boing: se(['se/boing.ogg'], 0.5, 0.2),
@@ -115,15 +128,24 @@ export const SOUNDS: Record<SoundKey, SoundDef> = {
   chipWind: { ...se(['se/chip-wind.ogg'], 0.55, 0.3), offset: 0.035 },
   chipHeal: { ...se(['se/chip-heal.ogg'], 0.5, 0.3), offset: 0.133 },
   bounce: se(['se/bounce.ogg'], 0.35, 0.06),
+  // チーム戦の途中は一続き。決着では同じ素材を木の着地音の手前で分け、机に触れたときに後半を鳴らす。
   fall: { ...se(['se/fall.ogg'], 0.8, 1), offset: 0.085 },
+  fallStart: { ...se(['se/fall.ogg'], 0.8, 0.4), offset: 0.085, tail: 0.37 },
+  land: { ...se(['se/fall.ogg'], 0.68, 0.45), offset: 0.463, tail: 0.43 },
   charge: se(['se/charge.ogg'], 0.35, 0.25),
   dash: { ...se(['se/dash.ogg'], 0.5, 0.15), offset: 0.03 },
   dodge: se(['se/dodge.ogg'], 0.35, 0.12),
   sputter: se(['se/sputter.ogg'], 0.4, 1),
-  ko: se(['se/ko.ogg'], 1, 1),
+  // 車輪はぜんまいの小さな歯が噛む所、履帯は金具の二拍、ホバーは風を短く抜き出す。
+  wheels: { ...se(['se/charge.ogg'], 0.24, 0.23), offset: 0.128, tail: 0.09 },
+  tracks: { ...se(['se/sputter.ogg'], 0.1, 0.23), offset: 0.082, tail: 0.21 },
+  hover: { ...se(['se/dash.ogg'], 0.052, 0.23), offset: 0.026, tail: 0.14 },
+  // 障害物の破壊直後も歯車は鳴るように、同じ素材の再生間隔を分ける。
+  ko: { ...se(['se/ko.ogg'], 0.9, 1), tail: 0.8 },
+  koParts: { ...se(['se/scatter.ogg'], 0.55, 0.45), offset: 0.022, tail: 0.42 },
   scatter: se(['se/scatter.ogg'], 0.6, 1),
   cheer: se(['se/cheer.ogg'], 0.35, 2.5),
-  applause: se(['se/applause.ogg'], 0.45, 3),
+  applause: { ...se(['se/applause.ogg'], 0.4, 1.5), offset: 0.13, tail: 1.45 },
   intro: se(['se/intro.ogg'], 0.8, 1),
   go: se(['se/go.ogg'], 0.9, 1),
   win: se(['jingle/win.ogg'], 0.9, 1),

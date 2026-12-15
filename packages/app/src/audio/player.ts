@@ -95,8 +95,7 @@ export class SoundPlayer {
     this.master.connect(ctx.destination);
     this.applyVolumes();
     // 初撃も車体の反応と重なるよう、命中の全段と受けの音を先に読む
-    for (const k of ['click', 'fire', 'hit', 'hitBig', 'hitHuge', 'guard', 'read', 'intro', 'go'] as const)
-      for (const f of SOUNDS[k].files) void this.load(f);
+    this.preload(['click', 'fire', 'hit', 'hitBig', 'hitHuge', 'guard', 'read', 'intro', 'go']);
     if (this.wantMusic) this.music(this.wantMusic);
     if (this.wantAmb) this.ambience(this.wantAmb);
   }
@@ -130,11 +129,17 @@ export class SoundPlayer {
     return p;
   }
 
+  /** 絵にぴったり合わせる音は先に読む。区間を分けた音も、ファイルごとに一度だけ展開する。 */
+  preload(keys: readonly SoundKey[]): void {
+    if (!this.ctx || !this.vol.master || !this.vol.se) return;
+    for (const key of keys) for (const file of SOUNDS[key].files) void this.load(file);
+  }
+
   /**
-   * 効果音を鳴らす。pan は左右（-1〜1）、vol は大きさ（SoundDef.gain に掛ける）。
+   * 効果音を鳴らす。pan は左右（-1〜1）、vol は大きさ（SoundDef.gain に掛ける）、rate は再生速度。
    * 鳴らし始める前・音量0・間が空いていないときは何もしない
    */
-  play(key: SoundKey, pan = 0, vol = 1): void {
+  play(key: SoundKey, pan = 0, vol = 1, rate = 1): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || this.vol.master === 0 || this.vol.se === 0) return;
     const def = SOUNDS[key];
@@ -148,7 +153,7 @@ export class SoundPlayer {
       if (this.ctx.currentTime - now > 0.25) return;
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
-      if (WOBBLE.has(key)) src.playbackRate.value = 0.94 + Math.random() * 0.12;
+      src.playbackRate.value = rate * (WOBBLE.has(key) ? 0.94 + Math.random() * 0.12 : 1);
       const g = this.ctx.createGain();
       const start = this.ctx.currentTime;
       const gain = def.gain * vol;

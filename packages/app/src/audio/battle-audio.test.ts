@@ -1,10 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { FrameRecord } from '@toybot/types';
 import { DEFAULT_BUILD } from '@toybot/data';
+import { CONFETTI_AT, FALL_LAND, KO_PARTS_AT } from '@toybot/render';
 import { BattleAudio } from './battle-audio';
 import { sound } from './player';
 
-vi.mock('./player', () => ({ sound: { ambience: vi.fn(), play: vi.fn() } }));
+vi.mock('./player', () => ({ sound: { ambience: vi.fn(), play: vi.fn(), preload: vi.fn() } }));
 
 function frame(x: number): FrameRecord {
   return {
@@ -75,4 +76,59 @@ it('移動の音を含めて同時に4音まで。早送りでは命中などの
   vi.clearAllMocks();
   audio.listen(0, 1, events, true, pan);
   expect(vi.mocked(sound.play).mock.calls.map(([k]) => k)).toEqual(['hitHuge', 'crit']);
+});
+
+it('チーム戦でも1回に1台だけ走行音を鳴らし、早送りでは省く', () => {
+  const wheels = { ...DEFAULT_BUILD, legs: 'dash', frame: 'M' as const };
+  const frames = Array.from({ length: 17 }, (_, i) => {
+    const current = frame(200 + 2 * i);
+    current.a[0] = 100 + 2 * i;
+    return current;
+  });
+  audio.load([wheels, wheels, { ...wheels, legs: 'hover' }, wheels], frames, 'open', 0);
+  expect(sound.preload).toHaveBeenLastCalledWith(expect.arrayContaining(['wheels', 'hover', 'ko', 'fall', 'applause']));
+  audio.listen(0, 8, [], false, pan);
+  expect(sound.play).toHaveBeenCalledExactlyOnceWith('wheels', pan(116), expect.any(Number), expect.any(Number));
+  audio.listen(8, 16, [], false, pan);
+  expect(sound.play).toHaveBeenLastCalledWith('hover', pan(232), expect.any(Number), expect.any(Number));
+  vi.clearAllMocks();
+  audio.listen(0, 16, [], true, pan);
+  expect(sound.play).not.toHaveBeenCalled();
+});
+
+it('KOの光・歯車・紙吹雪を段階ごとに一度だけ鳴らす。止めた間は進まない', () => {
+  const finish = (a: number, b: number) => audio.finish(true, false, 0, a, b);
+  finish(-1, 0.001);
+  expect(sound.play).toHaveBeenCalledExactlyOnceWith('ko');
+  finish(0.001, KO_PARTS_AT);
+  expect(sound.play).toHaveBeenLastCalledWith('koParts');
+  finish(KO_PARTS_AT, KO_PARTS_AT);
+  finish(KO_PARTS_AT, CONFETTI_AT - 0.001);
+  expect(sound.play).toHaveBeenCalledTimes(2);
+  finish(CONFETTI_AT - 0.001, CONFETTI_AT);
+  finish(CONFETTI_AT, 1.4);
+  expect(vi.mocked(sound.play).mock.calls.map(([key]) => key)).toEqual(['ko', 'koParts', 'applause']);
+});
+
+it('場外は落下側で机に着く音を鳴らし、爆発はしない。途中退場は一続きの音', () => {
+  audio.load(Array(4).fill(DEFAULT_BUILD), [frame(50), frame(50)], 'open', 0);
+  const out = [{ e: { out: true, tx: 590, ty: 260 } }];
+  audio.listen(0, 1, out, false, pan);
+  expect(sound.play).toHaveBeenCalledExactlyOnceWith('fall', pan(590), 1);
+  vi.clearAllMocks();
+  audio.listen(0, 1, out, false, pan, true);
+  audio.finish(true, true, 1, -1, FALL_LAND - 0.01);
+  expect(sound.play).toHaveBeenCalledExactlyOnceWith('fallStart', pan(590), 1);
+  audio.finish(true, true, 1, FALL_LAND - 0.01, FALL_LAND);
+  expect(sound.play).toHaveBeenLastCalledWith('land', pan(590));
+  audio.finish(true, true, 1, FALL_LAND, 1.1);
+  expect(vi.mocked(sound.play).mock.calls.map(([key]) => key)).toEqual(['fallStart', 'land', 'applause']);
+});
+
+it('時間切れは拍手だけ。引き分けと末尾へのシークは鳴らさない', () => {
+  audio.finish(false, false, -1, -1, 2);
+  audio.finish(true, false, 0, Infinity, 2);
+  expect(sound.play).not.toHaveBeenCalled();
+  audio.finish(false, false, 0, -1, 2);
+  expect(sound.play).toHaveBeenCalledExactlyOnceWith('applause');
 });

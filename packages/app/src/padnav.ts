@@ -87,9 +87,15 @@ export function routePad(bs: PadButton[], c: PadContext): void {
       else navigate(b, $(`${s}Scr`), c.first());
     } else {
       const banner = $('banner');
+      const strip = $('replayStrip');
       if (!banner.hidden) {
         if (b === 'b') key('Escape');
         else navigate(b, banner, banner.querySelector<HTMLElement>('.rbtns .primary'));
+      } else if (!strip.hidden && b === 'up') {
+        focusEl(strip.querySelector<HTMLElement>('.replay-chip') ?? strip.querySelector<HTMLElement>('button')!);
+      } else if (!strip.hidden && b === 'down') focusEl($('playBtn'));
+      else if (!strip.hidden && strip.contains(document.activeElement) && (b === 'a' || isDir(b))) {
+        navigate(b, strip, null);
       } else if (b === 'a' || b === 'start') key('Space');
       else if (b === 'left') key('ArrowLeft');
       else if (b === 'right') key('ArrowRight');
@@ -120,11 +126,12 @@ function hintsFor(c: PadContext): Hint[] {
   if (s === 'home' || s === 'play' || s === 'versus')
     return [A, ['start', s === 'versus' ? 'padFight' : 'navVersus'], ['b', 'padBack'], ['y', 'padSettings']];
   if (s === 'watch' || s === 'run' || s === 'team') return [A, ['b', 'padBack'], ['y', 'padSettings']];
-  return battlePadHints(!$('banner').hidden, c.watching);
+  return battlePadHints(!$('banner').hidden, c.watching, !$('replayStrip').hidden);
 }
 
 /** 試合中も結果表示中も B は Esc と同じ。結果で選んだボタンを押すのは A。 */
-export function battlePadHints(result: boolean, watching = false): Hint[] {
+export function battlePadHints(result: boolean, watching = false, clip = false): Hint[] {
+  if (clip) return [A, ['start', 'padPlay'], ['rb', 'padSpeed'], ['b', 'rpBack']];
   const leave: Hint = ['b', watching ? 'padNext' : 'padBack'];
   if (result) return [A, leave];
   return [['a', 'padPlay'], ['lr', 'padSeek'], ['rb', 'padSpeed'], leave];

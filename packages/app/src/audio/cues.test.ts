@@ -33,9 +33,33 @@ describe('出来事から鳴らす音', () => {
     expect(keys({ hit: true, boom: true, rad: 12, dmg: 0 })).toEqual(['boom']);
     expect(keys({ hit: true, boom: true, rad: 30, dmg: 0 })).toEqual(['cheer', 'boomBig']);
     expect(keys({ hit: true, boom: true, kind: 'quake', rad: 10, dmg: 0 })).toEqual(['boomBig']);
-    expect(keys({ hit: true, boom: true, kind: 'chaff', rad: 5, dmg: 0 })).toEqual(['guard']);
+    expect(keys({ hit: true, boom: true, kind: 'chaff', rad: 5, dmg: 0 })).toEqual(['intercept']);
     expect(keys({ kind: 'chaff' })).toEqual([]);
     expect(keys({ hit: true, boom: true, kind: 'spring', rad: 5, dmg: 0 })).toEqual(['boing']);
+  });
+  it('盾で防ぎきった音、守りの装置、壁と小物で止まった音、跳弾を分ける', () => {
+    const device = { hit: true, boom: true, kind: 'absorb', dmg: 0 };
+    const shield = { hit: true, g: true, dmg: 0 };
+    expect(keys(shield)).toEqual(['guard']);
+    expect(keys({ ...shield, g: false, ar: true })).toEqual([]);
+    for (const kind of ['absorb', 'decoy', 'reflect']) expect(keys({ ...device, kind })).toEqual(['intercept']);
+    expect(pickCues([device, shield]).map((c) => c.key)).toEqual(['guard']);
+    expect(pickCues([device, { read: true }]).map((c) => c.key)).toEqual(['read', 'cheer']);
+    expect(keys({ blockedAt: 'wall' })).toEqual(['tap']);
+    expect(keys({ blockedAt: 'obstacle' })).toEqual(['tap']);
+    expect(keys({ bounceAt: true })).toEqual(['bounce']);
+  });
+  it('小さな音は隙間に一つ。命中・防御・爆発・障害物の破壊と重ねない', () => {
+    const roll = { key: 'wheels', gain: 0.75, pan: 0.2, rate: 1.1 } as const;
+    const bump = { key: 'bump', gain: 0.5, pan: -0.2 } as const;
+    const tap = { blockedAt: 'wall' } as const;
+    const mixed = (events: Parameters<typeof pickCues>[0]) => pickCues(events, 4, undefined, undefined, [roll, bump]);
+    expect(mixed([tap])).toEqual([bump]);
+    expect(mixed([tap, { hit: true, dmg: 3 }]).map((c) => c.key)).toEqual(['hit']);
+    expect(mixed([{ hit: true, g: true }]).map((c) => c.key)).toEqual(['guard']);
+    expect(mixed([{ boom: true }]).map((c) => c.key)).toEqual(['boom']);
+    expect(mixed([{ brk: 0 }]).map((c) => c.key)).toEqual(['scatter']);
+    expect(pickCues([], 4, undefined, undefined, [roll])).toEqual([roll]);
   });
   it('癖パーツ・特殊チップ・撃ち返し・場外はそれぞれの音', () => {
     expect(keys({ blink: true })).toEqual(['quirk']);

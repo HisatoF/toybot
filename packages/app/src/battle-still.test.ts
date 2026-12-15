@@ -3,11 +3,14 @@ import { NPCS } from '@toybot/data';
 import { FPS, specialFxOf } from '@toybot/render';
 import { sound } from './audio/player';
 import { BattleScreen } from './battle';
+import { renderResult } from './result';
+import { nextRate } from './hud-playback';
 import { Hud } from './hud';
 
 vi.mock('@toybot/render');
 vi.mock('./hud');
-vi.mock('./audio/player', () => ({ sound: { play() {}, music() {}, duck() {}, ambience() {} } }));
+vi.mock('./result', () => ({ renderResult: vi.fn(() => ({ focus() {} })) }));
+vi.mock('./audio/player', () => ({ sound: { play() {}, music() {}, duck() {}, ambience() {}, preload() {} } }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -20,6 +23,8 @@ function trial() {
       style: { setProperty() {} },
       classList: { remove() {}, toggle() {} },
       dataset: {},
+      querySelector() {},
+      focus() {},
       append() {},
       appendChild() {},
       insertBefore() {},
@@ -38,6 +43,7 @@ function trial() {
     }),
   );
   vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('HTMLElement', class {});
   vi.stubGlobal('HTMLInputElement', class {});
 
   const screen = new BattleScreen(1, () => {});
@@ -111,4 +117,30 @@ it('ロケットスタートは初回と再生の最初に一度ずつ鳴り、V
   screen.tick(1 / 15);
   tick();
   expect(count()).toBe(2);
+});
+
+it('見どころは直前から半速で再生して指定コマで止まり、戻っても試合を二重に精算しない', () => {
+  const { screen, key, tick, draw } = trial();
+  const onResult = vi.fn(() => undefined);
+  screen.start({ a: NPCS[0], b: NPCS[1], stage: 'open', seed: 7, onResult });
+  key('Space');
+  screen.tick(100);
+  screen.tick(2);
+  const links = vi.mocked(renderResult).mock.lastCall![1].moments!;
+  const event = links.items.at(-1)!;
+  links.play(event);
+  tick();
+  expect(draw.mock.lastCall![0]).toBeCloseTo(Math.max(0, event.frame - Math.round(1.4 * FPS)) + FPS / 120);
+  screen.tick(5);
+  expect(draw.mock.lastCall![0]).toBe(event.frame);
+  draw.mockClear();
+  tick();
+  expect(draw).not.toHaveBeenCalled();
+  key('Escape');
+  expect(renderResult).toHaveBeenCalledTimes(2);
+  expect(onResult).toHaveBeenCalledOnce();
+});
+it('再生の半速から1回で1/4速、手動中は通常の3段階に限る', () => {
+  expect([1, 2, 4, 0.5, 0.25].map((n) => nextRate(n))).toEqual([2, 4, 0.5, 0.25, 1]);
+  expect([1, 2, 4].map((n) => nextRate(n, true))).toEqual([2, 4, 1]);
 });

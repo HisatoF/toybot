@@ -739,7 +739,8 @@ input.name {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.grehearse {
+.grehearse,
+.gtrial {
   border: 1px solid var(--a);
   border-radius: var(--r-md);
   background: color-mix(in srgb, var(--a) 12%, transparent);
@@ -754,7 +755,15 @@ input.name {
   color: var(--ink);
   background: var(--a);
 }
-.grehearse:disabled {
+.gtrial {
+  color: var(--ink);
+  background: var(--a);
+}
+.gtrial:hover:not(:disabled) {
+  background: var(--paper);
+}
+.grehearse:disabled,
+.gtrial:disabled {
   cursor: default;
   opacity: 0.5;
 }

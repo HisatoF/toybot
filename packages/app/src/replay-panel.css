@@ -1,0 +1,104 @@
+.rmoments,
+.rmoment,
+.replay-strip,
+.replay-chips,
+.replay-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.rmoments {
+  margin-top: var(--sp-3);
+  padding: var(--sp-2);
+  background: var(--surface-sunk);
+  border-radius: var(--r-md);
+  font-size: var(--fs-md);
+}
+.rmoments > b,
+.replay-chips > b {
+  padding-inline: var(--sp-2);
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.rmoment,
+.replay-strip button {
+  cursor: pointer;
+  min-height: var(--control-h);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-sm);
+  font: inherit;
+  font-weight: 800;
+  color: inherit;
+  border: 1px solid var(--fill-4);
+  background: var(--fill-2);
+}
+.rmoment {
+  flex: 1;
+  background: var(--button-face), var(--card);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--card-edge);
+  font-variant-numeric: tabular-nums;
+}
+.rmoment::before {
+  content: '';
+  border-left: 9px solid currentColor;
+  border-block: 6px solid transparent;
+}
+.rmoment b {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  background: var(--fill-2);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+}
+.rmoment:hover,
+.rmoment:focus-visible,
+.replay-strip button:hover,
+.replay-strip button:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+  outline: 2px solid var(--a);
+}
+.replay-strip {
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-4);
+  color: var(--paper);
+  background: var(--ink-deep);
+  border-top: 2px solid var(--a);
+  font-size: var(--fs-md);
+}
+.replay-chips {
+  flex: 1;
+  min-width: 0;
+}
+.replay-chip {
+  min-width: 0;
+}
+.replay-chip small {
+  flex: none;
+  padding: var(--sp-1);
+  font-size: var(--fs-xs);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  background: var(--a);
+}
+.replay-chip span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.replay-chip::after {
+  content: '›';
+  font-size: var(--fs-xl);
+}
+.replay-strip .replay-repeat,
+#bar #speedBtn.slow {
+  color: var(--ink);
+  background: var(--button-face), var(--a);
+}
+#bar #speedBtn {
+  min-width: 74px;
+}

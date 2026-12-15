@@ -12,6 +12,9 @@ import { tuningNotes, type EditTarget } from './result-tuning';
 import { h } from './dom';
 import { navIcon } from './nav';
 import { functionIcon, type FunctionIcon } from './function-icons';
+import { momentButtons, type MomentLinks } from './replay-panel';
+import type { TrialPair } from './trial';
+import { trialView } from './trial-view';
 
 /** 1台ぶんの成績（エンジンの結果から作る） */
 export interface SideStats {
@@ -25,6 +28,8 @@ export interface SideStats {
 }
 
 export interface ResultInfo {
+  comparison?: TrialPair;
+  moments?: MomentLinks;
   win: Winner;
   ko: boolean;
   /** 場外で決まった（机のはし） */
@@ -65,7 +70,7 @@ interface ResultAction {
 
 /** 小ボタンを左から、最後が主ボタン。画面の見た目と Tab の順序をそろえる。 */
 export function resultActions(
-  r: Pick<ResultInfo, 'mine' | 'back' | 'win' | 'coach' | 'rematch'>,
+  r: Pick<ResultInfo, 'mine' | 'back' | 'win' | 'coach' | 'rematch' | 'comparison'>,
   onNext: () => void,
   onReplay: () => void,
   onAgain?: () => void,
@@ -82,10 +87,10 @@ export function resultActions(
     const again: ResultAction = {
       key: 'again',
       icon: retry ? 'retry' : undefined,
-      label: t(r.rematch === 'always' ? 'practiceAgain' : retry ? 'retry' : 'nextMatch'),
+      label: t(r.comparison ? 'trialNormal' : r.rematch === 'always' ? 'practiceAgain' : retry ? 'retry' : 'nextMatch'),
       run: onAgain,
     };
-    if (r.win === 0) {
+    if (r.win === 0 && !r.comparison) {
       actions.push(main);
       main = again;
     } else actions.push(again);
@@ -155,6 +160,8 @@ export function renderResult(
   const edit = r.mine && !r.back && !r.team ? r.edit : undefined;
   const notes = edit && r.review && tuningNotes(r.review, edit);
   if (notes) overview.append(notes);
+  if (r.comparison) body.append(trialView(r.comparison, edit));
+  if (r.moments?.items.length) body.append(momentButtons(r.moments, r.mine ? undefined : r.names[0].split(' ＆ ')[0]));
   if (r.coach) body.append(coachBox(r.coach));
   if (r.review) {
     const toChip = edit && ((role: Role, n: number) => edit({ tab: 'chips', role, n }));
