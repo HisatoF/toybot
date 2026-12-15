@@ -101,7 +101,7 @@ export class BattleScreen {
   /** 再生の間と、音を鳴らした最後のフレーム */
   private readonly pace = new PlaybackPace();
   private ringOut = false;
-  private heard = 0;
+  private heard = -1; // 0 コマ目に発動するロケットスタートも、試合が動き出すときに鳴らす
   private koHeard = false;
   /** 手で動かす試合（設定「自分で動かす」。進めている間だけ）と、その入力・始めたときの頼み・描画に渡した試合 */
   private live: LiveBattle | null = null;
@@ -165,7 +165,7 @@ export class BattleScreen {
   /** 最初から見直す（寄りは飛ばす） */
   private replay(): void {
     this.run++;
-    this.heard = 0;
+    this.heard = -1;
     this.koHeard = false;
     this.pos = 0;
     this.post = 0;
@@ -314,7 +314,7 @@ export class BattleScreen {
     });
     this.audio.load(all, F, stage, this.mood);
     this.bar.reset(F.length - 1, rec.result.t);
-    this.heard = 0;
+    this.heard = -1;
     this.koHeard = false;
     this.pos = 0;
     this.post = 0;

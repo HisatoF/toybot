@@ -35,6 +35,8 @@ export interface CueEvent {
   brk?: number;
   bounceAt?: boolean;
   g?: boolean;
+  /** 装甲で 3 割以上弾かれた命中 */
+  ar?: boolean;
   crit?: boolean;
   /** 横（1）・背後（2）から入った当たり */
   fc?: number;
@@ -157,10 +159,12 @@ export function cuesOf(e: CueEvent, fire?: FireSound): Array<[SoundKey, number]>
     const weight = impactOf(e);
     if (weight === 'none') return out;
     const d = e.dmg ?? 0;
+    // 装甲で弾かれた数字に合わせ、打音の段は保って一歩引く。盾で受けた音が優先。
+    const strength = e.ar ? 0.7 : 1;
     if (weight === 'guard') out.push(['guard', clamp01(0.6 + d / 74)]);
-    else if (weight === 'heavy') out.push(['hitHuge', clamp01(0.72 + d / 200)]);
-    else if (weight === 'solid') out.push(['hitBig', clamp01(0.55 + d / 90)]);
-    else out.push(['hit', clamp01(0.4 + d / 32)]);
+    else if (weight === 'heavy') out.push(['hitHuge', clamp01(0.72 + d / 200) * strength]);
+    else if (weight === 'solid') out.push(['hitBig', clamp01(0.55 + d / 90) * strength]);
+    else out.push(['hit', clamp01(0.4 + d / 32) * strength]);
     if (e.crit) out.push(['crit', 1]);
     if (e.fc) out.push(['flank', e.fc === 2 ? 1 : 0.6]);
     if (e.kind === 'pin') out.push(['pin', 1]);

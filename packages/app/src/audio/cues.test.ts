@@ -14,6 +14,14 @@ describe('出来事から鳴らす音', () => {
       mid = cuesOf({ hit: true, dmg: 15 })[0][1];
     expect(small).toBeLessThan(mid);
   });
+  it('装甲で弾かれた打音は段を保って弱め、盾が受けたときは盾の音を保つ', () => {
+    for (const dmg of [5, 25, 40]) {
+      const hit = { hit: true, dmg };
+      const [key, gain] = cuesOf(hit).at(-1)!;
+      expect(cuesOf({ ...hit, ar: true }).at(-1)).toEqual([key, gain * 0.7]);
+      expect(cuesOf({ ...hit, g: true, ar: true })).toEqual(cuesOf({ ...hit, g: true }));
+    }
+  });
   it('演出が絵を重ねる当たり（クリティカル・背後・壁ばさみ・はね返し）は、音も重ねる', () => {
     expect(keys({ hit: true, dmg: 12, crit: true })).toEqual(['hit', 'crit']);
     expect(keys({ hit: true, dmg: 12, fc: 2 })).toEqual(['hit', 'flank']);
