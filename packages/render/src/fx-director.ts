@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { hash01 } from './fx';
 import { blastFx, guardArc, hitFx } from './fx-impact';
-import { cheerOf, impactOf } from './impact';
+import { cheerOf, impactOf, sameHit } from './impact';
 import { FPS } from './track';
 import { fireFx } from './fx-fire';
 import { finaleFx, machineFx, paintsOf, specialFx } from './fx-machines';
@@ -38,12 +38,30 @@ const forward = new THREE.Vector3();
 /** 返す入れ物（毎フレーム作らない） */
 const result: FxOut = { shake: 0, cheer: 0 };
 const guards: FxEvent[] = [];
+const visible: FxEvent[] = [];
+
+/** 同時に重なる火花や輪には最も強い実際の 1 発を使う。合計で重さを判定しない。 */
+function strongestHits(frame: FxEvent[]): FxEvent[] {
+  if (frame.length < 2) return frame;
+  visible.length = 0;
+  for (const e of frame) {
+    let i = visible.length;
+    if (e.hit && !e.boom) {
+      for (i = 0; i < visible.length; i++) if (sameHit(e, visible[i])) break;
+    }
+    if (i === visible.length || (e.dmg ?? 0) > (visible[i].dmg ?? 0)) visible[i] = e;
+  }
+  return visible;
+}
 
 /** i までの最近 span フレームの出来事を、何フレーム前か（小数）つきで回す */
-function recent(S: FxScene, span: number, fn: (e: FxEvent, ago: number) => void): void {
+function recent(S: FxScene, span: number, fn: (e: FxEvent, ago: number) => void, select?: typeof strongestHits): void {
   const clock = S.pos + S.post * FPS;
-  for (let f = Math.max(0, Math.floor(clock) - span + 1); f <= S.i; f++)
-    for (const e of S.evAt[f] ?? []) fn(e, clock - f);
+  for (let f = Math.max(0, Math.floor(clock) - span + 1); f <= S.i; f++) {
+    const frame = S.evAt[f];
+    if (!frame?.length) continue;
+    for (const e of select ? select(frame) : frame) fn(e, clock - f);
+  }
 }
 
 /** 1フレームぶんの演出を積む。返り値は画面の揺れと観客の盛り上がり（0〜1） */
@@ -56,7 +74,8 @@ export function drawEffects(S: FxScene): FxOut {
 
   // ---- 命中・爆発・読み勝ちなど。破片は 26 フレーム、ほかは最長 16 フレーム。
   guards.length = 0;
-  recent(S, 26, (e, ago) => {
+  recent(S, 26, drawImpact, strongestHits);
+  function drawImpact(e: FxEvent, ago: number) {
     const seed = e.f * 13.7 + (e.from ?? 0) * 101 + (e.tx ?? 0) * 0.37;
     const tgt = Math.max(0, hitOf(e, S.rigs.length));
     const impact = impactOf(e);
@@ -91,8 +110,8 @@ export function drawEffects(S: FxScene): FxOut {
             '#FFFFFF',
           );
       }
-      // クリティカル: 装甲を抜いた印に、赤みのある輪を二重に開く
-      if (e.crit) X.ring(e.tx, e.ty, 20 + e.dmg * 0.5, ago / 6, CRIT, 1.8);
+      // クリティカルの星は朱。読み勝ちの見返りなら、輪を読みの紫にする。
+      if (e.crit) X.ring(e.tx, e.ty, 20 + e.dmg * 0.5, ago / 6, e.rd ? READ : CRIT, 1.8);
       // 壁ばさみ（ADR-171）: 挟まれた側に、壁へ押し付ける白い輪を 2 つ重ねて縮める
       if (e.kind === 'pin') {
         X.ring(e.tx, e.ty, R * 3 * (1 - Math.min(1, ago / 8)) + R, ago / 8, '#FFFFFF', h * 0.5);
@@ -165,14 +184,12 @@ export function drawEffects(S: FxScene): FxOut {
       X.flare(e.tx, e.ty, 34, GLOW, Math.max(0, 1 - ago / 8));
       bump(0.5 * Math.max(0, 1 - ago / 8));
     }
-  });
+  }
 
-  // 連続で受けても弧は 1 台につき直近の 1 本だけ。火花とクリティカルは各命中で残す。
+  // 連続で受けても弧は 1 台につき直近の 1 本だけ。
   for (let k = 0; k < guards.length; k++) {
     const e = guards[k];
-    if (!e) continue;
-    const R = S.rigs[k]?.R ?? 17;
-    guardArc(S, e, R * (1.44 + 3 * (S.snapAt[k]?.[e.f]?.height ?? 0)), R, (S.pos + S.post * FPS - e.f) / 10);
+    if (e && S.rigs[k]) guardArc(S, e, k, (S.pos + S.post * FPS - e.f) / 10);
   }
 
   // ---- 回復の特殊チップ（効くのは一瞬）: 効き始めから 1.2 秒、緑の光と絵を出して、何が起きたかを見せる

@@ -217,6 +217,17 @@ export class BattleView {
     );
   }
 
+  /** 命中の数字が車体の中心にかぶらないよう、補間後の位置と現在のズームから画面上の範囲を出す。 */
+  bodyBounds(k: number) {
+    const { root, body, R } = this.rigs[k];
+    const cx = root.position.x + 300,
+      cy = root.position.z + 300;
+    const h = root.position.y + body.position.y + R * 0.8;
+    const { x, y } = this.project(cx, cy, h);
+    const r = Math.abs(this.project(cx + R, cy, h).x - x);
+    return { l: x - r, r: x + r, t: y - r, b: y + r };
+  }
+
   /** i までの最近の出来事を、古さ（0〜1）つきで返す */
   private recent(pos: number, span: number, fn: (e: ViewEvent, age: number) => void): void {
     const i = Math.floor(pos);

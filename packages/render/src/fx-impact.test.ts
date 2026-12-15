@@ -4,6 +4,7 @@ import { drawEffects } from './fx-director';
 import { Effects } from './fx';
 import { CRIT, READ, type FxScene } from './fx-event';
 import { Ribbons } from './fx-ribbon';
+import { sameHit } from './impact';
 import { fxMotion } from './motion';
 import { PlaybackIndex } from './playback-index';
 import { RelayCam } from './relay-cam';
@@ -37,7 +38,13 @@ function scene(events: unknown[]): FxScene {
     win: -1,
     arms: [],
     shots: [],
-    rigs: snaps.map(() => ({ R: 17, barrel: new THREE.Group(), muzzles: [new THREE.Vector3(1, 2, 3)] })),
+    rigs: snaps.map((s) => {
+      const root = new THREE.Group(),
+        body = new THREE.Group();
+      root.position.set(s.x - 300, 0, s.y - 300);
+      body.position.y = s.height * 17 * 3;
+      return { R: 17, root, body, barrel: new THREE.Group(), muzzles: [new THREE.Vector3(1, 2, 3)] };
+    }),
     builds: snaps.map(() => ({ main: 'blaster', legs: 'dash' })),
     frames: [{}],
     snaps,
@@ -73,6 +80,93 @@ describe('衝撃の演出', () => {
     expect(star).toHaveBeenCalledTimes(1);
     expect(star.mock.calls[0][6]).toBe(CRIT);
     expect(star.mock.calls[0][0]).toBeLessThan(hit.tx);
+  });
+  it('盾の弧は押し戻された機体に追従し、火花と入射方向は当たった瞬間に残る', () => {
+    const S = scene([{ ...hit, g: true }]);
+    const ribbon = vi.spyOn(S.fx, 'ribbon'),
+      spark = vi.spyOn(S.fx, 'sparkBurst');
+    const rig = S.rigs[1];
+    S.post = 4 / FPS;
+    const draw = () => {
+      ribbon.mockClear();
+      drawEffects(S);
+      return ribbon.mock.calls.filter((line) => line[7] === READ);
+    };
+    const original = draw();
+    rig.root.position.set(-210, -1, 45);
+    rig.body.position.y = 4;
+    const moved = draw();
+    expect(moved).toHaveLength(original.length);
+    moved.forEach((line, i) => {
+      expect(line[0]).toBeLessThan(90);
+      expect(line[0] - original[i][0]).toBeCloseTo(-270);
+      expect(line[1] - original[i][1]).toBeCloseTo(45);
+      expect(line[2]).toBeCloseTo(3 + 17 * 1.44);
+    });
+    expect(spark.mock.calls[1]).toEqual(spark.mock.calls[0]);
+    rig.root.position.set(60, 0, 0);
+    rig.body.position.y = 51;
+    expect(draw()).toEqual(original);
+  });
+  it('装甲で弾いたら小さい銀の火花だけ、読みクリティカルは朱の星と紫の輪', () => {
+    const S = scene([{ ...hit, dmg: 3, ar: true }]);
+    const star = vi.spyOn(S.fx, 'star'),
+      spark = vi.spyOn(S.fx, 'sparkBurst'),
+      ring = vi.spyOn(S.fx, 'ring');
+    expect(drawEffects(S).shake).toBe(0);
+    expect(star).not.toHaveBeenCalled();
+    expect(spark.mock.calls[0].slice(7)).toEqual([3, '#C5CFDB', 0.65]);
+    expect(S.fx.light.power).toBe(0);
+    const e = S.evAt[0][0];
+    Object.assign(e, { ar: false, crit: true });
+    drawEffects(S);
+    expect(ring.mock.calls[0][4]).toBe(CRIT);
+    ring.mockClear();
+    e.rd = true;
+    drawEffects(S);
+    expect(star.mock.lastCall![6]).toBe(CRIT);
+    expect(ring.mock.calls[0][4]).toBe(READ);
+  });
+  it('盾と装甲で同時に受けたら、反射弾でも盾の紫を優先する', () => {
+    const S = scene([{ ...hit, dmg: 2, ar: true, g: true, kind: 'reflected' }]);
+    const spark = vi.spyOn(S.fx, 'sparkBurst');
+    drawEffects(S);
+    expect(spark.mock.calls[0][8]).toBe(READ);
+  });
+  it('散弾は最大の実ダメージで一度だけ描き、合計で強打にしない。記録はそのまま残す', () => {
+    const weak = Object.freeze({ ...hit, dmg: 8 });
+    const strong = Object.freeze({ ...hit, dmg: 18 });
+    const S = scene([weak, strong, weak, strong]);
+    const star = vi.spyOn(S.fx, 'star'),
+      spark = vi.spyOn(S.fx, 'sparkBurst');
+    expect(drawEffects(S).shake).toBe(0);
+    expect(star).toHaveBeenCalledOnce();
+    expect(spark).toHaveBeenCalledOnce();
+    expect(spark.mock.calls[0][7]).toBe(9);
+    expect(S.evAt[0]).toEqual([weak, strong, weak, strong]);
+    S.evAt[0].push({ ...S.evAt[0][0], crit: true });
+    drawEffects(S);
+    expect(star).toHaveBeenCalledTimes(3);
+  });
+  it('同じ命中としてまとめるのはコマ・発生元・相手・当たり方が同じ傷だけ', () => {
+    expect(sameHit(hit, { ...hit, g: false, dmg: 3 })).toBe(true);
+    for (const change of [
+      { f: 1 },
+      { from: 1 },
+      { kind: 'missile' },
+      { tx: 400 },
+      { ty: 200 },
+      { g: true },
+      { ar: true },
+      { crit: true },
+      { rd: true },
+      { hit: false },
+      { boom: true },
+      { fc: 1 },
+    ] as const)
+      expect(sameHit(hit, { ...hit, ...change })).toBe(false);
+    expect(sameHit({ ...hit, to: 1 }, { ...hit, to: 3 })).toBe(false);
+    expect(sameHit({ ...hit, to: 3 }, { ...hit, to: 3, tx: 400 })).toBe(true);
   });
   it('爆風を受けたときは実際に届いた爆心の側で盾が光る', () => {
     const S = scene([

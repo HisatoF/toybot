@@ -6,10 +6,15 @@ import { fxMotion } from './motion';
 import { incoming, SOLID_HIT } from './impact';
 
 const PAPER = '#FFFBE9';
+const SILVER = '#C5CFDB';
 
-/** 来た方へ膨らむ盾の縁。両端を絞り、外周の白い反射だけを先に消す */
-export function guardArc(S: FxScene, e: FxEvent, h: number, R: number, age: number): void {
+/** 盾の縁は押し戻された車体と一緒に動く。開く向きは当たった瞬間のまま。 */
+export function guardArc(S: FxScene, e: FxEvent, target: number, age: number): void {
   if (age >= 1) return;
+  const { root, body, R } = S.rigs[target];
+  const x = root.position.x + 300,
+    y = root.position.z + 300,
+    h = root.position.y + body.position.y + R * 1.44 * body.scale.y;
   const X = S.fx,
     an = incoming(S.evAt[e.f], e, R);
   const open = fxMotion.calm ? 1 : 1 - (1 - Math.min(1, age * 3)) ** 3;
@@ -26,11 +31,11 @@ export function guardArc(S: FxScene, e: FxEvent, h: number, R: number, age: numb
       const r = radius + (layer === 2 ? R * 0.074 : 0),
         half = span / 12;
       X.ribbon(
-        e.tx + Math.cos(a - half) * r,
-        e.ty + Math.sin(a - half) * r,
+        x + Math.cos(a - half) * r,
+        y + Math.sin(a - half) * r,
         h,
-        e.tx + Math.cos(a + half) * r,
-        e.ty + Math.sin(a + half) * r,
+        x + Math.cos(a + half) * r,
+        y + Math.sin(a + half) * r,
         h,
         w * (1 - 0.84 * d * d),
         color,
@@ -74,6 +79,7 @@ export function hitFx(
   contact: boolean,
   own: boolean,
 ): void {
+  if (own || ago >= 11) return;
   const dmg = e.dmg ?? 0,
     big = dmg >= SOLID_HIT || !!e.crit;
   const col = e.crit ? CRIT : sparkColor(!!e.g, e.kind === 'reflected');
@@ -84,7 +90,9 @@ export function hitFx(
   const reach = R * (e.g ? 1.8 : 0.98),
     x = e.tx + dx * reach,
     y = e.ty + dy * reach;
-  if (!own) X.sparkBurst(x, y, h, dx, dy, ago / 11, seed, Math.min(13, 3 + Math.floor(dmg / 3)), col);
+  // 装甲で弾かれたら、接触点で小さい銀の火花が短く散る。盾で受けたときは盾の紫を優先。
+  if (e.ar && !e.g && !e.crit) return X.sparkBurst(x, y, h, dx, dy, ago / 6, seed, 3, SILVER, 0.65);
+  X.sparkBurst(x, y, h, dx, dy, ago / 11, seed, Math.min(13, 3 + Math.floor(dmg / 3)), col);
   // 近接には専用の接触点がある。通常の盾は弧だけを残し、同時に深い当たりが出たときは朱の星も出す。
   if (contact || (e.g && !e.crit)) return;
   const size = Math.min(26, R * 1.2, 9 + dmg * 0.38);

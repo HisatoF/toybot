@@ -299,7 +299,8 @@ export function meleeFx(S: FxScene): number {
         fr = S.rigs[hitOf(e, S.rigs.length)]?.R ?? R,
         cx = e.tx - Math.cos(from) * fr * 0.9,
         cy = e.ty - Math.sin(from) * fr * 0.9,
-        hit = !!e.hit,
+        // 装甲で弾かれたら刃の軌跡だけを残し、接触は fx-impact の火花に任せる。
+        hit = !!e.hit && !e.ar,
         k1 = Math.max(0, 1 - ago / 10);
       if (fxMotion.calm) {
         if (hit) X.star(cx, cy, h, R * 0.72, ago / 8, seed, e.crit ? CRIT : e.g ? READ : DRILL);
