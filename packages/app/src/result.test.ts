@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getLang, setLang, t } from './i18n';
-import { resultActions, resultRows, type SideStats } from './result';
+import { renderResult, resultActions, resultRows, type ResultInfo, type SideStats } from './result';
 import { findings } from './result-tuning';
 import type { ReviewView } from './review';
 
@@ -126,4 +126,86 @@ describe('左右の成績の比較', () => {
       expect(row.right.share).toBe(0);
     }
   });
+});
+
+describe('結果の内訳とガレージの選択肢', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function display(changes: Partial<ResultInfo> = {}) {
+    class Node {
+      className = '';
+      children: Node[] = [];
+      open?: boolean;
+      onclick?: () => void;
+      dataset = {};
+      style = { setProperty() {} };
+      classList = { add() {} };
+      setAttribute() {}
+      append(...items: Node[]) {
+        this.children.push(...items);
+      }
+      replaceChildren(...items: Node[]) {
+        this.children = items;
+      }
+      createTHead() {
+        return this;
+      }
+      createTBody() {
+        return this;
+      }
+      insertRow() {
+        return this;
+      }
+    }
+    const nodes: Node[] = [];
+    vi.stubGlobal('document', {
+      createElement() {
+        const el = new Node();
+        nodes.push(el);
+        return el;
+      },
+    });
+    const stats = { dealt: 10, hits: 1, shots: 2, chain: 1, reads: 0 };
+    const edit = vi.fn();
+    renderResult(
+      new Node() as unknown as HTMLElement,
+      {
+        mine: true,
+        win: 0,
+        ko: false,
+        names: ['A', 'B'],
+        stats: [stats, stats],
+        edit,
+        review: {
+          hurt: [{ name: 'A', share: 1 }],
+          stop: [{ kind: 'miss', name: 'B', share: 0.5 }],
+          chips: [{ role: '移動', key: 'mv', n: 2, text: 'C', share: 0 }],
+        },
+        ...changes,
+      },
+      vi.fn(),
+      vi.fn(),
+    );
+    return { edit, find: (cls: string) => nodes.find((el) => el.className === cls) };
+  }
+
+  it.each([0, 1, -1] as const)('勝敗 %i でも、内訳は閉じた状態で、グラフの後から編集先を選べる', (win) => {
+    const { edit, find } = display({ win });
+    const details = find('rview')!;
+    expect(details.open).toBe(false);
+    const notes = find('rtune')!;
+    expect(details.children.slice(-2)).toEqual([find('rvcols'), notes]);
+    expect(edit).not.toHaveBeenCalled();
+    for (const link of notes.children) link.onclick?.();
+    expect(edit.mock.calls).toEqual([[{ tab: 'chassis' }], [{ tab: 'arms' }], [{ tab: 'chips', role: 'mv', n: 2 }]]);
+  });
+
+  it.each([{ mine: false }, { team: true }, { back: '大会へ' }])(
+    'ガレージ直行のない対戦では編集先を出さない %o',
+    (changes) => {
+      expect(display(changes).find('rtune')).toBeUndefined();
+    },
+  );
 });

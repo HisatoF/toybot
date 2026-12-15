@@ -61,7 +61,11 @@
 #bar #playBtn[data-action='again']::before {
   clip-path: polygon(0 0, 28% 0, 28% 50%, 100% 0, 100% 100%, 28% 50%, 28% 100%, 0 100%);
 }
-#bar #speedBtn.fast {
+#bar #speedBtn {
+  min-width: 74px;
+}
+#bar #speedBtn.fast,
+#bar #speedBtn.slow {
   color: var(--ink);
   background: var(--button-face), var(--a);
 }

@@ -1,0 +1,64 @@
+.rtrial {
+  margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 4px solid var(--a-fg);
+  border-radius: var(--r-md);
+  background: var(--surface-sunk);
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+.rtrial-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+  align-items: center;
+  font-weight: 800;
+}
+.rtrial-stats small {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.rtrial-stats .better {
+  color: var(--good-fg);
+}
+.rtrial-stats .worse {
+  color: var(--worse-fg);
+}
+.rtrial summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--a-fg);
+  padding-block: var(--sp-2);
+}
+.rtrial summary small {
+  margin-inline-start: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.rtrial-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--control-h);
+  font: inherit;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--fill-3);
+  text-align: left;
+  padding: var(--sp-1) var(--sp-3);
+}
+button.rtrial-chip {
+  cursor: pointer;
+  color: var(--fg);
+}
+button.rtrial-chip:is(:hover, :focus-visible) {
+  background: var(--fill-2);
+  color: var(--a-fg);
+}
+.rtrial-chip b {
+  white-space: nowrap;
+}

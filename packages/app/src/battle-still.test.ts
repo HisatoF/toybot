@@ -3,11 +3,14 @@ import { NPCS } from '@toybot/data';
 import { FPS, specialFxOf } from '@toybot/render';
 import { sound } from './audio/player';
 import { BattleScreen } from './battle';
+import { renderResult } from './result';
+import { nextRate } from './hud-playback';
 import { Hud } from './hud';
 
 vi.mock('@toybot/render');
 vi.mock('./hud');
-vi.mock('./audio/player', () => ({ sound: { play() {}, music() {}, duck() {}, ambience() {} } }));
+vi.mock('./result', () => ({ renderResult: vi.fn(() => ({ focus() {} })) }));
+vi.mock('./audio/player', () => ({ sound: { play() {}, music() {}, duck() {}, ambience() {}, preload() {} } }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -38,6 +41,7 @@ function trial() {
     }),
   );
   vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('HTMLElement', class {});
   vi.stubGlobal('HTMLInputElement', class {});
 
   const screen = new BattleScreen(1, () => {});
@@ -111,4 +115,27 @@ it('ロケットスタートは初回と再生の最初に一度ずつ鳴り、V
   screen.tick(1 / 15);
   tick();
   expect(count()).toBe(2);
+});
+
+it('結果から試合全体を見直すと先頭から再生し、決着後も二重に精算しない', () => {
+  const { screen, key, tick, draw } = trial();
+  const onResult = vi.fn(() => undefined);
+  vi.mocked(renderResult).mockClear();
+  screen.start({ a: NPCS[0], b: NPCS[1], stage: 'open', seed: 7, onResult });
+  key('Space');
+  screen.tick(100);
+  screen.tick(2);
+  const replay = vi.mocked(renderResult).mock.lastCall![3];
+  replay();
+  tick();
+  expect(draw.mock.lastCall![0]).toBeCloseTo(FPS / 60);
+  screen.tick(100);
+  screen.tick(2);
+  expect(renderResult).toHaveBeenCalledTimes(2);
+  expect(onResult).toHaveBeenCalledOnce();
+});
+
+it('再生の半速から1回で1/4速、手動中は通常の3段階に限る', () => {
+  expect([1, 2, 4, 0.5, 0.25].map((n) => nextRate(n))).toEqual([2, 4, 0.5, 0.25, 1]);
+  expect([1, 2, 4].map((n) => nextRate(n, true))).toEqual([2, 4, 1]);
 });

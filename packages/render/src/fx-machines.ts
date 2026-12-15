@@ -265,7 +265,7 @@ export function finaleFx(S: FxScene): number {
   if (!team && S.snaps[loser].hp <= 0) shake = koBurst(S, loser, S.post);
 
   // 歯車が飛び出し、場外では机に落ちた所を見せてから、左右で少しずらして色紙を打ち上げる。
-  const t = S.post - 0.56;
+  const t = S.post - CONFETTI_AT;
   if (fxMotion.calm || t < 0 || t >= PAPER_LIFE + PAPER_GAP) return shake;
   const X = S.fx,
     side = SIDE[S.win],
@@ -341,7 +341,7 @@ function koBurst(S: FxScene, k: number, t: number): number {
   }
 
   const chipAge = (t - 0.04) / 1.6,
-    partTime = t - 0.11;
+    partTime = t - KO_PARTS_AT;
   if (chipAge >= 0 && chipAge < 1) X.debris(x, y, R, chipAge, 4242 + k, 14, paintsOf(S.builds[k]), R * 0.25, 0.85);
   if (partTime >= 0 && partTime < 3.8) X.parts(x, y, R, partTime, 3.8, 808 + k, 10, R * 0.3, 0.95);
   // 残った機体を隠さないよう、煙は短く立ちのぼって消える。
@@ -353,3 +353,7 @@ function koBurst(S: FxScene, k: number, t: number): number {
     }
   return Math.max(0, 1 - t / 0.46) ** 2 * 0.68;
 }
+
+/** 決着からパーツが散るまでと、紙吹雪が出るまでの秒数。効果音と共有する。 */
+export const KO_PARTS_AT = 0.11;
+export const CONFETTI_AT = 0.56;

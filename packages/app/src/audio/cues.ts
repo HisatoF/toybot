@@ -33,6 +33,8 @@ export interface CueEvent {
   out?: boolean;
   /** 壊れる障害物が壊れた（障害物の番号。ADR-181） */
   brk?: number;
+  /** 機体に当たらず、壁か障害物で止まった弾。跳弾、爆発、射程切れとは別。 */
+  blockedAt?: 'obstacle' | 'wall';
   bounceAt?: boolean;
   g?: boolean;
   /** 装甲で 3 割以上弾かれた命中 */
@@ -54,6 +56,7 @@ export interface Cue {
   key: SoundKey;
   gain: number;
   pan: number;
+  rate?: number;
 }
 
 /** 大事な順（前ほど優先して鳴らす） */
@@ -73,6 +76,7 @@ const ORDER: SoundKey[] = [
   'ricochet',
   'flank',
   'scatter',
+  'intercept',
   'charge',
   'dodge',
   'dash',
@@ -95,12 +99,19 @@ const ORDER: SoundKey[] = [
   'fire',
   'bounce',
   'cheer',
+  'bump',
+  'tap',
+  'wheels',
+  'tracks',
+  'hover',
 ];
 
 const IMPACTS = new Set<SoundKey>(['hitHuge', 'hitBig', 'hit']);
 const ACCENTS = new Set<SoundKey>(['crit', 'pin', 'ricochet', 'flank']);
+/** 小さな接触と走行は、ほかの音の隙間で一つだけ。 */
+const BACKGROUND = new Set<SoundKey>(['bump', 'tap', 'wheels', 'tracks', 'hover']);
 
-/** 守りの装置が弾を消したときの爆発（音は「受けた」に寄せる） */
+/** 守りの装置が弾を消したときの合図。 */
 const GUARD_KINDS = new Set(['absorb', 'chaff', 'decoy', 'reflect']);
 
 /** 弾の形（parts.json の sh.shape）ごとの撃つ音。ここにない形は軽い銃の音 */
@@ -151,12 +162,13 @@ export function cuesOf(e: CueEvent, fire?: FireSound): Array<[SoundKey, number]>
   else if (e.special && !e.quiet) out.push([CHIP_SOUND[specialFxOf(e.special)], e.sub ? 0.6 : 1]);
   else if (e.boom) {
     const r = e.rad ?? 0;
-    if (e.kind && GUARD_KINDS.has(e.kind)) out.push(['guard', 1]);
+    if (e.kind && GUARD_KINDS.has(e.kind)) out.push(['intercept', 1]);
     else if (e.kind === 'spring') out.push(['boing', 1]);
     else if (e.kind === 'quake' || r >= 24) out.push(['boomBig', clamp01(0.75 + r / 100)]);
     else out.push(['boom', clamp01(0.6 + r / 40)]);
   } else if (e.hit) {
-    const weight = impactOf(e);
+    // 盾で防ぎきったときは残った傷が 0 でも成功。無傷の爆心・装甲とは分ける。
+    const weight = e.g ? 'guard' : impactOf(e);
     if (weight === 'none') return out;
     const d = e.dmg ?? 0;
     // 装甲で弾かれた数字に合わせ、打音の段は保って一歩引く。盾で受けた音が優先。
@@ -172,6 +184,7 @@ export function cuesOf(e: CueEvent, fire?: FireSound): Array<[SoundKey, number]>
   } else if (e.beam) out.push(['beam', 1]);
   else if (e.fire) out.push(fire && e.from !== undefined ? fire(e.from, e.kind ?? 'main') : ['fire', 1]);
   else if (e.bounceAt) out.push(['bounce', 1]);
+  else if (e.blockedAt) out.push(['tap', e.blockedAt === 'wall' ? 0.65 : 1]);
   return out;
 }
 
@@ -187,7 +200,7 @@ export function pickCues(
   states: readonly Cue[] = [],
 ): Cue[] {
   const got = new Map<SoundKey, Cue>();
-  for (const cue of states) if (!got.has(cue.key)) got.set(cue.key, cue);
+  for (const cue of states) if (cue.gain > (got.get(cue.key)?.gain ?? -1)) got.set(cue.key, cue);
   for (const e of events)
     for (const [key, gain] of cuesOf(e, fire)) {
       const was = got.get(key);
@@ -202,6 +215,8 @@ export function pickCues(
     if (mix.length >= max) break;
     const cue = got.get(key);
     if (!cue) continue;
+    if (mix.length && BACKGROUND.has(key)) continue;
+    if (key === 'intercept' && (got.has('guard') || got.has('read'))) continue;
     let gain = cue.gain;
     if (IMPACTS.has(key)) {
       if (struck) continue;

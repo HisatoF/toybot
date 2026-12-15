@@ -6,6 +6,11 @@ import { t } from './i18n';
 
 type PlayAction = 'hudSkip' | 'play' | 'pause' | 'again';
 
+const rates = [1, 2, 4, 0.5, 0.25];
+export function nextRate(current: number, live = false): number {
+  return rates[(rates.indexOf(current) + 1) % (live ? 3 : rates.length)];
+}
+
 export function playAction(intro: boolean, ended: boolean, playing: boolean): PlayAction {
   return intro ? 'hudSkip' : ended ? 'again' : playing ? 'pause' : 'play';
 }
@@ -25,6 +30,7 @@ export class PlaybackBar {
   private forward = document.createElement('button');
 
   private drove = false;
+  private live = false;
   private duration = 0;
   constructor(
     private actions: {
@@ -71,11 +77,13 @@ export class PlaybackBar {
     const label = speed + '×';
     this.speed.textContent = label;
     this.speed.setAttribute('aria-label', t('speed') + ' ' + label);
-    this.speed.title = t('speed') + ' · 1× / 2× / 4×';
+    this.speed.title = t('speed') + ' · ' + rates.slice(0, this.live ? 3 : rates.length).join('× / ') + '×';
     this.speed.classList.toggle('fast', speed > 1);
+    this.speed.classList.toggle('slow', speed < 1);
   }
 
-  labels(action: PlayAction, speed: number, next: string): void {
+  labels(action: PlayAction, speed: number, next: string, live = false): void {
+    this.live = live;
     this.play.textContent = t(action);
     this.play.dataset.action = action;
     this.play.title = t(action) + ' · Space';

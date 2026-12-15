@@ -11,6 +11,11 @@ function playback(events: BattleEvent[], team = false, ko = false) {
 }
 
 describe('再生の間（ADR-175・251）', () => {
+  it.each([0.25, 0.5])('選択した %s 倍速では大きな被弾の停止やスローを重ねない', (rate) => {
+    const p = playback([hit(3, 60)]);
+    expect(p.advance(0, 1, rate, false)).toBeCloseTo(30 * rate);
+    expect(p.advance(0, 1, rate, true)).toBeCloseTo(30 * rate);
+  });
   it('読み勝ちの瞬間を止め、少しのあいだ遅く流し、元の速さに滑らかに戻す', () => {
     const p = playback([{ f: 3, from: 0, read: true }]);
     const held = p.advance(0, 0.16, 1, false);

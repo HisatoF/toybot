@@ -82,7 +82,8 @@ export class PlaybackPace {
   advance(pos: number, dt: number, speed: number, reduced: boolean): number {
     const end = this.duration.length - 1;
     if (end <= 0) return 0;
-    if (speed > 1 || reduced) {
+    // 手で選んだスローには演出のスローやヒットストップを重ねない。
+    if (speed !== 1 || reduced) {
       this.reset();
       return Math.min(end, pos + dt * FPS * speed);
     }

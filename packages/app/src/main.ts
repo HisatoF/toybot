@@ -13,8 +13,8 @@ import { ScreenFlow, MenuFocus } from './screen-flow';
 import { newCount, showcase } from './shop-screen';
 import { getLang, itemName, lootLabel, platformLang, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
-import { pick, randomSeed, watchSetup } from './watch-build';
-import { soloMatch, type Kind, type Rival } from './solo-match';
+import { pick, watchSetup } from './watch-build';
+import { soloMatch, soloSettings, type Kind, type Rival } from './solo-match';
 import { keepMachine, MachineMenu } from './machine-menu';
 import {
   buy,
@@ -213,7 +213,7 @@ const battle = new BattleScreen(
   (target) => {
     if (watching || watchFromMenu) watchMatch(false);
     else {
-      if (backTo === 'garage' && battle.rec) garage.afterMatch(battle.rec.input, target);
+      if (backTo === 'garage' && battle.rec) garage.afterMatch(battle.rec.input, target, battle.trial);
       show(backTo);
       if (backTo === 'garage') garage.focusEditor(target);
     }
@@ -245,19 +245,20 @@ function startFight(me: Build, kind: Kind, previous?: Rival): void {
   lastKind = k;
   if (screen !== 'garage') garage.go('garage');
   backTo = 'garage';
-  // 練習試合は試合券を使わない（賞金も進みも変わらない）。
+  // 練習は試合券を使わない。比較試運転は案内の試合数にも含めない。
   const ticket = k !== 'practice' && online?.ready ? online.take() : null;
+  const options = soloSettings(k, previous, ticket, !!online?.ready);
   battle.start({
     a: me,
     rematch,
     b,
     stage,
-    seed: ticket?.seed ?? randomSeed(),
+    ...options,
     mine: true,
     mood: progress.league,
     // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
     music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], garageNext().beaten),
-    onResult: (win, rec, run) => onResult(win, k, ticket, rec, run),
+    onResult: (win, rec, run) => (options.compare ? t('practiceNote') : onResult(win, k, ticket, rec, run)),
   });
   show('battle');
 }

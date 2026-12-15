@@ -14,6 +14,7 @@ import { closeChipPicker, condShelf, renderChips, showTactics } from './chips';
 import { spotChip, takeSpotTab } from './tactics-memo';
 import type { EditTarget } from './result-tuning';
 import type { Kind, Rival } from './solo-match';
+import type { Trial } from './trial';
 import { isSeen } from './list-prefs';
 import { leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
 import { renderHead, navIcon, type Dest } from './nav';
@@ -55,6 +56,7 @@ export class GarageScreen {
   private next: NextMatch;
   private moneyEl = document.getElementById('gmoney')!;
   private previous?: Rival;
+  private trial?: Trial;
   private lastMatch = h('div', 'glast');
   private rehearse = h('button', 'grehearse');
   /** 車体・武装の一覧（picker.ts） */
@@ -217,6 +219,7 @@ export class GarageScreen {
   /** ガレージ・店の画面を出るとき（店なら並んでいた品を見たことにする） */
   leave(): void {
     this.previous = undefined;
+    this.trial = undefined;
     if (this.dest === 'shop') leaveShop(this.shop);
     this.picker.closeDetail();
     this.scoutOpen = false;
@@ -224,8 +227,9 @@ export class GarageScreen {
   }
 
   /** 結果からの移動中だけ、直前の相手と場所を練習用に残す。 */
-  afterMatch({ b, stage }: Rival, target?: EditTarget): void {
+  afterMatch({ b, stage }: Rival, target?: EditTarget, trial?: Trial): void {
     this.previous = { b, stage };
+    this.trial = trial;
     this.enter('garage', target?.tab);
     if (target?.tab === 'chips') spotChip(target.role, target.n);
     if (target?.tab === 'arms') this.picker.slot = 'main';
@@ -405,6 +409,16 @@ export class GarageScreen {
     this.rehearse.setAttribute('aria-label', `${t('rvPractice')} · ${name} · ${stage}`);
     this.rehearse.disabled = !valid;
     this.lastMatch.replaceChildren(label, this.rehearse);
+    if (this.trial) {
+      const button = h('button', 'gtrial', t('trialRun'), this.lastMatch);
+      button.disabled = !valid;
+      button.title = t('trialHint');
+      button.setAttribute('aria-label', `${t('trialRun')} · ${name} · ${stage} · ${t('trialHint')}`);
+      button.onclick = () => {
+        if (this.trial && stats(GAME_DATA, this.build).valid)
+          this.onFight(this.build, 'practice', { ...last, compare: this.trial });
+      };
+    }
   }
 
   /** リーグのどこにいて、次は誰か。次の一手は大きなボタン1つ（ADR-102） */

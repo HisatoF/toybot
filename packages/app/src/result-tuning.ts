@@ -48,12 +48,11 @@ export function tuningNotes(v: ReviewView, edit: (target: EditTarget) => void) {
   for (const fact of facts) {
     const btn = h('button', 'rtune-link', '', aside);
     btn.type = 'button';
-    const copy = h('span', '', '', btn);
-    h('small', '', fact.caption, copy);
-    h('b', '', fact.text, copy);
     const tab = h('span', 'rtune-tab', '', btn);
     tab.innerHTML = tabIcon(fact.target.tab);
     tab.append(t(TAB_LABEL[fact.target.tab]));
+    h('small', '', fact.caption, btn);
+    h('b', '', fact.text, btn);
     btn.onclick = () => edit(fact.target);
   }
   return aside;

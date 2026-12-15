@@ -2,13 +2,25 @@
 import type { Build, StageKey } from '@toybot/types';
 import { LEAGUES, NPCS } from '@toybot/data';
 import type { NextMatch } from './menu-panels';
-import { npc, pick, randomStage } from './watch-build';
+import { npc, pick, randomSeed, randomStage } from './watch-build';
+import type { Trial } from './trial';
 
 export type Kind = 'league' | 'free' | 'practice';
-/** 練習に持ち越すのは相手と場所だけ。自機・試合券・勝敗は含めない。 */
+/** 普通の練習には相手と場所だけ、比較試運転には前回の集計も渡す。 */
 export interface Rival {
   b: Build;
   stage: StageKey;
+  compare?: Trial;
+}
+
+/** 練習は常にローカル。比較を選んだときだけシードもそろえる。 */
+export function soloSettings(kind: Kind, last: Rival | undefined, ticket: { seed: number } | null, online: boolean) {
+  const compare = kind === 'practice' ? last?.compare : undefined;
+  return {
+    compare,
+    canCompare: kind === 'practice' || (!online && !ticket),
+    seed: ticket?.seed ?? compare?.seed ?? randomSeed(),
+  };
 }
 
 export function soloMatch(kind: Kind, league: number, next: NextMatch, previous?: Rival) {
