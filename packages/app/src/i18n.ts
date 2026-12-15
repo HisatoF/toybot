@@ -277,10 +277,10 @@ const UI = {
     en: 'Fighting on your tactics. Watch the arrows at its feet and the post-match review to see the plan work.',
   },
   liveOn: { ja: '自分で動かしています（手を離すと作戦どおり）', en: 'You are driving (let go for tactics)' },
-  setIntent: { ja: '動きの向きの矢印', en: 'Movement arrows' },
+  setIntent: { ja: '足元の移動マーク', en: 'Movement markers' },
   setIntentNote: {
-    ja: '足元に、詰める・保つ・回り込む・離れるを出す',
-    en: 'Shows approach, hold, circle or back off under each machine',
+    ja: '二重の矢印は接近・離脱、一重は回り込み、線付きは隠れる、平行線は射程維持',
+    en: 'Double arrows close in or back off, single arrows circle, a bar ahead means cover, parallel bars mean hold range',
   },
   setAimGuide: { ja: '主武器の向き（開発用）', en: 'Main weapon aim (dev)' },
   setAimGuideNote: {
