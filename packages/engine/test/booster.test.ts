@@ -44,6 +44,30 @@ describe('ブースターの回避ダッシュ（ADR-261）', () => {
     expect(Math.cos(me.head!)).toBeCloseTo(0, 6);
   });
 
+  it('回避を終えた次の判断では、離れていれば回り込み、まだ近ければ離脱を続ける', () => {
+    for (const near of [false, true]) {
+      const { battle, me } = setup();
+      do stepBattle(battle);
+      while (me.dodgeT > 0);
+      expect(me.act.mv).toBe('retreat');
+      if (near) Object.assign(battle.ctx.M[1], { x: me.x + 90, y: me.y });
+      stepBattle(battle);
+      expect(me.nearOn).toBe(near);
+      expect(me.act.mv).toBe(near ? 'retreat' : 'strafe');
+      expect(me.fired.mv[0]).toBe(1);
+    }
+  });
+
+  it('回避直後も手動の向きを優先し、手を離したら現在の間合いで作戦に戻る', () => {
+    const { battle, me } = setup();
+    do stepBattle(battle);
+    while (me.dodgeT > 0);
+    stepBattle(battle, [[0, 0]]);
+    expect(me.act.mv).toBe('hold');
+    stepBattle(battle);
+    expect(me.act.mv).toBe('strafe');
+  });
+
   it('手動では左右・斜め・真後ろの入力方向に旋回し、逆方向へ飛び出さない', () => {
     for (const hand of [
       [0, -1],

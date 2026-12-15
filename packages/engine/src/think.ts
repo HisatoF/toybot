@@ -14,6 +14,7 @@ import { drive, type DriveMode } from './drive';
 import { facingOK, partArc, subAng } from './facing';
 import { alongBody } from './weapons';
 import { escapeWall, handAct, moveDir, steer } from './steer';
+import { escapeBlocked } from './escape';
 import { techMove, techOn, techTick, techTrigger } from './tech';
 import type { PaceRule } from '@toybot/types';
 import type { Machine } from './state';
@@ -271,6 +272,8 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     vy = me.dy;
     sp = me.s.spd * 3;
     me.dodgeT -= dt;
+    // ブースターで間合いが大きく変わる。次の判断で回避前の移動を強制せず、今の距離で選び直す。
+    if (mode === 'dodge' && me.dodgeT <= 0) me.mvT = MO.steady?.mvHold;
   } else if (me.lungeT > 0) {
     mode = 'dash';
     vx = ux;
@@ -294,12 +297,17 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     // 盾は車体の前に付いている（ADR-229）: 構えている間は、車体を相手へ向けたまま動く（後ろへ動くならバックの速さ）
     if (ctx.body && me.guard) mode = 'brace';
     [vx, vy] = hand ? [hand[0], hand[1]] : moveDir(ctx, me, en, d, ux, uy);
+    if (!hand && mode === 'go' && me.windT <= 0) {
+      const exit = escapeBlocked(ctx, me, en, d, vx, vy);
+      if (exit) [vx, vy] = exit;
+    }
     // 燃える地面（ADR-208）: 作戦で動くマシンは、敵の火を避けて通り、中にいたら出る
     // 浮いているホバーには火が効かないので避けない（ADR-229）
     if (!hand && ctx.fires.length && !(ctx.body && me.s.p.legs.hover)) [vx, vy] = avoidFire(ctx, me, en, vx, vy);
     // 時間差の爆弾（ADR-235）: 敵の爆弾の輪の中にいたら外へ出る
     if (!hand && ctx.bombs.length) [vx, vy] = avoidBlast(ctx, me, vx, vy);
   }
+  if (hand || tm || mode !== 'go' || me.windT > 0) me.escape = undefined;
   // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
   [vx, vy] = escapeWall(me, hand ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
   const n = Math.hypot(vx, vy);

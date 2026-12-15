@@ -104,8 +104,8 @@ export interface ArmTrack {
 export const BITE: Record<ArmMove, number> = { hammer: 0.3, pile: 0.6, upper: 0.3 };
 /** 地面にいる相手に外れたとき、武器の先が相手の体の縁の手前で止まる量 */
 const SHORT = 0.2;
-/** くいうちバンカー: 砲身を下げる限り */
-const P_DIP = -0.32;
+/** L と S が密着しても高さを合わせられるよう、くいうちバンカーの模型は最大 30 度まで下げる。 */
+const P_DIP = -Math.PI / 6;
 /** うちあげアーム: 爪を下げる高さ */
 export const LOW = 0.22;
 /**

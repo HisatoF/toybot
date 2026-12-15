@@ -14,7 +14,7 @@ const REPLAN = 6;
 const LOOK = 40;
 
 /** 体の通り道をふさぐ物: 障害物のうち、押してどかせる物（消しゴムなど）を除いた物。壊れる物は壊れるまで壁（壊れると obs から消える） */
-function walls(ctx: World): Obstacle[] {
+export function walls(ctx: World): Obstacle[] {
   return ctx.loose.length ? ctx.obs.filter((o) => !ctx.loose.some((L) => L.o === o)) : ctx.obs;
 }
 
