@@ -13,8 +13,3 @@ it('結果表示時は A で選択したボタンを押せる。試合中の再�
   ]);
   expect(battlePadHints(false)).toContainEqual(['a', 'padPlay']);
 });
-
-it('見どころでは直接観戦中でもBで結果へ戻り、Aで作戦を選べる', () => {
-  expect(battlePadHints(false, true, true)).toContainEqual(['b', 'rpBack']);
-  expect(battlePadHints(false, false, true)).toContainEqual(['a', 'padOk']);
-});

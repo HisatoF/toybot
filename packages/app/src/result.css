@@ -1,6 +1,5 @@
 @import './battle-intro.css';
 @import './result-tuning.css';
-@import './replay-panel.css';
 
 /* 結果と重複する表示だけを隠す。下のシーク位置は変えず、巻き戻したら元に戻す。 */
 #stage:has(> #banner.result:not([hidden])) > :is(#hud, #pops),
@@ -33,10 +32,7 @@
   animation: cardIn var(--dur-slow) var(--ease-out) both;
 }
 .rcard:has(.rview) {
-  width: min(776px, 100%);
-}
-.rcard:has(.rtune) {
-  width: min(970px, 100%);
+  width: min(864px, 100%);
 }
 @keyframes cardIn {
   from {
@@ -299,6 +295,17 @@
   padding-top: var(--sp-2);
   text-align: left;
 }
+/* 内訳へ移ったら、直前の賞金や案内が途中で切れて上端に残らないようにする。 */
+.rcard:has(.rview[open]) {
+  height: min(100%, 760px);
+}
+.rbody:has(.rview[open]) {
+  flex: 1;
+}
+.rview[open] {
+  margin-top: var(--sp-3);
+  min-height: 100%;
+}
 .rview summary {
   cursor: pointer;
   min-height: var(--control-h);
@@ -311,7 +318,7 @@
   font-size: var(--fs-base);
   font-weight: 900;
 }
-.rview summary:hover {
+.rview summary:is(:hover, :focus-visible) {
   background: var(--fill-3);
 }
 .rview summary::after {
@@ -331,19 +338,19 @@
   color: var(--muted);
   font-size: var(--fs-sm);
 }
-.rview[open] .rvbrief {
+.rview[open] .rvbrief,
+.rview:not([open]) .rvedit {
   display: none;
 }
 /* 振り返りの左右は同じ行高・同じ間隔。数の少ない方を引き伸ばさない（ADR-194）。 */
 .rvcols {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.45fr);
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.3fr);
   gap: var(--sp-4);
   margin-top: var(--sp-2);
   align-items: start;
 }
-.rvcol,
-.rvstop {
+.rvcol {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-1) var(--sp-2);
@@ -352,8 +359,7 @@
 .rvcol.rvuse {
   grid-template-columns: auto minmax(0, 1fr);
 }
-.rvcol > b,
-.rvstop > b {
+.rvcol > b {
   grid-column: 1/-1;
   font-size: var(--fs-sm);
   line-height: var(--line-text);
@@ -405,8 +411,7 @@
   color: var(--b-fg);
 }
 .rvstop {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: var(--sp-3);
+  margin-top: var(--sp-2);
 }
 .rvrow.stop:not(.s-hit) {
   --bar-color: var(--muted);
@@ -443,7 +448,7 @@ button.rvrow.go:active {
   box-shadow: 0 1px 0 var(--block);
 }
 
-/* ADR-147。上段は同じ幅で分け、最下段には主ボタンを1つだけ。 */
+/* 内訳のある試合は操作が3つなら横並びにして、グラフを読む高さを残す。 */
 .rbtns {
   flex: none;
   display: flex;
@@ -489,4 +494,8 @@ button.rvrow.go:active {
 }
 .rcard :focus-visible {
   outline-color: var(--ring-focus);
+}
+
+.rcard:has(.rview, .rtrial) .rbtns:has(> :nth-child(3):last-child) .primary {
+  flex: 1.2 1 0;
 }

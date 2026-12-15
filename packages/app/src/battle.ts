@@ -18,18 +18,16 @@ import { HandInput } from './hand-input';
 import { LiveBattle, recordOf } from './live-battle';
 import { Hud } from './hud';
 import { PlaybackBar, nextRate, playAction } from './hud-playback';
-import type { ReplayMoment } from './replay-moments';
 import { getLang, t, type Lang, type UiKey } from './i18n';
 import { renderResult, type SideStats } from './result';
 import type { EditTarget } from './result-tuning';
 import { reviewForMatch, reviewView, type Review } from './review';
 import type { Replay } from './online/predict-api';
 import { motionReduced, settings } from './settings';
-import { guidePlayedCount, manualUnlocked } from './guide';
+import { manualUnlocked } from './guide';
 import { BattleAudio } from './audio/battle-audio';
 import { sound } from './audio/player';
 import { BattleLight } from './battle-light';
-import { ReplayPanel } from './replay-panel';
 import type { CoachView } from './coach';
 import { $ } from './dom';
 import type { FrameProfile } from './frame-profile';
@@ -55,7 +53,6 @@ export class BattleScreen {
   private still = false;
   private run = 0;
   private speed = 1;
-  private readonly panel = new ReplayPanel();
   private note: string | undefined;
   private ko = false;
   private audio = new BattleAudio();
@@ -84,8 +81,6 @@ export class BattleScreen {
   private hand = new HandInput($('stage'));
   private setup: MatchSetup | null = null;
   private shown: Match | null = null;
-  /** 自分の初試合か（結果の振り返りをコーチがあっても開く、ADR-210） */
-  private firstMatch = false;
 
   /** onNext: 「次へ」で押されたとき（観戦なら別の試合、自分の試合ならガレージへ）。onAgain: 自分の試合の後の「次の試合」 */
   constructor(
@@ -116,7 +111,6 @@ export class BattleScreen {
 
   /** 試合の画面を出る。手で動かす試合の途中なら、残りを作戦どおりに計算して結果にしてから出る */
   private leave(): void {
-    if (this.panel.active) return this.returnToResult();
     if (this.live) this.endLive();
     this.onNext();
   }
@@ -131,7 +125,6 @@ export class BattleScreen {
 
   private togglePlay(): void {
     if (this.intro > 0) return this.skipIntro();
-    if (this.panel.active && this.ended) return this.panel.replay();
     if (this.ended) return this.replay();
     this.playing = !this.playing;
     this.playbackLabels();
@@ -153,39 +146,15 @@ export class BattleScreen {
   /** 再生位置を動かす（止めて見る）。最後まで動かしたら決着の絵と結果を出す */
   private jump(frame: number): void {
     if (this.live) return;
-    this.panel.seek();
     this.skipIntro();
     this.pos = Math.max(0, Math.min(this.view.frameCount - 1, frame));
     this.heard = Math.floor(this.pos);
     this.heardPost = this.ended ? Infinity : -1;
     this.pace.reset();
-    this.post = this.ended && !this.panel.active ? RESULT_AT + 0.5 : 0;
+    this.post = this.ended ? RESULT_AT + 0.5 : 0;
     this.playing = false;
     if (!this.ended) this.hideResult();
     this.playbackLabels();
-  }
-
-  private highlight(item: ReplayMoment): void {
-    const edit = this.mine && !this.replaying && !this.setup?.backLabel && !this.rec?.input.mates;
-    this.hideResult();
-    this.pos = this.panel.open(item, this.speed, () => this.highlight(item), edit ? this.onNext : undefined);
-    this.resize();
-    this.speed = 0.5;
-    this.playing = true;
-    this.heardPost = -1;
-    this.heard = this.pos - 1;
-    this.post = 0;
-    this.pace.reset();
-    this.playbackLabels();
-  }
-
-  private returnToResult(): void {
-    this.speed = this.panel.close();
-    this.resize();
-    this.jump(this.view.frameCount - 1);
-    this.showResult(false);
-    sound.duck(0.35);
-    this.banner.querySelector<HTMLButtonElement>('.rmoment')?.focus({ preventScroll: true });
   }
 
   private skipIntro(): void {
@@ -200,9 +169,9 @@ export class BattleScreen {
   /** キーボード: スペース=再生/一時停止、←→=1秒戻す/進める、Enter=次へ（結果が出ているとき） */
   key(e: KeyboardEvent): void {
     if (
-      (this.resultShown || this.panel.active) &&
+      this.resultShown &&
       e.target instanceof HTMLElement &&
-      (this.banner.contains(e.target) || e.target.closest('.replay-strip')) &&
+      this.banner.contains(e.target) &&
       e.code !== 'Escape' &&
       e.code !== 'ArrowLeft' &&
       e.code !== 'ArrowRight'
@@ -218,7 +187,6 @@ export class BattleScreen {
     this.replaying = false;
     this.mood = m.mood ?? 0;
     this.setup = m;
-    this.firstMatch = !!m.mine && !m.mates && guidePlayedCount() === 0;
     this.live = !m.compare && m.mine && manualUnlocked() && (m.manual || settings().manual) ? new LiveBattle(m) : null;
     if (!this.live) return this.settle(sim(GAME_DATA, m.a, m.b, m.stage, m.seed, true, undefined, m.mates));
     // 手で動かす試合: 最初のフレームだけの記録で画面を用意する。結果は終わってから受け取る（endLive）
@@ -271,7 +239,6 @@ export class BattleScreen {
     this.backKey = back;
     this.replaying = true;
     this.promo = undefined;
-    this.firstMatch = false;
     this.setup = null;
     this.mood = 0;
     const rec = replayRecord(r);
@@ -281,7 +248,6 @@ export class BattleScreen {
   }
 
   private load(rec: BattleRecord, maxHp: number[], stats: [SideStats, SideStats]): void {
-    if (this.panel.active) this.speed = this.panel.close();
     if (this.speed < 1) this.speed = 1;
     this.run++;
     this.rec = rec;
@@ -325,9 +291,9 @@ export class BattleScreen {
   private playbackLabels(): void {
     this.still = false;
     this.bar.labels(
-      this.panel.active && this.ended ? 'rpRepeat' : playAction(this.intro > 0, this.ended, this.playing),
+      playAction(this.intro > 0, this.ended, this.playing),
       this.speed,
-      this.panel.active ? t('rpBack') : (this.backLabel ?? t(this.mine ? 'back' : 'next')),
+      this.backLabel ?? t(this.mine ? 'back' : 'next'),
       !!this.live,
     );
   }
@@ -356,7 +322,6 @@ export class BattleScreen {
         stage: rec.input.stage,
         seconds: rec.result.t,
         comparison: trialPair(this.setup?.compare, this.trial),
-        moments: this.panel.links(rec, (item) => this.highlight(item)),
         edit: this.replaying ? undefined : this.onNext,
         stats: this.stats,
         note: this.note,
@@ -365,7 +330,6 @@ export class BattleScreen {
         back: this.backLabel,
         rematch: this.setup?.rematch,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
-        reviewOpen: this.firstMatch,
       },
       () => this.onNext(),
       () => this.replay(),
@@ -449,15 +413,8 @@ export class BattleScreen {
       this.pos = this.live.pos;
       if (this.live.over) this.endLive();
     } else if (this.playing) {
-      if (!this.ended || this.panel.active) {
-        this.pos = this.pace.advance(this.pos, dt, this.speed, motionReduced());
-        const stop = this.panel.stopAt(this.pos);
-        if (stop !== undefined || (this.panel.active && this.ended)) {
-          this.pos = stop ?? this.pos;
-          this.playing = false;
-          this.playbackLabels();
-        }
-      } else {
+      if (!this.ended) this.pos = this.pace.advance(this.pos, dt, this.speed, motionReduced());
+      else {
         this.post += dt;
         if (this.post > RESULT_AT + 2.4) {
           this.playing = false;
@@ -481,9 +438,8 @@ export class BattleScreen {
     }
     profile?.hud();
     this.hud.update(this.view, rec.frames!, this.pos, post);
-    this.light.update(this.view, this.pos, this.ko && !this.panel.active, post);
+    this.light.update(this.view, this.pos, this.ko, post);
     if (!this.live) this.bar.update(this.pos, this.view.frameCount - 1);
-    this.panel.update(rec, Math.floor(this.pos));
     this.still = !this.playing;
   }
 }

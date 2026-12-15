@@ -3,15 +3,6 @@
  */
 export const PLAY = {
   // 試合の振り返り（結果の札）
-  rpScenes: { ja: '見どころ', en: 'Highlights' },
-  rpHit: { ja: '大きな被弾', en: 'Big hit' },
-  rpDodge: { ja: '回避', en: 'Dodge' },
-  rpFinish: { ja: '決着', en: 'Finish' },
-  rpBack: { ja: '結果に戻る', en: 'Results' },
-  rpRepeat: { ja: '場面を再生', en: 'Replay clip' },
-  rpPause: { ja: '直前からスローで再生し、注目場面で一時停止', en: 'Watch in slow motion and pause at the highlight' },
-  rpTactics: { ja: 'この瞬間の作戦', en: 'Active tactics' },
-  rpNone: { ja: '選択中の作戦チップなし', en: 'No active tactics' },
   rvTitle: { ja: '振り返り', en: 'Review' },
   rvTune: { ja: 'ガレージで見直す', en: 'Tune in the garage' },
   rvDamageShare: { ja: '受けたダメージの {0}', en: '{0} of damage taken' },

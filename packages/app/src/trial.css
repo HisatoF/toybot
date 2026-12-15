@@ -62,11 +62,3 @@ button.rtrial-chip:is(:hover, :focus-visible) {
 .rtrial-chip b {
   white-space: nowrap;
 }
-
-/* 比較と見どころを続けて読めるよう、比較時は操作を1段にまとめる。 */
-.rcard:has(.rtrial) .rbtns .primary {
-  flex: 1.2 1 0;
-}
-.rtrial + .rmoments {
-  margin-top: var(--sp-2);
-}

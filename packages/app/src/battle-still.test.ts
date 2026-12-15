@@ -23,8 +23,6 @@ function trial() {
       style: { setProperty() {} },
       classList: { remove() {}, toggle() {} },
       dataset: {},
-      querySelector() {},
-      focus() {},
       append() {},
       appendChild() {},
       insertBefore() {},
@@ -119,27 +117,24 @@ it('ロケットスタートは初回と再生の最初に一度ずつ鳴り、V
   expect(count()).toBe(2);
 });
 
-it('見どころは直前から半速で再生して指定コマで止まり、戻っても試合を二重に精算しない', () => {
+it('結果から試合全体を見直すと先頭から再生し、決着後も二重に精算しない', () => {
   const { screen, key, tick, draw } = trial();
   const onResult = vi.fn(() => undefined);
+  vi.mocked(renderResult).mockClear();
   screen.start({ a: NPCS[0], b: NPCS[1], stage: 'open', seed: 7, onResult });
   key('Space');
   screen.tick(100);
   screen.tick(2);
-  const links = vi.mocked(renderResult).mock.lastCall![1].moments!;
-  const event = links.items.at(-1)!;
-  links.play(event);
+  const replay = vi.mocked(renderResult).mock.lastCall![3];
+  replay();
   tick();
-  expect(draw.mock.lastCall![0]).toBeCloseTo(Math.max(0, event.frame - Math.round(1.4 * FPS)) + FPS / 120);
-  screen.tick(5);
-  expect(draw.mock.lastCall![0]).toBe(event.frame);
-  draw.mockClear();
-  tick();
-  expect(draw).not.toHaveBeenCalled();
-  key('Escape');
+  expect(draw.mock.lastCall![0]).toBeCloseTo(FPS / 60);
+  screen.tick(100);
+  screen.tick(2);
   expect(renderResult).toHaveBeenCalledTimes(2);
   expect(onResult).toHaveBeenCalledOnce();
 });
+
 it('再生の半速から1回で1/4速、手動中は通常の3段階に限る', () => {
   expect([1, 2, 4, 0.5, 0.25].map((n) => nextRate(n))).toEqual([2, 4, 0.5, 0.25, 1]);
   expect([1, 2, 4].map((n) => nextRate(n, true))).toEqual([2, 4, 1]);

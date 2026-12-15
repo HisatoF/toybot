@@ -2,7 +2,7 @@
  * 試合の結果カード: 勝ち負け・決まり方・2台の成績・賞金と進み、次の一手（ADR-102 の 5: 大きなボタン1つ）。
  * 成績は「読み合い」を振り返る材料（読み勝ち・最大連続HIT・命中率）を並べ、組み直しのきっかけにする。
  */
-import type { Build, Role, StopTally, Winner } from '@toybot/types';
+import type { Build, StopTally, Winner } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { stageName, t } from './i18n';
 import { percent, type ReviewView } from './review';
@@ -12,7 +12,6 @@ import { tuningNotes, type EditTarget } from './result-tuning';
 import { h } from './dom';
 import { navIcon } from './nav';
 import { functionIcon, type FunctionIcon } from './function-icons';
-import { momentButtons, type MomentLinks } from './replay-panel';
 import type { TrialPair } from './trial';
 import { trialView } from './trial-view';
 
@@ -29,7 +28,6 @@ export interface SideStats {
 
 export interface ResultInfo {
   comparison?: TrialPair;
-  moments?: MomentLinks;
   win: Winner;
   ko: boolean;
   /** 場外で決まった（机のはし） */
@@ -55,7 +53,7 @@ export interface ResultInfo {
   rematch?: 'always' | 'loss';
   /** 自分の試合の振り返り（何に削られたか・作戦の働き）。なければ出さない */
   review?: ReviewView;
-  /** 振り返りを最初から開く（初試合、ADR-210） */
+  /** デザイン確認画面では内訳を開いた例を表示する */
   reviewOpen?: boolean;
   /** リーグ前半で負けたときの一言と直すボタン（ADR-178）。なければ出さない */
   coach?: CoachView;
@@ -153,20 +151,12 @@ export function renderResult(
     card.append(bits);
     header.prepend(h('div', 'rpromo', r.promo));
   }
-  const overview = h('div', 'roverview', '', body);
-  const score = h('div', 'rscore', '', overview);
-  score.append(scoreTable(r));
-  if (r.note) h('div', 'rnote', r.note, score);
+  body.append(scoreTable(r));
+  if (r.note) h('div', 'rnote', r.note, body);
   const edit = r.mine && !r.back && !r.team ? r.edit : undefined;
-  const notes = edit && r.review && tuningNotes(r.review, edit);
-  if (notes) overview.append(notes);
   if (r.comparison) body.append(trialView(r.comparison, edit));
-  if (r.moments?.items.length) body.append(momentButtons(r.moments, r.mine ? undefined : r.names[0].split(' ＆ ')[0]));
   if (r.coach) body.append(coachBox(r.coach));
-  if (r.review) {
-    const toChip = edit && ((role: Role, n: number) => edit({ tab: 'chips', role, n }));
-    body.append(reviewBox(r.review, r.reviewOpen || (outcome !== 'win' && !r.coach), toChip));
-  }
+  if (r.review) body.append(reviewBox(r.review, r.reviewOpen ?? false, edit));
 
   const btns = h('div', 'rbtns', '', card);
   const buttons = resultActions(r, onNext, onReplay, onAgain).map(({ key, icon, label, run }) => {
@@ -245,20 +235,20 @@ function coachBox(c: CoachView): HTMLElement {
 }
 
 /**
- * 振り返りの欄（たたんでおける。負け・引き分けのときは開いて出す）:
+ * 振り返りは戦績を見てから開く。
  * 左に「何に削られたか」の棒、右に「作戦の働き」（チップごとの選ばれていた時間。0 のチップは「一度も選ばれず」）。
  * 左右の行は同じ高さ・同じ間隔で並べ、段をそろえる（hisato:「リザルトの内訳は左右で段を合わせてほしい」）。
  * そのため役割（移動・攻撃・防御）は見出しの行にせず、その役割の最初の行の頭に書く。
- * toChip があれば、チップの行は押せる（作戦タブのその札へ行く）
+ * 自機の編集先は、内訳を開いたときに数字の下で選べる。各作戦の行からもその札へ行ける。
  */
-function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number) => void): HTMLElement {
+function reviewBox(v: ReviewView, open: boolean, edit?: (target: EditTarget) => void): HTMLElement {
   const box = document.createElement('details');
   box.className = 'rview';
   box.open = open;
-  const sum = h('summary', '', toChip ? t('rvDetail') : t('rvTitle'));
+  const sum = h('summary', '', edit ? t('rvDetail') : t('rvTitle'));
   const top = v.hurt[0];
-  if (toChip) h('small', 'rvedit', t('rvChipEdit'), sum);
-  else if (top) h('small', 'rvbrief', `${t('rvHurt')}　${top.name} ${percent(top.share)}`, sum);
+  if (top) h('small', 'rvbrief', `${top.name} · ${t('rvDamageShare').replace('{0}', percent(top.share))}`, sum);
+  if (edit && v.chips.length) h('small', 'rvedit', t('rvChipEdit'), sum);
   // 自分で開いたときは、振り返りを札の上へ寄せる（数字の表の下に隠れて、チップの行が 1〜2 行しか見えないため）
   sum.onclick = () => requestAnimationFrame(() => box.open && box.scrollIntoView({ block: 'start' }));
   box.append(sum);
@@ -280,6 +270,11 @@ function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number
   hurt.append(h('b', '', t('rvHurt')));
   if (v.hurt.length) for (const x of v.hurt) hurt.append(bar('hurt', x.name, x.share));
   else hurt.append(h('p', 'rvnone', t('rvNoHurt')));
+  // 攻撃の記録も左の列に置き、右の作戦を長くても一緒に読めるようにする。
+  if (v.stop?.length) {
+    h('b', 'rvstop', t('rvStop'), hurt);
+    for (const s of v.stop) hurt.append(bar('stop s-' + s.kind, s.name, s.share));
+  }
   const chips = h('div', 'rvcol rvuse');
   chips.append(h('b', '', t('rvChips')));
   if (!v.chips.length) chips.append(h('p', 'rvnone', t('rvNoChips')));
@@ -288,20 +283,14 @@ function reviewBox(v: ReviewView, open: boolean, toChip?: (role: Role, n: number
     // 役割の名前は、その役割の最初の行の頭にだけ書く（2 行目からは空けておく）
     chips.append(h('span', 'rvrole', c.role !== role ? (role = c.role) : ''));
     const idle = c.share === 0;
-    const go = toChip && (() => toChip(c.key, c.n));
+    const go = edit && (() => edit({ tab: 'chips', role: c.key, n: c.n }));
     const row = bar(idle ? 'use idle' : 'use', c.text, c.share, idle ? t('rvIdle') : '', go);
     row.title += '\n' + t(idle ? 'chipIdleHint' : 'chipUseHint');
     chips.append(row);
   }
   cols.append(hurt, chips);
   box.append(cols);
-  // 攻撃が止められた所（ADR-237）: 左右の段をずらさないよう、2 列の下に別の欄として 2 つずつ並べる。
-  // 当たりは自分の色、外れ・減った傷・撃てなかった時間は灰の棒
-  if (v.stop?.length) {
-    const stop = h('div', 'rvstop');
-    stop.append(h('b', '', t('rvStop')));
-    for (const s of v.stop) stop.append(bar('stop s-' + s.kind, s.name, s.share));
-    box.append(stop);
-  }
+  const notes = edit && tuningNotes(v, edit);
+  if (notes) box.append(notes);
   return box;
 }

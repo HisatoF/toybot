@@ -4,7 +4,7 @@ import { liveHintText } from './guide';
 import { $ } from './dom';
 import { t } from './i18n';
 
-type PlayAction = 'hudSkip' | 'play' | 'pause' | 'again' | 'rpRepeat';
+type PlayAction = 'hudSkip' | 'play' | 'pause' | 'again';
 
 const rates = [1, 2, 4, 0.5, 0.25];
 export function nextRate(current: number, live = false): number {
