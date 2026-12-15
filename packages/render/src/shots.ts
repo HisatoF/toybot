@@ -30,6 +30,9 @@ export const SUB_SHAPES: ReadonlySet<string> = new Set([
 ]);
 const tmp = new THREE.Vector3();
 
+/** 飛行中に煙を引き、障害物で止まった直後にも煙が残る形。 */
+export const hasExhaust = (shape?: string) => shape === 'rocket' || shape === 'shell' || shape === 'fireball';
+
 /** 記録の弾の 1 行。座標は見た目の補正を掛ける前のもの */
 export type ShotRow = readonly [x: number, y: number, owner: number, size: number, shape: string, angle: number];
 

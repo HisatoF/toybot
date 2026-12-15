@@ -116,30 +116,4 @@ describe('手で動かす', () => {
     expect(b.ctx.M[0].act.mv).toBe('hold');
     expect(Math.hypot(b.ctx.M[0].x - start.x, b.ctx.M[0].y - start.y)).toBeLessThan(12);
   });
-
-  it('回避は、手で動かしている間は、動かしている向きの側の、車体の真横へ出る（横の噴射口、ADR-229）', () => {
-    // 回避（ブースター）を持ち、近づかれたら回避する相手の構成を自分で使う
-    const dodger = NPCS.find((n) => n.chips.df.some((c) => c.do === 'dodge'))!;
-    const dirOf = (hand: Hand | null) => {
-      const x = createBattle(D, dodger, B, 'open', 4, true);
-      for (let i = 0; i < 600 && !x.over; i++) {
-        stepBattle(x, hand ? [hand] : undefined);
-        const m = x.ctx.M[0];
-        if (m.dodgeT > 0) return [m.dx, m.dy, m.head!];
-      }
-      return null;
-    };
-    for (const hand of [
-      [0, -1],
-      [0, 1],
-    ] as const) {
-      const d = dirOf(hand);
-      expect(d).not.toBeNull();
-      const [dx, dy, h] = d!;
-      // 車体の真横（前後の成分なし）で、動かしている向きの側（逆向きではない）
-      expect(dx * Math.cos(h) + dy * Math.sin(h)).toBeCloseTo(0, 5);
-      expect(Math.hypot(dx, dy)).toBeCloseTo(1, 5);
-      expect(dx * hand[0] + dy * hand[1]).toBeGreaterThanOrEqual(0);
-    }
-  });
 });

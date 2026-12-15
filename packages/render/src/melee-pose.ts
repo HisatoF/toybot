@@ -80,6 +80,7 @@ export function armPose(T: ArmTrack, at: MachineSnapshot[], pos: number, aim = T
     free = P ? sm((v - 1) / 2) : 1,
     rest = T.rest;
   out.kick = 0;
+  out.headTilt = 0;
   if (T.move === 'hammer') {
     // 踏み込みの溜め・突進の間は大きく振りかぶったまま。その場の一振りは、先が分かれば H_PRE フレーム前から振りかぶり、上で少し止める
     const on = (f: number) => f > since && lunging(at[f]),
@@ -169,6 +170,11 @@ export function armPose(T: ArmTrack, at: MachineSnapshot[], pos: number, aim = T
     out.aim = N.ang;
   }
   if (out.dive > 0) out.dive = Math.min(out.dive, diveMax(riseAt(T, at, pos)));
+  if (T.move === 'hammer') {
+    // 振りの終わりにだけ柄の傾きと車体の前傾を相殺し、打面を水平にする。
+    const level = Math.max(sm(1 - u / H_DOWN) * free, 1 - sm((v - 2) / 4));
+    out.headTilt = (out.dive - out.ang) * level;
+  }
   return out;
 }
 

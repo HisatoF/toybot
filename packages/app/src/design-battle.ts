@@ -4,7 +4,8 @@
  * 頭上ゲージの置き場所は本番と同じ belowBand で決める（時間の真下に来た台のゲージが帯の下に下がる様子）。
  */
 import { DEFAULT_BUILD, NPCS } from '@toybot/data';
-import { READ_POPS } from './hud';
+import { popRows } from './hud-pops';
+import { statIcon } from './stat-icons';
 import { gearRow } from './hud-gear';
 import { belowBand, topBand } from './hud-layout';
 import { t } from './i18n';
@@ -116,17 +117,24 @@ function result(): void {
   );
 }
 
-/** 読みの流れの文字の合図（本番と同じ色と大きさ。読み勝ちの一段下に撃ち返し、続く命中が読みクリティカル） */
+/** 本番の記録と同じ形式で、命中と読みの合図を並べる。 */
 function readPops(): void {
   const root = $('dsPops');
   root.replaceChildren();
-  for (const [k, v] of Object.entries(READ_POPS)) {
-    const p = h(
-      'span',
-      `pop${v.size >= 20 ? ' big' : ''}`,
-      k === 'readCritPop' ? `${t(k)} -38` : t(k as 'readWin'),
-      root,
-    );
+  const examples = [
+    { hit: true, dmg: 7 },
+    { hit: true, dmg: 21 },
+    { hit: true, dmg: 42 },
+    { hit: true, dmg: 3, ar: true },
+    { hit: true, dmg: 6, g: true },
+    { hit: true, dmg: 0, g: true },
+    { read: true },
+    { counter: true },
+    { hit: true, crit: true, rd: true, dmg: 38 },
+  ];
+  for (const v of popRows(examples.map((e, f) => ({ e: { f, from: 0, tx: 0, ty: 0, ...e } })))) {
+    const p = h('span', `pop${v.size >= 20 ? ' big' : ''}`, v.text, root);
+    if (v.shield) p.insertAdjacentHTML('afterbegin', statIcon('armor', v.size));
     p.style.cssText = `position:static;transform:none;display:inline-block;margin:6px 14px;color:${v.color};font-size:${v.size}px`;
   }
 }

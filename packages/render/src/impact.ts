@@ -6,6 +6,17 @@ export const SOLID_HIT = 20;
 
 export type Impact = 'none' | 'guard' | 'light' | 'solid' | 'heavy';
 
+type Hit = Pick<FxEvent, 'f'> & Partial<FxEvent>;
+
+/** 同じ瞬間・同じ相手への散弾だけをまとめる。盾や読みなどの違いは別々に見せる。 */
+export function sameHit(a: Hit, b: Hit): boolean {
+  if (!a.hit || !b.hit || a.boom || b.boom || a.f !== b.f || a.from !== b.from || a.kind !== b.kind) return false;
+  if (a.to !== b.to) return false;
+  // 1 対 1 の記録には相手番号がない。着弾点の異なるものは混ぜない。
+  if (a.to === undefined && (a.tx !== b.tx || a.ty !== b.ty)) return false;
+  return !!a.g === !!b.g && !!a.ar === !!b.ar && !!a.crit === !!b.crit && !!a.rd === !!b.rd && a.fc === b.fc;
+}
+
 /** 爆心とそこから届いた個別の命中は別の出来事。爆心そのものでは二重に反応しない。 */
 export function impactOf(e: Pick<FxEvent, 'hit' | 'boom' | 'dmg' | 'g'>): Impact {
   if (!e.hit || e.boom || !e.dmg || e.dmg <= 0) return 'none';

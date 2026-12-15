@@ -162,20 +162,12 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     if (dfa === 'dodge') {
       me.dodgeT = 0.35;
       me.dodgeCd = me.s.p.legs.dodgeCd;
-      // 回避の向き: 作戦で動くときは、回避を出させた敵に対して横へ。手で動かしているときは、動かしている向きへ
+      // 回避の目標方向。自動なら反応した相手の横を抜け、手動なら入力方向へ向き直る（ADR-261）。
       const hn = hand ? Math.hypot(hand[0], hand[1]) : 0,
         bd = Math.hypot(dfBy.x - me.x, dfBy.y - me.y) || 1,
         [sx, sy] = dfBy === en ? [ux, uy] : [(dfBy.x - me.x) / bd, (dfBy.y - me.y) / bd];
       me.dx = hn > 0.05 ? hand![0] / hn : -sy * me.dir;
       me.dy = hn > 0.05 ? hand![1] / hn : sx * me.dir;
-      // 回避ダッシュは車体の横の噴射口で出る（ADR-229）: 車体の真横（左か右の、行きたい側）へ
-      if (ctx.body && me.head !== undefined && !me.s.p.legs.blink) {
-        const px = -Math.sin(me.head),
-          py = Math.cos(me.head),
-          sd = Math.sign(me.dx * px + me.dy * py) || me.dir;
-        me.dx = px * sd;
-        me.dy = py * sd;
-      }
       me.evDodge = ctx.t;
       me.uses++;
       if (me.s.p.legs.blink) {
@@ -242,7 +234,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     vy = 0,
     sp = me.s.spd * (me.guard ? 0.5 : 1) * (me.mudK ?? (me.slowT > 0 ? 0.5 : 1));
   const mv = me.act.mv;
-  // 車体の向きの扱い（ADR-205）: 一気の動きは遅くしない。打ち上げ・回避の間は車体を回さない
+  // 車体の向きの扱い（ADR-205・261）。打ち上げ・テレポの間は車体を回さない。
   let mode: DriveMode = 'go';
   const tm = me.tech && me.airT <= 0 ? techMove(ctx, me, en, d, ux, uy) : null;
   if (tm) [vx, vy, sp, mode] = tm;
@@ -274,7 +266,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
         E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
     }
   } else if (me.dodgeT > 0) {
-    mode = 'slip';
+    mode = ctx.body && me.head !== undefined && !me.s.p.legs.blink ? 'dodge' : 'slip';
     vx = me.dx;
     vy = me.dy;
     sp = me.s.spd * 3;
@@ -320,6 +312,14 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   // 副目標の攻撃に反応した盾は、その相手へ車体を向ける。攻撃用の目標は替えない。
   const shield = me.guard && dfBy && dfBy !== en ? dfBy : null;
   sp *= drive(ctx, me, vx, vy, mode, shield ? shield.x - me.x : ux, shield ? shield.y - me.y : uy);
+  // 壁際で避ける方向が変わっても、噴射で進むのは車体の正面だけ。向きが揃うほど加速し、逆向きなら先に旋回する。
+  if (mode === 'dodge') {
+    const c = Math.cos(me.head!),
+      s = Math.sin(me.head!),
+      forward = Math.max(0, vx * c + vy * s);
+    vx = c * forward;
+    vy = s * forward;
+  }
   // 車輪・履帯は横へは進めない（ADR-229）: 進むのは車体の前か後ろだけ。ホバーは浮いているのでどの向きへも滑れる。
   // 走る間は車体の前へ進みながら向きを変え（曲がる）、バックの間は後ろへ。構えの間は前後の分だけ
   if (ctx.body && (mode === 'go' || mode === 'brace') && !me.s.p.legs.hover && me.head !== undefined && (vx || vy)) {
@@ -349,7 +349,11 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     me,
     vx * sp,
     vy * sp,
-    me.airT > 0 || me.dodgeT > 0 || me.lungeT > 0 || (!!me.tech && (techOn(me, 'drift') || techOn(me, 'siege'))),
+    mode === 'dodge' ||
+      me.airT > 0 ||
+      me.dodgeT > 0 ||
+      me.lungeT > 0 ||
+      (!!me.tech && (techOn(me, 'drift') || techOn(me, 'siege'))),
   );
 }
 

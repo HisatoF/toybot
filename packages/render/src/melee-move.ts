@@ -56,13 +56,14 @@ export function meleeMove(
       off = -dx * Math.sin(face) + dy * Math.cos(face),
       edge = dx * Math.cos(face) + dy * Math.sin(face) - Math.sqrt(Math.max(0, foeR * foeR - off * off)),
       p = armPose(T, at, pos, edge / R + BITE[T.move]),
-      { swing, slide, slide2, stake } = rig.arm,
+      { swing, slide, slide2, hammerHead, stake } = rig.arm,
       e = (p.tip - T.rest) * R;
     rig.barrel.rotation.y = -p.turn;
     // 宙から振る: 振る向きへ、車体ごと前へ傾ける（view.ts が車体の向きを決めた後に重ねる）
     if (p.dive > 0)
       rig.body.quaternion.premultiply(Q.setFromAxisAngle(AXIS.set(Math.sin(p.aim), 0, -Math.cos(p.aim)), p.dive));
     if (swing) swing.rotation.z = p.ang;
+    if (hammerHead) hammerHead.rotation.z = p.headTilt;
     if (slide) slide.position.x = e / 2;
     if (slide2) slide2.position.x = e / 2;
     if (stake) {

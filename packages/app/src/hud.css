@@ -331,6 +331,14 @@
   text-shadow: 0 2px 1px var(--ink);
   will-change: transform, opacity;
 }
+.pop > svg {
+  color: var(--read);
+  fill: currentColor;
+  stroke: var(--ink);
+  stroke-width: 3;
+  vertical-align: -0.14em;
+  margin-right: 3px;
+}
 .pop.big {
   -webkit-text-stroke-width: 4px;
   text-shadow:

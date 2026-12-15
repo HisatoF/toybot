@@ -52,6 +52,7 @@ export class Ribbons {
     width: number,
     color: string,
     alpha: number,
+    tipScale = 1,
   ): void {
     if (this.count >= CAP || width <= 0.01 || alpha <= 0.01) return;
     const side = this.side.set(bx - ax, bh - ah, by - ay).cross(this.normal);
@@ -61,8 +62,8 @@ export class Ribbons {
       c = hue(color);
     this.pos.setXYZ(i, ax - 300 - x, ah - y, ay - 300 - z);
     this.pos.setXYZ(i + 1, ax - 300 + x, ah + y, ay - 300 + z);
-    this.pos.setXYZ(i + 2, bx - 300 - x, bh - y, by - 300 - z);
-    this.pos.setXYZ(i + 3, bx - 300 + x, bh + y, by - 300 + z);
+    this.pos.setXYZ(i + 2, bx - 300 - x * tipScale, bh - y * tipScale, by - 300 - z * tipScale);
+    this.pos.setXYZ(i + 3, bx - 300 + x * tipScale, bh + y * tipScale, by - 300 + z * tipScale);
     for (let j = i; j < i + 4; j++) this.color.setXYZW(j, c.r, c.g, c.b, alpha);
     for (let k = 1; k <= 2 && k < this.count; k++) {
       const n = (this.count - 1 - k) & 1;

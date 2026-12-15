@@ -38,6 +38,7 @@ it('コマ間では耐久と行動の表示を使い回し、頭上と命中の�
     let offset = 0;
     const view = {
       overhead: (k: number) => ({ x: 200 + 500 * k + offset, y: 220 }),
+      bodyBounds: (k: number) => ({ l: 160 + 500 * k + offset, r: 240 + 500 * k + offset, t: 240, b: 320 }),
       eventsAround: (pos: number) =>
         pos < 1 ? [] : [{ e: { f: 1, from: 0, tx: 330, ty: 330, hit: true, dmg: 10 }, age: (pos - 1) / 36 }],
       project: (x: number, y: number) => ({ x: x + offset, y }),
@@ -164,6 +165,48 @@ it('同じ所の連続命中は数字を左右に分け、画面端と巻き戻�
   expect(new Set(edge).size).toBe(3);
   expect(Math.max(...edge)).toBeLessThan(685);
   expect(row(200)).toEqual(first);
+});
+
+it('車体をよけた数字は左右を行き来せず、カメラと浮き上がりにだけ追従する', () => {
+  const labels = new DamageLabels();
+  const hit = { f: 10, from: 0 };
+  const draw = (cx: number, age: number, pan = 0) => {
+    labels.begin([{ l: cx - 23 + pan, r: cx + 23 + pan, t: 155, b: 225 }], 400);
+    return labels.place(250 + pan, 200 - age * 1.5, '-6', 17, 700, false, hit);
+  };
+  const first = draw(250.1, 0);
+  expect(first.x).toBeLessThan(250);
+  for (const age of [1, 2, 3, 4]) {
+    const pan = age * 2;
+    expect(draw(age % 2 ? 249.9 : 250.1, age, pan)).toEqual({ x: first.x + pan, y: first.y - age * 1.5 });
+  }
+  expect(draw(500, 5)).toEqual({ x: first.x, y: first.y - 7.5 });
+  expect(draw(250.1, 0)).toEqual(first);
+  labels.reset();
+  expect(draw(249.9, 0).x).toBeGreaterThan(250);
+});
+
+it('同じ数字の後続は先発を避け、先発が消えても位置を保つ。画面の大きさが変われば選び直す', () => {
+  const labels = new DamageLabels();
+  const first = { f: 10, from: 0 },
+    next = { f: 11, from: 0 };
+  const draw = (hit: typeof first, x = 200, y = 180, width = 700) => labels.place(x, y, '-6', 17, width, false, hit);
+  labels.begin([], 400);
+  draw(first);
+  labels.begin([], 400);
+  const a = draw(first);
+  const b = draw(next);
+  expect(b.x).not.toBe(a.x);
+  labels.begin([], 400);
+  expect(draw(next)).toEqual(b);
+  labels.begin([], 400);
+  const edge = draw(next, -100, -100);
+  expect(edge.x).toBeGreaterThan(0);
+  expect(edge.y).toBeGreaterThan(0);
+  labels.begin([], 400);
+  expect(draw(next)).toEqual(b);
+  labels.begin([], 400);
+  expect(draw(next, 200, 180, 600)).toEqual(a);
 });
 
 it('時計をよけた行動名は、名札とほかの耐久ゲージを避けて横に出す。狭いときは下へ戻す', () => {

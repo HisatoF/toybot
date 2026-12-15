@@ -15,14 +15,14 @@ import { fireSoundOf, stateCues } from './battle-cues';
 import { pickCues, type Cue, type CueEvent, type FireSound } from './cues';
 import { sound } from './player';
 
-/** 命中は着弾点、光線は出発点。発射記録には位置がないので、そのフレームの機体・置き砲台を使う。 */
+/** 命中は着弾点、光線は出発点。座標のない発射・チップ発動はそのフレームの機体・置き砲台を使う。 */
 function eventPan(e: CueEvent, frames: FrameRecord[], pan: (x: number, y: number) => number): number {
   if (e.tx !== undefined && e.ty !== undefined) return pan(e.tx, e.ty);
   if (e.sx !== undefined && e.sy !== undefined) return pan(e.sx, e.sy);
-  if (!e.fire || e.f === undefined || e.from === undefined) return 0;
+  if ((!e.fire && !e.special) || e.f === undefined || e.from === undefined) return 0;
   const frame = frames[e.f];
   if (!frame) return 0;
-  if (e.kind === 'turret') {
+  if (e.fire && e.kind === 'turret') {
     for (const t of frame.tu) if (Array.isArray(t) && t[2] === e.from) return pan(t[0], t[1]);
     return 0;
   }

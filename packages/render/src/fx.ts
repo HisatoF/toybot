@@ -293,8 +293,9 @@ export class Effects {
     width: number,
     color: string,
     opacity = 1,
+    tipScale = 1,
   ): void {
-    this.ribbons.segment(ax, ay, ah, bx, by, bh, width, color, opacity);
+    this.ribbons.segment(ax, ay, ah, bx, by, bh, width, color, opacity, tipScale);
   }
 
   /** 塗りの破片（fx-toy.ts） */
@@ -367,6 +368,7 @@ export class Effects {
     seed: number,
     n: number,
     color: string,
+    scale = 1,
   ): void {
     if (age >= 1) return;
     if (fxMotion.calm) n = Math.min(n, 3);
@@ -379,7 +381,7 @@ export class Effects {
       const a = base + (r1 - 0.5) * 2 * spread;
       const sp = 58 + r2 * 88,
         vy = 60 + r3 * 90;
-      const t = age * (fxMotion.calm ? 0.17 : 0.45);
+      const t = age * (fxMotion.calm ? 0.17 : 0.45) * scale;
       tmpP.set(x - 300 + Math.cos(a) * sp * t, h + vy * t - 260 * t * t, y - 300 + Math.sin(a) * sp * t);
       tmpV.set(Math.cos(a) * sp, vy - 520 * t, Math.sin(a) * sp);
       if (tmpP.y < 0.6) {
@@ -387,7 +389,7 @@ export class Effects {
         tmpV.y = 0;
       }
       tmpQ.setFromUnitVectors(AXIS_X, tmpV.normalize());
-      const s = (2.6 + r3 * 2.6) * (1 - age * 0.85);
+      const s = (2.6 + r3 * 2.6) * (1 - age * 0.85) * scale;
       tmpM.compose(tmpP, tmpQ, tmpS.set(s * 1.55, s * 0.61, s * 0.61));
       this.sparks.setMatrixAt(this.n.spark, tmpM);
       this.sparks.setColorAt(this.n.spark, hue(k % 3 === 0 ? '#FFF6DC' : color));
@@ -434,4 +436,4 @@ export class Effects {
 
 /** 火花の色: 普通の命中は溜めの黄、盾で受けたら紫、はね返した弾は水色 */
 export const sparkColor = (guarded: boolean, reflected: boolean): string =>
-  reflected ? '#8FD3E8' : guarded ? '#9B8CFF' : GLOW;
+  guarded ? '#9B8CFF' : reflected ? '#8FD3E8' : GLOW;

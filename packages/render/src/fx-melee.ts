@@ -16,7 +16,8 @@ import type { MachineSnapshot } from '@toybot/record';
 import { hash01, sparkColor } from './fx';
 import { CRIT, READ, type FxScene } from './fx-event';
 import { H_DOWN, U_UP, armPoint, armPose, lastStrike, riseAt } from './melee-pose';
-import { HEAD, type ArmPose, type ArmTrack, type Strike } from './melee-track';
+import type { ArmPose, ArmTrack, Strike } from './melee-track';
+import { HEAD_RADIUS } from './hammer-head';
 import { muzzleAt } from './shots';
 import { MAIN_LOOKS } from './vehicle-arms';
 import { hitOf } from './team';
@@ -38,7 +39,7 @@ const tmp = new THREE.Vector3();
 const A = { x: 0, y: 0, h: 0 },
   B = { x: 0, y: 0, h: 0 },
   ME = { x: 0, y: 0 },
-  POSE: ArmPose = { ang: 0, tip: 0, kick: 0, up: 0, turn: 0, dive: 0, aim: 0 };
+  POSE: ArmPose = { ang: 0, headTilt: 0, tip: 0, kick: 0, up: 0, turn: 0, dive: 0, aim: 0 };
 
 /** pos（小数可）でのマシンの位置を ME に入れて返す */
 function meAt(at: MachineSnapshot[], pos: number): typeof ME {
@@ -63,10 +64,10 @@ function swingTrail(S: FxScene, T: ArmTrack, s: Strike): void {
   if (start >= end) return;
   const at = S.snapAt[T.k],
     R = S.rigs[T.k].R,
-    back = hammer ? HEAD : 0,
+    back = hammer ? HEAD_RADIUS : 0,
     color = hammer ? '#FFAD26' : '#36CEF4',
     // 頭の横幅と爪の縁から、少し短い白い筆跡を引く
-    side = R * (hammer ? 0.39 : -0.24),
+    side = R * (hammer ? HEAD_RADIUS : -0.24),
     dx = -Math.sin(s.ang) * side,
     dy = Math.cos(s.ang) * side;
   const steps = 6;
@@ -88,6 +89,45 @@ function swingTrail(S: FxScene, T: ArmTrack, s: Strike): void {
   }
 }
 
+/** 打面の両脇から扇状に走る衝撃。中心が頭に隠れても、打った瞬間を両側に残す。 */
+function hammerBurst(
+  X: FxScene['fx'],
+  s: Strike,
+  x: number,
+  y: number,
+  h: number,
+  R: number,
+  age: number,
+  color: string,
+) {
+  if (age >= 1) return;
+  const open = 1 - (1 - age) ** 3,
+    fade = 1 - age * age;
+  const size = R * (s.g ? 0.76 : s.crit ? 1.08 : 0.95);
+  for (const side of [-1, 1]) {
+    for (let j = -1; j <= 1; j++) {
+      const a = s.ang + side * (Math.PI / 2 + j * 0.59);
+      const dx = Math.cos(a) * size,
+        dy = Math.sin(a) * size;
+      const tip = (j === 0 ? 1.55 : 1.16) + open * (j === 0 ? 0.92 : 0.8);
+      const base = tip - (j === 0 ? 1.22 : 0.82) * (1 - age);
+      const lift = R * (j === 0 ? 0.24 : 0.42);
+      X.ribbon(
+        x + dx * base,
+        y + dy * base,
+        h + lift * base,
+        x + dx * tip,
+        y + dy * tip,
+        h + lift * tip,
+        size * (j === 0 ? 0.32 : 0.18) * fade,
+        j === 0 ? color : '#FFF6DC',
+        fade,
+        0,
+      );
+    }
+  }
+}
+
 /** ハンマーが叩いた所。返り値は画面の揺れ */
 function hammerHit(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
   if (v >= 16) return 0;
@@ -95,7 +135,7 @@ function hammerHit(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
     R = S.rigs[T.k].R,
     foeR = S.rigs[s.to]?.R ?? R,
     // 頭の真ん中の下（頭が載った所）
-    c = armPoint(T, s, s.ang, R, s.len - HEAD, s.lift, A, s.rise, s.dive),
+    c = armPoint(T, s, s.ang, R, s.len - HEAD_RADIUS, s.lift, A, s.rise, s.dive),
     h = s.h * R,
     seed = s.f * 7.3 + T.k * 31,
     sx = -Math.sin(s.ang),
@@ -116,15 +156,17 @@ function hammerHit(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
     n = Math.min(5, 2 + Math.floor(s.dmg / 10));
   X.star(c.x, c.y, h + 3, Math.min(30, 9 + s.dmg * 0.45), v / 9, seed, col);
   if (fxMotion.calm) return 0;
-  X.flash(tmp.set(c.x - 300, h + 1, c.y - 300), R * 0.35, v / 4, HAMMER);
+  hammerBurst(X, s, c.x, c.y, h + 3, R, v / 8, col);
+  X.flash(tmp.set(c.x - 300, h + 1, c.y - 300), R * 0.42, v / 4, col);
   // 鉄の頭がぶつかった火花は、頭の幅の左右へ散る
-  X.sparkBurst(c.x, c.y, h, sx, sy, v / 11, seed, n, col);
-  X.sparkBurst(c.x, c.y, h, -sx, -sy, v / 11, seed + 9, n, col);
+  const edge = HEAD_RADIUS * R;
+  X.sparkBurst(c.x + sx * edge, c.y + sy * edge, h, sx, sy, v / 11, seed, n, col);
+  X.sparkBurst(c.x - sx * edge, c.y - sy * edge, h, -sx, -sy, v / 11, seed + 9, n, col);
   X.flare(c.x, c.y, h + 12, col, Math.min(1, 0.25 + s.dmg / 50) * Math.max(0, 1 - v / 5));
   if (s.top) {
     // 上から床へ押し込んだ: 相手の足もとから輪が二重に広がり、ほこりが立つ
     const foe = S.snapAt[s.to][s.f];
-    X.ring(foe.x, foe.y, foeR * 2.6, v / 9, HAMMER, 1.4);
+    X.ring(foe.x, foe.y, foeR * 2.6, v / 9, s.g ? READ : HAMMER, 1.4);
     if (v >= 2) X.ring(foe.x, foe.y, foeR * 3.8, (v - 2) / 11, '#FFFFFF', 1.2, 0.6);
     if (v >= 1)
       for (let j = 0; j < 5; j++) {
@@ -140,7 +182,7 @@ function hammerHit(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
           10,
         );
       }
-  } else X.ring(c.x, c.y, R * 2.2, v / 8, HAMMER, h);
+  } else X.ring(c.x, c.y, R * 2.2, v / 8, s.g ? READ : HAMMER, h);
   return 0.3 * Math.max(0, 1 - v / 6);
 }
 
@@ -299,7 +341,8 @@ export function meleeFx(S: FxScene): number {
         fr = S.rigs[hitOf(e, S.rigs.length)]?.R ?? R,
         cx = e.tx - Math.cos(from) * fr * 0.9,
         cy = e.ty - Math.sin(from) * fr * 0.9,
-        hit = !!e.hit,
+        // 装甲で弾かれたら刃の軌跡だけを残し、接触は fx-impact の火花に任せる。
+        hit = !!e.hit && !e.ar,
         k1 = Math.max(0, 1 - ago / 10);
       if (fxMotion.calm) {
         if (hit) X.star(cx, cy, h, R * 0.72, ago / 8, seed, e.crit ? CRIT : e.g ? READ : DRILL);

@@ -45,6 +45,29 @@ it('座標のない発射は記録時の機体か置き砲台、光線は発射�
   expect(sound.play).toHaveBeenCalledTimes(4);
 });
 
+it('座標のないチップ音は発動したコマの機体から鳴らし、座標つきの技は記録を優先する', () => {
+  audio.listen(
+    -1,
+    0,
+    [{ e: { f: 0, from: 2, special: 'opening' } }, { e: { f: 0, from: 1, special: 'brace', quiet: true } }],
+    false,
+    pan,
+  );
+  expect(sound.play).toHaveBeenCalledExactlyOnceWith('chipWind', pan(50), 1);
+  audio.listen(
+    0,
+    1,
+    [
+      { e: { f: 1, from: 2, special: 'rewind', sub: true } },
+      { e: { f: 1, from: 0, special: 'siege', tx: 400, ty: 300 } },
+    ],
+    false,
+    pan,
+  );
+  expect(sound.play).toHaveBeenCalledWith('chipHeal', pan(550), 0.6);
+  expect(sound.play).toHaveBeenCalledWith('chipFlame', pan(400), 1);
+});
+
 it('移動の音を含めて同時に4音まで。早送りでは命中などの2音まで', () => {
   const events = [{ e: { hit: true, dmg: 35, crit: true } }, { e: { fire: true, f: 1, from: 2 } }];
   audio.listen(0, 1, events, false, pan);

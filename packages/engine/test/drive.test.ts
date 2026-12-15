@@ -86,7 +86,7 @@ describe('車体の向きとバック', () => {
     expect(at(D.backDeg + 1)).toBe(D.back);
   });
 
-  it('回避・打ち上げの間は車体を回さず、遅くもしない。踏み込み・跳躍は遅くせず、進む向きへ車体を回す', () => {
+  it('テレポ・打ち上げの間は車体を回さず、遅くもしない。踏み込み・跳躍は遅くせず、進む向きへ車体を回す', () => {
     const a = mach();
     expect(drive(ctx, a, -1, 0, 'slip', 1, 0)).toBe(1);
     expect(a.head).toBe(0);

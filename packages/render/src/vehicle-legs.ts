@@ -26,8 +26,8 @@ export interface Legs {
   /** 回る輪（向きは z 軸。rotation.y で回す） */
   wheels: THREE.Object3D[];
   treads: Tread[];
-  /** ブースターの左右の噴射口（車体から見た位置）。直進用は後ろ、回避用は横へ開く。 */
-  jets: { rear: THREE.Vector3; side: THREE.Vector3 }[];
+  /** 後ろ向きのブースター左右の噴射口（車体から見た位置）。 */
+  jets: THREE.Vector3[];
 }
 
 /** 車輪1つ。タイヤは肩を落とし、銀のリムの奥に3本のスポークを渡す。履帯の両端は溝なし。 */
@@ -358,11 +358,12 @@ function legTrim(
       glow.rotation.z = Math.PI / 2;
       glow.castShadow = false;
       put(glow, x - (neck + 0.24) * R, y, z);
+      jets.push(new THREE.Vector3(x - (neck + lip) * R, y * R, z * R));
       // 前を向いた空気の取り入れ口（橙の縁）: 車体の横に張り出し、前からの絵でも「噴射で走る」と読める
       const sx = heavy ? x + 0.36 * R : x + 0.62 * R;
       const sz = s * (hull.halfW + (heavy ? 0.2 : 0.1));
       const sy = heavy ? y : hull.top - 0.14;
-      // 取り入れ口から横の噴射口までを、車体の側面から伸びる台でつなぐ。
+      // 取り入れ口を車体の側面から伸びる台で支える。
       put(box(0.75 * R, 0.125 * R, 0.28 * R, mat(METAL)), sx - 0.24 * R, sy, sz - s * 0.1);
       const duct = rbox(0.5 * R, 0.24 * R, 0.2 * R, chrome(METAL, 0.35), 0.05 * R);
       put(duct, sx, sy, sz);
@@ -372,15 +373,6 @@ function legTrim(
       dark.castShadow = false;
       put(dark, sx + 0.29 * R, sy, sz);
       put(box(0.03 * R, 0.035 * R, 0.16 * R, mat(METAL)), sx + 0.3 * R, sy, sz);
-      // 横向きの小さな噴射口（回避ダッシュはこれで車体の真横へ出る。ADR-229）: 取り入れ口の後ろ、横の面から外へ開く
-      const side = cyl(0.15 * R, 0.09 * R, 0.2 * R, 10, chrome(METAL, 0.35));
-      side.rotation.x = (s * Math.PI) / 2;
-      put(side, sx - 0.42 * R, sy, sz + s * 0.12);
-      const sideGlow = cyl(0.12 * R, 0.12 * R, 0.02 * R, 10, fire);
-      sideGlow.rotation.x = Math.PI / 2;
-      sideGlow.castShadow = false;
-      put(sideGlow, sx - 0.42 * R, sy, sz + s * 0.225);
-      jets.push({ rear: new THREE.Vector3(x - (neck + lip) * R, y * R, z * R), side: sideGlow.position.clone() });
     }
   }
 }

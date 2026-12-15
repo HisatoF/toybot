@@ -16,6 +16,14 @@ export type FxEvent = {
   hit?: boolean;
   beam?: boolean;
   boom?: boolean;
+  /** nx, ny は止まった弾では接触面の法線、跳弾や射程切れでは進行方向。 */
+  blockedAt?: 'obstacle' | 'wall';
+  bounceAt?: boolean;
+  expired?: boolean;
+  shape?: string;
+  size?: number;
+  nx?: number;
+  ny?: number;
   read?: boolean;
   /** 読み勝ちで武器の待ちが消えた（撃ち返しの合図、rules.counter） */
   counter?: boolean;
@@ -27,6 +35,9 @@ export type FxEvent = {
   finish?: boolean;
   /** クリティカル（装甲を抜いた深い当たり）・特殊チップが効き始めた（quiet = 合図なしの付き直し、sub = 副）・効き終わった */
   crit?: boolean;
+  /** 読み勝ちからのクリティカル・装甲が大きく弾いた命中 */
+  rd?: boolean;
+  ar?: boolean;
   /** 横（1）・背後（2）から入った当たり（ADR-169） */
   fc?: 1 | 2;
   special?: string;
