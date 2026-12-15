@@ -34,6 +34,7 @@ describe('出来事から鳴らす音', () => {
     expect(keys({ hit: true, boom: true, rad: 30, dmg: 0 })).toEqual(['cheer', 'boomBig']);
     expect(keys({ hit: true, boom: true, kind: 'quake', rad: 10, dmg: 0 })).toEqual(['boomBig']);
     expect(keys({ hit: true, boom: true, kind: 'chaff', rad: 5, dmg: 0 })).toEqual(['guard']);
+    expect(keys({ kind: 'chaff' })).toEqual([]);
     expect(keys({ hit: true, boom: true, kind: 'spring', rad: 5, dmg: 0 })).toEqual(['boing']);
   });
   it('癖パーツ・特殊チップ・撃ち返し・場外はそれぞれの音', () => {

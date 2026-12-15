@@ -24,6 +24,15 @@ function recordContact(
   ctx.E.push({ f: ctx.fi, from: p.o, blockedAt, shape: p.shape, tx, ty, nx: dx / d, ny: dy / d });
 }
 
+/** 跳弾は跳ね返った直後、射程切れは消える直前の進行方向を使う。 */
+function recordFlight(ctx: World, p: Shot, action: 'bounce' | 'expire') {
+  const speed = Math.hypot(p.vx, p.vy) || 1;
+  const nx = p.vx / speed,
+    ny = p.vy / speed;
+  if (action === 'bounce') ctx.E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y, nx, ny });
+  else ctx.E.push({ f: ctx.fi, from: p.o, expired: true, shape: p.shape, size: p.size, tx: p.x, ty: p.y, nx, ny });
+}
+
 /** 入れ替えビーコン：撃った側と当たった側の位置を入れ替える */
 function swapPlaces(ctx: World, a: Machine, b: Machine) {
   const ax = a.x,
@@ -76,9 +85,13 @@ export function updateShots(ctx: World): void {
     // チャフ：雲の中では敵味方どちらの弾も消える
     for (const cf of ctx.chaffs)
       if (Math.hypot(p.x - cf.x, p.y - cf.y) < cf.rad) {
-        // 記録の有無で乱数列をずらさない。演出の抽選までは再計算でも同じように進める。
-        if (r() < 0.3 && rec)
-          E.push({ f: ctx.fi, from: cf.o, hit: true, boom: true, kind: 'chaff', tx: p.x, ty: p.y, rad: 5, dmg: 0 });
+        // 消えた弾は全部見せる。従来の打ち消し音の頻度と、記録なしの再計算の乱数列を保つ。
+        const audible = r() < 0.3;
+        if (rec) {
+          if (audible)
+            E.push({ f: ctx.fi, from: cf.o, hit: true, boom: true, kind: 'chaff', tx: p.x, ty: p.y, rad: 5, dmg: 0 });
+          else E.push({ f: ctx.fi, from: cf.o, kind: 'chaff', tx: p.x, ty: p.y });
+        }
         stopBullet(M[p.o], p, 'prop');
         readOut(ctx, p);
         return false;
@@ -133,6 +146,7 @@ export function updateShots(ctx: World): void {
       // 縮む柵（ADR-167）の内では、弾も寄った柵で止まる・跳ね返る（ADR-229）
       lo = ctx.body && !ctx.fall ? ctx.edge : 0,
       hi = 600 - lo;
+    let bounced = false;
     for (let k = 0; k < steps; k++) {
       p.x += (p.vx * dt) / steps;
       p.y += (p.vy * dt) / steps;
@@ -153,7 +167,8 @@ export function updateShots(ctx: World): void {
             p.vy = -p.vy;
             p.y = clamp(p.y, lo, hi);
           }
-          if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
+          bounced = true;
+          if (rec) recordFlight(ctx, p, 'bounce');
           continue;
         }
         if (rec && wall) {
@@ -183,7 +198,8 @@ export function updateShots(ctx: World): void {
               p.vy -= 2 * dot * ny;
               p.x = cx + nx * (cr + p.size + 0.5);
               p.y = cy + ny * (cr + p.size + 0.5);
-              if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
+              bounced = true;
+              if (rec) recordFlight(ctx, p, 'bounce');
               continue;
             }
             // 爆風弾はこの後の blast が爆心を記録するため二重に出さない。
@@ -261,7 +277,11 @@ export function updateShots(ctx: World): void {
       if (slipped) continue;
       if (p.dist >= p.max) {
         stopBullet(M[p.o], p, p.splash && blast(ctx, p, p.x, p.y) ? 'hit' : 'range');
-        if (!p.splash) readOut(ctx, p);
+        if (!p.splash) {
+          // 同じコマで反射した弾には、反射点の光だけを残す。
+          if (rec && !bounced) recordFlight(ctx, p, 'expire');
+          readOut(ctx, p);
+        }
         return false;
       }
     }

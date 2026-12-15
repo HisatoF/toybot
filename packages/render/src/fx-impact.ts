@@ -1,7 +1,7 @@
 /** 当たった側の縁と、床に広がる衝撃。寸法はマシンの半径・記録の範囲から決める。 */
 import { hash01, sparkColor, type Effects } from './fx';
 import { CRIT, READ, type FxEvent, type FxScene } from './fx-event';
-import { GLOW } from './look';
+import { GLOW, SIDE } from './look';
 import { fxMotion } from './motion';
 import { incoming, SOLID_HIT } from './impact';
 import { hasExhaust } from './shots';
@@ -130,12 +130,80 @@ export function contactFx(X: Effects, e: FxEvent, ago: number, seed: number): vo
   }
 }
 
+/** 跳弾の銀色の火花。方向のない古い記録では、反射点の火花だけにする。 */
+export function bounceFx(X: Effects, e: FxEvent, ago: number, seed: number): void {
+  if (ago >= 7) return;
+  const x = e.tx,
+    y = e.ty,
+    dx = e.nx ?? 0,
+    dy = e.ny ?? 0;
+  const t = ago / 7,
+    h = 12;
+  X.sparkBurst(x, y, h, dx, dy, t, seed, 5, '#9DE5FF', 0.74);
+  if (ago >= 4) return;
+  const fade = 1 - ago / 4;
+  X.glow(x, y, h, 28, '#BFEBFF', fade * 0.8);
+  if (fxMotion.calm || !(dx || dy)) return;
+  const length = 14 + 12 * (1 - fade);
+  X.ribbon(x, y, h, x + dx * length, y + dy * length, h + 2, 5 * fade, PAPER, fade, 0);
+}
+
+/** チャフの雲の中で、銀紙のような光が弾を包む。音の有無にかかわらず同じ位置で閉じる。 */
+export function chaffFx(X: Effects, e: FxEvent, ago: number, seed: number): void {
+  if (ago >= 8) return;
+  const x = e.tx,
+    y = e.ty,
+    t = ago / 8,
+    h = 17;
+  const radius = fxMotion.calm ? 8 : 2 + 13 * (1 - t) ** 2;
+  X.glow(x, y, h, 2 * radius + 12, '#B5E8FF', (1 - t * t) * 0.72);
+  X.puff(x, y, h, 5, t, seed, PAPER, 2);
+  if (fxMotion.calm) return;
+  const turn = hash01(seed) * Math.PI + t * 0.7;
+  for (let i = 0; i < 4; i++) {
+    const a = turn + (i * Math.PI) / 2;
+    const dx = Math.cos(a),
+      dy = Math.sin(a);
+    const r = radius + 2 * (1 - t);
+    X.ribbon(
+      x + dx * r + dy * 4,
+      y + dy * r - dx * 4,
+      h,
+      x + dx * radius - dy * 4,
+      y + dy * radius + dx * 4,
+      h + 3,
+      4 * (1 - t),
+      i % 2 ? '#B5E8FF' : PAPER,
+      1 - t * t,
+      0.2,
+    );
+  }
+}
+
+/** 射程切れは先端を最後の位置に留め、陣営色の尾を後ろから縮めて消す。 */
+export function expireFx(X: Effects, e: FxEvent, ago: number, seed: number): void {
+  if (ago >= 6) return;
+  const x = e.tx,
+    y = e.ty,
+    size = Math.min(6, Math.max(2, e.size ?? 3));
+  const t = ago / 6,
+    fade = 1 - t,
+    h = 14;
+  const smoke = hasExhaust(e.shape);
+  const color = smoke ? '#FFB061' : SIDE[(e.from ?? 0) & 1];
+  X.glow(x, y, h, (4 * size + 5) * fade, color, 0.48 * fade);
+  if (fxMotion.calm) return;
+  const length = (size * (smoke ? 3 : 5) + 6) * fade;
+  X.ribbon(x, y, h, x - (e.nx ?? 0) * length, y - (e.ny ?? 0) * length, h, size * fade, color, 0.75 * fade, 0.15);
+  if (smoke) X.puff(x, y, h, size, t, seed, '#F3F1EA', 5);
+}
+
 /** 小さな打ち消し・地響き・爆発で、芯・外周・残るほこりの組み合わせを変える */
 export function blastFx(X: Effects, e: FxEvent, ago: number, seed: number): void {
   const x = e.tx,
     y = e.ty,
     r = e.rad || 18;
-  if (e.kind === 'chaff' || e.kind === 'absorb' || e.kind === 'split') {
+  if (e.kind === 'absorb' || e.kind === 'split') {
     const col = e.kind === 'absorb' ? READ : PAPER;
     X.ring(x, y, r * 2, ago / 7, col, 9);
     X.sparkBurst(x, y, 10, 0, 0, ago / 7, seed, 4, col);

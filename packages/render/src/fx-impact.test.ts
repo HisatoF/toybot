@@ -55,6 +55,73 @@ function scene(events: unknown[]): FxScene {
 }
 
 describe('衝撃の演出', () => {
+  it('跳弾は反射方向に光を返し、向きを持たない過去の記録でも火花が残る', () => {
+    const bounce = { f: 0, from: 1, tx: 600, ty: 120, bounceAt: true };
+    const S = scene([{ ...bounce, nx: -1, ny: 0 }]);
+    const line = vi.spyOn(S.fx, 'ribbon'),
+      spark = vi.spyOn(S.fx, 'sparkBurst');
+    expect(drawEffects(S)).toEqual({ shake: 0, cheer: 0 });
+    expect(line.mock.calls[0][3]).toBeLessThan(bounce.tx);
+    expect(spark.mock.calls[0].slice(3, 5)).toEqual([-1, 0]);
+    S.post = 7 / FPS;
+    drawEffects(S);
+    expect(spark).toHaveBeenCalledOnce();
+    const old = scene([bounce]);
+    const fallback = vi.spyOn(old.fx, 'sparkBurst');
+    drawEffects(old);
+    expect(fallback.mock.calls[0].slice(3, 5)).toEqual([0, 0]);
+  });
+
+  it('チャフは音の有無に関係なく一度だけ光が閉じ、再生位置を戻すと同じ絵になる', () => {
+    const chaff = { f: 0, from: 1, tx: 300, ty: 300, kind: 'chaff' };
+    const draw = (sound: boolean) => {
+      const S = scene([sound ? { ...chaff, boom: true, hit: true, dmg: 0, rad: 5 } : chaff]);
+      const line = vi.spyOn(S.fx, 'ribbon'),
+        ring = vi.spyOn(S.fx, 'ring');
+      return (age: number) => {
+        S.post = age / FPS;
+        line.mockClear();
+        expect(drawEffects(S)).toEqual({ shake: 0, cheer: 0 });
+        expect(ring).not.toHaveBeenCalled();
+        return [...line.mock.calls];
+      };
+    };
+    const at = draw(false),
+      initial = at(0);
+    expect(initial).toHaveLength(4);
+    expect(draw(true)(0)).toEqual(initial);
+    const radius = (line: (typeof initial)[number]) => Math.hypot(line[0] - chaff.tx, line[1] - chaff.ty);
+    expect(radius(at(4)[0])).toBeLessThan(radius(initial[0]));
+    expect(at(8)).toEqual([]);
+    expect(at(0)).toEqual(initial);
+    fxMotion.calm = true;
+    expect(at(2)).toEqual([]);
+  });
+
+  it('射程切れは最後の位置を越えずに尾だけが縮み、着弾の火花は出ない', () => {
+    const S = scene([{ f: 0, from: 1, expired: true, shape: 'dot', tx: 210, ty: 120, nx: 1, ny: 0, size: 3 }]);
+    const line = vi.spyOn(S.fx, 'ribbon'),
+      spark = vi.spyOn(S.fx, 'sparkBurst'),
+      puff = vi.spyOn(S.fx, 'puff');
+    for (const age of [0, 3, 6]) {
+      S.post = age / FPS;
+      expect(drawEffects(S)).toEqual({ shake: 0, cheer: 0 });
+    }
+    expect(line).toHaveBeenCalledTimes(2);
+    const [first, last] = line.mock.calls;
+    expect(first[0]).toBe(210);
+    expect(last[0]).toBe(first[0]);
+    expect(last[3]).toBeGreaterThan(first[3]);
+    expect(last[3]).toBeLessThan(last[0]);
+    expect(last[8]).toBeLessThan(first[8]!);
+    expect(spark).not.toHaveBeenCalled();
+    expect(puff).not.toHaveBeenCalled();
+    S.evAt[0][0].shape = 'rocket';
+    S.post = 1 / FPS;
+    drawEffects(S);
+    expect(puff).toHaveBeenCalledOnce();
+  });
+
   it('障害物の接触点から外向きに火花を散らし、ミサイルは短い煙を残す。巻き戻しても同じ', () => {
     const e = { f: 0, from: 1, blockedAt: 'obstacle', shape: 'rocket', tx: 433, ty: 397, nx: 0.08, ny: -0.99 };
     const S = scene([e]);

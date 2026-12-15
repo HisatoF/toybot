@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { hash01 } from './fx';
-import { blastFx, contactFx, guardArc, hitFx } from './fx-impact';
+import { blastFx, bounceFx, chaffFx, contactFx, expireFx, guardArc, hitFx } from './fx-impact';
 import { cheerOf, impactOf, sameHit } from './impact';
 import { FPS } from './track';
 import { fireFx } from './fx-fire';
@@ -78,6 +78,9 @@ export function drawEffects(S: FxScene): FxOut {
   function drawImpact(e: FxEvent, ago: number) {
     const seed = e.f * 13.7 + (e.from ?? 0) * 101 + (e.tx ?? 0) * 0.37;
     if (e.blockedAt) return contactFx(X, e, ago, seed);
+    if (e.bounceAt) return bounceFx(X, e, ago, seed);
+    if (e.kind === 'chaff') return chaffFx(X, e, ago, seed);
+    if (e.expired) return expireFx(X, e, ago, seed);
     const tgt = Math.max(0, hitOf(e, S.rigs.length));
     const impact = impactOf(e);
     const big = impact === 'solid' || impact === 'heavy' || !!e.crit;
