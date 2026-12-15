@@ -31,6 +31,8 @@
 | `packages/app/src/nav.css` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/part-icons.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/picker.ts` | [画面とデザインの型](画面とデザインの型.md) |
+| `packages/app/src/result-medal.css` | [画面とデザインの型](画面とデザインの型.md) |
+| `packages/app/src/result.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/run.ts` | [遊びの決まり](遊びの決まり.md) |
 | `packages/app/src/shop-look.css` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/stat-icons.ts` | [画面とデザインの型](画面とデザインの型.md) |

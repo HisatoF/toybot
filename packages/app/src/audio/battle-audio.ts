@@ -48,7 +48,18 @@ export class BattleAudio {
     this.frames = frames;
     const f0 = frames[0];
     this.maxHp = f0 ? readMachines(f0).map((s) => s.hp) : [0, 0];
-    sound.preload(['ko', 'koParts', 'fall', 'applause', 'bump', 'tap', 'intercept', ...this.drives.map((d) => d.key)]);
+    sound.preload([
+      'ko',
+      'koParts',
+      'fall',
+      'applause',
+      'bump',
+      'tap',
+      'intercept',
+      'stamp',
+      'stampWood',
+      ...this.drives.map((d) => d.key),
+    ]);
     sound.ambience(ambienceFor(stage, mood));
   }
 
@@ -102,6 +113,12 @@ export class BattleAudio {
       if (from < KO_PARTS_AT && to >= KO_PARTS_AT) sound.play('koParts');
     }
     if (from < CONFETTI_AT && to >= CONFETTI_AT && (win === 0 || win === 1)) sound.play('applause');
+  }
+
+  /** 勝利印が紙に触れた一拍。低音を少し高めて小さなスピーカーでも木の打音と一緒に聞かせる。 */
+  stamp(): void {
+    sound.play('stamp', 0, 1, 1.32);
+    sound.play('stampWood');
   }
 
   /** 試合の画面を離れた */

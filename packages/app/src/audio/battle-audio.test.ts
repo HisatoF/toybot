@@ -4,6 +4,7 @@ import { DEFAULT_BUILD } from '@toybot/data';
 import { CONFETTI_AT, FALL_LAND, KO_PARTS_AT } from '@toybot/render';
 import { BattleAudio } from './battle-audio';
 import { sound } from './player';
+import { SOUNDS } from './sounds';
 
 vi.mock('./player', () => ({ sound: { ambience: vi.fn(), play: vi.fn(), preload: vi.fn() } }));
 
@@ -131,4 +132,14 @@ it('時間切れは拍手だけ。引き分けと末尾へのシークは鳴ら�
   expect(sound.play).not.toHaveBeenCalled();
   audio.finish(false, false, 0, -1, 2);
   expect(sound.play).toHaveBeenCalledExactlyOnceWith('applause');
+});
+
+it('勝利印の着地は既存の打音を短く重ねる。勝利ジングルは鳴らし直さない', () => {
+  expect(sound.preload).toHaveBeenCalledWith(expect.arrayContaining(['stamp', 'stampWood']));
+  expect(SOUNDS.stamp.files).toEqual(SOUNDS.hitBig.files);
+  expect(SOUNDS.stampWood.files).toEqual(SOUNDS.tap.files);
+  expect(SOUNDS.stamp.tail).toBe(0.17);
+  expect(SOUNDS.stampWood.tail).toBeLessThan(0.1);
+  audio.stamp();
+  expect(vi.mocked(sound.play).mock.calls).toEqual([['stamp', 0, 1, 1.32], ['stampWood']]);
 });

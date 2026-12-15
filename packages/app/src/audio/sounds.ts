@@ -60,6 +60,8 @@ export type SoundKey =
   | 'intro'
   | 'go'
   | 'win'
+  | 'stamp'
+  | 'stampWood'
   | 'lose'
   | 'end'
   // 画面の操作
@@ -149,6 +151,9 @@ export const SOUNDS: Record<SoundKey, SoundDef> = {
   intro: se(['se/intro.ogg'], 0.8, 1),
   go: se(['se/go.ogg'], 0.9, 1),
   win: se(['jingle/win.ogg'], 0.9, 1),
+  // 勝利のスタンプ。命中・壁の音と素材を共用し、着地の一拍だけを別の音量と間隔で鳴らす。
+  stamp: { ...se(['se/hit-big.ogg'], 0.33, 0.4), offset: 0.019, tail: 0.17 },
+  stampWood: { ...se(['se/swap.ogg'], 0.24, 0.4), offset: 0.005, tail: 0.07 },
   lose: se(['jingle/lose.ogg'], 0.9, 1),
   end: se(['jingle/end.ogg'], 0.9, 1),
   click: se(['ui/click.ogg'], 0.5, 0.03),

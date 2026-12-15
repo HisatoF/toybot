@@ -317,6 +317,11 @@ export class BattleScreen {
       this.banner,
       {
         win: rec.result.win,
+        onStamp: focus
+          ? () => {
+              if (this.resultShown && !this.banner.hidden && !motionReduced()) this.audio.stamp();
+            }
+          : undefined,
         ko: this.ko,
         out: this.ringOut,
         mine: this.mine,

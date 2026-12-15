@@ -1,6 +1,7 @@
 @import './battle-intro.css';
 @import './result-tuning.css';
 @import './coach.css';
+@import './result-medal.css';
 
 /* 結果と重複する表示だけを隠す。下のシーク位置は変えず、巻き戻したら元に戻す。 */
 #stage:has(> #banner.result:not([hidden])) > :is(#hud, #pops),
@@ -32,7 +33,7 @@
   box-shadow: var(--shadow-card);
   animation: cardIn var(--dur-slow) var(--ease-out) both;
 }
-.rcard:has(.rview) {
+.rcard:has(.rview, .rmedal) {
   width: min(864px, 100%);
 }
 @keyframes cardIn {
@@ -164,6 +165,8 @@
   scrollbar-color: var(--fill-5) transparent;
 }
 .rstats {
+  --score-width: calc(3.25 * var(--fs-xl));
+  --score-gap: var(--sp-3);
   width: 100%;
   table-layout: fixed;
   border-spacing: 0;
@@ -226,7 +229,7 @@
 }
 .rvalue {
   display: flex;
-  gap: var(--sp-3);
+  gap: var(--score-gap);
   align-items: center;
   padding: 0 var(--sp-3);
   min-height: 30px;
@@ -236,7 +239,7 @@
   flex-direction: row-reverse;
 }
 .rvalue b {
-  min-width: 3.25em;
+  min-width: var(--score-width);
   color: var(--muted);
   font-weight: 800;
 }

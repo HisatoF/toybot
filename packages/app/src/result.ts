@@ -7,6 +7,7 @@ import { GAME_DATA } from '@toybot/data';
 import { stageName, t } from './i18n';
 import { percent, shotCounts, type ReviewView } from './review';
 import type { CoachView } from './coach';
+import { victoryMedal } from './result-medal';
 import { coachBox } from './coach-box';
 import { portrait } from './menu-panels';
 import { tuningNotes, type EditTarget } from './result-tuning';
@@ -28,6 +29,8 @@ export interface SideStats {
 }
 
 export interface ResultInfo {
+  /** 勝利の印が着地した瞬間の音。見本と再描画では渡さない。 */
+  onStamp?: () => void;
   comparison?: TrialPair;
   restore?: () => void;
   win: Winner;
@@ -130,16 +133,18 @@ export function renderResult(
         ? t(r.win === 0 ? (r.team ? 'teamYouWin' : 'youWin') : r.team ? 'teamYouLose' : 'youLose')
         : // 観戦: チーム戦は「（先頭の名前）チーム」で短く言う（2 台の名前を並べると見出しが 2 行に割れる）
           `${r.team ? t('teamOf').replace('{0}', r.names[r.win].split(' ＆ ')[0]) : r.names[r.win]}${t('win')}`;
+  const stamp = outcome === 'win' && !r.team;
+  const heading = stamp ? t('resTitle') : big;
   const card = h('div', 'rcard');
   card.dataset.winner = String(r.win);
   card.setAttribute('role', 'region');
-  card.setAttribute('aria-label', big);
+  card.setAttribute('aria-label', stamp ? heading + ' · ' + big : big);
   const header = h('div', 'rtitle', '', card);
   const how = r.out ? t('ringOut') : r.ko ? t('ko') : t('timeUp');
-  const title = h('h2', 'rbig', big);
+  const title = h('h2', 'rbig', heading);
   const finish = h('span', 'rhow', how);
   if (r.seconds !== undefined) h('b', '', r.seconds.toFixed(1) + t('sec'), finish);
-  header.append(mark(outcome === 'draw' ? 'draw' : outcome === 'win' ? 'win' : 'finish'), title, finish);
+  header.append(mark(outcome === 'draw' ? 'draw' : outcome === 'win' && !stamp ? 'win' : 'finish'), title, finish);
   if (r.stage) finish.before(h('span', 'rstage', stageName(r.stage, GAME_DATA.stages[r.stage]?.name ?? r.stage)));
   const body = h('div', 'rbody', '', card);
   if (r.promo) {
@@ -153,7 +158,7 @@ export function renderResult(
     card.append(bits);
     header.prepend(h('div', 'rpromo', r.promo));
   }
-  body.append(scoreTable(r));
+  body.append(scoreTable(r, stamp));
   if (r.note) h('div', 'rnote', r.note, body);
   const edit = r.mine && !r.back && !r.team ? r.edit : undefined;
   if (r.comparison) body.append(trialView(r.comparison, edit, r.restore));
@@ -201,8 +206,16 @@ export function resultRows(stats: ResultInfo['stats']) {
   });
 }
 
-function scoreTable(r: ResultInfo) {
+function scoreTable(r: ResultInfo, stamp: boolean) {
   const table = h('table', 'rstats');
+  if (!r.team) table.dataset.solo = '';
+  // 実際に表が沈んだ瞬間に鳴らす。印の回転や光の線から伝わる開始イベントは除く。
+  if (stamp && r.onStamp)
+    table.onanimationstart = (event) => {
+      if (event.target !== table || event.animationName !== 'medalPress') return;
+      table.onanimationstart = null;
+      r.onStamp?.();
+    };
   const head = table.createTHead().insertRow();
   const side = (k: 0 | 1) => {
     const th = h('th', k === 0 ? 'ra' : 'rb');
@@ -215,6 +228,7 @@ function scoreTable(r: ResultInfo) {
     if (faces.childElementCount) th.append(faces);
     const lines = r.team ? r.names[k].split(' ＆ ') : [r.names[k]];
     lines.forEach((name, i) => h('span', '', (i ? '＆ ' : '') + name, th));
+    if (stamp && k === 0) th.append(victoryMedal());
     return th;
   };
   head.append(side(0), h('td', 'rk', 'VS'), side(1));
