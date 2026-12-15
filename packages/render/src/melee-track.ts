@@ -10,6 +10,7 @@
 import type { FrameRecord } from '@toybot/types';
 import type { MachineSnapshot } from '@toybot/record';
 import { ARM_PIVOT, MAIN_LOOKS } from './vehicle-arms';
+import { HEAD_HALF_HEIGHT, HEAD_RADIUS } from './hammer-head';
 import type { VehicleRig } from './vehicle';
 
 /** 出来事のうち、振りに使うところ */
@@ -71,6 +72,7 @@ export interface Strike {
  */
 export interface ArmPose {
   ang: number;
+  headTilt: number;
   tip: number;
   kick: number;
   up: number;
@@ -102,9 +104,6 @@ export interface ArmTrack {
 export const BITE: Record<ArmMove, number> = { hammer: 0.3, pile: 0.6, upper: 0.3 };
 /** 地面にいる相手に外れたとき、武器の先が相手の体の縁の手前で止まる量 */
 const SHORT = 0.2;
-/** ハンマー: 頭の真ん中から前の面まで・頭の高さの半分（vehicle-arms.ts の形） */
-export const HEAD = 0.21,
-  HEAD_H = 0.25;
 /** くいうちバンカー: 砲身を下げる限り */
 const P_DIP = -0.32;
 /** うちあげアーム: 爪を下げる高さ */
@@ -254,10 +253,9 @@ export function indexedArmTrack(
       top = false,
       A: typeof AIM;
     if (move === 'hammer') {
-      // 頭が相手の車体の上に載る。相手が自分の腕より高いときは、水平に振って横の面を叩く。外れは床を叩く
-      const yc = hit ? Math.min(deck + HEAD_H, own) : whiff ? own - 0.9 : HEAD_H + 0.02;
-      A = reachTo(arm, tip, yc, HEAD, rise, SLACK.hammer);
-      h = yc - HEAD_H;
+      // 打面の高さを先に決める。頭を大きくしても、従来の押し込みと上から叩く判定は変えない。
+      h = hit ? Math.min(deck, own - 0.25) : whiff ? own - 0.9 - HEAD_HALF_HEIGHT : 0.02;
+      A = reachTo(arm, tip, h + HEAD_HALF_HEIGHT, HEAD_RADIUS, rise, SLACK.hammer);
       top = hit && h >= deck - 0.2;
     } else if (move === 'pile') {
       // 杭は砲身の向きへまっすぐ。相手が低いときだけ、砲塔のあたりへ砲身ごと下げる
@@ -300,7 +298,7 @@ export function indexedArmTrack(
     winding: 'main' | 'sub' | null = null,
     pendingMiss = false,
     wind = move === 'upper' ? new Uint8Array(at.length) : null;
-  const pose = { ang: 0, tip: rest, kick: 0, up: 0, turn: 0, dive: 0, aim: 0 };
+  const pose = { ang: 0, headTilt: 0, tip: rest, kick: 0, up: 0, turn: 0, dive: 0, aim: 0 };
   const track: IndexedArmTrack = { move, k, rest, reach, px, hp, float, strikes, wind, cd, pose, extend };
   function extend(): void {
     const n = at.length;

@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { hash01 } from './fx';
-import { blastFx, guardArc, hitFx } from './fx-impact';
+import { blastFx, contactFx, guardArc, hitFx } from './fx-impact';
 import { cheerOf, impactOf, sameHit } from './impact';
 import { FPS } from './track';
 import { fireFx } from './fx-fire';
@@ -21,7 +21,7 @@ import { meleeFx } from './fx-melee';
 import { MAIN_LOOKS } from './vehicle-arms';
 import { CRIT, READ, type FxEvent, type FxOut, type FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
-import { bodyHeight, muzzleAt, portAt } from './shots';
+import { bodyHeight, hasExhaust, muzzleAt, portAt } from './shots';
 import { foeOf, hitOf, nearFoe } from './team';
 import { specialFxOf } from './special-looks';
 import { TOY_COLORS } from './stationery';
@@ -77,6 +77,7 @@ export function drawEffects(S: FxScene): FxOut {
   recent(S, 26, drawImpact, strongestHits);
   function drawImpact(e: FxEvent, ago: number) {
     const seed = e.f * 13.7 + (e.from ?? 0) * 101 + (e.tx ?? 0) * 0.37;
+    if (e.blockedAt) return contactFx(X, e, ago, seed);
     const tgt = Math.max(0, hitOf(e, S.rigs.length));
     const impact = impactOf(e);
     const big = impact === 'solid' || impact === 'heavy' || !!e.crit;
@@ -302,7 +303,7 @@ export function drawEffects(S: FxScene): FxOut {
     const [, , o, size, shape, ang] = q;
     const col = SIDE[o < 0 ? -1 : o & 1] ?? GLOW;
     const sz = Math.max(2, size);
-    if (shape === 'rocket' || shape === 'shell' || shape === 'fireball') {
+    if (hasExhaust(shape)) {
       for (let k = 1; k <= (fxMotion.calm ? 1 : 4); k++) {
         const d = k * 6;
         if (d > room) break;

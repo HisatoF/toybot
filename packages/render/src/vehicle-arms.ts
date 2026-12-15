@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { INK, METAL, box, chrome, cyl, mat, rbox } from './look';
 import { band, plinth, turned } from './vehicle-enamel';
+import { buildHammerHead, HEAD_RADIUS } from './hammer-head';
 
 export { guardPlate } from './vehicle-enamel';
 
@@ -58,7 +59,8 @@ export interface MainLook {
  * 砲身の中で動かす部品の名前（入れ物の name）。view が毎フレーム動かすので、砲身とは別にまとめる（vehicle.ts）。
  * spin = 回る刃（ドリル）、swing = 付け根を軸に上下へ振る腕、slide・slide2 = 伸び縮みする柄の 2 段、stake = 前後に走る杭
  */
-export const ARM_PARTS = ['spin', 'swing', 'slide', 'slide2', 'stake'] as const;
+export const ARM_PARTS = ['spin', 'swing', 'slide', 'slide2', 'hammerHead', 'stake'] as const;
+const HAMMER_CENTER = 1.32;
 /** 振る腕の軸（付け根の箱の真ん中。R に対する割合） */
 export const ARM_PIVOT = 0.3;
 /** 名前つきの入れ物を parent の下に作る（x は R を掛けた位置） */
@@ -278,23 +280,16 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       put(g.getObjectByName('swing')!, tube(0.2, 0.2, 0.1, 8, steel), (0.98 - ARM_PIVOT) * R);
     },
   },
-  // ぶんぶんハンマー: 伸びる柄の先に、横に広い鉄の頭。振りかぶって、柄を伸ばしながら弧を描いて振り下ろす（melee-pose.ts）
+  // ぶんぶんハンマー: 柄の先の軸で頭を回し、振り下ろしたときに打面をそろえる。
   hammer: {
     strike: 'hammer',
-    muzzle: { x: 1.47 },
+    muzzle: { x: HAMMER_CENTER + HEAD_RADIUS },
     reach: { S: 3.44, M: 3.24, L: 2.86 },
     move: 'hammer',
     build: (k) => {
-      const { R, steel, g } = k,
-        end = telescope(k, g, 0.8);
-      put(end, rbox(0.42 * R, 0.5 * R, 0.84 * R, steel, 0.07 * R), (1.26 - ARM_PIVOT) * R);
-      for (const s of [-1, 1]) {
-        const button = cyl(0.14 * R, 0.185 * R, 0.05 * R, 8, mat(POP));
-        button.rotation.x = (s * Math.PI) / 2;
-        put(end, button, (1.26 - ARM_PIVOT) * R, 0, s * 0.425 * R);
-        const stripe = box(0.3 * R, 0.03 * R, 0.11 * R, mat(POP));
-        put(end, stripe, (1.26 - ARM_PIVOT) * R, 0.245 * R, s * 0.245 * R);
-      }
+      const end = telescope(k, k.g, 0.8);
+      const head = part('hammerHead', end, (HAMMER_CENTER - ARM_PIVOT) * k.R);
+      buildHammerHead(head, k.R, k.ink, k.steel);
     },
   },
   // ガトリング: 輪に束ねた6本の砲身と、横の弾の箱

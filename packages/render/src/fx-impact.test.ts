@@ -55,6 +55,41 @@ function scene(events: unknown[]): FxScene {
 }
 
 describe('衝撃の演出', () => {
+  it('障害物の接触点から外向きに火花を散らし、ミサイルは短い煙を残す。巻き戻しても同じ', () => {
+    const e = { f: 0, from: 1, blockedAt: 'obstacle', shape: 'rocket', tx: 433, ty: 397, nx: 0.08, ny: -0.99 };
+    const S = scene([e]);
+    const spark = vi.spyOn(S.fx, 'sparkBurst'),
+      puff = vi.spyOn(S.fx, 'puff');
+    const star = vi.spyOn(S.fx, 'star'),
+      ring = vi.spyOn(S.fx, 'ring');
+    const draw = (age: number) => {
+      S.post = age / FPS;
+      spark.mockClear();
+      puff.mockClear();
+      expect(drawEffects(S)).toEqual({ shake: 0, cheer: 0 });
+      return { sparks: [...spark.mock.calls], smoke: [...puff.mock.calls] };
+    };
+    const start = draw(0);
+    expect(start.sparks).toHaveLength(1);
+    expect(start.sparks[0].slice(0, 5)).toEqual([433, 397, 7, 0.08, -0.99]);
+    expect(draw(10).smoke).toHaveLength(2);
+    expect(draw(12)).toEqual({ sparks: [], smoke: [] });
+    expect(draw(0)).toEqual(start);
+    fxMotion.calm = true;
+    expect(draw(5).smoke).toHaveLength(0);
+    expect(star).not.toHaveBeenCalled();
+    expect(ring).not.toHaveBeenCalled();
+  });
+  it('壁に止まる小さい弾は場内向きの短い火花で消える', () => {
+    const S = scene([{ f: 0, from: 0, blockedAt: 'wall', shape: 'dot', tx: 600, ty: 120, nx: -1, ny: 0 }]);
+    const spark = vi.spyOn(S.fx, 'sparkBurst');
+    S.post = 2 / FPS;
+    drawEffects(S);
+    expect(spark.mock.calls[0].slice(0, 5)).toEqual([600, 120, 10, -1, 0]);
+    S.post = 6 / FPS;
+    drawEffects(S);
+    expect(spark).toHaveBeenCalledOnce();
+  });
   it('軽打とガードは車体で受け、画面の揺れとねじの飛び散りは強さに合わせる', () => {
     const shake = (dmg: number, g = false) => drawEffects(scene([{ ...hit, dmg, g }])).shake;
     expect(shake(19)).toBe(0);

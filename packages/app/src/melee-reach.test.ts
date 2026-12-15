@@ -53,6 +53,15 @@ export function meleeHits(a: Build, b: Build, stage = 'open', seed = 1): Hit[] {
     rig.body.position.y = (me.height * 3 + (rig.hover ? 0.1 : 0)) * R;
     rig.barrel.position.x = -meleeMove(T, rigs, snapAt, evAt, 0, 1, e.f, 0) * R * 0.3;
     rig.root.updateMatrixWorld(true);
+    if (a.main === 'hammer') {
+      const head = rig.arm.hammerHead!;
+      const strike = T.strikes.find((s) => s.f === e.f)!;
+      // 柄や車体の傾きにかかわらず、打面は下を向き、その底が衝撃の高さに一致する。
+      const normal = new THREE.Vector3(0, -1, 0).transformDirection(head.matrixWorld);
+      expect(normal.y).toBeCloseTo(-1, 5);
+      const bounds = new THREE.Box3().setFromObject(head, true);
+      expect(bounds.min.y / R).toBeCloseTo(strike.h, 4);
+    }
     // 武器の向き（砲身の +x を床に落とした向き）へ、いちばん前に出ている頂点までの長さ。先は、砲身の線の上のその長さの点
     rig.barrel.getWorldPosition(o).setY(0);
     d.set(1, 0, 0).transformDirection(rig.barrel.matrixWorld).setY(0).normalize();

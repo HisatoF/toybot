@@ -293,8 +293,9 @@ export class Effects {
     width: number,
     color: string,
     opacity = 1,
+    tipScale = 1,
   ): void {
-    this.ribbons.segment(ax, ay, ah, bx, by, bh, width, color, opacity);
+    this.ribbons.segment(ax, ay, ah, bx, by, bh, width, color, opacity, tipScale);
   }
 
   /** 塗りの破片（fx-toy.ts） */

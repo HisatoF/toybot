@@ -16,6 +16,11 @@ export type FxEvent = {
   hit?: boolean;
   beam?: boolean;
   boom?: boolean;
+  /** 障害物・外壁で止まった弾。nx, ny は接触面から場内へ向く法線。 */
+  blockedAt?: 'obstacle' | 'wall';
+  shape?: string;
+  nx?: number;
+  ny?: number;
   read?: boolean;
   /** 読み勝ちで武器の待ちが消えた（撃ち返しの合図、rules.counter） */
   counter?: boolean;

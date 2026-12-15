@@ -4,11 +4,25 @@ import { beyond, clamp } from './geometry';
 import { hitProp } from './loose';
 import { hurtProp } from './breakable';
 import { qmul } from './quirks';
-import type { Machine } from './state';
+import type { Machine, Shot } from './state';
 import { foe, nearestFoe, sameTeam } from './team';
 import { decoyOf } from './queries';
 import { stopBullet } from './stops';
 import type { World } from './world';
+
+/** 弾が止まった位置と、接触面から火花が散る向き。機体への命中・回避とは別の出来事。 */
+function recordContact(
+  ctx: World,
+  p: Shot,
+  blockedAt: 'obstacle' | 'wall',
+  tx: number,
+  ty: number,
+  dx: number,
+  dy: number,
+) {
+  const d = Math.hypot(dx, dy) || 1;
+  ctx.E.push({ f: ctx.fi, from: p.o, blockedAt, shape: p.shape, tx, ty, nx: dx / d, ny: dy / d });
+}
 
 /** 入れ替えビーコン：撃った側と当たった側の位置を入れ替える */
 function swapPlaces(ctx: World, a: Machine, b: Machine) {
@@ -142,6 +156,11 @@ export function updateShots(ctx: World): void {
           if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
           continue;
         }
+        if (rec && wall) {
+          const x = clamp(p.x, lo, hi),
+            y = clamp(p.y, lo, hi);
+          recordContact(ctx, p, 'wall', x, y, x - p.x, y - p.y);
+        }
         stopBullet(M[p.o], p, 'out');
         readOut(ctx, p);
         return false;
@@ -167,6 +186,8 @@ export function updateShots(ctx: World): void {
               if (rec) E.push({ f: ctx.fi, from: p.o, bounceAt: true, tx: p.x, ty: p.y });
               continue;
             }
+            // 爆風弾はこの後の blast が爆心を記録するため二重に出さない。
+            if (rec && !p.splash) recordContact(ctx, p, 'obstacle', p.x, p.y, p.x - cx, p.y - cy);
             hitObs = true;
             break;
           }

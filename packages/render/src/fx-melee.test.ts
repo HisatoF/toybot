@@ -92,6 +92,22 @@ describe('近接の軌跡と接触', () => {
     expect(T!.pose).toEqual(pose);
   });
 
+  it('ハンマーの着弾では打面の左右に衝撃を広げる。空振りや余韻に同じ線を出さない', () => {
+    const { draw } = scene('hammer');
+    const hit = draw(frame + 2).calls;
+    const lines = hit.filter((c) => c.name === 'ribbon').map((c) => c.args);
+    const center = hit.find((c) => c.name === 'star')!.args[1] as number;
+    expect(lines).toHaveLength(6);
+    for (const side of [-1, 1]) {
+      const bursts = lines.filter((l) => ((l[1] as number) - center) * side > 0);
+      expect(bursts).toHaveLength(3);
+      for (const l of bursts) expect(((l[4] as number) - (l[1] as number)) * side).toBeGreaterThan(0);
+    }
+    expect(draw(frame + 8).calls.some((c) => c.name === 'ribbon')).toBe(false);
+    const miss = scene('hammer', { hit: false }).draw(frame + 2);
+    expect(miss.calls.some((c) => c.name === 'ribbon')).toBe(false);
+  });
+
   it('宙から打ち下ろすときも、線は杭と一緒に下がり、背後に抜けない', () => {
     const { draw, T } = scene('pile', { height: 1 }),
       { calls } = draw(frame + 0.5),

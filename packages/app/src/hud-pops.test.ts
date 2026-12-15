@@ -18,6 +18,7 @@ it('破壊、着火、装置、爆心、発射などで回避や傷の数字を�
     { beam: true },
     { bank: true },
     { bounceAt: true },
+    { blockedAt: 'obstacle', shape: 'rocket' },
     { fire: true },
     { hit: true, boom: true, dmg: 0 },
     { special: 'brace', quiet: true },

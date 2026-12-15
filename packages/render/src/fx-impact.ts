@@ -4,6 +4,7 @@ import { CRIT, READ, type FxEvent, type FxScene } from './fx-event';
 import { GLOW } from './look';
 import { fxMotion } from './motion';
 import { incoming, SOLID_HIT } from './impact';
+import { hasExhaust } from './shots';
 
 const PAPER = '#FFFBE9';
 const SILVER = '#C5CFDB';
@@ -101,6 +102,32 @@ export function hitFx(
   const power = Math.max(0, 1 - ago / (big ? 6 : 4));
   X.glow(x, y, h, R * (big ? 3.2 : 2.1), col, power * 0.42);
   X.flare(x, y, h + 10, col, Math.min(0.8, 0.18 + dmg / 55) * power);
+}
+
+/** 障害物で止まる弾は接触面の手前へ火花を返す。機体への命中の星や爆風の輪は使わない。 */
+export function contactFx(X: Effects, e: FxEvent, ago: number, seed: number): void {
+  const rocket = hasExhaust(e.shape);
+  if (ago >= (rocket ? 12 : 6)) return;
+  const x = e.tx,
+    y = e.ty,
+    nx = e.nx ?? 0,
+    ny = e.ny ?? 0;
+  const h = e.blockedAt === 'wall' ? 10 : 7;
+  const col = rocket ? '#FFAC52' : SILVER;
+  if (ago < 4) {
+    X.glow(x, y, h, rocket ? 32 : 18, col, 0.8 * (1 - ago / 4));
+    if (rocket) X.glow(x, y, 1.4, 54, col, 0.6 * (1 - ago / 4), true);
+    X.puff(x, y, h, rocket ? 10 : 4, ago / 4, seed, PAPER, 2);
+  }
+  const life = rocket ? 9 : 6;
+  if (ago < life) X.sparkBurst(x, y, h, nx, ny, ago / life, seed, rocket ? 7 : 3, col, rocket ? 0.82 : 0.55);
+  if (!rocket || fxMotion.calm) return;
+  // 煙の尾が途切れたところで、接触面に沿って小さく二つにほどける。
+  const t = ago / 12,
+    d = 1 + 9 * t;
+  for (const side of [-1, 1]) {
+    X.puff(x + nx * d - ny * side * d, y + ny * d + nx * side * d, h - 3, 8, t, seed + side, '#F3E9D7', 12);
+  }
 }
 
 /** 小さな打ち消し・地響き・爆発で、芯・外周・残るほこりの組み合わせを変える */
