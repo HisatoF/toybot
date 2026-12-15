@@ -22,6 +22,7 @@ function scene(main: string, { hit = true, guard = false, height = 0, face = 0, 
     rigs = snapAt.map(() => {
       const barrel = new THREE.Group();
       barrel.position.y = 4;
+      barrel.updateMatrixWorld();
       return {
         R: 17,
         turret: { position: new THREE.Vector3(2, 17, 0) },

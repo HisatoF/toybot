@@ -3,7 +3,7 @@ import { Group, Vector3 } from 'three';
 import type { MachineSnapshot } from '@toybot/record';
 import { drawEffects, type FxScene } from './fx-director';
 import { Props } from './props';
-import { ShotBatch, type ShotRow } from './shots';
+import { muzzleAt, portAt, ShotBatch, type ShotRow } from './shots';
 import type { VehicleRig } from './vehicle';
 
 const snaps = [300, 400].map((x) => ({ x, y: 300, height: 0 }) as MachineSnapshot);
@@ -18,6 +18,32 @@ const rig = () =>
 const row = (shape: string, x: number): ShotRow => [x, 300, 0, 4, shape, 0];
 
 describe('今のフレームに見える弾', () => {
+  it('連射中も姿勢の更新は車体側で一度だけ。回転・反動を含む発射口は座標変換と一致する', () => {
+    const a = rig(),
+      rigs = [a, rig()],
+      batch = new ShotBatch(),
+      root = new Group();
+    root.add(a.body);
+    a.body.add(a.barrel);
+    root.position.set(10, 4, 5);
+    a.body.rotation.set(0.1, 0.3, -0.2);
+    a.barrel.rotation.y = 0.8;
+    a.muzzles.push(new Vector3(32, 18, 5));
+    const update = vi.spyOn(root, 'updateMatrix');
+    for (const recoil of [0, -4, 0]) {
+      a.barrel.position.x = recoil;
+      root.updateMatrixWorld(true);
+      const main = a.barrel.localToWorld(a.muzzles[1].clone());
+      const sub = a.body.localToWorld(a.port!.clone());
+      update.mockClear();
+      expect(muzzleAt(a, 3)).toEqual(main);
+      expect(portAt(a)).toEqual(sub);
+      batch.update([row('dot', 358), row('dot', 362), row('hook', 300)], snaps, rigs);
+      expect(batch.visible[2]).toMatchObject({ x: sub.x + 300, y: sub.z + 300, h: sub.y });
+      expect(update).not.toHaveBeenCalled();
+    }
+  });
+
   it('砲身の中は飛ばして記録順を保つ。空のフレームから巻き戻しても同じ入れ物と座標になる', () => {
     const batch = new ShotBatch(),
       rigs = [rig(), rig()];
@@ -43,7 +69,9 @@ describe('今のフレームに見える弾', () => {
   it('にらみ札は背負い物から見え始め、弾と尾は同じ座標を使う', () => {
     const batch = new ShotBatch(),
       rigs = [rig(), rig()];
-    const fromPort = vi.spyOn(rigs[0].body, 'localToWorld');
+    const body = rigs[0].body;
+    const fromPort = vi.fn(() => body);
+    Object.defineProperty(rigs[0], 'body', { get: fromPort });
     const pr = [row('card', 300)];
     batch.update(pr, snaps, rigs);
     const v = batch.visible[0];

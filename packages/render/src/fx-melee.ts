@@ -198,7 +198,7 @@ function pileFx(S: FxScene, T: ArmTrack, s: Strike, v: number): number {
   }
   // 打った後: 筒の口から煙（いまの筒の位置から、3 つ続けて）
   if (v >= 3 && !fxMotion.calm) {
-    rig.barrel.localToWorld(tmp.set(1.25 * R, 0.1 * R, 0));
+    tmp.set(1.25 * R, 0.1 * R, 0).applyMatrix4(rig.barrel.matrixWorld);
     for (let j = 0; j < 3; j++) {
       const age = (v - 3 - j * 6) / 13;
       if (age >= 0) X.puff(tmp.x + 300, tmp.z + 300, tmp.y, R * 0.3, age, seed + j * 3.3, SMOKE, 16);

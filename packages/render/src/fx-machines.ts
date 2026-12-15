@@ -10,7 +10,7 @@ import { FALL_DROP, FALL_LAND, fallPose } from './fall';
 import { fxMotion } from './motion';
 import { DESK_Y } from './room';
 import { FX_COLOR, specialFxOf } from './special-looks';
-import { chipSpanAt, specialsAtFrames } from './special-spans';
+import { chipSpanAt, mainChipSpans } from './special-spans';
 import { FPS } from './track';
 
 const WHITE = '#FFFFFF';
@@ -28,39 +28,36 @@ const DRIFT_TRAIL = 45;
  * hisato:「ドリフトのエフェクトほしいね」
  */
 function driftFx(S: FxScene, k: number, R: number): void {
-  const X = S.fx,
-    at = S.snapAt[k];
-  for (let j = S.i; j > Math.max(0, S.i - DRIFT_TRAIL); j--) {
-    if (specialsAtFrames(S.evAt, k, j).main !== 'drift') continue;
-    const m = at[j],
-      p = at[j - 1],
-      hd = S.head[k][j],
-      age = (S.pos - j) / DRIFT_TRAIL;
-    // 速く回るので、1 フレームの間を 3 つに分けて痕をつなげる
-    for (let u = 1; u <= 3; u++) {
-      const x = p.x + ((m.x - p.x) * u) / 3,
-        y = p.y + ((m.y - p.y) * u) / 3;
-      for (const side of [-1, 1])
-        X.scorchMark(
-          x - Math.sin(hd) * R * 0.55 * side,
-          y + Math.cos(hd) * R * 0.55 * side,
-          R * 0.2,
-          age,
-          j * 6 + u * 2 + side,
-        );
-    }
-    if (!fxMotion.calm && j % 2 === 0)
-      X.puff(
-        m.x - Math.cos(hd) * R,
-        m.y - Math.sin(hd) * R,
-        1.5,
-        R * 0.42,
-        (S.pos - j) / 20,
-        j * 5.3 + k,
-        '#F4F1EA',
-        16,
-      );
+  const spans = mainChipSpans(S.evAt, k);
+  if (!spans) return;
+  // 全機体の過去 45 フレームを一つずつ照会せず、痕が残っている区間だけを新しい順に描く。
+  const first = Math.max(1, S.i - DRIFT_TRAIL + 1);
+  for (let n = spans.length - 1; n >= 0; n--) {
+    const { start, end, key } = spans[n];
+    if (end <= first) break;
+    if (key !== 'drift') continue;
+    const from = Math.max(first, start);
+    for (let j = Math.min(S.i, end - 1); j >= from; j--) driftMark(S, k, R, j);
   }
+}
+
+function driftMark(S: FxScene, k: number, R: number, j: number): void {
+  const X = S.fx,
+    m = S.snapAt[k][j],
+    p = S.snapAt[k][j - 1],
+    hd = S.head[k][j],
+    dx = Math.cos(hd) * R,
+    dy = Math.sin(hd) * R,
+    age = (S.pos - j) / DRIFT_TRAIL;
+  // 速く回るので、1 フレームの間を 3 つに分けて痕をつなげる
+  for (let u = 1; u <= 3; u++) {
+    const x = p.x + ((m.x - p.x) * u) / 3,
+      y = p.y + ((m.y - p.y) * u) / 3;
+    for (let side = -1; side <= 1; side += 2)
+      X.scorchMark(x - dy * 0.55 * side, y + dx * 0.55 * side, R * 0.2, age, j * 6 + u * 2 + side);
+  }
+  if (!fxMotion.calm && j % 2 === 0)
+    X.puff(m.x - dx, m.y - dy, 1.5, R * 0.42, (S.pos - j) / 20, j * 5.3 + k, '#F4F1EA', 16);
 }
 
 /**

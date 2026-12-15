@@ -84,6 +84,14 @@ export function specialsAtFrames(evAt: readonly (readonly Ev[])[], machine: numb
   return now(frameIndex(evAt), machine, i);
 }
 
+/** 過去のタイヤ痕用。主チップの区間は開始順で重ならず、最後の区間は継続中の場合がある。 */
+export function mainChipSpans(
+  evAt: readonly (readonly Ev[])[],
+  machine: number,
+): readonly Readonly<Span>[] | undefined {
+  return frameIndex(evAt).machines.get(machine)?.[0];
+}
+
 /** 持続中の印の時刻を、試合開始ではなく発動フレームに合わせる。 */
 export function chipSpanAt(
   evAt: readonly (readonly Ev[])[],
