@@ -1,32 +1,73 @@
-/** ガレージを開いたまま比べるため、直前の試合から条件と成績だけを取り出す。 */
+/** 比較用の条件・構成・成績だけを残す。フレームの記録や過去の試合は持ち越さない。 */
 import type { BattleInput, BattleRecord } from '@toybot/record';
 import type { ChipUse, Review } from './review';
 
-export interface Trial extends Pick<BattleInput, 'b' | 'stage' | 'seed'> {
+export interface Trial extends Pick<BattleInput, 'a' | 'b' | 'stage' | 'seed'> {
   hp: number;
   taken: number;
   dealt: number;
   chips: ChipUse[];
+  pinned?: boolean;
+}
+/** ガレージに戻る時だけ、今回の比較元を渡す。次の試運転へ連鎖させない。 */
+export interface TrialReport extends Trial {
+  source?: Trial;
 }
 export type TrialPair = readonly [Trial, Trial];
 
 export function trialOf(
-  setup: { canCompare?: boolean; mine?: boolean; manual?: boolean; backLabel?: string } | null,
+  setup: { canCompare?: boolean; mine?: boolean; manual?: boolean; backLabel?: string; compare?: Trial } | null,
   rec: BattleRecord | null,
   stats: readonly [{ dealt: number }, { dealt: number }] | null,
   review: Review | null,
-): Trial | undefined {
+): TrialReport | undefined {
   if (!setup?.canCompare || !setup.mine || setup.manual || setup.backLabel || !rec || !stats || !review) return;
-  const { b, stage, seed, hand, mates } = rec.input;
+  const { a, b, stage, seed, hand, mates } = rec.input;
   const hp = rec.frames?.at(-1)?.a[2];
   if (mates || hand || typeof hp !== 'number') return;
-  return { b, stage, seed, hp, taken: stats[1].dealt, dealt: stats[0].dealt, chips: review.chips };
+  const current = {
+    a: structuredClone(a),
+    b,
+    stage,
+    seed,
+    hp,
+    taken: stats[1].dealt,
+    dealt: stats[0].dealt,
+    chips: review.chips,
+  };
+  const pair = trialPair(setup.compare, current);
+  return pair ? { ...current, source: pair[0] } : current;
+}
+
+function snapshot({ source: _, ...trial }: TrialReport): Trial {
+  return trial;
 }
 
 /** 相手は同じ構成をそのまま引き継ぐ。同名の別機体や別の試合とは比べない。 */
-export function trialPair(before?: Trial, after?: Trial): TrialPair | undefined {
+export function trialPair(before?: TrialReport, after?: TrialReport): TrialPair | undefined {
   if (before && after && before.b === after.b && before.stage === after.stage && before.seed === after.seed)
-    return [before, after];
+    return [before.source ? snapshot(before) : before, after.source ? snapshot(after) : after];
+}
+
+/** 固定を解除すれば、固定中の直近の試運転からまた一戦ずつ比べられる。 */
+export class TrialSession {
+  readonly latest: Trial;
+  readonly previous?: Trial;
+  private fixed?: Trial;
+
+  constructor(report: TrialReport) {
+    this.latest = snapshot(report);
+    this.previous = report.source;
+    if (this.previous?.pinned) this.fixed = this.previous;
+  }
+
+  get baseline(): Trial {
+    return this.fixed ?? this.latest;
+  }
+
+  togglePin(): void {
+    this.fixed = this.fixed ? undefined : { ...this.latest, pinned: true };
+  }
 }
 
 interface ChipChange {

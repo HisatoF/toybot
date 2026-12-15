@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_BUILD } from '@toybot/data';
 import { getLang, setLang, t } from './i18n';
+import * as menuPanels from './menu-panels';
 import { renderResult, resultActions, resultRows, type ResultInfo, type SideStats } from './result';
 import { findings } from './result-tuning';
 import type { ReviewView } from './review';
@@ -129,20 +131,38 @@ describe('左右の成績の比較', () => {
 });
 
 describe('結果の内訳とガレージの選択肢', () => {
+  const lang = getLang();
   afterEach(() => {
+    if (getLang() !== lang) setLang(lang);
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
-  function display(changes: Partial<ResultInfo> = {}) {
+  function display(changes: Partial<ResultInfo> = {}, locale = lang) {
     class Node {
       className = '';
+      textContent = '';
+      innerHTML = '';
       children: Node[] = [];
       open?: boolean;
       onclick?: () => void;
+      onanimationstart?: ((event: { target: Node; animationName: string }) => void) | null;
       dataset = {};
       style = { setProperty() {} };
       classList = { add() {} };
-      setAttribute() {}
+      attributes = new Map<string, string>();
+      setAttribute(key: string, value: string) {
+        this.attributes.set(key, value);
+      }
+      getAttribute(key: string) {
+        return this.attributes.get(key);
+      }
+      get childElementCount() {
+        return this.children.length;
+      }
+      contains(target: Node): boolean {
+        return this === target || this.children.some((child) => child instanceof Node && child.contains(target));
+      }
       append(...items: Node[]) {
         this.children.push(...items);
       }
@@ -161,16 +181,23 @@ describe('結果の内訳とガレージの選択肢', () => {
     }
     const nodes: Node[] = [];
     vi.stubGlobal('document', {
+      documentElement: { lang },
       createElement() {
         const el = new Node();
         nodes.push(el);
         return el;
       },
     });
+    setLang(locale);
+    // 機体の描画は WebGL を使わず、画像のある試合とない記録の両方で結果カードを組み立てる。
+    vi.spyOn(menuPanels, 'portrait').mockImplementation((_build, _side, cls) =>
+      Object.assign(document.createElement('img'), { className: cls }),
+    );
     const stats = { dealt: 10, hits: 1, shots: 2, chain: 1, reads: 0 };
     const edit = vi.fn();
+    const root = new Node();
     renderResult(
-      new Node() as unknown as HTMLElement,
+      root as unknown as HTMLElement,
       {
         mine: true,
         win: 0,
@@ -188,8 +215,75 @@ describe('結果の内訳とガレージの選択肢', () => {
       vi.fn(),
       vi.fn(),
     );
-    return { edit, find: (cls: string) => nodes.find((el) => el.className === cls) };
+    const all = (cls: string) => nodes.filter((el) => el.className.split(' ').includes(cls) && root.contains(el));
+    return { edit, all, find: (cls: string) => all(cls)[0] };
   }
+
+  it('打音は勝利の印が表に着地するときだけ一度鳴らす', () => {
+    const onStamp = vi.fn();
+    const { find } = display({ onStamp });
+    const table = find('rstats')!;
+    const start = (name: string, target = table) => table.onanimationstart?.({ target, animationName: name });
+    start('medalLand', find('rmedal')!);
+    start('medalPress', find('rmedal')!);
+    start('cardIn');
+    expect(onStamp).not.toHaveBeenCalled();
+    start('medalPress');
+    start('medalPress');
+    expect(onStamp).toHaveBeenCalledOnce();
+    expect(display({ onStamp, win: 1 }).find('rstats')!.onanimationstart).toBeFalsy();
+  });
+
+  it.each([
+    ['ja', '戦闘結果', 'あなたの勝ち！', '勝利'],
+    ['en', 'Battle results', 'You win!', 'WIN'],
+  ] as const)(
+    '自分が勝った1対1は左側だけに勝利メダルを表示し、読み上げは結果欄にまとめる（%s）',
+    (locale, title, win, mark) => {
+      const { find, all } = display({ machines: [DEFAULT_BUILD, DEFAULT_BUILD] }, locale);
+      expect(find('rbig').textContent).toBe(title);
+      expect(all('rface')).toHaveLength(2);
+      const medals = all('rmedal');
+      expect(medals).toHaveLength(1);
+      const [medal] = medals;
+      expect(find('ra').contains(medal)).toBe(true);
+      expect(find('rb').contains(medal)).toBe(false);
+      expect(medal.getAttribute('aria-hidden')).toBe('true');
+      expect(medal.innerHTML).toMatch(/<svg\b/);
+      expect(medal.innerHTML).toContain(mark);
+      const region = find('rcard');
+      expect(region.getAttribute('role')).toBe('region');
+      expect(region.getAttribute('aria-label')).toContain(title);
+      expect(region.getAttribute('aria-label')).toContain(win);
+    },
+  );
+
+  it.each([
+    [{ win: 1 }, 'あなたの負け'],
+    [{ win: -1 }, '引き分け'],
+    [{ mine: false, win: 0 }, 'Aの勝ち！'],
+    [{ mine: false, win: 1 }, 'Bの勝ち！'],
+    [{ team: true, win: 0 }, 'チームの勝ち！'],
+    [{ team: true, win: 1 }, 'チームの負け…'],
+    [{ team: true, win: -1 }, '引き分け'],
+    [{ team: true, mine: false, win: 0 }, 'A チームの勝ち！'],
+  ] as const)('負け・引き分け・観戦・チーム戦は従来の見出しでメダルを出さない %o', (changes, title) => {
+    const machines = Array.from({ length: 'team' in changes && changes.team ? 4 : 2 }, () => DEFAULT_BUILD);
+    const { find, all } = display({ ...changes, machines }, 'ja');
+    expect(find('rbig').textContent).toBe(title);
+    expect(all('rmedal')).toHaveLength(0);
+  });
+
+  it.each([
+    ['ja', '勝利'],
+    ['en', 'WIN'],
+  ] as const)('機体画像のない記録でも左側に勝利の文字を残す（%s）', (locale, mark) => {
+    const { find, all } = display({ machines: undefined }, locale);
+    expect(all('rface')).toHaveLength(0);
+    const medal = find('rmedal');
+    expect(find('ra').contains(medal)).toBe(true);
+    expect(medal.innerHTML).toMatch(new RegExp(`<text\\b[^>]*>\\s*${mark}\\s*</text>`));
+  });
 
   it.each([0, 1, -1] as const)('勝敗 %i でも、内訳は閉じた状態で、グラフの後から編集先を選べる', (win) => {
     const { edit, find } = display({ win });

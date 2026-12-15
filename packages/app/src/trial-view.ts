@@ -1,15 +1,21 @@
 import { h } from './dom';
+import { changeRows } from './change-rows';
 import { t } from './i18n';
 import type { EditTarget } from './result-tuning';
 import { percent, reviewView } from './review';
 import { trialChips, type TrialPair } from './trial';
+import { trialChanges } from './trial-changes';
 
 /** 前回と今回の実数を並べ、増減の良し悪しは被ダメージだけ逆にする。 */
-export function trialView([before, after]: TrialPair, edit?: (target: EditTarget) => void): HTMLElement {
+export function trialView(
+  [before, after]: TrialPair,
+  edit?: (target: EditTarget) => void,
+  restore?: () => void,
+): HTMLElement {
   const box = h('section', 'rtrial');
   const head = h('div', 'rtrial-stats', '', box);
   const title = h('div', '', t('trialRun'), head);
-  h('small', '', t('trialOrder'), title);
+  h('small', '', t(before.pinned ? 'trialPinnedOrder' : 'trialOrder'), title);
   const metric = (name: string, key: 'hp' | 'taken' | 'dealt') => {
     const cell = h('div', '', '', head);
     h('small', '', name, cell);
@@ -24,6 +30,17 @@ export function trialView([before, after]: TrialPair, edit?: (target: EditTarget
   metric(t('trialHp'), 'hp');
   metric(t('trialTaken'), 'taken');
   metric(t('resDealt'), 'dealt');
+
+  const changes = trialChanges(before.a, after.a);
+  if (!changes.length) h('p', 'rtrial-same', t('trialNoChanges'), box);
+  else {
+    const layout = h('div', 'rtrial-changes', '', box);
+    layout.append(changeRows(changes));
+    if (restore) {
+      const undo = h('button', 'rtrial-undo', t(before.pinned ? 'trialReset' : 'trialRestore'), layout);
+      undo.onclick = restore;
+    }
+  }
 
   const rows = trialChips(before.chips, after.chips);
   if (!rows.length) return box;

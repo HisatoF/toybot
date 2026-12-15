@@ -5,6 +5,8 @@
  * - 攻撃が止められた所（ADR-237）: 撃った弾の行方・構えと装甲で減った傷・撃てなかった時間。エンジンが数えた内訳（stop）から
  * 対戦の計算はしない。記録（毎フレームの「選ばれたチップの番号」と命中の出来事）だけを読む。
  */
+import type { UnusedChip } from '@toybot/engine';
+import { chipReason } from './chip-reason';
 import { GAME_DATA } from '@toybot/data';
 import type { BattleRecord } from '@toybot/record';
 import type { BattleEvent, Build, FrameRecord, Role, StopIdle, StopShot, StopTally } from '@toybot/types';
@@ -27,6 +29,8 @@ export interface ChipUse {
   do: string;
   /** 試合の時間のうち、このチップが選ばれていた割合（0〜1） */
   share: number;
+  /** 前の対戦の判断を集計できていて、一度も選ばれなかったときだけ。 */
+  unused?: UnusedChip;
 }
 /**
  * 攻撃が止められた所の 1 行（ADR-237）。kind ごとに割合の分母が違う:
@@ -49,15 +53,21 @@ const STOP_MIN = 0.05;
 /** 外れの理由は多い順にいくつまで出すか */
 const STOP_MISSES = 2;
 
+/** 内訳と左右の命中率は、行方が確定した攻撃だけを同じ分母で数える。 */
+export function shotCounts(stop?: StopTally) {
+  const shot = stop?.shot ?? {};
+  return { hits: shot.hit ?? 0, shots: Object.values(shot).reduce((n, x) => n + (x ?? 0), 0) };
+}
+
 /**
  * 止められた内訳を、結果の札に出す行にする: 当たり・多い外れ 2 つ・構えと装甲で減った傷・いちばん長く撃てなかった理由。
  * dealt = 実際に通った傷、t = 試合の秒数
  */
 export function stopRows(st: StopTally, dealt: number, t: number): StopRow[] {
-  const shots = Object.values(st.shot).reduce((n, x) => n + (x ?? 0), 0);
+  const { shots, hits } = shotCounts(st);
   const rows: StopRow[] = [];
   if (shots) {
-    rows.push({ kind: 'hit', key: 'hit', share: (st.shot.hit ?? 0) / shots });
+    rows.push({ kind: 'hit', key: 'hit', share: hits / shots });
     const misses = (Object.entries(st.shot) as [StopShot, number][])
       .filter(([k, n]) => k !== 'hit' && n / shots >= STOP_MIN)
       .sort((a, b) => b[1] - a[1])
@@ -143,18 +153,31 @@ let last: Review | null = null;
 export const keepReview = (r: Review | null): Review | null => (last = r);
 
 /** 観戦では自分の記録を変えない。チーム戦では 1 対 1 の内訳を出せないので、前回分も残さない。 */
-export function reviewForMatch(rec: BattleRecord, mine: boolean, stop?: StopTally): Review | null {
+export function reviewForMatch(
+  rec: BattleRecord,
+  mine: boolean,
+  stop?: StopTally,
+  unused?: readonly UnusedChip[],
+): Review | null {
   if (!mine) return null;
   if (rec.input.mates || !rec.frames?.length) return keepReview(null);
-  return keepReview(reviewOf(rec.frames, rec.events, rec.input.a, 0, stop, rec.result.t));
+  const review = reviewOf(rec.frames, rec.events, rec.input.a, 0, stop, rec.result.t);
+  for (const reason of unused ?? []) {
+    const row = review.chips.find((c) => c.role === reason.role && c.n === reason.n);
+    if (row?.share === 0) row.unused = reason;
+  }
+  return keepReview(review);
 }
 
 type Rule = Pick<ChipUse, 'if' | 'do'>;
 /** 前の試合で同じ札が選ばれた時間の割合。同じ条件・行動を複数並べたときは、同じ札の中で上から何枚目かで照合する。 */
 export function lastUse(role: Role, c: Rule, earlier: readonly Rule[] = []): number | undefined {
+  return lastChip(role, c, earlier)?.share;
+}
+export function lastChip(role: Role, c: Rule, earlier: readonly Rule[] = []): ChipUse | undefined {
   const same = (x: Rule) => x.if === c.if && x.do === c.do;
   const n = earlier.filter(same).length;
-  return last?.chips.filter((x) => x.role === role && same(x))[n]?.share;
+  return last?.chips.filter((x) => x.role === role && same(x))[n];
 }
 
 /** 結果とガレージで同じ割合を示す。一瞬だけ選ばれた札にも 0% と書かない。 */
@@ -166,7 +189,7 @@ export function percent(share: number): string {
 export interface ReviewView {
   hurt: { name: string; share: number }[];
   /** key・n = どの札か（役割と、その中で上から何枚目か。押すと作戦タブのその札へ） */
-  chips: { role: string; key: Role; n: number; text: string; share: number }[];
+  chips: { role: string; key: Role; n: number; text: string; share: number; reason?: ReturnType<typeof chipReason> }[];
   /** 攻撃が止められた所（kind で棒の色を変える）。なければ出さない */
   stop?: { kind: StopRow['kind']; name: string; share: number }[];
 }
@@ -200,6 +223,7 @@ export function reviewView(rv: Review, opp: Build): ReviewView {
       n: c.n,
       text: `${condName(c.if, conditions[c.if]?.name ?? c.if)} → ${actionName(c.do, actions[c.do]?.name ?? c.do)}`,
       share: c.share,
+      ...(c.unused ? { reason: chipReason(c.unused) } : {}),
     })),
     ...(rv.stop ? { stop: rv.stop.map((s) => ({ kind: s.kind, name: t(STOP_NAME[s.key]), share: s.share })) } : {}),
   };

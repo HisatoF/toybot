@@ -55,6 +55,93 @@ function scene(events: unknown[]): FxScene {
 }
 
 describe('衝撃の演出', () => {
+  it('同じ一撃なら S・M・L で星・光・輪・ねじの寸法がそろい、位置だけ車体の縁と高さに合う', () => {
+    const measure = (R: number, dmg: number) => {
+      const S = scene([{ ...hit, dmg, fc: 2, crit: true }]);
+      S.rigs[1].R = R;
+      const star = vi.spyOn(S.fx, 'star'),
+        glow = vi.spyOn(S.fx, 'glow'),
+        ring = vi.spyOn(S.fx, 'ring'),
+        parts = vi.spyOn(S.fx, 'parts');
+      drawEffects(S);
+      expect(ring).toHaveBeenCalledOnce();
+      const [x, y, r, , color, h] = ring.mock.calls[0];
+      expect(color).toBe(CRIT);
+      expect(x).toBeCloseTo(hit.tx - R * 0.98);
+      expect(h).toBeCloseTo(R * 4.44 - 1);
+      expect(star.mock.calls[0].slice(0, 2)).toEqual([x, y]);
+      return [r, star.mock.calls[0][3], glow.mock.calls[0][3], parts.mock.calls[0][7]];
+    };
+    const normal = measure(17, 35);
+    expect(measure(12, 35)).toEqual(normal);
+    expect(measure(26, 35)).toEqual(normal);
+    expect(normal[0]).toBeLessThan(43);
+    expect(measure(26, 120)).toEqual([43, 26, 54, 2.8]);
+  });
+
+  it('横と背後は黄色の山形の数で区別し、動きを減らすと輪だけ残す', () => {
+    const S = scene([{ ...hit, dmg: 9, fc: 1 }]);
+    const ring = vi.spyOn(S.fx, 'ring'),
+      line = vi.spyOn(S.fx, 'ribbon');
+    const draw = () => {
+      ring.mockClear();
+      line.mockClear();
+      drawEffects(S);
+      expect(ring).toHaveBeenCalledOnce();
+      expect(ring.mock.calls[0][4]).toBe('#FFE46A');
+      return line.mock.calls.filter((l) => l[7] === '#FFE46A');
+    };
+    expect(draw()).toHaveLength(2);
+    S.evAt[0][0].fc = 2;
+    expect(draw()).toHaveLength(4);
+    fxMotion.calm = true;
+    expect(draw()).toHaveLength(0);
+  });
+
+  it('輪は各機の直近の 1 発。同じコマでは最大の 1 発を選び、シークしても同じ位置に戻る', () => {
+    const S = scene([
+      { ...hit, dmg: 40 },
+      { ...hit, from: 1, tx: 120, sx: 360 },
+    ]);
+    const ring = vi.spyOn(S.fx, 'ring');
+    const draw = (f: number) => {
+      S.i = S.pos = f;
+      ring.mockClear();
+      drawEffects(S);
+      return [...ring.mock.calls];
+    };
+    const first = draw(0);
+    expect(first).toHaveLength(2);
+    S.frames.push(S.frames[0]);
+    for (const track of S.snapAt) track.push(track[0]);
+    const nextHit = { ...hit, f: 1, ex: hit.tx, ey: hit.ty, rad: 0 };
+    S.evAt.push([
+      { ...nextHit, sx: 500 },
+      { ...nextHit, kind: 'missile', dmg: 21 },
+    ]);
+    const next = draw(1);
+    expect(next).toHaveLength(2);
+    expect(next[1][0]).toBeGreaterThan(hit.tx);
+    expect(next[1][2]).toBeLessThan(first[1][2]);
+    S.post = 7 / FPS;
+    expect(draw(1)).toEqual([]);
+    S.post = 0;
+    expect(draw(0)).toEqual(first);
+    expect(draw(1)).toEqual(next);
+  });
+
+  it('通常の防御では輪を省き、盾を抜く深い当たりでは火花と輪を盾の縁にそろえる', () => {
+    const S = scene([{ ...hit, g: true, fc: 2 }]);
+    const ring = vi.spyOn(S.fx, 'ring'),
+      spark = vi.spyOn(S.fx, 'sparkBurst');
+    drawEffects(S);
+    expect(ring).not.toHaveBeenCalled();
+    S.evAt[0][0].crit = true;
+    drawEffects(S);
+    expect(ring.mock.calls[0][0]).toBeCloseTo(hit.tx - 1.8 * 17);
+    expect(ring.mock.calls[0].slice(0, 2)).toEqual(spark.mock.lastCall!.slice(0, 2));
+  });
+
   it('跳弾は反射方向に光を返し、向きを持たない過去の記録でも火花が残る', () => {
     const bounce = { f: 0, from: 1, tx: 600, ty: 120, bounceAt: true };
     const S = scene([{ ...bounce, nx: -1, ny: 0 }]);

@@ -1,0 +1,142 @@
+/* 1対1は数値の幅と隙間を除いた棒の真上に車体と名前を置く。2対2の並びには触れない。 */
+.rstats[data-solo] {
+  --score-offset: calc(var(--score-width) + var(--score-gap));
+  --portrait-width: 128px;
+}
+.rstats[data-solo] thead .ra:has(.rfaces, .rmedal) {
+  padding-inline: calc(var(--score-offset) + var(--sp-3)) var(--sp-3);
+}
+.rstats[data-solo] thead .rb:has(.rfaces) {
+  padding-inline: var(--sp-3) calc(var(--score-offset) + var(--sp-3));
+}
+.rstats[data-solo] thead:has(.rfaces) .rk {
+  padding-bottom: calc(var(--fs-lg) * 1.4);
+}
+.rstats[data-solo] .rfaces {
+  margin-block: -5px -6px;
+}
+.rstats[data-solo] .rface img {
+  width: var(--portrait-width);
+  filter: drop-shadow(0 4px 2px var(--edge));
+}
+.rstats[data-solo] thead th:has(.rmedal) {
+  /* 画像なしでも印の高さを確保する。 */
+  height: var(--portrait-width);
+  text-align: center;
+}
+.rmedal {
+  position: absolute;
+  --medal-width: min(30%, 105px);
+  /* 車体の左端から印の半幅と余白の分だけ外へ寄せる。 */
+  left: calc(50% + (var(--score-offset) - var(--portrait-width) - var(--medal-width)) / 2 - var(--sp-2));
+  top: 38%;
+  width: var(--medal-width);
+  aspect-ratio: 152/130;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+/* 細い文字も読めるように 2 倍で描く。縮小と押印のアニメーションは別の要素に掛ける。 */
+.rmedal > span {
+  position: absolute;
+  inset: -50%;
+  transform: scale(0.5);
+}
+.rmedal svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: rotate(-9deg);
+  animation: medalLand 580ms 145ms var(--ease-out) both;
+}
+.rmedal svg > g > use:first-child {
+  filter: drop-shadow(0 3px 0 var(--edge));
+}
+.rmedal i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 16px;
+  background: var(--glow-deep);
+  border-radius: var(--r-pill);
+  animation: medalRay 325ms 295ms ease-out both;
+  transform-origin: 50% 0;
+}
+.rmedal i:nth-child(2n) {
+  background: var(--a-fg);
+  width: 4px;
+  height: 10px;
+}
+.rmedal i:nth-child(3n) {
+  background: var(--glow);
+}
+/* 印の着地と同時に表をわずかに押し込む。開始が打音の合図。 */
+.rstats:has(.rmedal) {
+  animation: medalPress 180ms 295ms ease-out both;
+}
+@keyframes medalLand {
+  0% {
+    opacity: 0;
+    transform: translate(-4%, -6%) rotate(-17deg) scale(1.84);
+    animation-timing-function: cubic-bezier(0.44, 0, 0.91, 0.56);
+  }
+  10% {
+    opacity: 1;
+  }
+  26% {
+    transform: rotate(-8deg) scale(0.88, 0.82);
+  }
+  43% {
+    transform: rotate(-10deg) scale(1.075, 1.1);
+  }
+  64% {
+    transform: rotate(-9deg) scale(0.98);
+  }
+  100% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes medalRay {
+  0% {
+    transform: rotate(var(--ray)) translateY(-37px) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--ray)) translateY(-91px) scale(0.25);
+    opacity: 0;
+  }
+}
+@keyframes medalPress {
+  0% {
+    transform: translateY(0);
+  }
+  20% {
+    transform: translateY(2px);
+  }
+  56% {
+    transform: translateY(-1px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+html.reduce-motion .rmedal svg,
+html.reduce-motion .rstats:has(.rmedal) {
+  animation: none;
+}
+html.reduce-motion .rmedal i {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.full-motion) .rmedal svg,
+  html:not(.full-motion) .rstats:has(.rmedal) {
+    animation: none;
+  }
+  html:not(.full-motion) .rmedal i {
+    display: none;
+  }
+}

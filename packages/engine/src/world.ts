@@ -22,6 +22,8 @@ export interface World {
   M: Machine[];
   /** チーム戦か（マシンが 3 台以上）と、マシンの番号ごとの相手チームのマシン（team.ts、ADR-196） */
   team: boolean;
+  /** ローカル自動 1 対 1 だけ。A が作戦を選び終え、まだ行動を反映していない時点で観察する。 */
+  onChipDecision?: (distance: number, state: 'busy' | 'held' | 'free') => void;
   foes: Machine[][];
   /** 手で動かす向き（このフレームのぶん。マシンの番号で引く。なければ作戦どおり動く） */
   manual?: readonly (readonly [number, number] | null | undefined)[];

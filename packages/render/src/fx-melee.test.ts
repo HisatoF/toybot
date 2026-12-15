@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { MachineSnapshot } from '@toybot/record';
 import { READ, type FxScene } from './fx-event';
 import { meleeFx } from './fx-melee';
+import { hitRadius } from './impact';
 import { armTrack } from './melee-track';
 import { fxMotion } from './motion';
 import { FPS } from './track';
@@ -11,7 +12,7 @@ const frame = 12;
 type Call = { name: string; args: unknown[] };
 
 /** 同じ記録をどの位置からでも描けるようにして、GPU に送る直前の演出を記録する。 */
-function scene(main: string, { hit = true, guard = false, height = 0, face = 0, length = 32 } = {}) {
+function scene(main: string, { hit = true, guard = false, height = 0, face = 0, length = 32, foeR = 17 } = {}) {
   const event = { f: frame, from: 0, to: 1, kind: 'main', hit, dmg: 24, sx: 200, sy: 300, tx: 250, ty: 300 },
     snapAt = [event.sx, event.tx].map((x, i) =>
       Array.from(
@@ -19,13 +20,14 @@ function scene(main: string, { hit = true, guard = false, height = 0, face = 0, 
         () => ({ x, y: 300, face, height: i ? 0 : height, guard: i ? guard : false }) as MachineSnapshot,
       ),
     ),
-    rigs = snapAt.map(() => {
+    rigs = snapAt.map((_, i) => {
+      const R = i ? foeR : 17;
       const barrel = new THREE.Group();
       barrel.position.y = 4;
       barrel.updateMatrixWorld();
       return {
-        R: 17,
-        turret: { position: new THREE.Vector3(2, 17, 0) },
+        R,
+        turret: { position: new THREE.Vector3(2, R, 0) },
         barrel,
         muzzles: [new THREE.Vector3(25, 17, 0)],
       };
@@ -106,6 +108,26 @@ describe('近接の軌跡と接触', () => {
     expect(draw(frame + 8).calls.some((c) => c.name === 'ribbon')).toBe(false);
     const miss = scene('hammer', { hit: false }).draw(frame + 2);
     expect(miss.calls.some((c) => c.name === 'ribbon')).toBe(false);
+  });
+
+  it.each(['hammer', 'pile'])('%s の被撃は相手の縁に合わせ、同じ傷なら輪とほこりの大きさをそろえる', (main) => {
+    const sample = (foeR: number) => {
+      const { calls } = scene(main, { foeR, height: main === 'hammer' ? 1 : 0, guard: true }).draw(frame + 2);
+      const rings = calls.filter((c) => c.name === 'ring').map((c) => c.args);
+      const dust = calls.filter((c) => c.name === 'puff').map((c) => c.args);
+      expect(rings).toHaveLength(main === 'hammer' ? 2 : 3);
+      expect(rings.at(-1)![2]).toBe(hitRadius(24));
+      if (main === 'hammer') {
+        expect(dust).toHaveLength(5);
+        const [x, y] = dust[0] as number[];
+        expect(Math.hypot(x - 250, y - 300)).toBeCloseTo(foeR * 1.05);
+      } else {
+        expect(rings[0][0]).toBeCloseTo(250 - foeR);
+        expect(rings[0][4]).toBe(READ);
+      }
+      return { radii: rings.map((r) => r[2]), sizes: dust.map((d) => d[3]) };
+    };
+    expect(sample(26)).toEqual(sample(12));
   });
 
   it('宙から打ち下ろすときも、線は杭と一緒に下がり、背後に抜けない', () => {

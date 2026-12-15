@@ -7,7 +7,7 @@ import type { MatchSetup } from './match-setup';
 import { resultActions } from './result';
 import { reviewOf, type ChipUse } from './review';
 import { soloMatch, soloSettings } from './solo-match';
-import { trialChips, trialOf, trialPair, type Trial } from './trial';
+import { TrialSession, trialChips, trialOf, trialPair, type Trial } from './trial';
 import { trialView } from './trial-view';
 
 const setup = { a: NPCS[2], b: NPCS[7], stage: 'open', seed: 0, mine: true, canCompare: true };
@@ -50,6 +50,27 @@ describe('ガレージの比較試運転', () => {
     expect(third).toEqual(original);
     for (const change of [{ seed: 1 }, { b: NPCS[3] }, { stage: 'town' }])
       expect(trialPair(second, { ...third, ...change })).toBeUndefined();
+  });
+
+  it('固定した構成とシード 0 を引き継ぎ、解除すると最後の試運転を基準にする', () => {
+    const first = new TrialSession(base.trial);
+    first.togglePin();
+    const pinned = first.baseline;
+    expect(pinned.a).not.toBe(setup.a);
+    expect(pinned.a.chips).not.toBe(setup.a.chips);
+    const second = new TrialSession(run({ ...setup, a: NPCS[0], compare: pinned }).trial);
+    const third = new TrialSession(run({ ...setup, a: NPCS[1], compare: second.baseline }).trial);
+    expect(third.baseline).toBe(pinned);
+    expect(third.baseline.seed).toBe(0);
+    expect(third.baseline.a).toEqual(setup.a);
+    third.togglePin();
+    expect(third.baseline).toBe(third.latest);
+    expect(third.baseline.a).toEqual(NPCS[1]);
+    expect(third.baseline.pinned).toBeFalsy();
+    const fourth = new TrialSession(run({ ...setup, compare: third.baseline }).trial);
+    expect(fourth.previous).toEqual(third.latest);
+    expect(fourth.previous).not.toHaveProperty('source');
+    expect(fourth.baseline.a).toEqual(setup.a);
   });
 
   it('通常練習ではシードを引き直し、本戦では試合券を優先して比較データを渡さない', () => {

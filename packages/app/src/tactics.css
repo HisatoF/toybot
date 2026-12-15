@@ -387,6 +387,14 @@
 .taccard.lack .tacdo {
   opacity: 0.55;
 }
+.tacwhy {
+  flex-basis: 100%;
+  padding-left: 30px;
+  font-size: var(--fs-sm);
+  line-height: var(--line-text);
+  color: var(--muted);
+  font-weight: 700;
+}
 .tacneed {
   flex-basis: 100%;
   padding-left: 30px;

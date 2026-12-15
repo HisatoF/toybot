@@ -170,6 +170,8 @@ const UI = {
     ja: '形は車体と武装で決まり、全員共通です。黄色は溜めの光り用なので塗れません。',
     en: 'Shape comes from chassis and weapons. Yellow is reserved for the wind-up glow.',
   },
+  resTitle: { ja: '戦闘結果', en: 'Battle results' },
+  resVictory: { ja: '勝利', en: 'WIN' },
   youWin: { ja: 'あなたの勝ち！', en: 'You win!' },
   youLose: { ja: 'あなたの負け', en: 'You lose' },
   drag: { ja: 'ドラッグで回せます', en: 'Drag to rotate' },

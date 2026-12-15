@@ -1,13 +1,15 @@
-/** 当たった側の縁と、床に広がる衝撃。寸法はマシンの半径・記録の範囲から決める。 */
+/** 被撃は車体の縁に置き、寸法は 1 発の傷で決める。爆発は記録の範囲に合わせる。 */
 import { hash01, sparkColor, type Effects } from './fx';
 import { CRIT, READ, type FxEvent, type FxScene } from './fx-event';
 import { GLOW, SIDE } from './look';
 import { fxMotion } from './motion';
-import { incoming, SOLID_HIT } from './impact';
+import { hitRadius, incoming, SOLID_HIT } from './impact';
 import { hasExhaust } from './shots';
 
 const PAPER = '#FFFBE9';
 const SILVER = '#C5CFDB';
+const FLANK = '#FFE46A';
+export const HIT_RING_FRAMES = 7;
 
 /** 盾の縁は押し戻された車体と一緒に動く。開く向きは当たった瞬間のまま。 */
 export function guardArc(S: FxScene, e: FxEvent, target: number, age: number): void {
@@ -70,37 +72,72 @@ function rays(X: Effects, x: number, y: number, h: number, r: number, age: numbe
   }
 }
 
-export function hitFx(
-  S: FxScene,
-  e: FxEvent,
-  ago: number,
-  seed: number,
-  R: number,
-  h: number,
-  contact: boolean,
-  own: boolean,
-): void {
-  if (own || ago >= 11) return;
+/** 火花・星・輪を同じ接触点に置く。盾に当たったら盾の縁まで出す。 */
+const point = { x: 0, y: 0, dx: 0, dy: 0 };
+function hitPoint(S: FxScene, e: FxEvent, R: number) {
+  const an = incoming(S.evAt[e.f], e, R),
+    reach = R * (e.g ? 1.8 : 0.98);
+  point.dx = Math.cos(an);
+  point.dy = Math.sin(an);
+  point.x = e.tx + point.dx * reach;
+  point.y = e.ty + point.dy * reach;
+  return point;
+}
+
+export function hitHeight(S: FxScene, e: FxEvent, target: number, R: number): number {
+  return R * (1.44 + 3 * (S.snapAt[target]?.[e.f]?.height ?? 0));
+}
+
+/** 直近の強打・クリティカル・横や背後からの命中を、接触点の小さな輪にまとめる。 */
+export function hitRing(S: FxScene, e: FxEvent, target: number, ago: number): void {
+  const R = S.rigs[target]?.R ?? 17,
+    h = hitHeight(S, e, target, R),
+    { x, y, dx, dy } = hitPoint(S, e, R);
+  const dmg = e.dmg ?? 0,
+    age = ago / HIT_RING_FRAMES,
+    radius = hitRadius(dmg),
+    color = e.crit ? (e.rd ? READ : CRIT) : e.fc ? FLANK : PAPER;
+  S.fx.ring(x, y, radius, age, color, h - 1, dmg >= SOLID_HIT || e.crit ? 0.93 : 0.68);
+  // 来た方向に開く山形。横なら一つ、背後なら二つ。輪が朱や紫でも方向を読める。
+  if (!e.fc || fxMotion.calm || age > 0.8) return;
+  const length = radius * 0.28 * (1 - age);
+  for (let i = 0; i < e.fc; i++) {
+    const d = radius * (0.46 + age * 0.62) + 5 * i,
+      ax = x + d * dx,
+      ay = y + d * dy;
+    for (let side = -1; side <= 1; side += 2) {
+      S.fx.ribbon(
+        ax,
+        ay,
+        h + 2,
+        ax + length * (0.76 * dx - side * dy),
+        ay + length * (0.76 * dy + side * dx),
+        h + 2,
+        2.4 * (1 - age),
+        FLANK,
+        0.94 - age,
+      );
+    }
+  }
+}
+
+export function hitFx(S: FxScene, e: FxEvent, ago: number, seed: number, R: number, h: number, contact: boolean): void {
+  if (ago >= 11) return;
   const dmg = e.dmg ?? 0,
     big = dmg >= SOLID_HIT || !!e.crit;
   const col = e.crit ? CRIT : sparkColor(!!e.g, e.kind === 'reflected');
   const X = S.fx,
-    an = incoming(S.evAt[e.f], e, R);
-  const dx = Math.cos(an),
-    dy = Math.sin(an);
-  const reach = R * (e.g ? 1.8 : 0.98),
-    x = e.tx + dx * reach,
-    y = e.ty + dy * reach;
+    { x, y, dx, dy } = hitPoint(S, e, R);
   // 装甲で弾かれたら、接触点で小さい銀の火花が短く散る。盾で受けたときは盾の紫を優先。
   if (e.ar && !e.g && !e.crit) return X.sparkBurst(x, y, h, dx, dy, ago / 6, seed, 3, SILVER, 0.65);
   X.sparkBurst(x, y, h, dx, dy, ago / 11, seed, Math.min(13, 3 + Math.floor(dmg / 3)), col);
   // 近接には専用の接触点がある。通常の盾は弧だけを残し、同時に深い当たりが出たときは朱の星も出す。
   if (contact || (e.g && !e.crit)) return;
-  const size = Math.min(26, R * 1.2, 9 + dmg * 0.38);
+  const size = Math.min(26, 9 + dmg * 0.38);
   X.star(x, y, h + 2, size, ago / (big ? 9 : 6), seed, col);
   if (e.crit) rays(X, x, y, h + 2, size, ago / 8, seed, CRIT);
   const power = Math.max(0, 1 - ago / (big ? 6 : 4));
-  X.glow(x, y, h, R * (big ? 3.2 : 2.1), col, power * 0.42);
+  X.glow(x, y, h, Math.min(54, 24 + dmg * 0.84), col, power * 0.42);
   X.flare(x, y, h + 10, col, Math.min(0.8, 0.18 + dmg / 55) * power);
 }
 

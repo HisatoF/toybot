@@ -65,8 +65,8 @@ describe('リーグ前半の狙い（lessons.json、ADR-177）', () => {
 });
 
 describe('案内の直し方（coach.json、ADR-178）', () => {
-  it('前半の相手（最初の1人を除く）に案内があり、直し方は狙いの1つめの答えと同じ', () => {
-    for (const l of LESSONS.slice(1)) {
+  it('前半の相手全員に案内があり、直し方は狙いの1つめの答えと同じ', () => {
+    for (const l of LESSONS) {
       expect(COACH[l.npc], l.npc).toBeDefined();
       const fix = COACH[l.npc]!.fix;
       if (!fix) continue;

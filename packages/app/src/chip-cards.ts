@@ -12,7 +12,8 @@ import type { AimChip, AimKey, Build, Chip, ChipSet, Role } from '@toybot/types'
 import { AIM_KEYS, AIM_MAX, ROLES } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { actionName, aimName, condName, getLang, t, type UiKey } from './i18n';
-import { lastUse, percent } from './review';
+import { chipReason } from './chip-reason';
+import { lastChip, percent, type ChipUse } from './review';
 import type { ShopAccess } from './shop-access';
 import { clearSpot, spotNow, takeSpotFocus } from './tactics-memo';
 import { actUsable, needName } from './tactics-needs';
@@ -87,7 +88,7 @@ interface Lane {
   doGroups: (cur: string) => [string, PickItem[]][];
   /** パーツが無くて使えない行動か */
   lack: (k: string) => boolean;
-  use: (c: Chip, i: number) => number | undefined;
+  use: (c: Chip, i: number) => ChipUse | undefined;
   /** 足す札の右の積み木の最初の値（無ければ足せない） */
   first?: string;
   full: boolean;
@@ -242,11 +243,13 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
       pair.append(ifBtn, doBtn);
       card.append(h('span', 'tacnum', String(i + 1)), pair);
       // 前の試合での出番（同じ条件・同じ行動の札があったときだけ）
-      const use = L.use(chip, i);
+      const previous = L.use(chip, i);
+      const use = previous?.share;
+      const reason = previous?.unused && chipReason(previous.unused);
       const usage = use === undefined ? '' : use === 0 ? t('chipIdle') : percent(use);
       if (usage) {
         const u = h('span', 'tacuse' + (use === 0 ? ' idle' : ''), usage);
-        u.title = t(use === 0 ? 'chipIdleHint' : 'chipUseHint');
+        u.title = reason?.detail ?? t(use === 0 ? 'chipIdleHint' : 'chipUseHint');
         if (here) u.prepend(h('span', 'tacfrom', t('rvTitle')));
         card.append(u);
       } else if (here) card.append(h('span', 'tacuse tacfrom', t('rvTitle')));
@@ -279,6 +282,9 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
       card.append(tools);
       // パーツが無くて使えない行動は、試合で飛ばされる（ADR-024）。何が要るかだけ短く出す
       if (lack) card.append(h('div', 'tacneed', t('needParts') + partFor(chip.do)));
+      if (reason && !(lack && previous?.unused?.reason === 'equipment')) {
+        h('div', 'tacwhy', t('rvLast') + ' · ' + reason.detail, card);
+      }
       lane.append(card);
       // 選び窓は札の下に全幅で出す
       if (ifPop) lane.append(ifPop);
@@ -332,7 +338,7 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
       doName: (k) => actionName(k, D.actions[k]?.name ?? k),
       doGroups: (cur) => actGroups(role, cur),
       lack: (k) => !actUsable(D, k, acts),
-      use: (c, i) => lastUse(role, c, b.chips[role].slice(0, i)),
+      use: (c, i) => lastChip(role, c, b.chips[role].slice(0, i)),
       // 足すチップの最初の行動は、今のパーツで使える物にする。使える行動がない役割（盾も回避もない防御）は足せない
       first: Object.entries(D.actions).find(([k, a]) => a.role === role && actUsable(D, k, acts))?.[0],
       full: x.full,

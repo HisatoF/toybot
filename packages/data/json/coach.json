@@ -1,4 +1,5 @@
 {
+  "バラバラ": {},
   "ネライ": { "fix": { "preset": "突撃" } },
   "モチモチ号": { "fix": { "add": [{ "role": "mv", "if": "always", "do": "strafe" }] } },
   "ガジェットくん": { "fix": { "add": [{ "role": "df", "if": "ewind", "do": "guard" }] } },

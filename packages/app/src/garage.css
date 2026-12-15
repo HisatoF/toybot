@@ -739,6 +739,25 @@ input.name {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.glast:has(.gtrial) {
+  gap: var(--sp-2);
+  margin-right: 0;
+}
+.glast:has(.gtrial) .glast-info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 var(--sp-2);
+}
+.glast:has(.gtrial) .glast-info small {
+  grid-column: 1 / -1;
+}
+.glast:has(.gtrial) .glast-info span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gtrial-pin,
+.gtrial-undo,
 .grehearse,
 .gtrial {
   border: 1px solid var(--a);
@@ -759,10 +778,29 @@ input.name {
   color: var(--ink);
   background: var(--a);
 }
+.gtrial small {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.gtrial-pin,
+.gtrial-undo {
+  border-color: var(--fill-4);
+  color: var(--fg);
+  background: var(--fill-1);
+}
+.gtrial-pin[aria-pressed='true'] {
+  border-color: var(--a);
+  color: var(--a);
+}
+.gtrial-pin:hover,
+.gtrial-undo:hover:not(:disabled) {
+  background: var(--fill-3);
+}
 .gtrial:hover:not(:disabled) {
   background: var(--paper);
 }
 .grehearse:disabled,
+.gtrial-undo:disabled,
 .gtrial:disabled {
   cursor: default;
   opacity: 0.5;

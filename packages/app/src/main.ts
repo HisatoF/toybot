@@ -3,15 +3,15 @@
  * URL で観戦もできる: ?a=ドスコイ&b=ピョンタ&stage=blocks&seed=42 （a・b を付けると NPC どうしの観戦）
  * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数と、場外のあるステージの「ふち」の帯・主武器の向きのガイドを表示
  */
-import type { Build, Winner } from '@toybot/types';
+import type { Build } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
-import { BattleScreen, type MatchSetup } from './battle';
+import { BattleScreen } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
 import { ScreenFlow, MenuFocus } from './screen-flow';
 import { newCount, showcase } from './shop-screen';
-import { getLang, itemName, lootLabel, platformLang, setLang, t, type Lang } from './i18n';
+import { getLang, platformLang, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
 import { pick, watchSetup } from './watch-build';
 import { soloMatch, soloSettings, type Kind, type Rival } from './solo-match';
@@ -31,7 +31,6 @@ import {
   rollSpecialSub,
   specialRollCost,
   specialSubOf,
-  settleSolo,
   shardsOf,
   startWallet,
 } from '@toybot/economy';
@@ -46,17 +45,16 @@ import { extraModes } from './extra-modes';
 import { TipsPanel } from './tips-panel';
 import { sound } from './audio/player';
 import { leagueMusic, menuMusic } from './audio/scene-music';
-import { leagueNote, promoLabel } from './league-note';
-import { choose, markFresh, matchOf, starMatchOf } from './league-pick';
+import { soloResult } from './solo-result';
+import { choose, matchOf } from './league-pick';
 import { rewardAccess } from './reward-access';
-import { coachView } from './coach';
-import { guidePlayed, guidePlayedCount } from './guide';
+import { leagueCoach, type Lesson } from './coach-lesson';
+import { restoreTrial } from './trial-changes';
+import { guidePlayedCount } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
 import { onlinePanels } from './online-panels';
-import { rngF, type BattleResult } from '@toybot/engine';
-import type { BattleRecord } from '@toybot/record';
 import { $ } from './dom';
 
 const q = new URLSearchParams(location.search);
@@ -171,37 +169,6 @@ const shop: ShopAccess = {
 };
 // 次の試合（星のリーグでは選んだ相手、ADR-217。league-pick.ts）。全制覇の後はフリー対戦
 const nextMatch = (): NextMatch => matchOf(progress, () => pick(NPCS));
-type Ticket = NonNullable<ReturnType<Online['take']>>;
-/** 勝敗で賞金・ドロップ・進みを更新し、結果の下に出す一言を返す。計算は economy の settleSolo（サーバーと同じ、ADR-127） */
-function onResult(
-  win: Winner,
-  kind: Kind,
-  ticket: Ticket | null,
-  rec: BattleRecord,
-  run: BattleResult,
-): ReturnType<NonNullable<MatchSetup['onResult']>> {
-  guidePlayed();
-  if (kind === 'practice') return t('practiceNote');
-  // オンラインでは試合券がないと賞金なし（つながると補充される）
-  if (online?.ready && !ticket) return t('noTicket');
-  const before = progress;
-  const rand = ticket ? rngF(ticket.dropSeed) : Math.random;
-  const sm = kind === 'league' ? starMatchOf(progress, rec, run) : {};
-  const x = settleSolo({ wallet, progress }, GAME_DATA, SHOP, LEAGUES, win, kind, rand, sm);
-  markFresh(before, x.state.progress, sm.opp ?? null);
-  if (online && ticket) online.addMatch(ticket, kind, rec, sm);
-  saveWallet((wallet = x.state.wallet));
-  if (x.state.progress !== before) saveProgress((progress = x.state.progress));
-  if (kind === 'league' && win === 0) menus.won(LEAGUES[before.league], x.outcome);
-  const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
-  const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
-  const note = x.outcome ? leagueNote(win, before.league, x, progress, itemName) : undefined;
-  // 昇格・制覇は結果の札の上に大きく出す
-  const promo = promoLabel(x.outcome);
-  const coach =
-    kind === 'league' ? coachView(rec.input.b.name, win === 0, garage.build, wallet.owned, coachGo) : undefined;
-  return { note: [got, drop, note].filter(Boolean).join(' · ') || undefined, promo, coach };
-}
 /** 最後に自分で戦った試合の種類（結果カードの「次の試合」で同じ種類をもう一度） */
 let lastKind: Kind = 'league';
 /** 試合の「戻る」の行き先（自分の試合は組み直すのでガレージ、予想の窓から見た試合は予想・観戦） */
@@ -210,10 +177,10 @@ let backTo: Screen = 'garage';
 let rankBack: { open: () => Promise<void> } | null = null;
 const battle = new BattleScreen(
   pixelRatio,
-  (target) => {
+  (target, restore) => {
     if (watching || watchFromMenu) watchMatch(false);
     else {
-      if (backTo === 'garage' && battle.rec) garage.afterMatch(battle.rec.input, target, battle.trial);
+      if (backTo === 'garage' && battle.rec) garage.afterMatch(battle.rec.input, target, battle.trial, restore);
       show(backTo);
       if (backTo === 'garage') garage.focusEditor(target);
     }
@@ -235,11 +202,22 @@ const battle = new BattleScreen(
 );
 /** 結果の札の案内（ADR-178）: 直して同じ相手と再戦、または店へ */
 const coachGo = {
-  retry: (b: Build) => (garage.set({ ...b, paint: undefined }), startFight(garage.build, 'league')),
+  retry: (b: Build, lesson: Lesson) => {
+    garage.replaceBuild(b);
+    startFight(garage.build, 'league', undefined, lesson);
+  },
+  restore: (old: Build) => {
+    const b = restoreTrial(old, garage.build, wallet);
+    if (!b || !battle.rec) return;
+    garage.replaceBuild(b);
+    garage.afterMatch(battle.rec.input, undefined, battle.trial);
+    show('garage');
+    garage.focusEditor();
+  },
   shop: (item: string) => (garage.shopItem(item), show('garage'), garage.focusEditor()),
 };
 /** 自分の試合を始める。制覇後は大きいボタンもフリー対戦 */
-function startFight(me: Build, kind: Kind, previous?: Rival): void {
+function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson): void {
   const { kind: k, b, stage, rematch } = soloMatch(kind, progress.league, garageNext(), previous);
   if (k === 'league') menus.beginLeagueMatch();
   lastKind = k;
@@ -258,7 +236,18 @@ function startFight(me: Build, kind: Kind, previous?: Rival): void {
     mood: progress.league,
     // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
     music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], garageNext().beaten),
-    onResult: (win, rec, run) => (options.compare ? t('practiceNote') : onResult(win, k, ticket, rec, run)),
+    onResult: (win, rec, run) => {
+      if (options.compare) return t('practiceNote');
+      const out = soloResult({ wallet, progress }, k, ticket, online, rec, run);
+      if (typeof out === 'string')
+        return lesson ? { note: out, coach: leagueCoach(rec, run, wallet, coachGo, lesson) } : out;
+      const before = progress;
+      saveWallet((wallet = out.state.wallet));
+      if (out.state.progress !== before) saveProgress((progress = out.state.progress));
+      if (k === 'league' && win === 0) menus.won(LEAGUES[before.league], out.outcome);
+      const coach = k === 'league' ? leagueCoach(rec, run, wallet, coachGo, lesson) : undefined;
+      return { note: out.note, promo: out.promo, coach };
+    },
   });
   show('battle');
 }
@@ -282,9 +271,9 @@ const garage = new GarageScreen(
   shop,
   startFight,
   back,
+  () => wallet,
   () => flow.garage,
 );
-// マシンの控え（プリセット）を選ぶ窓（machine-menu.ts、ADR-198）
 const mach = new MachineMenu(garage, () => wallet);
 // ホーム・対戦（戦い方を選ぶ）・リーグ戦・予想と観戦（menu-screens.ts）
 const menus = new MenuScreens({
