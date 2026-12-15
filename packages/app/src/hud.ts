@@ -2,17 +2,19 @@
  * 立体の画面に重ねる表示: 上の名札と時間、マシンの頭上の耐久のゲージと、切り替わったときだけの行動名、命中の数字。結果は result.ts。
  * 文字は HTML で出す（くっきり読め、日英の切り替えが楽。ADR-095）。
  */
-import type { BattleEvent, Build } from '@toybot/types';
-import type { FrameRecord } from '@toybot/types';
+import type { Build, FrameRecord } from '@toybot/types';
 import { machineRow, readMachine, readMachines, type MachineSnapshot } from '@toybot/record';
-import { FPS, FX_COLOR, specialFxOf, type BattleView } from '@toybot/render';
+import { FPS, type BattleView } from '@toybot/render';
 import { actionName, npcName, t } from './i18n';
 import { gearRow, showCooldowns, type GearIcon } from './hud-gear';
 import { DamageLabels } from './hud-damage';
 import { placeHeads, topBand, type Head } from './hud-layout';
 import { motionReduced } from './settings';
-import { specialName } from './special-text';
+import { PopTrack } from './hud-pops';
+import { statIcon } from './stat-icons';
 import { momentAt, MomentTrack } from './moments';
+
+export { READ_POPS, specialPop } from './hud-pops';
 
 export interface HudMatch {
   /** マシンの番号の順（1 対 1 は 2 台。チーム戦は 4 台で、2 = A の相棒、3 = B の相棒） */
@@ -24,41 +26,6 @@ export interface HudMatch {
   mateMine?: boolean;
 }
 
-type Ev = BattleEvent & {
-  hit?: boolean;
-  fire?: boolean;
-  boom?: boolean;
-  read?: boolean;
-  finish?: boolean;
-  launch?: boolean;
-  beam?: boolean;
-  bank?: boolean;
-  bounceAt?: boolean;
-  dmg?: number;
-  n?: number;
-  g?: boolean;
-  /** クリティカル・装甲で大きく弾かれた命中・特殊チップが効き始めた */
-  crit?: boolean;
-  /** 読み勝ちの見返りで出たクリティカル */
-  rd?: boolean;
-  ar?: boolean;
-  special?: string;
-  spEnd?: string;
-  /** 特殊チップの副が効き始めた */
-  sub?: boolean;
-  /** 合図なしの付き直し（効いている間の絵のためだけの記録） */
-  quiet?: boolean;
-  /** 場外に落ちた（from が落ちた側） */
-  out?: boolean;
-  /** 読み勝ちで武器の待ちが消えた（撃ち返しの合図、rules.counter） */
-  counter?: boolean;
-  /** ため撃ち（待って強くなったサブ武器の一発）の倍率 */
-  charged?: number;
-  kind?: string;
-  tx: number;
-  ty: number;
-};
-
 const el = (cls: string, parent: HTMLElement, tag = 'div') => {
   const e = document.createElement(tag);
   e.className = cls;
@@ -69,29 +36,6 @@ const el = (cls: string, parent: HTMLElement, tag = 'div') => {
 /** 動く札は左上を原点に固定し、位置の補間でレイアウトをやり直さない。 */
 const position = (x: number, y: number) => `translate(${x}px, ${y}px) translate(-50%, -100%)`;
 
-/** 副の特殊チップの合図を、主の合図より下げて出す量（px）。主の文字 1 行ぶん */
-const SUB_POP_DROP = 24;
-
-/** 発動名は効果の演出と同じ色。終了・無言の更新は回避の判定に渡さず、ほかの出来事だけ通常の表示に回す。 */
-export function specialPop(ev: Pick<Ev, 'special' | 'spEnd' | 'quiet' | 'sub'>) {
-  if (ev.spEnd !== undefined || (ev.special && ev.quiet)) return 'skip';
-  if (!ev.special) return;
-  const name = specialName(ev.special);
-  return {
-    text: ev.sub ? name : `${name}！`,
-    color: FX_COLOR[specialFxOf(ev.special)],
-    size: ev.sub ? 15 : 22,
-    // 主と同時に効き始めても文字が重ならないよう、副は一段下に出す
-    dy: ev.sub ? SUB_POP_DROP : 0,
-  };
-}
-
-/** 読みの流れの文字の合図（読み勝ち → 撃ち返し → 読みクリティカル）。デザインの見本も同じ表から描く */
-export const READ_POPS = {
-  readWin: { color: '#9B8CFF', size: 22 },
-  counterPop: { color: '#B9A8FF', size: 17 },
-  readCritPop: { color: '#B9A8FF', size: 20 },
-} as const;
 /** 行動名を出す長さと終わりに薄れていく長さ（記録のフレーム数）。 */
 const TAG_FRAMES = 18;
 const TAG_FADE = 5;
@@ -131,7 +75,8 @@ export class Hud {
   /** 実況の札（先制・逆転・追い上げ・あとわずか）と、その試合の山場の一覧 */
   private telop: HTMLElement;
   private moments!: MomentTrack;
-  private popPool: { el: HTMLElement; color: string; size: number }[] = [];
+  private signals = new PopTrack();
+  private popPool: { el: HTMLElement; color: string; size: number; shield: boolean }[] = [];
   private shown?: {
     frame: FrameRecord;
     i: number;
@@ -219,6 +164,7 @@ export class Hud {
     const m = this.m;
     if (!m) return;
     this.shown = undefined;
+    this.signals.reset();
     const team = m.builds.length > 2;
     this.timer.setAttribute('aria-label', t('hudRemaining'));
     this.gears = [];
@@ -255,19 +201,21 @@ export class Hud {
   }
 
   /** DOM への書き込みと実寸の計測をまとめる。先に全員分を測り、後の台の行動名も避ける。 */
-  private layout(view: BattleView, count: number): number {
+  private layout(view: BattleView, snaps: MachineSnapshot[], avoidBodies: boolean): number {
     const width = this.root.clientWidth,
       height = this.root.clientHeight;
     const bands = [topBand(this.timer, true), ...this.plates.map((p) => topBand(p.box))];
     if (!this.telop.hidden) bands.push(topBand(this.telop, true));
-    const at: Head[] = this.overs.slice(0, count).map(({ box, tag }, k) => ({
+    const at: Head[] = this.overs.slice(0, snaps.length).map(({ box, tag }, k) => ({
       ...view.overhead(k),
       hw: box.offsetWidth / 2,
       h: box.offsetHeight,
       tagWidth: tag.offsetWidth,
       tagHeight: tag.offsetHeight,
     }));
-    this.damage.begin(placeHeads(at, bands, width, height), height);
+    const occupied = placeHeads(at, bands, width, height);
+    if (avoidBodies) for (let k = 0; k < snaps.length; k++) if (snaps[k].hp > 0) occupied.push(view.bodyBounds(k));
+    this.damage.begin(occupied, height);
     at.forEach((p, k) => {
       const { box, tag } = this.overs[k];
       box.style.transform = position(p.x, p.y);
@@ -375,100 +323,42 @@ export class Hud {
     const i = Math.max(0, Math.min(frames.length - 1, Math.floor(pos)));
     const calm = motionReduced();
     const snaps = this.updateFrame(this.m, frames, i, post, calm);
-    // 命中の数字・読み勝ちなど（最近 36 フレーム）
+    const clock = pos + post * FPS;
     let used = 0;
-    const screen = this.layout(view, snaps.length);
-    for (const { e, age } of view.eventsAround(pos + post * FPS, 36)) {
-      const ev = e as Ev;
-      const chip = specialPop(ev);
-      if (chip === 'skip') continue;
-      let text = '',
-        color = '#F3F1EA',
-        size = 16,
-        life = 24 / 36,
-        px = ev.tx,
-        py = ev.ty,
-        dy = 0;
-      if (ev.read) {
-        text = t('readWin');
-        ({ color, size } = READ_POPS.readWin);
-        life = 1;
-      } else if (ev.finish || ev.launch) {
-        text = ev.finish ? `${t('finish')} ${ev.n ?? ''}${t('hits')}` : t('launched');
-        color = ev.finish ? '#FFC845' : '#B8F0FF';
-        size = 20;
-        life = 30 / 36;
-      } else if (ev.charged) {
-        // ため撃ち: 撃った側の上に、倍率つきで
-        const me = snaps[ev.from];
-        text = `${t('chargedPop')} ×${ev.charged}`;
-        color = '#FFC845';
-        size = 18;
-        px = me.x;
-        py = me.y;
-      } else if (ev.counter) {
-        // 撃ち返し: 読み勝ちの文字の一段下に、読みの紫で
-        text = t('counterPop');
-        ({ color, size } = READ_POPS.counterPop);
-        dy = SUB_POP_DROP;
-        life = 1;
-      } else if (ev.out) {
-        text = t('outPop');
-        color = '#FF8A5C';
-        size = 26;
-        life = 1;
-      } else if (chip) {
-        // 特殊チップが効き始めた: 付けたマシンの上に名前を出す
-        const me = snaps[ev.from];
-        ({ text, color, size, dy } = chip);
-        life = 1;
-        px = me.x;
-        py = me.y;
-      } else if (ev.beam || ev.bank || ev.bounceAt || ev.fire || ev.boom) continue;
-      else if (ev.crit) {
-        // クリティカル: 大きく、赤みのある色で
-        // 読み勝ちの見返りで出た分は、読みの紫で「読みクリティカル」
-        text = `${t(ev.rd ? 'readCritPop' : 'critPop')} -${ev.dmg}`;
-        color = ev.rd ? '#B9A8FF' : '#FF8A5C';
-        size = 20;
-        life = 30 / 36;
-      } else {
-        text = ev.hit ? `-${ev.dmg}` : t('dodged');
-        // 装甲で弾かれた命中は、くすんだ色で小さく
-        color = !ev.hit
-          ? '#F3F1EA'
-          : ev.kind === 'reflected'
-            ? '#8FD3E8'
-            : ev.g
-              ? '#9B8CFF'
-              : ev.ar
-                ? '#B9C0C8'
-                : '#FFE08A';
-        size = !ev.hit ? 14 : ev.ar ? 15 : 20;
-      }
-      if (age > life) continue;
-      const k = age / life;
+    const rows = this.signals.at(view, clock, frames.length);
+    const screen = this.layout(view, snaps, rows.length > 0);
+    for (const row of rows) {
+      const k = (clock - row.f) / row.life;
+      if (k >= 1) continue;
+      const { text, color, size, dy = 0, shield = false } = row;
+      const anchor = row.follow === undefined ? row : snaps[row.follow];
+      if (!anchor) continue;
       let item = this.popPool[used++];
       if (!item) {
         const node = el('pop', this.pops);
         node.style.left = node.style.top = '0';
-        item = { el: node, color: '', size: 0 };
+        item = { el: node, color: '', size: 0, shield: false };
         this.popPool.push(item);
       }
       const p = item.el;
-      const at = view.project(px, py, 40);
+      const at = view.project(anchor.x, anchor.y, 40);
       if (p.hidden) p.hidden = false;
-      if (p.textContent !== text) p.textContent = text;
+      if (p.textContent !== text || item.shield !== shield) {
+        p.textContent = text;
+        if (shield) p.insertAdjacentHTML('afterbegin', statIcon('armor', size));
+        item.shield = shield;
+      }
       if (item.color !== color) p.style.color = item.color = color;
       if (item.size !== size) {
         item.size = size;
         p.style.fontSize = `${size}px`;
         p.classList.toggle('big', size >= 20);
       }
-      const { x, y } = this.damage.place(at.x + 14, at.y - k * 30 + dy, text, size, screen);
+      const { x, y } = this.damage.place(at.x + 14, at.y - k * 30 + dy, text, size, screen, shield);
       p.style.opacity = String(Math.min(1, (1 - k) * 1.6));
-      // ぽんと大きく出てから落ち着く
-      const sc = calm ? 1 : k < 0.1 ? 0.5 + (k / 0.1) * 0.8 : Math.max(1, 1.3 - (k - 0.1) * 2);
+      // 小さな数字は最初から読める大きさにし、強打だけくっきり弾ませる。
+      const peak = size >= 20 ? 1.3 : 1.08;
+      const sc = calm ? 1 : k < 0.1 ? 0.86 + k * 10 * (peak - 0.86) : Math.max(1, peak - (k - 0.1) * 2);
       p.style.transform = `${position(x, y)} scale(${sc.toFixed(3)})`;
     }
     for (let n = used; n < this.popPool.length; n++) {

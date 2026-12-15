@@ -53,6 +53,7 @@ const UI = {
   timeUp: { ja: '時間切れ・残り体力で判定', en: 'Time up: decided on remaining HP' },
   readWin: { ja: '読み勝ち！', en: 'Read!' },
   dodged: { ja: '回避', en: 'Dodged' },
+  guardPop: { ja: 'ガード', en: 'Guard' },
   launched: { ja: '浮かせた！', en: 'Launched!' },
   finish: { ja: '締め！', en: 'Finisher!' },
   hits: { ja: 'HIT', en: 'HIT' },

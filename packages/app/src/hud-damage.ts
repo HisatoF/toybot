@@ -20,9 +20,9 @@ export class DamageLabels {
     this.used = 0;
   }
 
-  place(x: number, y: number, text: string, size: number, screen: number): { x: number; y: number } {
-    const hw = labelWidth(text, size),
-      h = Math.ceil(size * 1.48);
+  place(x: number, y: number, text: string, size: number, screen: number, shield = false): { x: number; y: number } {
+    const hw = labelWidth(text, size) + (shield ? Math.ceil((size + 3) * 0.65) : 0),
+      h = Math.ceil(size * 1.63);
     // 同じ場所の連続命中は左右に振る。長い合図は縦に避け、別の台の上まで飛ばさない。
     let left = inside(x, hw, screen),
       bottom = fitRow(left, y, hw, h, this.height, this.occupied);

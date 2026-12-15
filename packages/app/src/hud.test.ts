@@ -38,6 +38,7 @@ it('コマ間では耐久と行動の表示を使い回し、頭上と命中の�
     let offset = 0;
     const view = {
       overhead: (k: number) => ({ x: 200 + 500 * k + offset, y: 220 }),
+      bodyBounds: (k: number) => ({ l: 160 + 500 * k + offset, r: 240 + 500 * k + offset, t: 240, b: 320 }),
       eventsAround: (pos: number) =>
         pos < 1 ? [] : [{ e: { f: 1, from: 0, tx: 330, ty: 330, hit: true, dmg: 10 }, age: (pos - 1) / 36 }],
       project: (x: number, y: number) => ({ x: x + offset, y }),
