@@ -5,32 +5,17 @@
  * 保存は node_modules/.cache/toybot-profile/matches.jsonl に、ジョブが終わるたびに足す（途中で止まっても続きから）。
  * 消すと全部測り直す。
  */
-import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { GAME_DATA, NPCS } from '@toybot/data';
-import type { Build, Slot } from '@toybot/types';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { NPCS } from '@toybot/data';
+import { baseKey as engineKey, buildKey, partsOf, sha } from './cache-key';
 import { runJobs } from './pool';
 import type { Job, MatchRes, Tally } from './strength';
 
 const DIR = 'node_modules/.cache/toybot-profile',
   FILE = `${DIR}/matches.jsonl`;
 
-const sha = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 24);
-
 /** 試合の結果を変えうる物のうち、構成によらない物（エンジンと集計のコード・パーツ以外のデータ） */
-function baseKey(): string {
-  const eng = 'packages/engine/src';
-  const code = readdirSync(eng)
-    .filter((f) => f.endsWith('.ts'))
-    .sort()
-    .map((f) => readFileSync(`${eng}/${f}`, 'utf8'))
-    .join('\n');
-  const { parts: _parts, ...rest } = GAME_DATA;
-  return sha(code + readFileSync('packages/tools/src/strength.ts', 'utf8') + JSON.stringify(rest));
-}
-
-/** 構成が積んだパーツのデータ */
-const partsOf = (b: Build) => (Object.keys(GAME_DATA.parts) as Slot[]).map((slot) => GAME_DATA.parts[slot][b[slot]]);
+const baseKey = () => engineKey(readFileSync('packages/tools/src/strength.ts', 'utf8'));
 
 function load(): Map<string, MatchRes[]> {
   const m = new Map<string, MatchRes[]>();
@@ -51,7 +36,7 @@ export async function runCached(jobs: Job[], onDone?: (done: number, all: number
   mkdirSync(DIR, { recursive: true });
   const base = baseKey(),
     cache = load(),
-    npcKeys = NPCS.map((n) => JSON.stringify([n, partsOf(n)]));
+    npcKeys = NPCS.map(buildKey);
   const keys = jobs.map((j) => {
     const me = JSON.stringify([j.build, partsOf(j.build), j.seeds, j.watch ?? null]);
     return npcKeys.map((nk, k) => sha(`${base}|${me}|${nk}|${k}`));

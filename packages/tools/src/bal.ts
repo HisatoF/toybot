@@ -6,11 +6,13 @@
  * GitHub Actions では表をジョブの要約にも書き出す。
  * 数値の偏りは今は判断材料にしない（パーツが揃ってからまとめて調整する）。
  * 組ごとに子プロセスで並列に回す（WORKERS で数を変えられる）。npm run bal は esbuild で束ねて node で走らせる。
+ * 組の勝率は bal-cache.ts に保存し、エンジン・データ・その組の構成が前と同じなら測り直さない（--fresh で全部測り直す）。
  */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
 import type { Build } from '@toybot/types';
+import { runPairs } from './bal-cache';
 import { isWorker, pool } from './pool';
 
 const args = process.argv.slice(2);
@@ -65,10 +67,13 @@ async function main() {
     const [k, m] = (opt('--shard') ?? '1/1').split('/').map(Number);
     if (!(k >= 1 && k <= m)) throw new Error('--shard は 1/4 のように書く');
     const mine = ij.filter((_, x) => x % m === k - 1);
-    const got = await balPool.run(mine, (d, all) => {
+    const onDone = (d: number, all: number) => {
       if (d % 200 === 0 || d === all) process.stderr.write(`\r${d}/${all} 組`);
       if (d === all) process.stderr.write('\n');
-    });
+    };
+    const { rates: got, reused } = args.includes('--fresh')
+      ? { rates: await balPool.run(mine, onDone), reused: 0 }
+      : await runPairs(balPool, mine, N, winRate.toString(), { shard: m === 1 ? undefined : `${k}of${m}`, onDone });
     n = N;
     sec = (Date.now() - t0) / 1000;
     const out = opt('--out');
@@ -76,7 +81,7 @@ async function main() {
       const part: Part = { n, npcs: NPCS.length, rates: {}, sec };
       mine.forEach(([i, j], x) => (part.rates[`${i},${j}`] = got[x]));
       writeFileSync(out, JSON.stringify(part));
-      console.log(`${mine.length} 組を ${out} に書き出した（${sec.toFixed(1)}秒）`);
+      console.log(`${mine.length} 組を ${out} に書き出した（${sec.toFixed(1)}秒・保存した結果を使った組 ${reused}）`);
       return;
     }
     if (m !== 1) throw new Error('--shard のときは --out で書き出す');
