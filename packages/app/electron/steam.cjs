@@ -32,8 +32,11 @@ function startSteam(base) {
     return null;
   }
   const steam = SteamworksSDK.getInstance();
-  const sdk = path.join(base, 'steamworks_sdk');
-  if (fs.existsSync(sdk)) steam.setSdkPath(sdk);
+  // 手元では packages/app/steamworks_sdk、配る形では resources/steamworks_sdk（electron-builder.yml の extraResources）
+  const sdk = [path.join(base, 'steamworks_sdk'), path.join(process.resourcesPath || '', 'steamworks_sdk')].find((d) =>
+    fs.existsSync(d),
+  );
+  if (sdk) steam.setSdkPath(sdk);
   try {
     // 製品版で Steam を通さず起動されたら、Steam から起動し直してもらう（テスト用の 480 では見ない）
     if (appId !== 480 && !process.env.TOYBOT_STEAM_NO_RESTART && steam.restartAppIfNecessary(appId))

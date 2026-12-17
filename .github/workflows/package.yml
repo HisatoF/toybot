@@ -1,0 +1,56 @@
+name: 配る形
+
+# 配る形の包み（ADR-274）。Windows と Linux（Steam Deck）の版を、それぞれの OS で作る。
+# 毎回の PR では回さず、包みに関わる所が変わったときと、手で動かしたときだけ。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/app/electron/**'
+      - 'packages/app/electron-builder.yml'
+      - 'packages/app/package.json'
+      - 'scripts/third-party-licenses.mjs'
+      - '.github/workflows/package.yml'
+  pull_request:
+    paths:
+      - 'packages/app/electron/**'
+      - 'packages/app/electron-builder.yml'
+      - 'packages/app/package.json'
+      - 'scripts/third-party-licenses.mjs'
+      - '.github/workflows/package.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dist:
+    name: 包み ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist -w @toybot/app
+      - name: 起動して画面が出るか（Linux、仮の画面で）
+        if: runner.os == 'Linux'
+        working-directory: packages/app
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb
+          TOYBOT_SMOKE=8000 timeout 90 xvfb-run -a release/linux-unpacked/ToybotGambit --no-sandbox \
+            --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist | tee smoke.log
+          grep -q 'ready-to-show' smoke.log
+          ! grep -q '\[page\] error' smoke.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toybot-${{ runner.os }}
+          path: packages/app/release/*-unpacked/
+          retention-days: 3

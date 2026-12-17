@@ -38,3 +38,14 @@
 
 - 製品の App ID では、Steam を通さずに起動されたら Steam から起動し直す（`TOYBOT_STEAM_NO_RESTART=1` で止める）
 - Windows のオーバーレイ（Shift+Tab）は Chromium の描画に入りにくい。発売に必須ではないので後回し（ADR-233）
+
+## 配る形（ADR-274）
+
+`npm run app:dist`（＝ `npm run dist -w @toybot/app`）で、画面を組み立てて electron-builder で包む。設定は `packages/app/electron-builder.yml`。
+
+- できる物: `packages/app/release/linux-unpacked/`（Linux・Steam Deck）、Windows で動かすと `release/win-unpacked/`。Steam にはインストーラーを使わず、このフォルダーをそのまま depot に上げる
+- 作る OS の版だけできる（Steam のつなぎ koffi のネイティブ部品が OS ごとに入るため）。両方の版は CI の「配る形」（`.github/workflows/package.yml`）が Windows と Linux で作る。包みに関わる所が変わったときと、手で動かしたときだけ回る
+- 実行ファイルは `ToybotGambit`（名前が決まったら productName・executableName・アイコンを直す）。アイコンは `packages/app/build/icon.png`（512×512）
+- 同梱物の権利表記: `scripts/third-party-licenses.mjs` が製品に入る依存と Electron の表記を `resources/THIRD_PARTY_LICENSES.txt` に書く。音は `dist/sounds/LICENSES.md`、Chromium は実行ファイルの横の `LICENSES.chromium.html`
+- Steamworks の SDK（`packages/app/steamworks_sdk/`）が手元にあれば `resources/steamworks_sdk/` に入る。配る形では `steam.cjs` がそこを読む。App ID は実行ファイルの横の `steam_appid.txt`（テスト用）か、Steam から起動したときの値
+- GPU のない所で起動を確かめるときは `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist` を付ける（付けないと WebGL が作れず画面が出ない）。`TOYBOT_SMOKE=8000` で画面が出るまでの時間と描画の数字を出して閉じる

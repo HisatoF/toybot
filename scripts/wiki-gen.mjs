@@ -50,6 +50,7 @@ export const COMMANDS = {
   'data:extract': '試作（proto/）からデータを書き出す',
   app: '画面をブラウザで動かす（http://localhost:5173/）',
   'app:build': '画面を組み立てる（vite build）',
+  'app:dist': '配る形（Windows・Linux の版）を packages/app/release/ に作る。作る OS の版だけできる（ADR-274）',
   server: '財布・賭け試合・ランクマッチのサーバーを手元に立てる（http://localhost:8787）',
   'wiki:gen': 'Wiki の一覧のページをデータから作り直す',
 };

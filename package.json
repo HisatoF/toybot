@@ -41,6 +41,7 @@
     "server": "npm run start -w @toybot/server",
     "app": "npm run dev -w @toybot/app",
     "app:build": "npm run build -w @toybot/app",
+    "app:dist": "npm run dist -w @toybot/app",
     "wiki:gen": "node scripts/wiki-gen.mjs"
   },
   "devDependencies": {
