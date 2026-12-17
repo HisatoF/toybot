@@ -1,7 +1,7 @@
 # 配る形の包み（ADR-274）。`npm run dist -w @toybot/app` で release/ に作る。
 # Steam へは installer を使わず、フォルダーのまま（dir）を depot に上げる。
 appId: com.hisatof.toybot
-productName: ToybotGambit
+productName: Toybot Gambit
 executableName: ToybotGambit
 directories:
   output: release
