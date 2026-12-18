@@ -15,6 +15,8 @@ create table if not exists accounts (
   name text not null,
   save text not null
 );
+-- Steam のログイン（ADR-092）: SteamID とアカウントの対応。accounts は作り直さずに足す
+create table if not exists steam_ids (steam_id text primary key, account text unique not null);
 create table if not exists tickets (
   n integer primary key autoincrement,
   id text unique not null,
@@ -182,6 +184,16 @@ export class SqliteStore implements Store {
   }
   accountById(id: string) {
     return this.account(this.one('select * from accounts where id = ?', id));
+  }
+  accountBySteam(steamId: string) {
+    const r = this.one('select account from steam_ids where steam_id = ?', steamId);
+    return r ? this.accountById(String(r.account)) : undefined;
+  }
+  linkSteam(id: string, steamId: string) {
+    this.run('insert into steam_ids (steam_id, account) values (?, ?)', steamId, id);
+  }
+  setToken(id: string, token: string) {
+    this.run('update accounts set token = ? where id = ?', token, id);
   }
   createAccount(name: string, token: string, save: SoloState): Account {
     return this.transaction(() => {

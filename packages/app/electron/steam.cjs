@@ -59,9 +59,9 @@ function startSteam(base) {
     deck: () => steam.utils.isSteamRunningOnSteamDeck(),
     /** 実績の解除。サーバーが確かめた結果だけで呼ぶ（コインと同じ考え、ADR-125） */
     unlock: (name) => steam.achievements.unlockAchievement(String(name)),
-    /** サーバーのログイン用の券（16進）。サーバーが ISteamUserAuth/AuthenticateUserTicket で確かめる（ADR-092） */
+    /** サーバーのログイン用の券（16進）。サーバーが ISteamUserAuth/AuthenticateUserTicket で確かめる（ADR-092）。用途の名前はサーバーの STEAM_IDENTITY と同じ */
     webTicket: async () => {
-      const r = await steam.user.getAuthTicketForWebApi();
+      const r = await steam.user.getAuthTicketForWebApi('toybot-server');
       return r.success ? r.ticketHex : null;
     },
     stop: () => {
