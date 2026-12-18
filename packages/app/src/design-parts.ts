@@ -17,7 +17,8 @@ import { starView } from './star-view';
 import { renderTournamentEnd } from './tournament-end';
 import { TipsPanel } from './tips-panel';
 import { GEAR_SVG } from './settings-ui';
-import { $ } from './dom';
+import { $, h } from './dom';
+import { sizeTag } from './size-tag';
 
 /** 見本の拾い物: 化ける組が揃った物（エンチャント付き）、癖1つの物、癖2つの物 */
 const LOOT: Loot[] = [
@@ -189,7 +190,19 @@ function demoNav(): void {
 }
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');
+/** マシンの大きさの札（ADR-277）: 名前の横に添える 3 つ */
+function demoSizeTags(): void {
+  $('dsSizeTags').replaceChildren(
+    ...(['S', 'M', 'L'] as const).map((z) => {
+      const b = h('b', 'ds-sizename', NPCS.find((n) => n.frame === z)?.name ?? z);
+      b.append(' ', sizeTag(z));
+      return b;
+    }),
+  );
+}
+
 demoShop();
+demoSizeTags();
 demoTactics();
 demoNav();
 // ヒント集（本番の TipsPanel をそのまま、ページの中に開いた形で）

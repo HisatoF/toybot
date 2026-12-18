@@ -22,6 +22,7 @@ import { completedTournament, renderTournamentEnd } from './tournament-end';
 import { modeShown } from './modes';
 import { leagueName, npcName, stageName, t } from './i18n';
 import { $, h } from './dom';
+import { sizeTag } from './size-tag';
 import { iconSvg } from './ui-icons';
 
 export type MenuPlace = 'home' | 'play' | 'versus' | 'watch';
@@ -388,8 +389,10 @@ export class MenuScreens {
 
     const side = (b: Build, s: 0 | 1, who: string) => {
       const c = h('div', 'vsside s' + s);
-      // 絵と名前だけ（大きさの名前・相手の型の一言は付けない、ADR-202）
-      c.append(portrait(b, s, 'vspic', 240), h('b', '', who));
+      // 絵と名前と大きさの札（相手の型の一言は付けない、ADR-202。大きさは ADR-277）
+      const nm = h('b', '', who);
+      nm.append(' ', sizeTag(b.frame));
+      c.append(portrait(b, s, 'vspic', 240), nm);
       return c;
     };
     const stage = h('div', 'vsstage');

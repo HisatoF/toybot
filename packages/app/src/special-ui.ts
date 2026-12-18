@@ -16,7 +16,7 @@
 import type { Build } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
 import { specialIconSvg } from '@toybot/render';
-import { t } from './i18n';
+import { sizeName, t } from './i18n';
 import { motionReduced } from './settings';
 import type { ShopAccess } from './shop-access';
 import { statIcon } from './stat-icons';
@@ -70,12 +70,12 @@ function sentence(fx: Fx): HTMLElement {
   return p;
 }
 
-/** サイズの技（ADR-216）の「S専用」の札。技でなければ null */
+/** サイズの技（ADR-216）の「小型専用」の札。技でなければ null */
 function frameTag(key: string): HTMLElement | null {
   const f = specialFrame(key);
-  return f ? h('span', 'ptag', t('spFrameOnly').replace('{f}', f)) : null;
+  return f ? h('span', 'ptag', t('spFrameOnly').replace('{f}', sizeName(f))) : null;
 }
-/** 名前（サイズの技なら「S専用」を添える） */
+/** 名前（サイズの技なら「小型専用」などを添える） */
 function nameLine(key: string, cls = ''): HTMLElement {
   const b = h('b', cls, specialName(key));
   const tag = frameTag(key);

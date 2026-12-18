@@ -426,3 +426,10 @@ body.ds-guide {
   border-left: 0;
   box-shadow: none;
 }
+/* マシンの大きさの札の見本（ADR-277） */
+.ds-sizetags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+}

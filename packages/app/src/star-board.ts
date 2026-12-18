@@ -12,6 +12,7 @@ import { promoOpen, type StarView } from './star-view';
 import { portrait } from './menu-panels';
 import { npcName, t, type UiKey } from './i18n';
 import { h } from './dom';
+import { sizeTag } from './size-tag';
 
 /** 課題ごとの一言（i18n-stars.ts） */
 export const TASK_TEXT: Record<'first' | StarTask, UiKey> = {
@@ -105,7 +106,13 @@ export function starBoard(v: StarView, onPick: (name: string) => void, anim = fa
       'stc' + (o.name === v.pick ? ' on' : '') + (o.bits === 7 ? ' full' : ''),
     ) as HTMLButtonElement;
     const fresh = anim && v.fresh?.name === o.name ? v.fresh.bits : 0;
-    c.append(portrait(npcOf(o.name), 1, 'stpic', 160), h('b', '', npcName(o.name)), starRow(o.bits, o.tasks, fresh));
+    const nb = npcOf(o.name);
+    c.append(
+      portrait(nb, 1, 'stpic', 160),
+      h('b', '', npcName(o.name)),
+      ...(nb ? [sizeTag(nb.frame)] : []),
+      starRow(o.bits, o.tasks, fresh),
+    );
     c.onclick = () => onPick(o.name);
     grid.append(c);
   }
@@ -122,6 +129,7 @@ export function starBoard(v: StarView, onPick: (name: string) => void, anim = fa
     h('span', 'stptag', t('stPromo')),
     portrait(npcOf(v.promo), 1, 'stpic', 240),
     h('b', '', npcName(v.promo)),
+    ...(npcOf(v.promo) ? [sizeTag(npcOf(v.promo)!.frame)] : []),
     starCount(v),
     meter,
     h('small', 'stwhy', open ? t('stPromoOpen') : `${t('stPromoLocked')}${left}${t('stPromoLocked2')}`),

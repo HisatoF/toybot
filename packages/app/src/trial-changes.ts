@@ -3,7 +3,7 @@ import { GAME_DATA, SHOP, validateBuild } from '@toybot/data';
 import { chassisOf, missingItem, sameEnch, type Wallet } from '@toybot/economy';
 import { stats } from '@toybot/engine';
 import { ROLES, type Build, type Chip, type Ench } from '@toybot/types';
-import { actionName, condName, itemName, quirkText, t } from './i18n';
+import { actionName, condName, itemName, quirkText, sizeName, t } from './i18n';
 import { specialName } from './special-text';
 
 export interface TrialChange {
@@ -16,7 +16,7 @@ function chassis(b: Build): string {
   const key = chassisOf(GAME_DATA, b);
   return key
     ? itemName('chassis.' + key)
-    : [b.frame, itemName('legs.' + b.legs), itemName('defense.' + b.defense)].join(' · ');
+    : [sizeName(b.frame), itemName('legs.' + b.legs), itemName('defense.' + b.defense)].join(' · ');
 }
 
 function enchant(e: Ench): string {

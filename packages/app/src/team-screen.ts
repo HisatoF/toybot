@@ -15,6 +15,7 @@ import { portrait } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
 import { npcName, partName, stageName, t } from './i18n';
 import { $, h } from './dom';
+import { sizeTag } from './size-tag';
 
 /** チーム戦の 1 試合の顔ぶれ（me と mate は自分のマシン） */
 export interface TeamMatch {
@@ -77,6 +78,7 @@ export class TeamScreen {
       portrait(b, side, 'teampic', 200),
       ...(role ? [h('span', 'teamrole', role)] : []),
       h('b', 'teamname', name),
+      sizeTag(b.frame),
       h('span', 'teamsub', partName(b.main, main?.name ?? b.main)),
       ...(note ? [h('span', 'teamtip', note)] : []),
     );

@@ -37,8 +37,8 @@ export const TIPS = {
   },
   tipTurnT: { ja: '大きいほど向き直りが遅い', en: 'Big machines turn slowly' },
   tipTurnB: {
-    ja: '半回転にかかる時間は S {s}・M {m}・L {l}。|遅いと、回り込まれて背後を取られやすい。',
-    en: 'A half turn takes S {s}, M {m}, L {l}.|Slow turners get flanked and hit from behind.',
+    ja: '半回転にかかる時間は 小型 {s}・中型 {m}・大型 {l}。|遅いと、回り込まれて背後を取られやすい。',
+    en: 'A half turn takes Small {s}, Medium {m}, Large {l}.|Slow turners get flanked and hit from behind.',
   },
   tipArcT: { ja: '武器は砲の正面にしか撃てない', en: 'Weapons fire forward' },
   tipArcB: {
@@ -57,8 +57,8 @@ export const TIPS = {
   },
   tipArmorT: { ja: '装甲は 1 発ごとに引く', en: 'Armor blocks every hit' },
   tipArmorB: {
-    ja: '当たり 1 発ごとに装甲の値を引く（S {s}・M {m}・L {l}）。小さい連射は弾かれ、重い一撃は通る。|それでも元の傷の {min} は必ず通る。',
-    en: 'Armor is subtracted from every hit (S {s}, M {m}, L {l}). Light rapid fire bounces off; heavy blows get through.|At least {min} of each hit always lands.',
+    ja: '当たり 1 発ごとに装甲の値を引く（小型 {s}・中型 {m}・大型 {l}）。小さい連射は弾かれ、重い一撃は通る。|それでも元の傷の {min} は必ず通る。',
+    en: 'Armor is subtracted from every hit (Small {s}, Medium {m}, Large {l}). Light rapid fire bounces off; heavy blows get through.|At least {min} of each hit always lands.',
   },
   tipShrinkT: { ja: '縮むステージがある', en: 'Some arenas shrink' },
   tipShrinkB: {
@@ -107,10 +107,10 @@ export const TIPS = {
     ja: '大きさごとに、積める重量と出力の上限が決まっている。|重量を超えると試合に出られない。出力は超えても出られるが、超えた分だけ速さと連射が落ちる。',
     en: 'Each size has a weight limit and a power limit.|Go over the weight limit and you cannot enter. Going over power is allowed, but speed and fire rate drop by the overflow.',
   },
-  tipSizeT: { ja: 'S・M・L の違い', en: 'S, M and L' },
+  tipSizeT: { ja: '小型・中型・大型の違い', en: 'Small, Medium and Large' },
   tipSizeB: {
-    ja: 'S は速いが装甲がない。L は遅いが耐久と装甲が厚い。M はその間。|大きいほど当たりやすい。',
-    en: 'S is fast with no armor. L is slow with thick HP and armor. M sits in between.|Bigger machines are easier to hit.',
+    ja: '小型は速いが装甲がない。大型は遅いが耐久と装甲が厚い。中型はその間。|大きいほど当たりやすい。',
+    en: 'Small is fast with no armor. Large is slow with thick HP and armor. Medium sits in between.|Bigger machines are easier to hit.',
   },
   tipFitT: { ja: 'パーツには合う大きさがある', en: 'Parts have a best size' },
   tipFitB: {
