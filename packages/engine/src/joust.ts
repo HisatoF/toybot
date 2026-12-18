@@ -58,6 +58,23 @@ export function couchAim(ctx: World, me: Machine, en: Machine): number {
   return head + Math.max(-lim, Math.min(lim, off));
 }
 
+/**
+ * 突っ込みの突きが押す向き: 突っ込んでいる向き（車体の前）。走り抜ける勢いのまま、相手を前へ押し出す
+ * （槍は斜め横へ構えているので、相手のいる向きへ押すと横へそらすだけになる）。
+ * 突っ込みの外の一撃は null（ふつうの近接と同じく、相手のいる向きへ押す）
+ */
+export function chargeDir(src: Machine, kind: string): [number, number] | null {
+  return kind === 'main' && tilting(src) && src.head !== undefined ? [Math.cos(src.head), Math.sin(src.head)] : null;
+}
+
+/** 踏み込みの終わり: 時間が切れた時と、槍の突っ込みが壁・ふち・障害物に当たって止まった時 */
+export function endLunge(ctx: World, me: Machine): void {
+  me.lungeT = 0;
+  me.evAtk = ctx.t;
+  me.lungeEnd = ctx.t;
+  me.runX = undefined;
+}
+
 /** 踏み込みを始めた所を覚える（助走の長さは、ここから突いた所までの距離） */
 export function markRun(me: Machine): void {
   if (!me.s.p.main.joust) return;

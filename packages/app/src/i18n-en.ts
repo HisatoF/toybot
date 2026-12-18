@@ -226,7 +226,7 @@ export const PART_DESC_EN: Record<string, string> = {
   glare:
     'Throws a card (range 300). The foe’s next wind-up (aimed shot, lunge, jump or deploy) takes 0.7s longer, making it easy to read. The card itself deals almost no damage (1). 5s reload.',
   lance:
-    'Melee. Winds up 0.5s while turning on the spot and couching the lance toward the passing side, then charges straight past the foe and strikes in passing. The longer the run-up, the harder it hits and pushes (25 with no run-up, 120 after a run of 60 or more). Neither the body nor the lance can turn during the charge, so a foe that changes course mid-charge is missed. If the strike is dodged, or parried from the front by a raised shield (dealing only 25), the next lunge takes 2s.',
+    'Melee. Winds up 0.5s while turning on the spot and couching the lance toward the passing side, then charges straight past the foe and strikes in passing. The longer the run-up, the harder it hits (30 with no run-up, 144 after a run of 60 or more), and the foe is pushed hard in the direction of the charge. Neither the body nor the lance can turn during the charge, so a foe that changes course mid-charge is missed. Hitting a wall or an obstacle stops the charge on the spot. If the strike is dodged, or parried from the front by a raised shield (dealing only 30), the next lunge takes 2s.',
   gallop:
     'Speed x1.05. Lunges faster (3.6x speed; normally 2.5x) and can lunge again sooner (2.2s; normally 3.5s). Turns slowly. No dodge.',
   crest:

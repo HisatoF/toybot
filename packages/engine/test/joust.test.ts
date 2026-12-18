@@ -174,30 +174,48 @@ describe('いっきうちランス', () => {
     expect(struck).toBeGreaterThan(0);
     expect(frames).toBeGreaterThan(struck + 3);
   });
-  it('壁ぎわへ突っ込んでも、車体と槍の向きは変わらない（壁で止まるだけ）', () => {
+  it('壁へ突っ込むと、壁に沿ってすべらずに止まり、突っ込みはそこで終わる（車体と槍の向きは変わらない）', () => {
     const keep = knight({ chips: { mv: [{ if: 'always', do: 'keep' }], at: [{ if: 'always', do: 'lunge' }], df: [] } });
     const { B, m, e } = pair(keep, build({ frame: 'L' }), 150);
     // 下の壁のすぐ上。すれ違う向きが壁の側になるように、回り込む側を決める
     m.y = e.y = 565;
     m.dir = 1;
+    const wall = 600 - m.s.r;
     let head: number | undefined,
       face: number | undefined,
-      frames = 0;
+      frames = 0,
+      px = m.x,
+      py = m.y,
+      endX = 0;
     for (let i = 0; i < 45; i++) {
+      const was = m.lungeT > 0;
       stepBattle(B);
       e.x = 300;
       e.y = 565;
       e.kbx = e.kby = 0;
-      if (!(m.lungeT > 0)) continue;
-      head ??= m.head;
-      face ??= m.face;
-      frames++;
-      expect(m.head).toBeCloseTo(head!, 9);
-      expect(m.face).toBeCloseTo(face!, 9);
+      if (was || m.lungeT > 0) {
+        head ??= m.head;
+        face ??= m.face;
+        // 突っ込んでいる間に進むのは、車体の前だけ（横へはすべらない）
+        const side = -(m.x - px) * Math.sin(head!) + (m.y - py) * Math.cos(head!);
+        expect(Math.abs(side)).toBeLessThan(1e-6);
+        if (m.lungeT > 0) {
+          // 突っ込みが続いている間は、車体も槍も向きを変えない（終わったコマからは、槍はまた相手を追う）
+          expect(m.head).toBeCloseTo(head!, 9);
+          expect(m.face).toBeCloseTo(face!, 9);
+          frames++;
+        } else endX = m.x;
+      }
+      px = m.x;
+      py = m.y;
+      if (endX) break;
     }
-    expect(frames).toBeGreaterThan(5);
-    // 壁の側へ向いて突っ込んでいた（壁に当たる向きだった）
+    // 壁の側へ向いて突っ込み、壁の線で止まって、踏み込みの長さ（0.5 秒 = 15 コマ）より前に終わった
     expect(Math.sin(head!)).toBeGreaterThan(0.1);
+    expect(frames).toBeGreaterThan(0);
+    expect(frames).toBeLessThan(10);
+    expect(endX).toBeGreaterThan(0);
+    expect(m.y).toBeCloseTo(wall, 0);
   });
   it('突っ込む間は、相手の動きを先に読んで構える: 横へ動き続ける相手には届き、突っ込み始めてから向きを変えた相手には届かない', () => {
     const run = (turnBack: boolean) => {
@@ -245,6 +263,60 @@ describe('いっきうちランス', () => {
     expect(m.x).toBeGreaterThan(e.x - 40);
     // 空振りでは立て直しはのびない（足回りの間のまま）
     expect(m.lungeCd).toBeLessThan(GALLOP_CD);
+  });
+});
+
+describe('いっきうちランスの突っ込みが押す向き', () => {
+  /** 右（head 0）へ突っ込んでいるナイト号が、斜め前の相手を突いた場面 */
+  const scene = (t: Build) => {
+    const s = pair(knight(), t, 40);
+    s.e.y = s.m.y + 40;
+    s.m.lungeT = 0.3;
+    return s;
+  };
+  it('当てた相手を、相手のいる向きではなく、突っ込んだ向き（車体の前）へ押す', () => {
+    const { ctx, m, e } = scene(build());
+    hurt(ctx, m, e, 50, 'main', 34);
+    expect(e.kbx).toBeGreaterThan(1);
+    expect(Math.abs(e.kby)).toBeLessThan(1e-9);
+    // 突っ込みの外の一撃は、ふつうの近接と同じく、相手のいる向き（ここでは斜め）へ押す
+    const o = scene(build());
+    o.m.lungeT = 0;
+    hurt(o.ctx, o.m, o.e, 50, 'main', 34);
+    expect(o.e.kby).toBeGreaterThan(1);
+  });
+  it('詰めてくる相手にも、同じだけ押す（ふつうの一撃は、詰めてくる相手には押しが減る）', () => {
+    const push = (lunging: boolean, approach: boolean) => {
+      const { ctx, m, e } = scene(build());
+      m.lungeT = lunging ? 0.3 : 0;
+      e.act.mv = approach ? 'approach' : 'hold';
+      hurt(ctx, m, e, 50, 'main', 34);
+      return Math.hypot(e.kbx, e.kby);
+    };
+    expect(push(true, true)).toBeCloseTo(push(true, false), 6);
+    expect(push(false, true)).toBeLessThan(push(false, false) * 0.5);
+  });
+  it('押されない相手（履帯）を突くと、相手は動かず、はね返りはまっすぐ後ろへ受ける（横へそれない）', () => {
+    const { ctx, m, e } = scene(build({ frame: 'L', legs: 'treads' }));
+    hurt(ctx, m, e, 50, 'main', 34);
+    expect(e.kbx).toBe(0);
+    expect(e.kby).toBe(0);
+    expect(m.kbx).toBeLessThan(-1);
+    expect(Math.abs(m.kby)).toBeLessThan(1e-9);
+  });
+  it('突っ込む間に体がぶつかっても、横へそれない（横の分は相手がゆずる）', () => {
+    const { B, m, e } = pair(knight(), build(), 30);
+    // 相手を、進む先の斜め横に、体が少し重なる所へ置く
+    e.y = m.y + 24;
+    m.lungeT = 0.4;
+    m.windT = 0;
+    const y0 = m.y,
+      ey0 = e.y;
+    for (let i = 0; i < 3 && m.lungeT > 0; i++) {
+      stepBattle(B);
+      expect(m.y).toBeCloseTo(y0, 6);
+    }
+    expect(e.y).toBeGreaterThan(ey0 + 1);
   });
 });
 

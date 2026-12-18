@@ -9,7 +9,7 @@ import { qmul } from './quirks';
 import { stopCut } from './stops';
 import { foe } from './team';
 import { planted, spongeMul, underdogMul } from './kai';
-import { tiltMul } from './joust';
+import { chargeDir, tiltMul } from './joust';
 import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -275,12 +275,14 @@ export function hurt(
   // 明示の kb は「押す技」。場外のあるステージで端を越えられるのは、押す技で押された間だけ
   const pushy = !!kb;
   const KN = ctx.motion.knock;
+  // いっきうちランス（ADR-277）の突っ込みの突きは、突っ込んだ向きへ押す（それ以外は null）
+  const cd = chargeDir(src, kind);
   if (KN && dmg > 0) {
     const wk = clamp(KN.refWeight / Math.max(1, tgt.s.weight), KN.minMul, KN.maxMul);
     kb = kb ? kb * wk : (KN.kind[kind] ?? 0) * KN.perDmg * dmg * wk;
     // 詰めている・踏み込んでいる最中は前へ踏ん張るので押されにくい
-    // 浮いている間は踏ん張れない
-    if (KN.charge != null && !(tgt.airT > 0) && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
+    // 浮いている間は踏ん張れない。走り抜ける槍の突きは、踏ん張っていても同じだけ押す
+    if (KN.charge != null && !cd && !(tgt.airT > 0) && (tgt.lungeT > 0 || tgt.act.mv === 'approach')) kb *= KN.charge;
   }
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
   // 止まっているアンカーが近接で叩かれた押しは、履帯と同じく叩いた側へはね返す（ADR-224）
@@ -311,8 +313,9 @@ export function hurt(
   // 押されない相手（履帯・止まっているアンカー）を近接で叩いたときは、押す力が叩いた側へはね返る（ADR-143）
   const rk = tgt.s.noKB ? kb : ancKb;
   if (rk && KN?.recoil && kind === 'main' && src.s.p.main.melee) {
-    const ddx = src.x - tgt.x,
-      ddy = src.y - tgt.y,
+    // 槍の突っ込みのはね返りは、突っ込んだ向きの逆（まっすぐ後ろ）へ受ける（横へそれない）
+    const ddx = cd ? -cd[0] : src.x - tgt.x,
+      ddy = cd ? -cd[1] : src.y - tgt.y,
       d = Math.hypot(ddx, ddy) || 1,
       v = (rk * KN.recoil * (1 - Math.exp(-ctx.motion.kbDecay * ctx.dt))) / ctx.dt;
     src.kbx += (ddx / d) * v;
@@ -323,7 +326,8 @@ export function hurt(
     // 押される向きは傷が来た所から（ADR-229: 爆発の中心・弾の進む向き・地雷）。来た所が体の真ん中に近すぎるときは撃った側から
     let ddx = tgt.x - src.x,
       ddy = tgt.y - src.y;
-    if (ctx.body && from && Math.hypot(tgt.x - fx, tgt.y - fy) >= tgt.s.r * 0.25) {
+    if (cd) [ddx, ddy] = cd;
+    else if (ctx.body && from && Math.hypot(tgt.x - fx, tgt.y - fy) >= tgt.s.r * 0.25) {
       ddx = tgt.x - fx;
       ddy = tgt.y - fy;
     }

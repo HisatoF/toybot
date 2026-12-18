@@ -1,5 +1,6 @@
 // フェーズ2：引き寄せと位置の更新
 import { beyond, clamp } from './geometry';
+import { endLunge, tilting } from './joust';
 import { shoveProp } from './loose';
 import { pinCheck, pushShare } from './push';
 import type { Machine } from './state';
@@ -70,6 +71,8 @@ export function moveMachines(ctx: World): void {
   for (const me of M) {
     if (gone(ctx, me)) continue;
     const R = me.s.r;
+    // 槍で突っ込んでいる間（ADR-277）は、車体の前にしか進まない: 壁・ふち・障害物に当たったら、沿ってすべらずに止まり、突っ込みはそこで終わる
+    if (tilting(me)) railLimit(ctx, me);
     if (ctx.fall) {
       moveOpen(ctx, me, kbKeep);
       continue;
@@ -163,6 +166,40 @@ function settle(ctx: World, me: Machine): void {
   }
 }
 
+/**
+ * 槍で突っ込んでいる間の走り: 壁・ふち・障害物に当たる所までだけ進める（当たったら、沿ってすべらずに止まり、突っ込みはそこで終わる）。
+ * 位置を進める前に、このコマの走りの速さを「当たらずに進める分」まで縮める。押し・引き寄せは、いつもどおり後の処理が扱う。
+ * 衝撃で動く物（消しゴムなど）は、これまでどおり押しのける
+ */
+function railLimit(ctx: World, me: Machine): void {
+  const sx = me.vx * ctx.dt,
+    sy = me.vy * ctx.dt,
+    R = me.s.r,
+    lim = R + ctx.edge + (ctx.fall || 0);
+  const solid = me.airT > 0 ? [] : ctx.obs.filter((o) => !ctx.loose.some((L) => L.o === o));
+  // 当たらずに進める所: 壁（ふち）の内で、障害物に重ならない。もう外にいるときは、今より外へ出ない
+  const free = (x: number, y: number) =>
+    inside(x, me.x, lim) === x &&
+    inside(y, me.y, lim) === y &&
+    // もう重なっている障害物からは、離れる向きなら進める
+    !solid.some(
+      ([cx, cy, cr]) =>
+        !beyond(x - cx, y - cy, cr + R) &&
+        Math.hypot(x - cx, y - cy) < Math.min(cr + R, Math.hypot(me.x - cx, me.y - cy)),
+    );
+  if (free(me.x + sx, me.y + sy)) return;
+  let lo = 0,
+    hi = 1;
+  for (let i = 0; i < 8; i++) {
+    const f = (lo + hi) / 2;
+    if (free(me.x + sx * f, me.y + sy * f)) lo = f;
+    else hi = f;
+  }
+  me.vx *= lo;
+  me.vy *= lo;
+  endLunge(ctx, me);
+}
+
 /** 重さで変わる動かされやすさ（被弾の押しと同じ: 基準の重さ ÷ 重さ、上下の限りあり） */
 function massMul(ctx: World, m: Machine): number {
   const K = ctx.motion.knock;
@@ -184,10 +221,29 @@ function overlap(ctx: World, a: Machine, b: Machine): void {
         ux = dx / d,
         uy = dy / d;
       const was = [a.x, a.y, b.x, b.y];
-      a.x -= ux * p * (1 - k);
-      a.y -= uy * p * (1 - k);
-      b.x += ux * p * k;
-      b.y += uy * p * k;
+      // 槍で突っ込んでいる側（ADR-277）は、ぶつかっても横へそれない: 自分がゆずるのは車体の前後の分だけで、横の分は相手がゆずる
+      const ta = tilting(a) && a.head !== undefined,
+        tb = tilting(b) && b.head !== undefined;
+      if (ta !== tb) {
+        const t = ta ? a : b,
+          hx = Math.cos(t.head!),
+          hy = Math.sin(t.head!),
+          c = ux * hx + uy * hy,
+          own = ta ? 1 - k : k,
+          // 突っ込んでいる側は、ゆずる分のうち前後の成分だけ動く。相手は、自分の分と、突っ込んでいる側が動かなかった横の分
+          mine = c * p * own * (ta ? -1 : 1),
+          other = p * (1 - own + own * (1 - c * c)) * (ta ? 1 : -1);
+        t.x += hx * mine;
+        t.y += hy * mine;
+        const o = ta ? b : a;
+        o.x += ux * other;
+        o.y += uy * other;
+      } else {
+        a.x -= ux * p * (1 - k);
+        a.y -= uy * p * (1 - k);
+        b.x += ux * p * k;
+        b.y += uy * p * k;
+      }
       // 場外のあるステージ: 体の重なりを解く動きでは、端の外へ押し出さない（外へ出せるのは押す力と打ち上げだけ）
       if (ctx.fall) {
         const G = ctx.fall;

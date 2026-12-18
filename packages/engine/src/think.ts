@@ -11,7 +11,7 @@ import { losOK } from './queries';
 import { foe, hunterOf } from './team';
 import { teamMove } from './team-move';
 import { takeGlare } from './kai';
-import { lungeSpec, markRun, passDir, tilting } from './joust';
+import { endLunge, lungeSpec, markRun, passDir, tilting } from './joust';
 import { drive, type DriveMode } from './drive';
 import { DODGE_SPEED, DODGE_TIME, dodgeDir, turnsOnDodge } from './dodge';
 import { facingOK, partArc, subAng } from './facing';
@@ -296,11 +296,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
       vx = 0;
       vy = 0;
     }
-    if (me.lungeT <= 0) {
-      me.evAtk = ctx.t;
-      me.lungeEnd = ctx.t;
-      me.runX = undefined;
-    }
+    if (me.lungeT <= 0) endLunge(ctx, me);
   } else {
     if (me.windT > 0) {
       sp *= 0.25;
@@ -324,7 +320,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   if (hand || tm || mode !== 'go' || me.windT > 0) me.escape = undefined;
   // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
   // 回避専用の進路を、回避前の通常走行の壁沿い補正で曲げない。場外からは常に戻る。
-  // 槍で突っ込んでいる間は、壁ぎわ・ふちでも向きを変えない（壁やふちの線で止まるだけ。向きは溜めで決めたまま）
+  // 槍で突っ込んでいる間は、壁ぎわ・ふちでも向きを変えない（壁やふちの線で止まって、突っ込みが終わるだけ。向きは溜めで決めたまま）
   if (!tilt)
     [vx, vy] = escapeWall(me, hand || mode === 'dodge' ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
   const n = Math.hypot(vx, vy);
