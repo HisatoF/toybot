@@ -154,7 +154,7 @@ export class GarageScreen {
       ([, c]) => c.frame === b.frame && c.legs === b.legs && c.defense === b.defense,
     )?.[0];
 
-    // 名前と大きさの札（車体の名前の注釈は付けない、ADR-202。大きさは ADR-277）
+    // 名前と大きさの札（車体の名前の注釈は付けない、ADR-202。大きさは ADR-280）
     const big = h('div', 'big', b.name);
     big.append(' ', sizeTag(b.frame));
     this.nameEl.replaceChildren(big);

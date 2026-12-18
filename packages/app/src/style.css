@@ -86,7 +86,7 @@ body {
 #dev.perf button[aria-expanded='true']::before {
   content: '▾ ';
 }
-/* マシンの大きさの札（小型・中型・大型、ADR-277）。名前の横に小さく添える。どの画面でも同じ形 */
+/* マシンの大きさの札（小型・中型・大型、ADR-280）。名前の横に小さく添える。どの画面でも同じ形 */
 .sztag {
   display: inline-block;
   vertical-align: middle;

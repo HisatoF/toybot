@@ -74,7 +74,7 @@ const UI = {
   acts: { ja: '使える行動', en: 'Actions' },
   none: { ja: 'なし', en: 'None' },
   fit: { ja: '向き', en: ' fit' },
-  // マシンの大きさの呼び方（ADR-277）。データの鍵 S・M・L は画面に出さず、この名前で出す
+  // マシンの大きさの呼び方（ADR-280）。データの鍵 S・M・L は画面に出さず、この名前で出す
   sizeS: { ja: '小型', en: 'Small' },
   sizeM: { ja: '中型', en: 'Medium' },
   sizeL: { ja: '大型', en: 'Large' },
@@ -399,7 +399,7 @@ export const setLang = (l: Lang): void => {
   document.documentElement.lang = l;
 };
 export const t = (k: UiKey): string => UI[k][lang];
-/** マシンの大きさの名前（S → 小型・M → 中型・L → 大型、ADR-277） */
+/** マシンの大きさの名前（S → 小型・M → 中型・L → 大型、ADR-280） */
 export const sizeName = (z: string): string => (z === 'S' || z === 'M' || z === 'L' ? t(`size${z}`) : z);
 export const actionName = (key: string, ja: string): string => (lang === 'en' ? (ACTIONS_EN[key] ?? key) : ja);
 /** 使える行動の説明（なければ空） */

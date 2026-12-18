@@ -190,7 +190,7 @@ function demoNav(): void {
 }
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');
-/** マシンの大きさの札（ADR-277）: 名前の横に添える 3 つ */
+/** マシンの大きさの札（ADR-280）: 名前の横に添える 3 つ */
 function demoSizeTags(): void {
   $('dsSizeTags').replaceChildren(
     ...(['S', 'M', 'L'] as const).map((z) => {
