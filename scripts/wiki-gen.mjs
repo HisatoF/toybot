@@ -52,6 +52,8 @@ export const COMMANDS = {
   'app:build': '画面を組み立てる（vite build）',
   'app:dist': '配る形（Windows・Linux の版）を packages/app/release/ に作る。作る OS の版だけできる（ADR-274）',
   server: '財布・賭け試合・ランクマッチのサーバーを手元に立てる（http://localhost:8787）',
+  'server:build':
+    'サーバーを置き場所に出す形（dist/main.js）にまとめる。入れ物と Caddy・控えの一式は packages/server/deploy',
   'wiki:gen': 'Wiki の一覧のページをデータから作り直す',
 };
 

@@ -1,0 +1,44 @@
+# サーバー一式（ADR-277）: ゲームのサーバー・入口の Caddy・控えの Litestream
+# 手元: cd packages/server/deploy && cp env.example .env && docker compose up --build
+#        → http://localhost:8080/health（本体は VITE_SERVER_URL=http://localhost:8080 で作る）
+# 本番: .env の SITE_ADDRESS をドメインに、HTTP_PORT=80・HTTPS_PORT=443、REPLICA_URL を R2 に
+services:
+  server:
+    build:
+      context: ../../..
+      dockerfile: packages/server/deploy/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/data
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    depends_on: [server]
+    ports:
+      - '${HTTP_PORT:-8080}:80'
+      - '${HTTPS_PORT:-8443}:443'
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    restart: unless-stopped
+  litestream:
+    image: litestream/litestream:0.5.21
+    depends_on: [server]
+    command: replicate
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      REPLICA_URL: ${REPLICA_URL:-file:///backup/toybot}
+    volumes:
+      - data:/data
+      - ./litestream.yml:/etc/litestream.yml:ro
+      - ./backup:/backup
+    restart: unless-stopped
+volumes:
+  data:
+  caddy:

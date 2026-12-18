@@ -2,8 +2,11 @@ node_modules/
 tools/engine.js
 .DS_Store
 packages/app/dist/
+packages/server/dist/
 packages/server/data/
 packages/app/steamworks_sdk/
 packages/app/steam_appid.txt
 packages/app/release/
 packages/app/release-extra/
+packages/server/deploy/.env
+packages/server/deploy/backup/

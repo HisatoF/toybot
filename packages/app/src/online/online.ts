@@ -291,8 +291,12 @@ export class Online {
 
   private async login(): Promise<void> {
     try {
-      // 手元用のログイン（Steam の認証に置き換える、ADR-092）
-      const r = await this.api.call('POST', '/login', { name: 'player' });
+      // Steam で動いているときは券でログイン（ADR-092）。Steam がない手元では仮ログイン
+      const host = (globalThis as { toybotHost?: { webTicket?: () => Promise<string | null> } }).toybotHost;
+      const ticket = (await host?.webTicket?.()) ?? null;
+      const r = ticket
+        ? await this.api.call('POST', '/login/steam', { ticket })
+        : await this.api.call('POST', '/login', { name: 'player' });
       if (r.status === 200) {
         this.saved.token = (r.body as { token: string }).token;
         this.save();

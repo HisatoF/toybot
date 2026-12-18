@@ -1,4 +1,4 @@
-// 手元用のログイン。本番では Steam の認証に置き換える（ADR-092）。名前を送るとトークンを返すだけ
+// ログイン。devLogin は手元用（名前を送るとトークンを返すだけ）、本番は steamLogin（Steam の券を確かめた後、ADR-092）
 import { SHOP } from '@toybot/data';
 import { START, startWallet, type SoloState } from '@toybot/economy';
 import type { Account, Store } from './store';
@@ -26,6 +26,24 @@ export function devLogin(store: Store, name: string, makeToken: () => string): {
   if (!clean) throw new ServerError(400, '名前が空');
   const token = makeToken();
   return { token, account: store.createAccount(clean, token, startSave()) };
+}
+
+/** Steam で確かめた人のアカウント。初めてなら作り、2回目からは新しいトークンに付け替える */
+export function steamLogin(
+  store: Store,
+  steamId: string,
+  name: string,
+  makeToken: () => string,
+): { token: string; account: Account } {
+  const token = makeToken();
+  const had = store.accountBySteam(steamId);
+  if (had) {
+    store.setToken(had.id, token);
+    return { token, account: had };
+  }
+  const account = store.createAccount(name.trim().slice(0, 24) || 'player', token, startSave());
+  store.linkSteam(account.id, steamId);
+  return { token, account };
 }
 
 export class ServerError extends Error {
