@@ -245,6 +245,8 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   const mv = me.act.mv;
   // 車体の向きの扱い（ADR-205・261）。打ち上げ・テレポの間は車体を回さない。
   let mode: DriveMode = 'go';
+  // いっきうちランス（ADR-277）で突っ込んでいる間か（車体の向きを変えない）
+  let tilt = false;
   const tm = me.tech && me.airT <= 0 ? techMove(ctx, me, en, d, ux, uy) : null;
   if (tm) [vx, vy, sp, mode] = tm;
   else if (me.airT > 0) {
@@ -285,7 +287,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   } else if (me.lungeT > 0) {
     mode = 'dash';
     // いっきうちランス（ADR-277）は車体の前へまっすぐ突っ込み、相手の横を走り抜ける（曲がれない・手前で止まらない）
-    const tilt = tilting(me) && me.head !== undefined;
+    tilt = tilting(me) && me.head !== undefined;
     vx = tilt ? Math.cos(me.head!) : ux;
     vy = tilt ? Math.sin(me.head!) : uy;
     sp = me.s.spd * lungeSpec(me)[0];
@@ -322,7 +324,9 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   if (hand || tm || mode !== 'go' || me.windT > 0) me.escape = undefined;
   // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
   // 回避専用の進路を、回避前の通常走行の壁沿い補正で曲げない。場外からは常に戻る。
-  [vx, vy] = escapeWall(me, hand || mode === 'dodge' ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
+  // 槍で突っ込んでいる間は、壁ぎわ・ふちでも向きを変えない（壁やふちの線で止まるだけ。向きは溜めで決めたまま）
+  if (!tilt)
+    [vx, vy] = escapeWall(me, hand || mode === 'dodge' ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
   const n = Math.hypot(vx, vy);
   if (n > 1) {
     vx /= n;
@@ -335,7 +339,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   // いっきうちランス（ADR-277）の溜めは、相手の真ん中ではなく、すれ違う向きへ向き直る
   const [bx, by] =
     mode === 'brace' && me.windAct === 'lunge' && me.s.p.main.joust
-      ? passDir(me, en)
+      ? passDir(ctx, me, en)
       : [shield ? shield.x - me.x : ux, shield ? shield.y - me.y : uy];
   sp *= drive(ctx, me, vx, vy, mode, bx, by);
   // 壁際で避ける方向が変わっても、噴射で進むのは車体の正面だけ。向きが揃うほど加速し、逆向きなら先に旋回する。

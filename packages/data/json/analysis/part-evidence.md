@@ -17,7 +17,7 @@
 | ロングライフル（main.rifle） | 14% | +5 | 264 | 473 | 65% | frame.L +9<br>treads +9 |  |  |
 | ドカンキャノン（main.cannon） | 3% | +2 | 167 | 507 | 61% |  |  |  |
 | はねかえり弾（main.bounce） | 17% | +8 | 292 | 471 | 73% |  |  |  |
-| 照準レーザー（main.laser） | 7% | +6 | 172 | 499 | 69% |  | melee＊ -6<br>evasive＊ -5 |  |
+| 照準レーザー（main.laser） | 7% | +6 | 172 | 499 | 69% |  | melee＊ -6 |  |
 | うちあげアーム（main.upper） | 13% | +4 | 265 | 462 | 64% | stage.desk +9 | frame.S -5 |  |
 | ぶんぶんハンマー（main.hammer） | 26% | +25 | 340 | 468 | 82% |  |  |  |
 | ツインガトリング（main.gatling） | 5% | -4 | 213 | 482 | 64% |  |  |  |
@@ -26,11 +26,11 @@
 | カーブショット（main.curve） | 22% | +13 | 312 | 465 | 67% | frame.S +6 | treads -9<br>frame.L -9 |  |
 | まめつぶマシンガン（main.peagun） | 29% | -4 | 312 | 377 | 75% | frame.S +10 | frame.M -6 |  |
 | くいうちバンカー（main.pile） | 47% | +38 | 395 | 408 | 81% | guard＊ +7<br>frame.M＊ +6 | frame.S -18<br>treads -12<br>frame.L -12 | **違反** 得意 armor＊ が -6<br>要件にない frame.L -12<br>要件にない treads -12 |
-| ぽんぽん迫撃砲（main.mortar） | 14% | +13 | 280 | 490 | 54% | frame.L＊ +7<br>treads＊ +7<br>armor＊ +6 | evasive＊ -6<br>frame.S＊ -5 |  |
+| ぽんぽん迫撃砲（main.mortar） | 14% | +13 | 280 | 490 | 54% | frame.L＊ +7<br>treads＊ +7<br>armor＊ +6 | frame.S＊ -5<br>evasive＊ -5 |  |
 | ひのたまランチャー（main.fireball） | 20% | +11 | 315 | 467 | 64% | frame.L +5<br>stage.open +5<br>treads +5 |  |  |
 | もくもくスプレー（main.mist） | 63% | +54 | 432 | 383 | 48% | frame.S +9 | stage.desk -8 |  |
 | あなうめランチャー（main.underdog） | 23% | +14 | 367 | 476 | 68% | stage.open +5 |  |  |
-| いっきうちランス（main.lance） | 34% | +25 | 344 | 431 | 80% | ranged +6 | stage.open -5<br>melee＊ -5 |  |
+| いっきうちランス（main.lance） | 32% | +23 | 327 | 428 | 81% | ranged +7<br>frame.L +5<br>treads +5 | melee＊ -10 |  |
 | ころころボム（sub.bomb） | 31% | +29 | 359 | 475 | 68% |  |  |  |
 | とりもちネット（sub.net） | 32% | -2 | 335 | 382 | 71% | stage.open +5 | treads -11<br>frame.L -11<br>armor -8 |  |
 | ちびミサイル（sub.missile）※ | 9% | -5 | 255 | 476 | 69% | armor＊ +6<br>frame.L +5<br>treads +5 | frame.M＊ -5 |  |
@@ -65,13 +65,13 @@
 | テレポ装置（legs.blink） | 8% | -1 | 235 | 481 | 69% |  | melee＊ -8 | **違反** 得意 melee＊ が -8 |
 | ロケットローラー（legs.roller） | 35% | +1 | 342 | 377 | 72% | frame.S +7 |  |  |
 | どっしりアンカー（legs.anchor） | 6% | +5 | 228 | 495 | 68% |  |  |  |
-| ギャロップホイール（legs.gallop）<br>main.lance と組んで測る | 31% | -3 | 335 | 431 | 79% |  |  |  |
+| ギャロップホイール（legs.gallop）<br>main.lance と組んで測る | 30% | -2 | 316 | 427 | 79% |  |  |  |
 | まるシールド（defense.shield）※ | 9% | -1 | 255 | 476 | 69% |  |  |  |
 | はねかえし板（defense.reflector） | 31% | -2 | 317 | 380 | 76% |  | treads -5<br>frame.L -5 |  |
 | 厚手アーマー（defense.armor） | 3% | +2 | 198 | 511 | 67% |  |  |  |
 | ぶあつい鉄板（defense.plate） | 5% | +3 | 207 | 508 | 67% |  |  |  |
 | スポンジ装甲（defense.sponge） | 11% | +2 | 244 | 471 | 71% | frame.L +14<br>treads +14 | frame.S -12 | 要件にない frame.L +14<br>要件にない treads +14<br>要件にない frame.S -12 |
-| もんしょうシールド（defense.crest）<br>main.lance と組んで測る | 40% | +5 | 366 | 421 | 81% | frame.S +15 | guard -10<br>frame.M -8 | 要件にない frame.S +15 |
+| もんしょうシールド（defense.crest）<br>main.lance と組んで測る | 38% | +6 | 357 | 417 | 81% | frame.S +12 | guard -7<br>frame.M -7 |  |
 
 ## 強さスコアとマシンスペック
 
@@ -99,7 +99,7 @@
 | ひのたまランチャー（main.fireball） | **41** | 32 | 21 | always>guard | 480 | 132 | 14.4 | 300 | 15 | 8 |
 | もくもくスプレー（main.mist） | **75** | 60 | 31 | chain3>jump | 480 | 132 | 85 | 160 | 18 | 12 |
 | あなうめランチャー（main.underdog） | **40** | 31 | 18 | always>jump | 480 | 132 | 30.7 | 250 | 14 | 10 |
-| いっきうちランス（main.lance） | **51** | 34 | 38 | always>jump | 480 | 132 | 25.4 | 62 | 11 | 10 |
+| いっきうちランス（main.lance） | **45** | 30 | 33 | always>jump | 480 | 132 | 25.4 | 62 | 11 | 10 |
 | ころころボム（sub.bomb） | **63** | 41 | 34 | always>hold | 500 | 67 | 31.5 | 260 | 42 | 6 |
 | とりもちネット（sub.net） | **62** | 29 | 54 | always>retreat | 400 | 178 | 28 | 300 | 10 | 16 |
 | ちびミサイル（sub.missile）※ | **26** | 18 | 18 | always>retreat | 480 | 132 | 27.9 | 260 | 19 | 12 |
@@ -134,13 +134,13 @@
 | テレポ装置（legs.blink） | **22** | 16 | 12 | always>jump | 480 | 115 | 27.9 | 260 | 21 | 4 |
 | ロケットローラー（legs.roller） | **52** | 37 | 36 | always>retreat | 400 | 225 | 34.1 | 300 | 6 | 2 |
 | どっしりアンカー（legs.anchor） | **55** | 20 | 50 | always>hold | 500 | 49 | 29 | 260 | 40 | 8 |
-| ギャロップホイール（legs.gallop）<br>main.lance と組んで測る | **49** | 31 | 37 | always>jump | 480 | 121 | 25.4 | 62 | 9 | 6 |
+| ギャロップホイール（legs.gallop）<br>main.lance と組んで測る | **50** | 31 | 39 | always>jump | 480 | 121 | 25.4 | 62 | 9 | 6 |
 | まるシールド（defense.shield）※ | **26** | 18 | 18 | always>retreat | 480 | 132 | 27.9 | 260 | 19 | 12 |
 | はねかえし板（defense.reflector） | **51** | 29 | 45 | always>retreat | 400 | 178 | 34.1 | 300 | 10 | 10 |
 | 厚手アーマー（defense.armor） | **15** | 8 | 12 | always>hold | 500 | 67 | 29 | 260 | 34 | 4 |
 | ぶあつい鉄板（defense.plate） | **21** | 11 | 16 | always>hold | 500 | 60 | 29 | 260 | 24 | 6 |
 | スポンジ装甲（defense.sponge） | **28** | 17 | 17 | always>retreat | 480 | 132 | 27.9 | 260 | 19 | 16 |
-| もんしょうシールド（defense.crest）<br>main.lance と組んで測る | **60** | 39 | 47 | always>jump | 480 | 132 | 25.4 | 62 | 13 | 12 |
+| もんしょうシールド（defense.crest）<br>main.lance と組んで測る | **55** | 37 | 44 | always>jump | 480 | 132 | 25.4 | 62 | 13 | 12 |
 
 ## 似たもの
 

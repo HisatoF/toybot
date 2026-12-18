@@ -10,7 +10,7 @@ import { qmul } from './quirks';
 import { stopIdle, stopShot } from './stops';
 import { foe } from './team';
 import { takeGlare } from './kai';
-import { couched, joustMiss, joustMul, lanceAim, lanceParried, tilting } from './joust';
+import { couchAim, couched, joustMiss, joustMul, lanceParried, tilting } from './joust';
 import { dodgeAngle } from './drive';
 import type { Machine } from './state';
 import type { World } from './world';
@@ -45,10 +45,10 @@ export function fireWeapons(ctx: World): void {
       me.aimY = tgM.y;
     }
     if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile')) turnFace(ctx, me, me.aimX, me.aimY);
-    // いっきうちランス（ADR-277）: 踏み込みの溜めと突っ込む間は、構えた槍先が振れる幅の内ですばやく相手を追う（すれ違いざまに突く）
-    else if (couched(me) && me.face !== undefined)
-      me.face = dodgeAngle(me.face, lanceAim(me, tgM.x, tgM.y), dt, me.dir);
-    else turnFace(ctx, me, tgM.x, tgM.y);
+    // いっきうちランス（ADR-277）: 踏み込みの溜めの間に、槍をすれ違う側へ構える。突っ込み始めたら、槍の向きは変えない
+    else if (couched(me) && me.face !== undefined) {
+      if (!tilting(me)) me.face = dodgeAngle(me.face, couchAim(ctx, me, en), dt, me.dir);
+    } else turnFace(ctx, me, tgM.x, tgM.y);
     // 背負い物の回転台は、サブ武器の狙いへ回る（ADR-229）。溜めている間は溜め始めの狙いへ
     if (me.windT > 0 && me.windAct === 'missile') turnSub(ctx, me, me.aimX, me.aimY);
     else turnSub(ctx, me, tgS.x, tgS.y);

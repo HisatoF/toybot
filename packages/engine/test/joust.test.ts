@@ -140,6 +140,93 @@ describe('いっきうちランス', () => {
     expect(dodged.cd).toBeGreaterThan(J.miss - 0.1);
     expect(hit.cd).toBeLessThan(GALLOP_CD);
   });
+  it('槍は溜めの間に、すれ違う側へ傾けて構える。突っ込む間は、突いた後も、車体も槍も向きを変えない', () => {
+    const { B, m, e } = pair(knight(), build({ frame: 'L' }), 160);
+    const swing = (J.swing * Math.PI) / 180;
+    const off = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+    let head: number | undefined,
+      face: number | undefined,
+      frames = 0,
+      struck = -1;
+    for (let i = 0; i < 45; i++) {
+      const hp = e.hp;
+      stepBattle(B);
+      e.x = 310;
+      e.y = 300;
+      e.kbx = e.kby = 0;
+      if (!(m.lungeT > 0)) continue;
+      if (head === undefined) {
+        head = m.head;
+        face = m.face;
+        // 槍は車体の前から、相手のいる側へ傾いている（振れる幅の内）
+        const tilt = off(face!, head!),
+          side = off(Math.atan2(e.y - m.y, e.x - m.x), head!);
+        expect(Math.abs(tilt)).toBeGreaterThan(0.2);
+        expect(Math.abs(tilt)).toBeLessThanOrEqual(swing + 1e-9);
+        expect(Math.sign(tilt)).toBe(Math.sign(side));
+      }
+      frames++;
+      if (e.hp < hp) struck = frames;
+      expect(m.head).toBeCloseTo(head!, 9);
+      expect(m.face).toBeCloseTo(face!, 9);
+    }
+    // 途中で突いていて、そのあとも踏み込みは続いている（突いた後のコマでも向きを確かめた）
+    expect(struck).toBeGreaterThan(0);
+    expect(frames).toBeGreaterThan(struck + 3);
+  });
+  it('壁ぎわへ突っ込んでも、車体と槍の向きは変わらない（壁で止まるだけ）', () => {
+    const keep = knight({ chips: { mv: [{ if: 'always', do: 'keep' }], at: [{ if: 'always', do: 'lunge' }], df: [] } });
+    const { B, m, e } = pair(keep, build({ frame: 'L' }), 150);
+    // 下の壁のすぐ上。すれ違う向きが壁の側になるように、回り込む側を決める
+    m.y = e.y = 565;
+    m.dir = 1;
+    let head: number | undefined,
+      face: number | undefined,
+      frames = 0;
+    for (let i = 0; i < 45; i++) {
+      stepBattle(B);
+      e.x = 300;
+      e.y = 565;
+      e.kbx = e.kby = 0;
+      if (!(m.lungeT > 0)) continue;
+      head ??= m.head;
+      face ??= m.face;
+      frames++;
+      expect(m.head).toBeCloseTo(head!, 9);
+      expect(m.face).toBeCloseTo(face!, 9);
+    }
+    expect(frames).toBeGreaterThan(5);
+    // 壁の側へ向いて突っ込んでいた（壁に当たる向きだった）
+    expect(Math.sin(head!)).toBeGreaterThan(0.1);
+  });
+  it('突っ込む間は、相手の動きを先に読んで構える: 横へ動き続ける相手には届き、突っ込み始めてから向きを変えた相手には届かない', () => {
+    const run = (turnBack: boolean) => {
+      const { B, m, e } = pair(knight(), build({ frame: 'M' }), 170);
+      const v = 90;
+      let dirY = 1,
+        y = 300,
+        lunging = false;
+      for (let i = 0; i < 45; i++) {
+        // 相手は横（y の向き）へ同じ速さで動き続ける。turnBack なら、突っ込み始めた時に逆へ切り返す
+        if (m.lungeT > 0 && !lunging) {
+          lunging = true;
+          if (turnBack) dirY = -1;
+        }
+        y += (dirY * v) / 30;
+        e.x = 320;
+        e.y = y;
+        e.vx = 0;
+        e.vy = dirY * v;
+        e.kbx = e.kby = 0;
+        const hp = e.hp;
+        stepBattle(B);
+        if (e.hp < hp) return true;
+      }
+      return false;
+    };
+    expect(run(false)).toBe(true);
+    expect(run(true)).toBe(false);
+  });
   it('突っ込む間は曲がれない: 溜めのあとで遠くへ動いた相手には当たらず、行き過ぎる', () => {
     const { B, m, e } = pair(knight(), build({ frame: 'S' }), 190);
     let moved = false,

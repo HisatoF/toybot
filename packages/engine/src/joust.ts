@@ -15,33 +15,44 @@ export function tilting(me: Machine): boolean {
   return me.lungeT > 0 && !!me.s.p.main.joust;
 }
 
-/** いっきうちランスを構えている間か（踏み込みの溜めと、突っ込んでいる間。槍先は振れる幅の内で、すばやく相手を追う） */
+/** いっきうちランスを構えている間か（踏み込みの溜めと、突っ込んでいる間）。槍の向きは溜めの間に決め、突っ込む間は変えない */
 export function couched(me: Machine): boolean {
   return !!me.s.p.main.joust && (me.lungeT > 0 || (me.windT > 0 && me.windAct === 'lunge'));
 }
+
+/** すれ違う時に、相手がいるはずの所: 突っ込む間は曲がれないので、相手の今の動きのぶんだけ先を見る（弾の先読みと同じ rules.lead） */
+function passPoint(ctx: World, me: Machine, en: Machine): [number, number] {
+  const T = (Math.hypot(en.x - me.x, en.y - me.y) / (me.s.spd * lungeSpec(me)[0])) * (ctx.lead ?? 0);
+  return [en.x + en.vx * T - me.x, en.y + en.vy * T - me.y];
+}
+
+/** すれ違う時の、相手の真ん中までの横のずれ（2 台の体がぶつからない分） */
+const passGap = (me: Machine, en: Machine) => me.s.r + en.s.r + PASS_GAP;
+/** すれ違うときの、2 台の体のすき間 */
+const PASS_GAP = 6;
 
 /**
  * すれ違いの向き: 相手の真ん中ではなく、体がぶつからない分だけ横へずらした所へ向かう（単位の向き）。
  * ずらす側は、いま回り込んでいる側（me.dir）。相手が近すぎてずらしきれないときは、ほぼ真横へ抜ける
  */
-export function passDir(me: Machine, en: Machine): [number, number] {
-  const dx = en.x - me.x,
-    dy = en.y - me.y,
-    d = Math.hypot(dx, dy) || 1,
-    a = Math.atan2(dy, dx) + me.dir * Math.asin(Math.min(1, (me.s.r + en.s.r + PASS_GAP) / d));
+export function passDir(ctx: World, me: Machine, en: Machine): [number, number] {
+  const [dx, dy] = passPoint(ctx, me, en),
+    a = Math.atan2(dy, dx) + me.dir * Math.asin(Math.min(1, passGap(me, en) / (Math.hypot(dx, dy) || 1)));
   return [Math.cos(a), Math.sin(a)];
 }
-/** すれ違うときの、2 台の体のすき間 */
-const PASS_GAP = 6;
 
 /**
- * 構えた槍の向き: 狙う所へ向けるが、車体の前から左右 swing 度までしか振れない。
- * その外へ出た相手には槍先が向かないので、届かない（横へ速く動けばかわせる）
+ * 構える槍の向き: すれ違う向き（passDir）から、相手のいる側へ傾ける。傾きは、すれ違いざまに槍先が相手の真ん中へ届く角度
+ * （車体の前から左右 swing 度まで）。溜めの間にここへ向け、突っ込み始めたら車体も槍も向きを変えない。
+ * 突っ込む間に相手が向きを変えて槍の線から出れば、届かない
  */
-export function lanceAim(me: Machine, tx: number, ty: number): number {
-  const lim = (me.s.p.main.joust!.swing * Math.PI) / 180,
+export function couchAim(ctx: World, me: Machine, en: Machine): number {
+  const j = me.s.p.main.joust!,
+    [px, py] = passDir(ctx, me, en),
+    lim = (j.swing * Math.PI) / 180,
+    tilt = Math.min(lim, Math.asin(Math.min(1, passGap(me, en) / me.s.p.main.range))),
     head = me.head ?? 0;
-  let off = (Math.atan2(ty - me.y, tx - me.x) - head) % (2 * Math.PI);
+  let off = (Math.atan2(py, px) - me.dir * tilt - head) % (2 * Math.PI);
   if (off > Math.PI) off -= 2 * Math.PI;
   if (off < -Math.PI) off += 2 * Math.PI;
   return head + Math.max(-lim, Math.min(lim, off));
