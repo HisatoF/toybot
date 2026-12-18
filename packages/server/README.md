@@ -49,6 +49,36 @@
 - 回の締め（月曜 0 時、日本、days 日ごと）: minGames 試合以上した人へ、順位で報酬と勲章。スコアは start から始め直す。上位は `cup_results` に残す
 - 報酬の癖付きパーツは締めの種から抽選。試合は戦績の記録に `mode` = cup で残る。保存は `cup_ranks`（成績・エントリー・今日の試合数・勲章・知らせ）、`cup_bouts`、`cup_results`
 
+## 置き場所に出す形（ADR-277・279）
+
+`packages/server/deploy/` に、ゲームのサーバー・入口の Caddy（HTTPS）・控えの Litestream を一緒に起こす一式がある。
+まず手元で本番と同じ形で試し、問題がなければ Oracle の VM へ同じものを移す（ADR-277）。
+
+```sh
+npm run server:build                 # dist/main.js と dist/sim-worker.js にまとめる（Docker の中でも同じことをする）
+cd packages/server/deploy
+cp env.example .env                  # 書き換える。.env はリポジトリに入れない
+docker compose up --build -d         # http://localhost:8080/health が {"ok":true} なら動いている
+```
+
+本体は `VITE_SERVER_URL=http://localhost:8080` を付けて作るとこのサーバーにつながる。
+
+| 環境変数 | 役目 |
+| --- | --- |
+| `TOYBOT_ENV=production` | 本番の形（入れ物では既定）。仮ログイン・`/dev/` を閉じ、出どころと送る数を絞る |
+| `TOYBOT_DEV=1` | 本番の形のまま仮ログインと `/dev/` を開く（手元で試すときだけ） |
+| `ALLOWED_ORIGINS` | 呼んでよい出どころ（カンマ区切り）。本体の Electron は `app://toybot` |
+| `RATE_PER_MIN` | 1 つの接続元が 1 分に送れる数（本番の既定 120）。超えると 429 |
+| `TRUST_PROXY=1` | Caddy の後ろで接続元を `X-Forwarded-For` から読む（入れ物では既定） |
+| `STEAM_APP_ID`・`STEAM_WEB_API_KEY` | そろうと `POST /login/steam`（`{ ticket }`）を開く。本体は Steam で動いているとき券でログインし、ないときは仮ログイン |
+| `SITE_ADDRESS` | Caddy の名前。ドメイン（例: `toybot-api.tokotoko.uk`）なら証明書を自動で取る。手元は `:80` |
+| `REPLICA_URL` | Litestream の控えの先。手元は `file:///backup/toybot`、本番は R2（`s3://…?endpoint=…`） |
+
+- `GET /health` は死活の見張り用（ログイン不要）。
+- 控えから戻す: `docker run --rm -v $PWD/backup:/backup -v $PWD/out:/out litestream/litestream:0.5.21 restore -o /out/toybot.db file:///backup/toybot`
+- Steam の券の確かめは `src/steam-auth.ts`。用途の名前 `toybot-server` は本体の `electron/steam.cjs` と同じにしておく。
+- 一つ前の版の試合を 2 週間受け付ける仕組み（ADR-278）はまだ作っていない。
+
 ## 戦績を見る（ADR-133・136）
 
 サーバーは確かめ終わった試合を SQLite に記録し（入力＋結果の要約だけ、ADR-133）、**生の試合も日ごとの集計も消さずに**

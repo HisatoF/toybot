@@ -39,6 +39,7 @@
     "format:check": "prettier --check .",
     "data:extract": "node scripts/extract-proto-data.cjs proto/v013.html",
     "server": "npm run start -w @toybot/server",
+    "server:build": "node packages/server/deploy/build.mjs",
     "app": "npm run dev -w @toybot/app",
     "app:build": "npm run build -w @toybot/app",
     "app:dist": "npm run dist -w @toybot/app",
