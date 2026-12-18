@@ -112,7 +112,7 @@ export function moveDir(ctx: World, me: Machine, en: Machine, d: number, ux: num
     vy = ux * me.dir * side + uy * k;
   } else if (mv === 'keep') {
     // 遊び幅の内側では前後に動かず、横へゆっくり流れる（止まって撃ち合わない・前後に震えない）
-    const e = d - w.range * 0.85,
+    const e = d - (w.keep ?? w.range * 0.85),
       over = Math.max(0, Math.abs(e) - MO.keepBand);
     let k = clamp((Math.sign(e) * over) / 40, -1, 1);
     // 下がる先に壁が迫っていたら下がるのを弱め、そのぶん横へ流れる（隅へ下がり続けて固まらない。ADR-142）

@@ -9,6 +9,7 @@ import { qmul } from './quirks';
 import { stopCut } from './stops';
 import { foe } from './team';
 import { planted, spongeMul, underdogMul } from './kai';
+import { tiltMul } from './joust';
 import type { Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
@@ -235,6 +236,12 @@ export function hurt(
       q.vy = Math.sin(a) * 700;
     }
     dmg -= blk;
+  }
+  // もんしょうシールド（ADR-277）: 踏み込みの溜めと踏み込みの間は、車体の前から来る傷が減る（貫く一撃・地雷・火は減らせない）
+  if (tgt.s.p.defense.tilt && !pierce && !burn && kind !== 'mine') {
+    const cut = dmg * (1 - tiltMul(ctx, tgt, fx, fy));
+    blk += cut;
+    dmg -= cut;
   }
   // 癖：与える傷・受ける傷の倍率と、「受けた直後」の時刻（ADR-120）
   if (src.q || tgt.q) dmg *= qmul(ctx, src, 'dmg') * qmul(ctx, tgt, 'armor');

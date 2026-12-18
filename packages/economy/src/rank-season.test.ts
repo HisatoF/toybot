@@ -62,4 +62,22 @@ describe('ランクマッチの季節と勲章（ADR-221）', () => {
     expect(closeSeason(x.wallet, s, 3, st).wallet.rankMedals).toHaveLength(1);
     expect(sanitizeWallet(x.wallet, SHOP, []).rankMedals).toEqual(x.wallet.rankMedals);
   });
+  it('順位の限定の見た目（ADR-277）は、その順位以内で季節を終えたときに 1 回だけもらう', () => {
+    const w = startWallet(SHOP, []);
+    const s = { id: 1, games: 12, peak: 1200 };
+    const limited = Object.entries(SHOP.looks!).filter(([, v]) => v.rank !== undefined);
+    expect(limited.length).toBeGreaterThan(0);
+    const loosest = Math.max(...limited.map(([, v]) => v.rank!));
+    // いちばんゆるい順位ちょうど: その品だけもらう
+    const a = closeSeason(w, s, 2, { place: loosest, ribbon: `top${loosest}` }, SHOP);
+    expect(a.looks).toEqual(limited.filter(([, v]) => v.rank === loosest).map(([k]) => k));
+    for (const k of a.looks!) expect(a.wallet.owned).toContain(k);
+    // 1 位: 全部もらう。もう持っている物は 2 度入らない
+    const b = closeSeason(a.wallet, { ...s, id: 2 }, 3, { place: 1, medal: 'gold' }, SHOP);
+    for (const [k] of limited) expect(b.wallet.owned.filter((o) => o === k)).toHaveLength(1);
+    // 順位の外: もらえない
+    expect(closeSeason(w, s, 2, { place: loosest + 1 }, SHOP).looks).toBeUndefined();
+    // 保存を読み直しても持っている
+    expect(sanitizeWallet(b.wallet, SHOP, []).owned).toEqual(expect.arrayContaining(limited.map(([k]) => k)));
+  });
 });

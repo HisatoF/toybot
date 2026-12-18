@@ -203,6 +203,35 @@
 html.reduce-motion .rksnode.on::before {
   animation: none;
 }
+/* 順位の限定の見た目（ADR-277）: 絵と「トップ N」。今の順位で届く物は色、まだの物は影 */
+.rksgifts {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+.rksgiftlabel {
+  color: var(--muted);
+}
+.rksgift {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-2) 2px 2px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+.rksgift.on {
+  opacity: 1;
+  filter: none;
+}
+.rksgift canvas {
+  height: 22px;
+  border-radius: var(--r-pill);
+}
 /* 下: 最高レート・試合の数・もらった物 */
 .rksfoot {
   display: flex;

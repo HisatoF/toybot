@@ -438,6 +438,17 @@ button.pill.on {
 .ptile .lprice.bad {
   color: var(--b-fg);
 }
+.ptile .lprice .lockic {
+  display: inline-flex;
+}
+/* 順位の限定品（ADR-277）: 絵と名前は薄くするが、錠前と順位の旗は読めるままにする */
+.ptile.rank:disabled {
+  opacity: 1;
+}
+.ptile.rank:disabled canvas,
+.ptile.rank:disabled > span:not(.lprice) {
+  opacity: 0.55;
+}
 .ptile .lprice .coin {
   width: 11px;
   height: 11px;

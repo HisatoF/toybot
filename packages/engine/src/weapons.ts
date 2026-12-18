@@ -10,6 +10,8 @@ import { qmul } from './quirks';
 import { stopIdle, stopShot } from './stops';
 import { foe } from './team';
 import { takeGlare } from './kai';
+import { couched, joustMiss, joustMul, lanceAim, lanceParried, tilting } from './joust';
+import { dodgeAngle } from './drive';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -43,6 +45,9 @@ export function fireWeapons(ctx: World): void {
       me.aimY = tgM.y;
     }
     if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile')) turnFace(ctx, me, me.aimX, me.aimY);
+    // いっきうちランス（ADR-277）: 踏み込みの溜めと突っ込む間は、構えた槍先が振れる幅の内ですばやく相手を追う（すれ違いざまに突く）
+    else if (couched(me) && me.face !== undefined)
+      me.face = dodgeAngle(me.face, lanceAim(me, tgM.x, tgM.y), dt, me.dir);
     else turnFace(ctx, me, tgM.x, tgM.y);
     // 背負い物の回転台は、サブ武器の狙いへ回る（ADR-229）。溜めている間は溜め始めの狙いへ
     if (me.windT > 0 && me.windAct === 'missile') turnSub(ctx, me, me.aimX, me.aimY);
@@ -75,7 +80,11 @@ export function fireWeapons(ctx: World): void {
       } else if (r() < 0.95) {
         const dg = en.dodgeT > 0;
         stopShot(me, dg ? 'dodge' : 'hit');
-        hurt(ctx, me, en, w.dmg * (0.9 + r() * 0.2), 'main', w.kb);
+        // いっきうちランス（ADR-277）: 助走が長いほど、傷と押しが大きい。構えた盾にはじかれると助走は無駄になる。
+        // よけられるか、はじかれると（読まれると）、次の踏み込みまでが長くなる
+        const run = w.joust ? joustMul(me, lanceParried(ctx, me, en)) : 1;
+        if (dg) joustMiss(me);
+        hurt(ctx, me, en, w.dmg * run * (0.9 + r() * 0.2), 'main', w.kb && w.kb * run);
         if (w.launch && !dg) launchUp(ctx, me, en, w.launch);
       } else {
         stopShot(me, 'aim');
@@ -151,6 +160,14 @@ export function fireWeapons(ctx: World): void {
         tele && dodgedNow,
       );
     };
+    // いっきうちランス（ADR-277）: 突っ込む間に槍先が届いたら、その場で 1 回だけ突く（踏み込みは終えず、そのまま走り抜ける）。
+    // 踏み込みは踏み込みの待ちで数えるので、主武器の待ちは問わない
+    if (tilting(me) && me.runX !== undefined && d <= reach && armTouches(ctx, me, en, w.range)) {
+      me.lungeEnd = ctx.t;
+      me.evAtk = ctx.t;
+      melee();
+      me.runX = undefined;
+    }
     // 連射の残弾も発射角を通る（ADR-211）。向きが合うまで残弾は保持する
     if (!busy && me.burstLeft > 0 && me.burstT <= 0 && aimed) {
       const [mx, my] = muzzle(ctx, me),

@@ -27,6 +27,9 @@ import {
   turned,
 } from './look';
 import { DEFENSE_LOOKS, armParts, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
+import { poseGuard, type GuardSpot } from './vehicle-enamel';
+import { knightHull } from './vehicle-knight';
+import { crestShield } from './vehicle-lance';
 import { backPack } from './vehicle-packs';
 import { buildHover } from './vehicle-hover';
 import { buildLegs, legLook, type Legs, type Tread } from './vehicle-legs';
@@ -70,6 +73,10 @@ export interface VehicleRig {
   paints: THREE.MeshStandardMaterial[];
   /** 構えで前に出す盾・反射板 */
   guardPart: THREE.Group | null;
+  /** 盾を畳んだ姿と、前に出した姿（view.ts が poseGuard で切り替える）。盾がなければ null */
+  guardSpots: readonly [GuardSpot, GuardSpot] | null;
+  /** true なら、構えではなく踏み込み（溜めと突進）の間に盾を前へ出す（もんしょうシールド） */
+  guardOnLunge?: boolean;
   /** 足元の陣営の輪 */
   ring: THREE.Mesh;
   /** 体の半径 */
@@ -91,6 +98,8 @@ export const BODY: Record<FrameSize, { len: number; wid: number; hgt: number; li
  * 置き場所は [前後, 左右]（R に対する割合）。前後はバギーと装甲車が車体の後ろの端から、重機が車体のまん中から
  */
 export const PACK_SCALE = 1.5;
+/** 専用の形を持つ車体（ワンオフ機体、ADR-277）。足回りの見た目の表（LEG_LOOKS）の hull と同じ名前 */
+const HULLS = { knight: knightHull };
 const PACK_AT: Record<FrameSize, [number, number]> = { S: [0.45, 0.43], M: [0.42, 0.47], L: [0.62, 0.72] };
 
 /**
@@ -214,6 +223,9 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   const shadow = contactShadow(R * 1.7);
   shadow.position.y = 0.3;
   root.add(shadow);
+  // 専用の形を持つ車体は、車体・足回り・砲塔をまとめて専用の作りに任せる
+  const leg = legLook(b.legs);
+  if (leg.hull) return { root, body, ring, R, ...HULLS[leg.hull](b, R, body, PACK_SCALE) };
 
   const L = spec.len * R,
     W = spec.wid * R,
@@ -227,7 +239,6 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     rear = x0 - L / 2;
 
   // 足回り
-  const leg = legLook(b.legs);
   const hover = leg.base === 'hover';
   // 重機は重いので、車輪の足回りでも履帯で描く
   const tracked = leg.base === 'tracks' || (b.frame === 'L' && !hover);
@@ -344,13 +355,18 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   const key = add(windKey(R), rear, y0 + H * 0.5, 0);
 
   // 構えの盾・反射板（構えると前に出る）
-  let guardPart: THREE.Group | null = null;
-  if (defense === 'guard') {
-    guardPart = guardPlate(b.defense, R);
+  let guardPart: THREE.Group | null = null,
+    guardSpots: VehicleRig['guardSpots'] = null;
+  if (defense === 'guard' || defense === 'crest') {
+    // もんしょうシールドは、量産の車体では十字の盾（エンブレムは鼻先に貼ってある）。踏み込みの間に前へ出る
+    guardPart = defense === 'crest' ? crestShield(R, p.c1, p.c2, null) : guardPlate(b.defense, R);
     // 構えていない間は横に畳んでおく（面を外へ向ける。構えると前に出る。view.ts）
-    guardPart.position.set(0.1 * R, y0 + H * 0.6, 0.85 * R);
-    guardPart.rotation.y = -Math.PI / 2;
-    guardPart.scale.setScalar(0.75);
+    const gy = (y0 + H * 0.6) / R;
+    guardSpots = [
+      { at: [0.1, gy, 0.85], turn: -Math.PI / 2, size: 0.75 },
+      { at: [1.2, gy, 0], turn: 0, size: 1 },
+    ];
+    poseGuard(guardPart, guardSpots[0], R);
     body.add(guardPart);
   }
 
@@ -384,6 +400,8 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     subPack,
     paints: [paint, hullPaint],
     guardPart,
+    guardSpots,
+    guardOnLunge: defense === 'crest',
     ring,
     R,
   };

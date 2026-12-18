@@ -384,6 +384,16 @@
       "price": 0,
       "league": 0,
       "points": 250
+    },
+    "chassis.knight": {
+      "price": 0,
+      "league": 0,
+      "points": 600
+    },
+    "main.lance": {
+      "price": 0,
+      "league": 0,
+      "points": 450
     }
   },
   "craft": {
@@ -454,6 +464,12 @@
     },
     "em.clover": {
       "points": 100
+    },
+    "em.knight": {
+      "rank": 100
+    },
+    "pat.quarter": {
+      "rank": 10
     }
   },
   "rankSeason": {

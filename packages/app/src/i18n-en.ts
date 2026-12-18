@@ -83,6 +83,7 @@ export const CHASSIS_EN: Record<string, string> = {
   ironfort: 'Iron Fortress',
   spongecar: 'Sponge Armored Car',
   anchordozer: 'Anchor Heavy',
+  knight: 'The Knight',
 };
 export const PARTS_EN: Record<string, string> = {
   blaster: 'Pop Blaster',
@@ -142,6 +143,9 @@ export const PARTS_EN: Record<string, string> = {
   mud: 'Mud Pad',
   underdog: 'Comeback Launcher',
   glare: 'Glare Card',
+  lance: 'Jousting Lance',
+  gallop: 'Gallop Wheels',
+  crest: 'Crest Shield',
   none: 'None',
 };
 
@@ -221,6 +225,12 @@ export const PART_DESC_EN: Record<string, string> = {
     'Fires a heavy ball (range 250). The lower your HP share versus the foe, the harder it hits (1.8x at a 40% gap). While you lead on HP it drops to 0.6x.',
   glare:
     'Throws a card (range 300). The foe’s next wind-up (aimed shot, lunge, jump or deploy) takes 0.7s longer, making it easy to read. The card itself deals almost no damage (1). 5s reload.',
+  lance:
+    'Melee. Winds up 0.5s while turning on the spot, then charges straight past the foe and strikes in passing. The longer the run-up, the harder it hits and pushes (25 with no run-up, 120 after a run of 60 or more). Cannot steer during the charge, and the lance only swings 70° to either side. If the strike is dodged, or parried from the front by a raised shield (dealing only 25), the next lunge takes 2s.',
+  gallop:
+    'Speed x1.05. Lunges faster (3.2x speed; normally 2.5x) and can lunge again sooner (2.2s; normally 3.5s). Turns slowly. No dodge.',
+  crest:
+    'Takes 40% damage from the front, but only during a lunge wind-up and the lunge itself. There is no guard action, so it does nothing the rest of the time. Sides and rear stay open.',
   mud: 'Throws a mud pad at the foe’s feet. For 6s, everyone inside radius 95 — you too — is slowed and cannot dodge. Smaller machines sink deeper (speed S x0.2, M x0.5, L x0.65) and stay slowed for 0.8s after leaving. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
 };
 
@@ -241,6 +251,8 @@ export const CHASSIS_DESC_EN: Record<string, string> = {
   ironfort: 'Small bullets barely scratch it, but it is very slow and weak to heavy hits and bombs.',
   spongecar: 'A soft frame that soaks up blasts. Weak to bullets and melee hits.',
   anchordozer: 'Stand still to shrug off knockback, launches and some damage. Very slow to get going.',
+  knight:
+    'A limited model shaped like a chess knight. Charges past the foe behind its crest shield. Struggles against foes that read the wind-up and guard or dodge.',
 };
 
 /** 向きが合うときの利点（parts.json の bt）の英語。日本語文を鍵にする（同じ文は同じ訳） */
@@ -285,4 +297,6 @@ export const PART_BONUS_EN: Record<string, string> = {
   '爆風をもっと吸う（0.4倍）': 'Soaks more blast (0.4x)',
   '負けているときもっと強い（最大2倍）': 'Even stronger when behind (up to 2x)',
   'もっと長くにらむ（0.9秒）': 'Longer glare (0.9s)',
+  '次の踏み込みがもっと速い（1.6秒）': 'Lunges again even sooner (1.6s)',
+  '突っ込む間もっと固い（被ダメ30%）': 'Tougher while charging (takes 30% damage)',
 };

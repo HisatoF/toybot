@@ -134,7 +134,7 @@
   "body": {
     "guardDeg": 90,
     "subTurret": true,
-    "wheelR": { "dash": 1.5, "booster": 2, "blink": 2, "roller": 4 },
+    "wheelR": { "dash": 1.5, "booster": 2, "blink": 2, "roller": 4, "gallop": 2.5 },
     "turretTurn": 180
   },
   "facing": {

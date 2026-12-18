@@ -146,6 +146,20 @@ function mirror(g: THREE.Group, R: number): void {
   }
 }
 
+/** 盾の置き方: 位置（R に対する割合）・上から見た向き・後ろへの傾き・倍率 */
+export interface GuardSpot {
+  at: readonly [number, number, number];
+  turn: number;
+  lean?: number;
+  size: number;
+}
+/** 盾を spot の姿にする（畳んだ姿と前に出した姿の切り替え。view.ts が毎フレーム呼ぶ） */
+export function poseGuard(part: THREE.Object3D, spot: GuardSpot, R: number): void {
+  part.position.set(spot.at[0] * R, spot.at[1] * R, spot.at[2] * R);
+  part.rotation.set(0, spot.turn, spot.lean ?? 0);
+  part.scale.setScalar(spot.size);
+}
+
 /** 構えの板（面は +x 向き。畳んだ時も車体の横で印を見せる）。 */
 export function guardPlate(defense: string, R: number): THREE.Group {
   const g = new THREE.Group();

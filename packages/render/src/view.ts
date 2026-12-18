@@ -25,6 +25,7 @@ import { Props } from './props';
 import { FPS, lerpAngle } from './track';
 import { bodyHeight, muzzleAt, ShotBatch } from './shots';
 import { buildVehicle, lightUp, RING_OPACITY, type VehicleRig } from './vehicle';
+import { poseGuard } from './vehicle-enamel';
 
 /** 再生に渡すもの */
 export interface Match {
@@ -361,11 +362,10 @@ export class BattleView {
       else this.marks[k].group.visible = false;
       const wind = s.windingUp && !post ? (fxMotion.calm ? 0.65 : 0.55 + 0.45 * Math.sin(t * 30)) : 0;
       lightUp(rig, reaction.flash * (fxMotion.calm ? 0.28 : 0.78), wind);
-      if (rig.guardPart) {
-        const g = s.guard ? 1 : 0;
-        rig.guardPart.position.set(R * (0.1 + 1.1 * g), rig.guardPart.position.y, R * 0.85 * (1 - g));
-        rig.guardPart.rotation.y = g ? 0 : -Math.PI / 2;
-        rig.guardPart.scale.setScalar(g ? 1 : 0.75);
+      // 盾: 構えで前に出す。もんしょうシールドは、踏み込み（溜めと突進）の間に前へ出す
+      if (rig.guardPart && rig.guardSpots) {
+        const out = rig.guardOnLunge ? s.attackPose === 'lunge' : s.guard;
+        poseGuard(rig.guardPart, rig.guardSpots[out ? 1 : 0], R);
       }
       (rig.ring.material as THREE.MeshBasicMaterial).opacity = gone ? 0.2 : s.dodging ? 0.35 : RING_OPACITY;
     }

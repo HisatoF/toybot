@@ -11,6 +11,7 @@ import { losOK } from './queries';
 import { foe, hunterOf } from './team';
 import { teamMove } from './team-move';
 import { takeGlare } from './kai';
+import { lungeSpec, markRun, passDir, tilting } from './joust';
 import { drive, type DriveMode } from './drive';
 import { DODGE_SPEED, DODGE_TIME, dodgeDir, turnsOnDodge } from './dodge';
 import { facingOK, partArc, subAng } from './facing';
@@ -87,7 +88,8 @@ function advance(ctx: World, { me, en, d, ux, uy }: Turn): void {
     if (me.windT <= 0) {
       if (me.windAct === 'lunge') {
         me.lungeT = 0.5;
-        me.lungeCd = 3.5;
+        me.lungeCd = lungeSpec(me)[1];
+        markRun(me);
       } else if (me.windAct === 'fire' || me.windAct === 'missile') {
         me.pendingShot = me.windAct;
       } else if (me.windAct === 'jump') {
@@ -282,17 +284,20 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     if (mode === 'dodge' && me.dodgeT <= 0) me.mvT = MO.steady?.mvHold;
   } else if (me.lungeT > 0) {
     mode = 'dash';
-    vx = ux;
-    vy = uy;
-    sp = me.s.spd * 2.5;
+    // いっきうちランス（ADR-277）は車体の前へまっすぐ突っ込み、相手の横を走り抜ける（曲がれない・手前で止まらない）
+    const tilt = tilting(me) && me.head !== undefined;
+    vx = tilt ? Math.cos(me.head!) : ux;
+    vy = tilt ? Math.sin(me.head!) : uy;
+    sp = me.s.spd * lungeSpec(me)[0];
     me.lungeT -= dt;
-    if (d < me.s.r + en.s.r + 8) {
+    if (!tilt && d < me.s.r + en.s.r + 8) {
       vx = 0;
       vy = 0;
     }
     if (me.lungeT <= 0) {
       me.evAtk = ctx.t;
       me.lungeEnd = ctx.t;
+      me.runX = undefined;
     }
   } else {
     if (me.windT > 0) {
@@ -327,7 +332,12 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   const h0 = me.head;
   // 副目標の攻撃に反応した盾は、その相手へ車体を向ける。攻撃用の目標は替えない。
   const shield = me.guard && dfBy && dfBy !== en ? dfBy : null;
-  sp *= drive(ctx, me, vx, vy, mode, shield ? shield.x - me.x : ux, shield ? shield.y - me.y : uy);
+  // いっきうちランス（ADR-277）の溜めは、相手の真ん中ではなく、すれ違う向きへ向き直る
+  const [bx, by] =
+    mode === 'brace' && me.windAct === 'lunge' && me.s.p.main.joust
+      ? passDir(me, en)
+      : [shield ? shield.x - me.x : ux, shield ? shield.y - me.y : uy];
+  sp *= drive(ctx, me, vx, vy, mode, bx, by);
   // 壁際で避ける方向が変わっても、噴射で進むのは車体の正面だけ。向きが揃うほど加速し、逆向きなら先に旋回する。
   if (mode === 'dodge') {
     const c = Math.cos(me.head!),

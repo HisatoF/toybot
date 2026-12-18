@@ -132,6 +132,9 @@ export interface Machine {
   readsSeen?: number;
   /** 踏み込みが終わった時刻（その直後の一撃も読める攻撃に数える。rules.readThreat、ADR-172） */
   lungeEnd?: number;
+  /** いっきうちランス（ADR-277）: 踏み込みを始めた所。助走の長さを数える */
+  runX?: number;
+  runY?: number;
   /** 試作の sim が参照しているが、どこでも設定されない（常に未定義） */
   dead?: boolean;
   /** 場外に落ちた（その試合は負け） */
