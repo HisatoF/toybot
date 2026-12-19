@@ -105,9 +105,9 @@ function vcMat(rough: number): THREE.MeshStandardMaterial {
  * 金は溜めの黄（ADR-055）と見分けるため、明るい黄ではなく深い山吹にして、映り込みで光らせる。
  */
 export const METAL_PAINTS: Record<string, { rough: number; env: number }> = {
-  '#E0B04A': { rough: 0.22, env: 1 }, // 金ぴか
-  '#D8DCE2': { rough: 0.18, env: 1 }, // 銀ぴか
-  '#D08155': { rough: 0.24, env: 1 }, // 銅ぴか
+  '#E0B04A': { rough: 0.07, env: 1.5 }, // 金ぴか
+  '#D8DCE2': { rough: 0.05, env: 1.5 }, // 銀ぴか
+  '#D08155': { rough: 0.08, env: 1.5 }, // 銅ぴか
 };
 export const isMetalPaint = (c: string): boolean => c in METAL_PAINTS;
 
@@ -122,22 +122,26 @@ function metalSky(): THREE.CanvasTexture {
   cv.width = 256;
   cv.height = 128;
   const c = cv.getContext('2d')!;
+  // 明るい天井と壁に、暗い窓の桟と机を置く。明るい所と暗い所の差がつやに見える（上の面は空の上半分を映す）
   const g = c.createLinearGradient(0, 0, 0, 128);
   g.addColorStop(0, '#FFFFFF');
-  g.addColorStop(0.42, '#C9CED6');
-  g.addColorStop(0.5, '#6E6A66');
-  g.addColorStop(1, '#2A2522');
+  g.addColorStop(0.3, '#E4E8EE');
+  g.addColorStop(0.46, '#A9AEB6');
+  g.addColorStop(0.5, '#FFFFFF');
+  g.addColorStop(0.53, '#6B6660');
+  g.addColorStop(1, '#2B2420');
   c.fillStyle = g;
   c.fillRect(0, 0, 256, 128);
-  // 窓と照明の筋（向きを変えると面ごとに光が走る）
-  c.fillStyle = '#FFFFFF';
+  // 窓の桟（暗い縦の筋）。向きを変えると、面ごとに光と影が走る
+  c.fillStyle = '#4A4E58';
   for (const [x, w] of [
-    [20, 26],
-    [92, 12],
-    [150, 34],
-    [214, 10],
+    [30, 6],
+    [78, 14],
+    [140, 5],
+    [176, 18],
+    [232, 7],
   ])
-    c.fillRect(x, 30, w, 26);
+    c.fillRect(x, 14, w, 46);
   sky = new THREE.CanvasTexture(cv);
   sky.mapping = THREE.EquirectangularReflectionMapping;
   sky.colorSpace = THREE.SRGBColorSpace;
