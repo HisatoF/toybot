@@ -70,7 +70,7 @@ export function itemState(w: Wallet, shop: Shop, key: string, league: number): I
  * 前の版で先に進んでいた人にも、読み込みのときに勝ち抜き済みの分を渡す
  */
 export function grantRewards(w: Wallet, shop: Shop, cleared: number[]): { wallet: Wallet; got: string[] } {
-  // 限定の見た目の品（ADR-283）も、勝ち抜いたリーグの分をここで渡す
+  // 限定の見た目の品（ADR-284）も、勝ち抜いたリーグの分をここで渡す
   const got = [...Object.entries(shop.items), ...Object.entries(shop.looks ?? {})]
     .filter(([k, it]) => it.reward != null && cleared.includes(it.reward) && !w.owned.includes(k))
     .map(([k]) => k);

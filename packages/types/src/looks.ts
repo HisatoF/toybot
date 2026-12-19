@@ -7,9 +7,9 @@ export interface LookItem {
   points?: number;
   /** 限定の品: ランクマッチの季節をこの順位以内で終えるともらえる（ADR-281） */
   rank?: number;
-  /** 限定の品: このリーグ（番号）を勝ち抜くともらえる（ADR-283） */
+  /** 限定の品: このリーグ（番号）を勝ち抜くともらえる（ADR-284） */
   reward?: number;
-  /** 限定の品: 週の予想でこの称号か、それより上の称号を取ると使える（ADR-283） */
+  /** 限定の品: 週の予想でこの称号か、それより上の称号を取ると使える（ADR-284） */
   title?: string;
   /** 色の品だけ: 塗りの色（Paint.c1 と同じ書き方）。描き方は render の METAL_PAINTS */
   color?: string;

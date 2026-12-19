@@ -1,6 +1,6 @@
 /**
- * 限定の模様とエンブレム。買えず、実績でもらう。ランクの季節の順位の品（ADR-281・282・283）は季節を決まった順位以内で
- * 終えるともらい、予想の称号の品（ADR-283）は称号を取ると使える。
+ * 限定の模様とエンブレム。買えず、実績でもらう。ランクの季節の順位の品（ADR-281・282・284）は季節を決まった順位以内で
+ * 終えるともらい、予想の称号の品（ADR-284）は称号を取ると使える。
  * 描き方の決まりは livery.ts と同じ（模様 = 車体を真上から見た絵、エンブレム = 中心が原点・半径 1 の道）。
  * livery.ts の PATTERNS・EMBLEMS に混ぜて使う
  */
@@ -27,7 +27,7 @@ export const RANK_PATTERNS: Record<string, (c: Ctx, w: number, h: number, c2: st
     for (let j = Math.floor(-m / s) - 1; j * s < h + m; j++) c.fillRect(x + (j & 1 ? s : 0), j * s, s, s);
     for (const lx of [x - s * 0.55, x + s * 2.35]) c.fillRect(lx, -m, s * 0.2, h + m * 2);
   },
-  // ダイヤ（限定の品、ADR-283。予想の称号）: 斜めに並ぶひし形と、それを通る細い斜めの線（アーガイル）
+  // ダイヤ（限定の品、ADR-284。予想の称号）: 斜めに並ぶひし形と、それを通る細い斜めの線（アーガイル）
   argyle: (c, w, h, c2, m) => {
     c.fillStyle = c2;
     const q = h / 3,
@@ -94,7 +94,7 @@ export const RANK_EMBLEMS: Record<string, (c: Ctx, solid: boolean) => void> = {
       c.closePath();
     }
   },
-  // 月桂樹（限定の品、ADR-283。ランクマッチの季節の 1 位）: 下で結んで上が開いた左右の枝に、葉が 6 枚ずつ
+  // 月桂樹（限定の品、ADR-284。ランクマッチの季節の 1 位）: 下で結んで上が開いた左右の枝に、葉が 6 枚ずつ
   laurel: (c) => {
     c.beginPath();
     for (const s of [-1, 1])
@@ -110,7 +110,7 @@ export const RANK_EMBLEMS: Record<string, (c: Ctx, solid: boolean) => void> = {
     c.moveTo(0.16, 0.86);
     c.arc(0, 0.86, 0.16, 0, Math.PI * 2);
   },
-  // 勲章（限定の品、ADR-283。ランクマッチの季節の 3 位以内）: 2 本のリボンに吊った丸いメダル
+  // 勲章（限定の品、ADR-284。ランクマッチの季節の 3 位以内）: 2 本のリボンに吊った丸いメダル
   medal: (c, solid) => {
     poly(c, [
       [-0.62, -1],

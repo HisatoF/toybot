@@ -70,7 +70,7 @@ export const STARS = {
     ja: 'ランクマッチの季節を {0} 位以内で終えるともらえる',
     en: 'Finish a ranked season in the top {0} to earn this',
   },
-  // リーグ・称号の限定品（ADR-283）の達成条件（前に「入手先: 」を付けて出す）
+  // リーグ・称号の限定品（ADR-284）の達成条件（前に「入手先: 」を付けて出す）
   lookEarnRank: { ja: 'ランクマッチの季節を {0} 位以内で終える', en: 'finish a ranked season in the top {0}' },
   lookEarnTitle: { ja: '週の予想で「{0}」以上の称号を取る', en: 'earn the weekly prediction title "{0}" or better' },
   // かけらと固定シールの交換（ADR-219）

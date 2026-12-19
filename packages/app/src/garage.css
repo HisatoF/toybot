@@ -379,7 +379,7 @@ button.pill.on {
   border-color: var(--fg);
   box-shadow: 0 0 0 3px var(--a);
 }
-/* 限定の色（ADR-283）: めっきに見えるよう、色に光の筋を重ねる。手に入れるまでは沈めて押せない */
+/* 限定の色（ADR-284）: めっきに見えるよう、色に光の筋を重ねる。手に入れるまでは沈めて押せない */
 .sw.metal {
   background:
     linear-gradient(135deg, transparent 30%, rgb(255 255 255 / 0.75) 42%, transparent 54%),

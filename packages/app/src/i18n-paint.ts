@@ -33,7 +33,7 @@ export const EMBLEMS: Record<string, [string, string]> = {
   initial: ['頭文字', 'Initial'],
 };
 
-/** 限定の色（ADR-283。shop.json の looks の col.* と同じ鍵。色は data、描き方は render の METAL_PAINTS） */
+/** 限定の色（ADR-284。shop.json の looks の col.* と同じ鍵。色は data、描き方は render の METAL_PAINTS） */
 export const COLORS: Record<string, [string, string]> = {
   gold: ['金ぴか', 'Gold'],
   silver: ['銀ぴか', 'Silver'],

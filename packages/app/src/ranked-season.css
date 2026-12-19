@@ -308,7 +308,7 @@ html.reduce-motion .rksnode.on::before {
 .rkpennant.rb-top5 .cloth {
   fill: var(--glow);
 }
-/* 限定の品（ADR-283）だけが使う 3 位以内・1 位の旗: 勲章の段なので、上の段より濃い色 */
+/* 限定の品（ADR-284）だけが使う 3 位以内・1 位の旗: 勲章の段なので、上の段より濃い色 */
 .rkpennant.rb-top3 .cloth {
   fill: var(--b);
 }

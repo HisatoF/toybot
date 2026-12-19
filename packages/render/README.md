@@ -190,7 +190,7 @@
 
 1. `look.ts` の `METAL_PAINTS` に色（`#RRGGBB`）と、つや（`rough`）・映り込みの強さ（`env`）を1行足す。めっきは部屋の映り込みではなく専用の空（`metalSky`）を映す
 2. `data/json/shop.json` の `looks` に `col.<名前>` で同じ色（`color`）と手に入れ方を足し、`app/src/i18n-paint.ts` の `COLORS` に名前を足す（揃っているかは `app/src/looks.test.ts` が見る）
-3. 金属の塗りは本体の色にだけ使う。黄（溜めの色）と見分けられるかを `/looks.html` の「金属の塗り」で見る（ADR-283）
+3. 金属の塗りは本体の色にだけ使う。黄（溜めの色）と見分けられるかを `/looks.html` の「金属の塗り」で見る（ADR-284）
 
 ## 確かめること（取り込む前）
 

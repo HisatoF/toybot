@@ -4,7 +4,7 @@
  * 模様とエンブレムは名前の札ではなく、今の色で描いた絵の札から選ぶ。
  * 見た目の品（ADR-222・223）は、札に値段（コインか予想ポイント）を出す。今の色で描いた絵を見てから、
  * 押す → もう一度押すで買う（交換する）。足りなければ押せず、足りない数を札の下に出す。
- * 限定の品（順位の品 ADR-281、リーグ・称号の品と金ぴか・銀ぴか・銅ぴかの色 ADR-283）は買えない。手に入れるまでは
+ * 限定の品（順位の品 ADR-281、リーグ・称号の品と金ぴか・銀ぴか・銅ぴかの色 ADR-284）は買えない。手に入れるまでは
  * 錠前（順位の品は順位の旗も）を出し、押すと付けずに、その段の下に「入手先: 〔達成条件〕」を出す（店の札と同じ言い方、ADR-176）。
  */
 import { drawEmblem, drawPattern } from '@toybot/render';
@@ -134,7 +134,7 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
         btn.title = t('lookRankHow').replace('{0}', String(looks.price(key)));
         btn.onclick = () => showHint(key);
       } else if (earn) {
-        // リーグ・称号の限定品（ADR-283）: 買えない。錠前を出し、押すと段の下に手に入れ方
+        // リーグ・称号の限定品（ADR-284）: 買えない。錠前を出し、押すと段の下に手に入れ方
         const tag = h('span', 'lprice');
         tag.append(lockIcon());
         btn.append(tag);
