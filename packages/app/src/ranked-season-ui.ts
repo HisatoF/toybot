@@ -4,10 +4,14 @@
  * - 右: 季節の番号と締めまでの日数、今の順位を大きく、次の段まで「あと N 位」
  * - その下に 8 段の報酬の道（500 位 → 1 位）。越えた段は色、今の段は輪、まだの段は影
  * - いちばん下に最高レートと試合の数の棒、もらった物
+ * - 道の下に、順位の限定の見た目（ADR-281）: 絵と「トップ N」。今の順位で届く物は色、まだの物は影
  */
-import { t } from './i18n';
+import { SHOP } from '@toybot/data';
+import { drawEmblem, drawPattern } from '@toybot/render';
+import { emblemName, patternName, t } from './i18n';
 import { h } from './dom';
 import { medalIcon } from './online-ui';
+import { pennant } from './rank-pennant';
 import type { SeasonInfo, SeasonMedal } from './online/predict-api';
 
 interface Step {
@@ -77,6 +81,8 @@ export function seasonStrip(s: SeasonInfo, now: number): HTMLElement {
     road.append(c);
   });
   main.append(road);
+  const gifts = limitedLooks(s);
+  if (gifts) main.append(gifts);
 
   const foot = h('div', 'rksfoot');
   const peak = h('span', 'rksstat');
@@ -120,19 +126,43 @@ function nextGoal(s: SeasonInfo, steps: Step[], mine: number): HTMLElement | und
   return e;
 }
 
+/** 絵の見本の色（どのマシンにも付くので、生成りの地に紺で描く） */
+const GIFT_C1 = '#F1EDE2';
+const GIFT_C2 = '#3A3F55';
+/** 絵の高さ（画素。表示はこの半分） */
+const GIFT = 44;
+
+/** 順位の限定の見た目（ADR-281）。季節の締めに N 位以内ならもらえる。店の表から読む */
+function limitedLooks(s: SeasonInfo): HTMLElement | undefined {
+  const items = Object.entries(SHOP.looks ?? {})
+    .flatMap(([key, it]) => (it.rank === undefined ? [] : [{ key, rank: it.rank }]))
+    .sort((a, b) => b.rank - a.rank);
+  if (!items.length) return undefined;
+  const row = h('div', 'rksgifts');
+  row.append(h('span', 'rksgiftlabel', t('rsLimited')));
+  for (const { key, rank } of items) {
+    const [kind, name = ''] = key.split('.');
+    const pat = kind === 'pat';
+    const g = h('span', `rksgift${s.place && s.place <= rank ? ' on' : ''}`);
+    const cv = document.createElement('canvas');
+    cv.width = pat ? GIFT * 2 : GIFT;
+    cv.height = GIFT;
+    const c = cv.getContext('2d');
+    if (c && pat) drawPattern(c, GIFT * 2, GIFT, name, GIFT_C1, GIFT_C2);
+    else if (c) {
+      c.fillStyle = GIFT_C1;
+      c.fillRect(0, 0, GIFT, GIFT);
+      drawEmblem(c, GIFT, name, GIFT_C2);
+    }
+    g.append(cv, pennant(`top${rank}`, 18));
+    g.title = `${pat ? patternName(name) : emblemName(name)} · ${t('lookRankHow').replace('{0}', String(rank))}`;
+    row.append(g);
+  }
+  return row;
+}
+
 const stepName = (st: Step): string =>
   st.medal ? t('rsPlaceN').replace('{0}', String(st.top)) : t('rsTopN').replace('{0}', String(st.top));
-
-/** 順位の飾りの旗（鍵は topN。段ごとに布の色が変わり、旗に N を書く） */
-function pennant(key: string, size: number): HTMLElement {
-  const n = key.replace(/^top/, '');
-  const e = h('span', `rkpennant rb-${key}`);
-  e.style.width = `${Math.round(size * 1.25)}px`;
-  e.style.height = `${size}px`;
-  e.innerHTML = `<svg viewBox="0 0 30 24" aria-hidden="true"><path class="pole" d="M4 2v21"/><path class="cloth" d="M5 3h23l-4 5.5 4 5.5H5z"/><text x="14" y="11.3" font-size="7.5" text-anchor="middle">${n}</text></svg>`;
-  e.setAttribute('aria-label', t('rsTopN').replace('{0}', n));
-  return e;
-}
 
 const CLOCK =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>';

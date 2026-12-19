@@ -4,8 +4,8 @@
  * 模様とエンブレムは名前の札ではなく、今の色で描いた絵の札から選ぶ。
  * 見た目の品（ADR-222・223）は、札に値段（コインか予想ポイント）を出す。今の色で描いた絵を見てから、
  * 押す → もう一度押すで買う（交換する）。足りなければ押せず、足りない数を札の下に出す。
- * 限定の品（ADR-281: 金ぴか・銀ぴか・銅ぴかの色、名誉の模様・エンブレム）は買えない。札に「限定」を付け、
- * 手に入れるまではその札に錠前を足す。押すと付けずに、その段の下に「入手先: 〔達成条件〕」を出す（店の札と同じ言い方、ADR-176）。
+ * 限定の品（順位の品 ADR-281、リーグ・称号の品と金ぴか・銀ぴか・銅ぴかの色 ADR-283）は買えない。手に入れるまでは
+ * 錠前（順位の品は順位の旗も）を出し、押すと付けずに、その段の下に「入手先: 〔達成条件〕」を出す（店の札と同じ言い方、ADR-176）。
  */
 import { drawEmblem, drawPattern } from '@toybot/render';
 import type { Build } from '@toybot/types';
@@ -13,8 +13,9 @@ import { EMBLEM_KEYS, PATTERN_KEYS, emblemName, itemName, patternName, t, type U
 import { NAME_MAX, nameFor } from './machines';
 import type { LookAccess } from './reward-access';
 import { h } from './dom';
+import { pennant } from './rank-pennant';
 import { LOCK_SVG } from './unlock-tag';
-import { isLimited, limitedColors, lookHint } from './look-hint';
+import { limitedColors, lookHint } from './look-hint';
 
 /** 買う前の 1 回目に押した見た目の品（もう一度押すと買う） */
 let armed: string | null = null;
@@ -110,7 +111,7 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
     for (const k of keys) {
       const key = `${k2}.${k}`;
       const st = looks?.state(key) ?? 'free';
-      const lock = st === 'coins' || st === 'points';
+      const lock = st === 'coins' || st === 'points' || st === 'rank';
       const earn = st === 'earn';
       const btn = h(
         'button',
@@ -124,15 +125,22 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
       if (c) draw(c, k);
       btn.append(cv, h('span', '', name(k)));
       btn.onclick = () => set({ paint: { ...p, [k2]: k } });
-      // 限定の品: 「限定」の札。手に入れるまでは札に錠前を足し、押すと段の下に手に入れ方を出す
-      if (isLimited(key)) {
-        const tag = h('span', 'llimit');
-        if (earn) tag.append(lockIcon());
-        tag.append(t('lookLimited'));
+      if (st === 'rank' && looks) {
+        // 順位の限定品（ADR-281）: 買えない。錠前と順位の旗（季節のカードと同じ絵）を出し、押すと段の下に手に入れ方
+        const tag = h('span', 'lprice');
+        tag.append(lockIcon(), pennant(`top${looks.price(key)}`, 18));
         btn.append(tag);
-      }
-      if (earn) btn.onclick = () => showHint(key);
-      if (lock && looks) {
+        btn.classList.add('rank');
+        btn.title = t('lookRankHow').replace('{0}', String(looks.price(key)));
+        btn.onclick = () => showHint(key);
+      } else if (earn) {
+        // リーグ・称号の限定品（ADR-283）: 買えない。錠前を出し、押すと段の下に手に入れ方
+        const tag = h('span', 'lprice');
+        tag.append(lockIcon());
+        btn.append(tag);
+        btn.title = lookHint(key);
+        btn.onclick = () => showHint(key);
+      } else if (lock && looks) {
         // 値段の札（コインは丸、予想ポイントは桃色のひし形）。1 回目で「買う」に変わり、2 回目で買って付ける
         const price = looks.price(key);
         const have = st === 'coins' ? looks.money() : looks.points();

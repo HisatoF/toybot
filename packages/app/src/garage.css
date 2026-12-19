@@ -379,7 +379,7 @@ button.pill.on {
   border-color: var(--fg);
   box-shadow: 0 0 0 3px var(--a);
 }
-/* 限定の色（ADR-281）: めっきに見えるよう、色に光の筋を重ねる。手に入れるまでは沈めて押せない */
+/* 限定の色（ADR-283）: めっきに見えるよう、色に光の筋を重ねる。手に入れるまでは沈めて押せない */
 .sw.metal {
   background:
     linear-gradient(135deg, transparent 30%, rgb(255 255 255 / 0.75) 42%, transparent 54%),
@@ -460,24 +460,19 @@ button.pill.on {
   font-size: var(--fs-xs);
   font-weight: 900;
 }
-/* 限定の品（ADR-281）の札: 左上に小さく「限定」 */
-.ptile .llimit {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  padding: 1px 6px;
-  border-radius: var(--r-pill);
-  background: var(--ink);
-  color: var(--panel-solid);
-  font-size: var(--fs-xs);
-  font-weight: 900;
-  opacity: 1;
-}
 .ptile .lprice.bad {
   color: var(--b-fg);
+}
+.ptile .lprice .lockic {
+  display: inline-flex;
+}
+/* 順位の限定品（ADR-281）: 絵と名前は薄くするが、錠前と順位の旗は読めるままにする */
+.ptile.rank:disabled {
+  opacity: 1;
+}
+.ptile.rank:disabled canvas,
+.ptile.rank:disabled > span:not(.lprice) {
+  opacity: 0.55;
 }
 .ptile .lprice .coin {
   width: 11px;

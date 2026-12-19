@@ -22,7 +22,7 @@ export function lackingActs(D: GameData, chips: ChipSet, acts: readonly string[]
  */
 export const NEED_SHORT: Record<string, [string, string]> = {
   sub: ['サブ武器', 'Sub weapon'],
-  lunge: ['ハンマー', 'Hammer'],
+  lunge: ['踏み込む武器', 'Lunge weapon'],
   finish: ['しめのバズーカ', 'Finisher bazooka'],
   place: ['置く装置', 'Placeable device'],
   guard: ['盾', 'Shield'],

@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { INK, METAL, box, chrome, cyl, mat, rbox } from './look';
 import { band, plinth, turned } from './vehicle-enamel';
 import { buildHammerHead, HEAD_RADIUS } from './hammer-head';
+import { buildLance } from './vehicle-lance';
+import { buildTwin, TWIN_GAP } from './vehicle-twin';
 
 export { guardPlate } from './vehicle-enamel';
 
@@ -40,7 +42,7 @@ interface Kit {
 export interface MainLook {
   muzzle: { x: number; z?: number[] };
   /** 近接の武器の、振った・打ち込んだ瞬間の演出の形（fx-melee.ts）。弾の出ない武器だけ */
-  strike?: 'pile' | 'hammer' | 'drill' | 'upper';
+  strike?: 'pile' | 'hammer' | 'drill' | 'upper' | 'lance';
   /**
    * 近接の武器で、見た目の先を当たりの届く所に合わせる物だけ: 大きさごとの「中心から先までの長さ ÷ 車体の半径」。
    * エンジンの届く距離（射程 × 大きさの倍率）÷ 車体の半径と同じ値（app の looks.test.ts が突き合わせる）。
@@ -418,6 +420,18 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
       put(stake, tube(0.11, 0.11, 0.1, 8, mat(POP)), -0.25 * R);
     },
   },
+  // いっきうちランス（ナイト号のそろいの武器）: 先が届く所まで伸びた馬上試合の槍。ふだんからこの長さで構える（形は vehicle-lance.ts）
+  lance: {
+    strike: 'lance',
+    muzzle: { x: 3.647 },
+    reach: { S: 3.875, M: 3.647, L: 3.219 },
+    build: ({ R, ink, steel, g, tip }) => buildLance(R, g, ink, steel, tip ?? 3.647),
+  },
+  // ふたごニードル（レーサー号のそろいの武器）: 左右に離れた 2 本の細い筒。砲口は 2 つ（エンジンの sh.pair と同じ割合。形は vehicle-twin.ts）
+  twin: {
+    muzzle: { x: 1.62, z: [-TWIN_GAP, TWIN_GAP] },
+    build: ({ R, ink, steel, g }) => buildTwin(R, g, ink, steel),
+  },
 };
 /** 表にない主武器（データだけ先に足したとき）の仮の形: 短い筒 */
 const PLAIN_MAIN: MainLook = {
@@ -462,7 +476,7 @@ export function armParts(barrel: THREE.Object3D): Partial<Record<(typeof ARM_PAR
 }
 
 /** 防御の見た目の仲間: なし・構えで前に出す板（盾・反射板）・車体の左右に張る追加装甲 */
-export type DefenseFamily = 'none' | 'guard' | 'armor' | 'plate' | 'sponge';
+export type DefenseFamily = 'none' | 'guard' | 'armor' | 'plate' | 'sponge' | 'crest';
 
 /**
  * 防御の見た目の表（data の parts.json の defense と同じ名前）。足すときはここに1行足す。
@@ -475,4 +489,5 @@ export const DEFENSE_LOOKS: Record<string, DefenseFamily> = {
   armor: 'armor',
   plate: 'plate',
   sponge: 'sponge',
+  crest: 'crest',
 };

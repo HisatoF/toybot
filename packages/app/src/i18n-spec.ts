@@ -14,6 +14,8 @@ export const SPEC = {
   spAim: { ja: '撃つ前の溜め', en: 'Wind-up' },
   spWind: { ja: '踏み込みの溜め', en: 'Lunge wind-up' },
   spKb: { ja: '押し返す強さ', en: 'Knockback' },
+  spRun: { ja: '助走での威力', en: 'Run-up damage' },
+  spRead: { ja: 'よけられ・はじかれた後の間', en: 'Wait after a dodge or parry' },
   spRadius: { ja: '爆発の広さ', en: 'Blast radius' },
   spDelay: { ja: '爆発まで', en: 'Fuse' },
   spBomblets: { ja: '子爆弾', en: 'Bomblets' },

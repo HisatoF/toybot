@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, SHOP } from '@toybot/data';
-import { buyLook, honorMet, lookState, missingLook } from './looks';
+import { buyLook, lookState, missingLook, titleMet } from './looks';
 import { votePoints } from './predict';
 import { missingItem } from './solo';
 import { GAME_DATA } from '@toybot/data';
@@ -22,6 +22,16 @@ describe('見た目の品（ADR-222・223）', () => {
     expect(b.points).toBe(1000 - SHOP.looks![ptKey]!.points!);
     // 保存を読み直しても持っている
     expect(sanitizeWallet(b, SHOP, []).owned).toContain(ptKey);
+  });
+  it('順位の限定品（ADR-281）は、コインでも予想ポイントでも手に入らない', () => {
+    const key = Object.entries(SHOP.looks!).find(([, v]) => v.rank !== undefined)![0];
+    const w = { ...startWallet(SHOP, []), money: 99_999, points: 99_999 };
+    expect(lookState(w, SHOP, key)).toBe('rank');
+    expect(buyLook(w, SHOP, key)).toBeNull();
+    const [kind, k] = key.split('.') as ['pat' | 'em', string];
+    const paint = { c1: '#F1EDE2', c2: '#3A3F55', pat: 'none', em: 'none', [kind]: k };
+    expect(missingLook(w, SHOP, paint)).toBe(key);
+    expect(missingLook({ ...w, owned: [...w.owned, key] }, SHOP, paint)).toBeNull();
   });
   it('持っていない見た目の品を使った構成は通らない', () => {
     const w = startWallet(SHOP, []);
@@ -55,22 +65,16 @@ describe('限定の見た目の品（ADR-281）', () => {
     expect(missingLook(g.wallet, SHOP, paint)).toBeNull();
     expect(sanitizeWallet(g.wallet, SHOP, []).owned).toContain(gold[0]);
   });
-  it('名誉の品は、財布に残る季節の勲章・飾り・予想の称号から決まる（上の段でも使える）', () => {
+  it('称号の限定品は、財布に残る週の予想の称号で使える（上の称号でも使える）', () => {
     const w = startWallet(SHOP, []);
-    expect(honorMet(w, SHOP, 'rank:medal')).toBe(false);
-    const top50 = { ...w, rankMedals: [{ season: 1, peak: 1200, place: 30, ribbon: 'top50' }] };
-    expect(honorMet(top50, SHOP, 'rank:top100')).toBe(true);
-    expect(honorMet(top50, SHOP, 'rank:top10')).toBe(false);
-    expect(honorMet(top50, SHOP, 'rank:medal')).toBe(false);
-    const gold1 = { ...w, rankMedals: [{ season: 2, peak: 1500, place: 1, medal: 'gold' as const }] };
-    expect(honorMet(gold1, SHOP, 'rank:medal')).toBe(true);
-    expect(honorMet(gold1, SHOP, 'rank:top100')).toBe(true);
-    const reader = { ...w, titles: [{ key: 'reader', week: 3 }] };
-    expect(honorMet(reader, SHOP, 'title:sharp')).toBe(false);
-    expect(honorMet({ ...w, titles: [{ key: 'seer', week: 3 }] }, SHOP, 'title:sharp')).toBe(true);
-    // 表の名誉の品は、条件を満たすと持っている扱いになる
-    const laurel = Object.entries(SHOP.looks!).find(([, it]) => it.honor === 'rank:top100')![0];
-    expect(lookState(w, SHOP, laurel)).toBe('earn');
-    expect(lookState(top50, SHOP, laurel)).toBe('owned');
+    const [key, it] = Object.entries(SHOP.looks!).find(([, v]) => v.title !== undefined)!;
+    const order = SHOP.predict!.titles!.map((x) => x.key);
+    const at = order.indexOf(it.title!);
+    expect(lookState(w, SHOP, key)).toBe('earn');
+    expect(buyLook({ ...w, money: 99_999, points: 99_999 }, SHOP, key)).toBeNull();
+    expect(titleMet({ ...w, titles: [{ key: order[0], week: 3 }] }, SHOP, it.title!)).toBe(true);
+    if (at + 1 < order.length)
+      expect(titleMet({ ...w, titles: [{ key: order[at + 1], week: 3 }] }, SHOP, it.title!)).toBe(false);
+    expect(lookState({ ...w, titles: [{ key: it.title!, week: 3 }] }, SHOP, key)).toBe('owned');
   });
 });

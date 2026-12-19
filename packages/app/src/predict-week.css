@@ -127,6 +127,10 @@
   place-items: center;
   color: var(--pt);
 }
+/* 車体の絵（限定モデル、ADR-281）は墨の線で描いてある。暗い棚では、ほかの品と同じ桃色の線にする */
+.pwic svg g {
+  stroke: currentColor;
+}
 .pwiname {
   grid-column: 2 / 4;
 }

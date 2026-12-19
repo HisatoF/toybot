@@ -11,6 +11,7 @@
  * - 黄（溜めの色）は塗りに使えないので、ここでも使わない
  */
 import * as THREE from 'three';
+import { RANK_EMBLEMS, RANK_PATTERNS } from './livery-rank';
 import { INK } from './look';
 import { paint } from './tex';
 import { TextureCache } from './texture-cache';
@@ -166,7 +167,7 @@ export const PATTERNS: Record<string, PatternDraw> = {
       }
     if (m > 0) for (const [x, , r] of spots) c.fillRect(x * w - r * h, -m, r * h * 2, m * 0.6);
   },
-  // ダイヤ（限定の品、ADR-281。予想の称号）: 斜めに並ぶひし形と、それを通る細い斜めの線（アーガイル）
+  // ダイヤ（限定の品、ADR-283。予想の称号）: 斜めに並ぶひし形と、それを通る細い斜めの線（アーガイル）
   argyle: (c, w, h, c2, m) => {
     c.fillStyle = c2;
     const q = h / 3,
@@ -213,6 +214,7 @@ export const PATTERNS: Record<string, PatternDraw> = {
       for (let j = Math.floor(-m / step) - 1; j * step < h + m + step; j++)
         star(i * step + (j & 1 ? step / 2 : 0), j * step + step / 2, h * ((i + j) % 3 === 0 ? 0.13 : 0.08));
   },
+  ...RANK_PATTERNS,
 };
 
 /** 模様を描く（地の色から）。m は折り返しの幅（上の説明）。ガレージの選ぶ札でも使う（m は 0） */
@@ -413,7 +415,8 @@ export const EMBLEMS: Record<string, EmblemPath> = {
       c.arc(x, y, 0.46, 0, Math.PI * 2);
     }
   },
-  // 月桂樹（限定の品、ADR-281。ランクマッチの季節の上位）: 下で結んで上が開いた左右の枝に、葉が 6 枚ずつ
+  ...RANK_EMBLEMS,
+  // 月桂樹（限定の品、ADR-283。ランクマッチの季節の 1 位）: 下で結んで上が開いた左右の枝に、葉が 6 枚ずつ
   laurel: (c) => {
     c.beginPath();
     for (const s of [-1, 1])
@@ -429,7 +432,7 @@ export const EMBLEMS: Record<string, EmblemPath> = {
     c.moveTo(0.16, 0.86);
     c.arc(0, 0.86, 0.16, 0, Math.PI * 2);
   },
-  // 勲章（限定の品、ADR-281。季節の金・銀・銅）: 2 本のリボンに吊った丸いメダル
+  // 勲章（限定の品、ADR-283。ランクマッチの季節の 3 位以内）: 2 本のリボンに吊った丸いメダル
   medal: (c, solid) => {
     poly(c, [
       [-0.62, -1],

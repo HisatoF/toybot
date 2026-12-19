@@ -35,11 +35,13 @@ export type { PaceRule } from './pace';
 export type { DriveRule } from './drive';
 import type { BurnRule, BurnSpec } from './burn';
 import type { KaiPartFields } from './kai';
+import type { OneoffPartFields } from './oneoff';
 import type { PredictRule } from './predict';
 import type { RankSeasonRule } from './rank-season';
 export type { RankSeasonRule } from './rank-season';
 export type { PredictRule, PredictTitle } from './predict';
 export type { KaiPartFields } from './kai';
+export type { OneoffPartFields } from './oneoff';
 export type { BurnRule, BurnSpec } from './burn';
 import type { BombletSpec } from './bomblets';
 export type { BombletSpec } from './bomblets';
@@ -114,13 +116,15 @@ export interface ShotSpec {
   home?: number;
   acc?: number;
   cluster?: ClusterSpec;
+  /** 砲口が 2 つの武器（ADR-282）: 2 本を砲の線の左右へ「車体の半径 × pair」ずつ離して平行に撃つ。見た目の砲口（muzzle.z）と同じ割合 */
+  pair?: number;
 }
 
 /**
  * パーツ1つ。差し込み口ごとに使う項目が違うので、項目はほぼすべて任意。
  * 共通: name / w（重量）/ o（出力）/ fit（相性の良い大きさ）/ bonus（相性ボーナスで上書きする値）
  */
-export interface Part extends KaiPartFields {
+export interface Part extends KaiPartFields, OneoffPartFields {
   name: string;
   w: number;
   o: number;
@@ -247,17 +251,16 @@ export interface Paint {
   em: string;
 }
 
-/** 見た目の品の手に入れ方（ADR-223・281） */
+/** 見た目の品の手に入れ方（ADR-223・281・283） */
 export interface LookItem {
   price?: number;
   points?: number;
-  /** 限定の品: このリーグ（番号）を勝ち抜くともらえる */
+  /** 限定の品: ランクマッチの季節をこの順位以内で終えるともらえる（ADR-281） */
+  rank?: number;
+  /** 限定の品: このリーグ（番号）を勝ち抜くともらえる（ADR-283） */
   reward?: number;
-  /**
-   * 限定の品: 名誉で使えるようになる。「rank:medal」（季節の金・銀・銅の勲章）、「rank:<飾りの名前>」（その段より上の順位）、
-   * 「title:<称号の名前>」（予想の称号のその段より上）
-   */
-  honor?: string;
+  /** 限定の品: 週の予想でこの称号か、それより上の称号を取ると使える（ADR-283） */
+  title?: string;
   /** 色の品だけ: 塗りの色（Paint.c1 と同じ書き方）。描き方は render の METAL_PAINTS */
   color?: string;
 }
@@ -346,9 +349,9 @@ export interface Shop {
   /** ランクマッチの季節と勲章（ADR-221） */
   rankSeason?: RankSeasonRule;
   /**
-   * 見た目の品（ADR-222・223・281）。「pat.なみ」「em.肉球」「col.金ぴか」の形の名前と、手に入れ方。
-   * コインの値段 price か予想ポイント points で買う品と、実績でもらう限定の品（reward: 勝ち抜いたリーグの番号、
-   * honor: ランクマッチの季節・予想の称号の名誉）がある。ここにない模様・エンブレム・色は最初から使える
+   * 見た目の品（ADR-222・223・281・283）。「pat.なみ」「em.肉球」「col.gold」の形の名前と、手に入れ方。
+   * コインの値段 price か予想ポイント points で買う品と、買えない限定の品（rank: ランクの季節の順位、
+   * reward: 勝ち抜いたリーグの番号、title: 予想の称号）がある。ここにない模様・エンブレム・色は最初から使える
    */
   looks?: Record<string, LookItem>;
   items: Record<string, ShopItem>;

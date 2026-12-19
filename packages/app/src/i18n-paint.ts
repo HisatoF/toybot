@@ -10,6 +10,8 @@ export const PATTERNS: Record<string, [string, string]> = {
   wave: ['なみ', 'Waves'],
   blotch: ['まだら', 'Blotches'],
   sparkle: ['きらきら', 'Sparkles'],
+  quarter: ['もんしょう割り', 'Quartered'],
+  finish: ['ゴールライン', 'Finish Line'],
   argyle: ['ダイヤ', 'Argyle'],
 };
 export const EMBLEMS: Record<string, [string, string]> = {
@@ -24,12 +26,14 @@ export const EMBLEMS: Record<string, [string, string]> = {
   rocket: ['ロケット', 'Rocket'],
   trophy: ['トロフィー', 'Trophy'],
   clover: ['よつば', 'Clover'],
+  knight: ['ナイト', 'Knight'],
+  comet: ['ほうきぼし', 'Comet'],
   laurel: ['月桂樹', 'Laurel'],
   medal: ['勲章', 'Medal'],
   initial: ['頭文字', 'Initial'],
 };
 
-/** 限定の色（ADR-281。shop.json の looks の col.* と同じ鍵。色は data、描き方は render の METAL_PAINTS） */
+/** 限定の色（ADR-283。shop.json の looks の col.* と同じ鍵。色は data、描き方は render の METAL_PAINTS） */
 export const COLORS: Record<string, [string, string]> = {
   gold: ['金ぴか', 'Gold'],
   silver: ['銀ぴか', 'Silver'],

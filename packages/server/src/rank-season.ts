@@ -38,7 +38,7 @@ export function closeRankSeasons(store: Store, now: number): number {
       delete next.season;
       store.putRank(next);
       if (!acc) continue;
-      const x = closeSeason(acc.save.wallet, r.season, cur, places.get(r.account));
+      const x = closeSeason(acc.save.wallet, r.season, cur, places.get(r.account), SHOP);
       if (x.wallet !== acc.save.wallet) store.setSave(r.account, { ...acc.save, wallet: x.wallet });
     }
   }

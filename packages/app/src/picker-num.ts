@@ -13,9 +13,12 @@ const r1 = (x: number) => (Math.round(x * 10) / 10).toString();
 
 /** 武装の数値: 威力（1回の当たり×発数）・射程・間隔。このマシンの大きさに合わせた値 */
 export function armNums(slot: ArmSlot, p: MachineStats['p'][ArmSlot]): Num[] {
-  const n = (p.salvo ?? p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
+  const n = (p.salvo ?? (p.sh?.pair ? 2 : p.sh?.n) ?? 1) * (p.sh?.burst ?? 1);
   const out: Num[] = [];
-  if (p.dmg) out.push({ k: 'dmgK', txt: n > 1 ? `${r1(p.dmg)}×${n}` : r1(p.dmg), v: p.dmg * n, dir: 1 });
+  // 助走で威力が変わる槍（ADR-281）は、走らずに当てた値〜助走を付けた値の幅で見せる（比べる値と棒は元の値）
+  const j = p.joust;
+  const one = j && p.dmg ? `${r1(p.dmg * j.low)}〜${r1(p.dmg * j.max)}` : r1(p.dmg ?? 0);
+  if (p.dmg) out.push({ k: 'dmgK', txt: n > 1 ? `${r1(p.dmg)}×${n}` : one, v: p.dmg * n, dir: 1 });
   if (p.range && slot !== 'device') out.push({ k: 'rangeK', txt: String(Math.round(p.range)), v: p.range, dir: 1 });
   if (p.cd) out.push({ k: 'cdK', txt: `${r1(p.cd)}${t('sec')}`, v: p.cd, dir: -1 });
   return out;

@@ -65,7 +65,9 @@ export function drive(
     if (mode === 'dash' && moving) turnTo(me, want, step, me.dir);
     if (mode !== 'brace') return 1;
     // 溜めの間は相手へ向き直る。その間のじりじりした動きは、車体から見て後ろならバックの速さ
-    turnTo(me, Math.atan2(uy, ux), step, me.dir);
+    // いっきうちランス（ADR-281）の溜めは、その場ですばやく向き直る（そこからまっすぐ突っ込むので。真後ろからでも 0.25 秒）
+    if (me.windAct === 'lunge' && me.s.p.main.joust) me.head = dodgeAngle(me.head, Math.atan2(uy, ux), ctx.dt, me.dir);
+    else turnTo(me, Math.atan2(uy, ux), step, me.dir);
     return moving ? mulAt(D, Math.abs(wrap(want - me.head)) / DEG) : 1;
   }
   // ほぼ止まっている間は、車体の向きを変えない

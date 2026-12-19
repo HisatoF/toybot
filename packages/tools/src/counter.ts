@@ -11,6 +11,7 @@
  * - 出す物: 強い組の上位それぞれの返し手の数（前→後）と、積めば返せるようになった NPC、返し手の最少と中央、
  *   崩れた一方的な組・新しくできた一方的な組の数、全員に 6 割以上勝つ構成（一強）があるか
  * 装置は置くチップ、締めの一発は締めるチップがないと使われないので、無ければ攻撃の一番上に1枚足す。
+ * 助走で強くなる槍（joust）も、踏み込むチップがないと助走がつかないので、同じように足す。
  * パーツの名前は「枠.鍵」でも「鍵」だけでもよい。シードは SEEDS（既定 1）。
  */
 import { createHash } from 'node:crypto';
@@ -73,6 +74,13 @@ function carry(x: number, slot: Slot, key: string): Build | null {
   const has = (act: string) => b.chips.at.some((c) => c.do === act);
   if (slot === 'device' && p.device.act && !has('place')) b.chips.at.unshift({ if: 'always', do: 'place' });
   if (slot === 'sub' && p.sub.perChain && !has('finish')) b.chips.at.unshift({ if: 'always', do: 'finish' });
+  if (slot === 'main' && p.main.joust && !has('lunge')) b.chips.at.unshift({ if: 'always', do: 'lunge' });
+  // 噴射する足（ほうきぼしロケット）は、回避のチップがないと噴射しない。持っていない NPC には 1 枚足す
+  if (slot === 'legs' && p.legs.comet && !b.chips.df.some((c) => c.do === 'dodge')) {
+    b.chips.df = [{ if: 'near', do: 'dodge' }, ...b.chips.df];
+    const total = b.chips.mv.length + b.chips.at.length + b.chips.df.length;
+    if (total > D.rules.maxChips && b.chips.at.length > 1) b.chips.at.pop();
+  }
   if (b.chips.at.length > 6) b.chips.at.pop();
   return validateBuild(b, D).length ? null : b;
 }

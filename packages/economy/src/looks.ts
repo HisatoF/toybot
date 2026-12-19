@@ -1,10 +1,12 @@
 /**
- * 見た目の品（ADR-222・223・281）。塗りの模様・エンブレム・色のうち、店の表（shop.looks）にある物は、
+ * 見た目の品（ADR-222・223・281・283）。塗りの模様・エンブレム・色のうち、店の表（shop.looks）にある物は、
  * コインで買う（店の見た目の品）か、予想ポイントと交換する（予想専用の品）か、実績でもらう（限定の品）まで使えない。
- * 表にない物は最初から使える。
+ * 表にない物は最初から使える。限定の品は買えない: 順位の限定品（rank、ADR-281）はランクの季節をその順位以内で
+ * 終えたときにもらう（rank-season.ts の closeSeason）。リーグの限定品（reward、ADR-283）はそのリーグを勝ち抜いたときに
+ * もらう（wallet.ts の grantRewards）。称号の限定品（title、ADR-283）は財布に残る週の予想の称号で使えるようになる。
  * 強さには関わらない。画面に依存しない純粋な計算だけを置く。本体とサーバーで同じものを使う（ADR-127）。
  */
-import type { LookItem, Paint, Shop } from '@toybot/types';
+import type { Paint, Shop } from '@toybot/types';
 import { pointsOf } from './predict';
 import type { Wallet } from './wallet';
 
@@ -12,44 +14,24 @@ import type { Wallet } from './wallet';
 export const lookKey = (kind: 'pat' | 'em' | 'col', key: string) => `${kind}.${key}`;
 
 /**
- * free = 最初から使える、owned = 持っている、coins・points = その通貨で手に入る（まだ持っていない）、
- * earn = 実績でもらう限定の品（まだ手に入れていない。買えない）
+ * free = 最初から使える、owned = 持っている、coins・points = その通貨で手に入る、rank = 季節の順位でもらう、
+ * earn = リーグを勝ち抜く・予想の称号で手に入る（どれも、まだ持っていない）
  */
-export type LookState = 'free' | 'owned' | 'coins' | 'points' | 'earn';
+export type LookState = 'free' | 'owned' | 'coins' | 'points' | 'rank' | 'earn';
 
-/** 限定の品か（買えず、実績でもらう） */
-export const isEarnedLook = (it: LookItem | undefined): boolean => it?.reward !== undefined || it?.honor !== undefined;
-
-/**
- * 名誉の条件を満たしているか（財布に残っている季節の勲章・飾りと予想の称号から決める。もらう操作はない）。
- * 「rank:medal」は金・銀・銅の勲章。「rank:top100」はその飾りか、それより上の飾り・勲章。「title:sharp」はその称号か上の称号
- */
-export function honorMet(w: Wallet, shop: Shop, honor: string): boolean {
-  const [kind, key] = honor.split(':');
-  if (kind === 'rank') {
-    const medals = w.rankMedals ?? [];
-    if (medals.some((m) => m.medal)) return true;
-    if (key === 'medal') return false;
-    const order = (shop.rankSeason?.places ?? []).map((p) => p.key);
-    const need = order.indexOf(key);
-    return (
-      need >= 0 &&
-      medals.some((m) => m.ribbon !== undefined && order.indexOf(m.ribbon) >= 0 && order.indexOf(m.ribbon) <= need)
-    );
-  }
-  if (kind === 'title') {
-    const order = (shop.predict?.titles ?? []).map((t) => t.key);
-    const need = order.indexOf(key);
-    return need >= 0 && (w.titles ?? []).some((t) => order.indexOf(t.key) >= 0 && order.indexOf(t.key) <= need);
-  }
-  return false;
+/** 週の予想でその称号か、それより上の称号を取ったことがあるか（shop.predict.titles の並びが上から） */
+export function titleMet(w: Wallet, shop: Shop, title: string): boolean {
+  const order = (shop.predict?.titles ?? []).map((t) => t.key);
+  const need = order.indexOf(title);
+  return need >= 0 && (w.titles ?? []).some((t) => order.indexOf(t.key) >= 0 && order.indexOf(t.key) <= need);
 }
 
 export function lookState(w: Wallet, shop: Shop, key: string): LookState {
   const it = shop.looks?.[key];
   if (!it) return 'free';
   if (w.owned.includes(key)) return 'owned';
-  if (it.honor !== undefined) return honorMet(w, shop, it.honor) ? 'owned' : 'earn';
+  if (it.rank !== undefined) return 'rank';
+  if (it.title !== undefined) return titleMet(w, shop, it.title) ? 'owned' : 'earn';
   if (it.reward !== undefined) return 'earn';
   return it.points !== undefined ? 'points' : 'coins';
 }
@@ -58,9 +40,17 @@ export function lookState(w: Wallet, shop: Shop, key: string): LookState {
 export const colorLook = (shop: Shop, color: string): string | undefined =>
   Object.entries(shop.looks ?? {}).find(([, it]) => it.color === color)?.[0];
 
-/** 値段（コインか予想ポイント）。最初から使える物は 0 */
-export const lookPrice = (shop: Shop, key: string): number =>
-  shop.looks?.[key]?.points ?? shop.looks?.[key]?.price ?? 0;
+/** 値段（コインか予想ポイント）。順位の限定品は、もらえる順位。最初から使える物は 0 */
+export const lookPrice = (shop: Shop, key: string): number => {
+  const it = shop.looks?.[key];
+  return it?.points ?? it?.price ?? it?.rank ?? 0;
+};
+
+/** ランクの季節を place 位で終えたときにもらえる、順位の限定品（まだ持っていない物） */
+export const seasonLooks = (w: Wallet, shop: Shop, place: number): string[] =>
+  Object.entries(shop.looks ?? {})
+    .filter(([k, it]) => it.rank !== undefined && place <= it.rank && !w.owned.includes(k))
+    .map(([k]) => k);
 
 /** 買う（予想ポイントの品は交換する）。できなければ null */
 export function buyLook(w: Wallet, shop: Shop, key: string): Wallet | null {
@@ -81,7 +71,7 @@ export function missingLook(w: Wallet, shop: Shop, p: Paint | undefined): string
   }
   for (const k of keys) {
     const st = lookState(w, shop, k);
-    if (st === 'coins' || st === 'points' || st === 'earn') return k;
+    if (st === 'coins' || st === 'points' || st === 'rank' || st === 'earn') return k;
   }
   return null;
 }

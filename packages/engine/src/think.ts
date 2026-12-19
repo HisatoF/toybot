@@ -11,6 +11,8 @@ import { losOK } from './queries';
 import { foe, hunterOf } from './team';
 import { teamMove } from './team-move';
 import { takeGlare } from './kai';
+import { endLunge, lungeSpec, markRun, passDir, tilting } from './joust';
+import { jetStep, jetting, startJet } from './comet';
 import { drive, type DriveMode } from './drive';
 import { DODGE_SPEED, DODGE_TIME, dodgeDir, turnsOnDodge } from './dodge';
 import { facingOK, partArc, subAng } from './facing';
@@ -87,7 +89,8 @@ function advance(ctx: World, { me, en, d, ux, uy }: Turn): void {
     if (me.windT <= 0) {
       if (me.windAct === 'lunge') {
         me.lungeT = 0.5;
-        me.lungeCd = 3.5;
+        me.lungeCd = lungeSpec(me)[1];
+        markRun(me);
       } else if (me.windAct === 'fire' || me.windAct === 'missile') {
         me.pendingShot = me.windAct;
       } else if (me.windAct === 'jump') {
@@ -117,7 +120,7 @@ function choose(ctx: World, turn: Turn): Machine | null {
   const hand = ctx.manual?.[me.i];
   if (me.subHold) me.subOrder = undefined;
   // 溜めは発射フレームまで一つの動作。同時に溜めた両者が直前に盾に替えて撃てなくなるのを防ぐ。
-  if (me.dodgeT > 0 || me.lungeT > 0 || me.windT > 0 || me.pendingShot || me.airT > 0) return null;
+  if (me.dodgeT > 0 || jetting(me) || me.lungeT > 0 || me.windT > 0 || me.pendingShot || me.airT > 0) return null;
   if (me.tech) {
     techTrigger(ctx, me, en, d);
     if (techOn(me, 'siege') || techOn(me, 'drift')) return null;
@@ -177,6 +180,8 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
       else [me.dx, me.dy] = [-sy * me.dir, sx * me.dir];
       me.evDodge = ctx.t;
       me.uses++;
+      // ほうきぼしロケット（ADR-282）: 回避の代わりに、車体の前へまっすぐ噴射して走り抜ける
+      if (me.s.p.legs.comet) startJet(ctx, me);
       if (me.s.p.legs.blink) {
         // テレポ：回避の代わりに相手の背後へ瞬間移動し、一瞬だけ当たらない
         // 瞬間移動の行き先も、ふち（場外のあるステージ）には入らない
@@ -243,6 +248,10 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   const mv = me.act.mv;
   // 車体の向きの扱い（ADR-205・261）。打ち上げ・テレポの間は車体を回さない。
   let mode: DriveMode = 'go';
+  // いっきうちランス（ADR-281）で突っ込んでいる間か（車体の向きを変えない）
+  let tilt = false;
+  // ほうきぼしロケット（ADR-282）で噴射している間か（同じく曲がれない）
+  const jet = jetting(me);
   const tm = me.tech && me.airT <= 0 ? techMove(ctx, me, en, d, ux, uy) : null;
   if (tm) [vx, vy, sp, mode] = tm;
   else if (me.airT > 0) {
@@ -272,6 +281,9 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
       if (rec)
         E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
     }
+  } else if (jet) {
+    mode = 'slip';
+    [vx, vy, sp] = jetStep(ctx, me);
   } else if (me.dodgeT > 0) {
     mode = turnsOnDodge(ctx, me) ? 'dodge' : 'slip';
     vx = me.dx;
@@ -282,18 +294,17 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     if (mode === 'dodge' && me.dodgeT <= 0) me.mvT = MO.steady?.mvHold;
   } else if (me.lungeT > 0) {
     mode = 'dash';
-    vx = ux;
-    vy = uy;
-    sp = me.s.spd * 2.5;
+    // いっきうちランス（ADR-281）は車体の前へまっすぐ突っ込み、相手の横を走り抜ける（曲がれない・手前で止まらない）
+    tilt = tilting(me) && me.head !== undefined;
+    vx = tilt ? Math.cos(me.head!) : ux;
+    vy = tilt ? Math.sin(me.head!) : uy;
+    sp = me.s.spd * lungeSpec(me)[0];
     me.lungeT -= dt;
-    if (d < me.s.r + en.s.r + 8) {
+    if (!tilt && d < me.s.r + en.s.r + 8) {
       vx = 0;
       vy = 0;
     }
-    if (me.lungeT <= 0) {
-      me.evAtk = ctx.t;
-      me.lungeEnd = ctx.t;
-    }
+    if (me.lungeT <= 0) endLunge(ctx, me);
   } else {
     if (me.windT > 0) {
       sp *= 0.25;
@@ -317,7 +328,9 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   if (hand || tm || mode !== 'go' || me.windT > 0) me.escape = undefined;
   // 手で動かしていても、ふち（場外のあるステージ）には自分からは入らない。壁沿いに逃げる直しは、作戦の移動だけ
   // 回避専用の進路を、回避前の通常走行の壁沿い補正で曲げない。場外からは常に戻る。
-  [vx, vy] = escapeWall(me, hand || mode === 'dodge' ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
+  // 槍で突っ込んでいる間は、壁ぎわ・ふちでも向きを変えない（壁やふちの線で止まって、突っ込みが終わるだけ。向きは溜めで決めたまま）
+  if (!tilt && !jet)
+    [vx, vy] = escapeWall(me, hand || mode === 'dodge' ? null : mv, vx, vy, ctx.fall + ctx.edge, !!MO.steady && !hand);
   const n = Math.hypot(vx, vy);
   if (n > 1) {
     vx /= n;
@@ -327,7 +340,12 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   const h0 = me.head;
   // 副目標の攻撃に反応した盾は、その相手へ車体を向ける。攻撃用の目標は替えない。
   const shield = me.guard && dfBy && dfBy !== en ? dfBy : null;
-  sp *= drive(ctx, me, vx, vy, mode, shield ? shield.x - me.x : ux, shield ? shield.y - me.y : uy);
+  // いっきうちランス（ADR-281）の溜めは、相手の真ん中ではなく、すれ違う向きへ向き直る
+  const [bx, by] =
+    mode === 'brace' && me.windAct === 'lunge' && me.s.p.main.joust
+      ? passDir(ctx, me, en)
+      : [shield ? shield.x - me.x : ux, shield ? shield.y - me.y : uy];
+  sp *= drive(ctx, me, vx, vy, mode, bx, by);
   // 壁際で避ける方向が変わっても、噴射で進むのは車体の正面だけ。向きが揃うほど加速し、逆向きなら先に旋回する。
   if (mode === 'dodge') {
     const c = Math.cos(me.head!),
@@ -366,6 +384,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     vx * sp,
     vy * sp,
     mode === 'dodge' ||
+      jet ||
       me.airT > 0 ||
       me.dodgeT > 0 ||
       me.lungeT > 0 ||

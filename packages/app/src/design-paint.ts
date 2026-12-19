@@ -16,10 +16,11 @@ const looks: LookAccess = {
     const it = SHOP.looks?.[k];
     if (!it) return 'free';
     if (OWNED.includes(k)) return 'owned';
-    if (it.reward !== undefined || it.honor !== undefined) return 'earn';
+    if (it.rank !== undefined) return 'rank';
+    if (it.reward !== undefined || it.title !== undefined) return 'earn';
     return it.points !== undefined ? 'points' : 'coins';
   },
-  price: (k) => SHOP.looks?.[k]?.points ?? SHOP.looks?.[k]?.price ?? 0,
+  price: (k) => SHOP.looks?.[k]?.points ?? SHOP.looks?.[k]?.price ?? SHOP.looks?.[k]?.rank ?? 0,
   money: () => 350,
   points: () => 160,
   buy: () => false,

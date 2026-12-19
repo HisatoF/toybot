@@ -1,5 +1,6 @@
 // フェーズ6：記録（rec=true のとき）
 import type { FrameRecord } from '@toybot/types';
+import { jetting } from './comet';
 import type { Bomb, Machine } from './state';
 import type { World } from './world';
 
@@ -37,7 +38,8 @@ export function recordFrame(ctx: World, opening?: readonly Pick<Machine, 'x' | '
               : m.focusT > 0
                 ? 'focus'
                 : null,
-      m.dodgeT > 0 ? 'dodge' : m.guard ? 'guard' : null,
+      // ほうきぼしロケット（ADR-282）の噴射は、当たらない時間（下の dodgeT）が終わったあとも「回避」の構えのまま
+      m.dodgeT > 0 || jetting(m) ? 'dodge' : m.guard ? 'guard' : null,
       m.rule.mv,
       m.rule.at,
       m.rule.df,
