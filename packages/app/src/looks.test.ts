@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_DATA, NPCS } from '@toybot/data';
-import { LOOK_KEYS, MAIN_LOOKS, specialFxOf } from '@toybot/render';
+import { GAME_DATA, NPCS, SHOP } from '@toybot/data';
+import { LOOK_KEYS, MAIN_LOOKS, METAL_PAINTS, specialFxOf } from '@toybot/render';
 import { EMBLEM_KEYS, PATTERN_KEYS } from './i18n';
+import { COLORS } from './i18n-paint';
 
 /**
  * 見た目の型の点検: データの名前に、見た目の表（render）が1つずつ付いているか。
@@ -65,6 +66,21 @@ describe('見た目の型', () => {
   it('模様・エンブレム: 選べる名前（i18n）と描き方の表（PATTERNS・EMBLEMS）が同じ', () => {
     expect([...LOOK_KEYS.pattern].sort()).toEqual([...PATTERN_KEYS].sort());
     expect([...LOOK_KEYS.emblem, 'none'].sort()).toEqual([...EMBLEM_KEYS].sort());
+  });
+  it('見た目の品（shop.looks）: 模様・エンブレムは表にあり、限定の色は金属の塗り（METAL_PAINTS）と名前がある', () => {
+    for (const [k, it] of Object.entries(SHOP.looks ?? {})) {
+      const [kind, name] = k.split('.');
+      if (kind === 'pat') expect(LOOK_KEYS.pattern, k).toContain(name);
+      else if (kind === 'em') expect(LOOK_KEYS.emblem, k).toContain(name);
+      else {
+        expect(kind, k).toBe('col');
+        expect(Object.keys(METAL_PAINTS), k).toContain(it.color);
+        expect(Object.keys(COLORS), k).toContain(name);
+      }
+    }
+    // 金属の塗りは、どれも限定の色の品になっている（表にない金属は誰でも使えてしまう）
+    const colors = Object.values(SHOP.looks ?? {}).map((it) => it.color);
+    for (const c of Object.keys(METAL_PAINTS)) expect(colors, c).toContain(c);
   });
   it('NPC の塗りは、どれも表にある模様とエンブレムを使う', () => {
     for (const n of NPCS) {

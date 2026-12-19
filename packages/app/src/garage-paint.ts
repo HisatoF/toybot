@@ -4,18 +4,23 @@
  * 模様とエンブレムは名前の札ではなく、今の色で描いた絵の札から選ぶ。
  * 見た目の品（ADR-222・223）は、札に値段（コインか予想ポイント）を出す。今の色で描いた絵を見てから、
  * 押す → もう一度押すで買う（交換する）。足りなければ押せず、足りない数を札の下に出す。
+ * 限定の品（順位の品 ADR-281、リーグ・称号の品と金ぴか・銀ぴか・銅ぴかの色 ADR-284）は買えない。手に入れるまでは
+ * 錠前（順位の品は順位の旗も）を出し、押すと付けずに、その段の下に「入手先: 〔達成条件〕」を出す（店の札と同じ言い方、ADR-176）。
  */
 import { drawEmblem, drawPattern } from '@toybot/render';
 import type { Build } from '@toybot/types';
-import { EMBLEM_KEYS, PATTERN_KEYS, emblemName, patternName, t, type UiKey } from './i18n';
+import { EMBLEM_KEYS, PATTERN_KEYS, emblemName, itemName, patternName, t, type UiKey } from './i18n';
 import { NAME_MAX, nameFor } from './machines';
 import type { LookAccess } from './reward-access';
 import { h } from './dom';
 import { pennant } from './rank-pennant';
 import { LOCK_SVG } from './unlock-tag';
+import { limitedColors, lookHint } from './look-hint';
 
 /** 買う前の 1 回目に押した見た目の品（もう一度押すと買う） */
 let armed: string | null = null;
+/** 手に入れ方を出している限定の品（まだ持っていない物を押したとき） */
+let hinted: string | null = null;
 
 /** 塗りに使える色（黄色は溜めの光り用に外してある、ADR-055） */
 const PAINTS = [
@@ -44,6 +49,23 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
   // マシンは名前で見分けるので、控えのマシンとかぶる名前には番号を付ける（machines.ts、ADR-198）
   input.onchange = () => set({ name: nameFor(input.value) });
   out.push(input);
+  const lockIcon = () => {
+    const i = h('i', 'lockic');
+    i.innerHTML = LOCK_SVG;
+    return i;
+  };
+  const showHint = (key: string) => {
+    hinted = hinted === key ? null : key;
+    armed = null;
+    set({ paint: { ...p } });
+  };
+  // 押した限定の品がこの段にあれば、段の下に「入手先: 〔達成条件〕」
+  const hintLine = (keys: string[]) => {
+    if (!hinted || !keys.includes(hinted)) return;
+    const note = h('p', 'lhint');
+    note.append(lockIcon(), `${itemName(hinted)} · ${lookHint(hinted)}`);
+    out.push(note);
+  };
   const swatches = (key: 'c1' | 'c2', label: UiKey) => {
     out.push(h('div', 'group', t(label)));
     const row = h('div', 'swrow');
@@ -54,7 +76,23 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
       sw.onclick = () => set({ paint: { ...p, [key]: c } });
       row.append(sw);
     }
+    // 限定の色（金属の塗り）は本体の色だけ。手に入れるまでは錠前を付け、押すと手に入れ方を出す
+    if (key === 'c1')
+      for (const m of limitedColors()) {
+        const st = looks?.state(m.key) ?? 'owned';
+        const sw = h(
+          'button',
+          'sw metal' + (p.c1 === m.color ? ' on' : '') + (st === 'earn' ? ' locked' : ''),
+        ) as HTMLButtonElement;
+        sw.style.setProperty('--metal', m.color);
+        sw.setAttribute('aria-label', m.name);
+        sw.title = m.name;
+        if (st === 'earn') sw.append(lockIcon());
+        sw.onclick = () => (st === 'earn' ? showHint(m.key) : set({ paint: { ...p, c1: m.color } }));
+        row.append(sw);
+      }
     out.push(row);
+    if (key === 'c1') hintLine(limitedColors().map((m) => m.key));
   };
   swatches('c1', 'body');
   swatches('c2', 'accent');
@@ -74,9 +112,10 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
       const key = `${k2}.${k}`;
       const st = looks?.state(key) ?? 'free';
       const lock = st === 'coins' || st === 'points' || st === 'rank';
+      const earn = st === 'earn';
       const btn = h(
         'button',
-        `ptile pt-${k2}` + (cur === k ? ' on' : '') + (lock ? ' locked' : '') + (armed === key ? ' armed' : ''),
+        `ptile pt-${k2}` + (cur === k ? ' on' : '') + (lock || earn ? ' locked' : '') + (armed === key ? ' armed' : ''),
       ) as HTMLButtonElement;
       btn.setAttribute('aria-pressed', String(cur === k));
       const cv = document.createElement('canvas');
@@ -87,15 +126,20 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
       btn.append(cv, h('span', '', name(k)));
       btn.onclick = () => set({ paint: { ...p, [k2]: k } });
       if (st === 'rank' && looks) {
-        // 順位の限定品（ADR-281）: 買えない。錠前と順位の旗（季節のカードと同じ絵）だけ出す
+        // 順位の限定品（ADR-281）: 買えない。錠前と順位の旗（季節のカードと同じ絵）を出し、押すと段の下に手に入れ方
         const tag = h('span', 'lprice');
-        const ic = h('i', 'lockic');
-        ic.innerHTML = LOCK_SVG;
-        tag.append(ic, pennant(`top${looks.price(key)}`, 18));
+        tag.append(lockIcon(), pennant(`top${looks.price(key)}`, 18));
         btn.append(tag);
         btn.classList.add('rank');
-        btn.disabled = true;
         btn.title = t('lookRankHow').replace('{0}', String(looks.price(key)));
+        btn.onclick = () => showHint(key);
+      } else if (earn) {
+        // リーグ・称号の限定品（ADR-284）: 買えない。錠前を出し、押すと段の下に手に入れ方
+        const tag = h('span', 'lprice');
+        tag.append(lockIcon());
+        btn.append(tag);
+        btn.title = lookHint(key);
+        btn.onclick = () => showHint(key);
       } else if (lock && looks) {
         // 値段の札（コインは丸、予想ポイントは桃色のひし形）。1 回目で「買う」に変わり、2 回目で買って付ける
         const price = looks.price(key);
@@ -118,6 +162,7 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
       row.append(btn);
     }
     out.push(row);
+    hintLine(keys.map((k) => `${k2}.${k}`));
   };
   tiles('pattern', PATTERN_KEYS, p.pat, patternName, 'pat', TILE * 2, (c, k) =>
     drawPattern(c, TILE * 2, TILE, k, p.c1, p.c2),

@@ -161,7 +161,8 @@ function shadeShell(hull: THREE.Mesh, height: number, paint: THREE.MeshStandardM
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const t = THREE.MathUtils.clamp(pos.getY(i) / height, 0, 1);
-    const v = 0.54 + 0.46 * t;
+    // 金属の塗りは映り込みで明暗が付くので、下の暗さを弱める（深く沈めると金が黄土色に見える）
+    const v = paint.metalness === 1 ? 0.82 + 0.18 * t : 0.54 + 0.46 * t;
     colors.fill(v, i * 3, i * 3 + 3);
   }
   hull.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -253,7 +254,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
 
   // 車体（塗り）と、下の台（車体と足回りの間を埋める黒い板）。模様は車体の塗りに刷る（livery.ts）
   const plain = p.pat === 'none' || !PATTERNS[p.pat];
-  const hullPaint = ownMat(plain ? p.c1 : '#FFFFFF');
+  const hullPaint = ownMat(plain ? p.c1 : '#FFFFFF', p.c1);
   const hull = add(hullOf(b.frame, L, W, H, R, hullPaint), x0, y0, 0);
   if (!plain)
     printLivery(hull as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, p.pat, p.c1, p.c2, L, W);

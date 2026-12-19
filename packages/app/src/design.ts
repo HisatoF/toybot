@@ -4,6 +4,7 @@ import './design-parts';
 import './design-battle';
 import './design-online';
 import './design-icons';
+import './design-paint';
 
 /** 見出しごとに共有できるリンクを作る。部品内の見出しは目次に入れない。 */
 function indexSections(): void {

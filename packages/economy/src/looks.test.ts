@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, SHOP } from '@toybot/data';
-import { buyLook, lookState, missingLook } from './looks';
+import { buyLook, lookState, missingLook, titleMet } from './looks';
 import { votePoints } from './predict';
 import { missingItem } from './solo';
 import { GAME_DATA } from '@toybot/data';
-import { sanitizeWallet, startWallet } from './wallet';
+import { grantRewards, sanitizeWallet, startWallet } from './wallet';
 
 describe('見た目の品（ADR-222・223）', () => {
   const coinKey = Object.entries(SHOP.looks!).find(([, v]) => v.price !== undefined)![0];
@@ -46,5 +46,35 @@ describe('見た目の品（ADR-222・223）', () => {
     expect(votePoints(SHOP, [1, 9], 0)).toBe(Math.min(max, base * 10));
     expect(votePoints(SHOP, [9, 1], 0)).toBeLessThan(base * 2);
     expect(votePoints(SHOP, [3, 0], 0)).toBe(base);
+  });
+});
+
+describe('限定の見た目の品（ADR-281）', () => {
+  const gold = Object.entries(SHOP.looks!).find(([k]) => k === 'col.gold')!;
+  it('限定の色は買えず、そのリーグを勝ち抜くともらえる。持つまでは塗った構成が通らない', () => {
+    const w = { ...startWallet(SHOP, []), money: 1_000_000, points: 1_000_000 };
+    expect(lookState(w, SHOP, gold[0])).toBe('earn');
+    expect(buyLook(w, SHOP, gold[0])).toBeNull();
+    const paint = { c1: gold[1].color!, c2: '#3A3F55', pat: 'none', em: 'none' };
+    expect(missingItem(w, SHOP, GAME_DATA, { ...DEFAULT_BUILD, paint })).toBe(gold[0]);
+    // 手前のリーグでは来ない
+    expect(grantRewards(w, SHOP, [gold[1].reward! - 1]).got).not.toContain(gold[0]);
+    const g = grantRewards(w, SHOP, [gold[1].reward!]);
+    expect(g.got).toContain(gold[0]);
+    expect(lookState(g.wallet, SHOP, gold[0])).toBe('owned');
+    expect(missingLook(g.wallet, SHOP, paint)).toBeNull();
+    expect(sanitizeWallet(g.wallet, SHOP, []).owned).toContain(gold[0]);
+  });
+  it('称号の限定品は、財布に残る週の予想の称号で使える（上の称号でも使える）', () => {
+    const w = startWallet(SHOP, []);
+    const [key, it] = Object.entries(SHOP.looks!).find(([, v]) => v.title !== undefined)!;
+    const order = SHOP.predict!.titles!.map((x) => x.key);
+    const at = order.indexOf(it.title!);
+    expect(lookState(w, SHOP, key)).toBe('earn');
+    expect(buyLook({ ...w, money: 99_999, points: 99_999 }, SHOP, key)).toBeNull();
+    expect(titleMet({ ...w, titles: [{ key: order[0], week: 3 }] }, SHOP, it.title!)).toBe(true);
+    if (at + 1 < order.length)
+      expect(titleMet({ ...w, titles: [{ key: order[at + 1], week: 3 }] }, SHOP, it.title!)).toBe(false);
+    expect(lookState({ ...w, titles: [{ key: it.title!, week: 3 }] }, SHOP, key)).toBe('owned');
   });
 });
