@@ -174,7 +174,7 @@ export function knightHull(b: Build, R: number, body: THREE.Group, packScale: nu
 
   // 台座: 駒の足（太い輪・2 色目の帯・くびれ）。模様は台座に刷る
   const plain = p.pat === 'none' || !PATTERNS[p.pat];
-  const hullPaint = ownMat(plain ? p.c1 : '#FFFFFF');
+  const hullPaint = ownMat(plain ? p.c1 : '#FFFFFF', p.c1);
   const base = turned(
     R,
     R,

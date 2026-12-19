@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { isMetalPaint, metalMat } from './metal-paint';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Paint } from '@toybot/types';
 
@@ -100,75 +101,11 @@ function vcMat(rough: number): THREE.MeshStandardMaterial {
 }
 
 /**
- * 金属の塗り（限定の色、金ぴか・銀ぴか・銅ぴか）。ふつうの塗りは単色のプラスチックだが、この色だけは
- * めっきのように部屋を映す。色の値は塗りの色（Paint.c1・c2）と同じ文字で持つので、データの形は変わらない。
- * 金は溜めの黄（ADR-055）と見分けるため、明るい黄ではなく深い山吹にして、映り込みで光らせる。
- */
-export const METAL_PAINTS: Record<string, { rough: number; env: number }> = {
-  '#E0B04A': { rough: 0.07, env: 1.5 }, // 金ぴか
-  '#D8DCE2': { rough: 0.05, env: 1.5 }, // 銀ぴか
-  '#D08155': { rough: 0.08, env: 1.5 }, // 銅ぴか
-};
-export const isMetalPaint = (c: string): boolean => c in METAL_PAINTS;
-
-let sky: THREE.CanvasTexture | null = null;
-/**
- * めっきが映す空（金属の塗りだけが使う）。部屋の映り込み（scene.environment）は材質ごとに強さを変えられず、
- * プラスチックに合わせた薄さでは金属が暗く沈むので、明るい天井・窓の筋・暗い机を描いた絵を専用に持つ。
- */
-function metalSky(): THREE.CanvasTexture {
-  if (sky) return sky;
-  const cv = document.createElement('canvas');
-  cv.width = 256;
-  cv.height = 128;
-  const c = cv.getContext('2d')!;
-  // 明るい天井と壁に、暗い窓の桟と机を置く。明るい所と暗い所の差がつやに見える（上の面は空の上半分を映す）
-  const g = c.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0, '#FFFFFF');
-  g.addColorStop(0.3, '#E4E8EE');
-  g.addColorStop(0.46, '#A9AEB6');
-  g.addColorStop(0.5, '#FFFFFF');
-  g.addColorStop(0.53, '#6B6660');
-  g.addColorStop(1, '#2B2420');
-  c.fillStyle = g;
-  c.fillRect(0, 0, 256, 128);
-  // 窓の桟（暗い縦の筋）。向きを変えると、面ごとに光と影が走る
-  c.fillStyle = '#4A4E58';
-  for (const [x, w] of [
-    [30, 6],
-    [78, 14],
-    [140, 5],
-    [176, 18],
-    [232, 7],
-  ])
-    c.fillRect(x, 14, w, 46);
-  sky = new THREE.CanvasTexture(cv);
-  sky.mapping = THREE.EquirectangularReflectionMapping;
-  sky.colorSpace = THREE.SRGBColorSpace;
-  sky.userData.shared = true;
-  return sky;
-}
-
-/**
  * 1台ごとに光らせ方が変わる材質（被弾の白・溜めの黄）は使い回さない。
  * finish は金属の塗りかどうかを決める色（模様を刷るときは color が白なので、本体の色を別に渡す）
  */
 export function ownMat(color: string, finish: string = color): THREE.MeshStandardMaterial {
-  const metal = METAL_PAINTS[finish];
-  if (metal) {
-    // めっきの上につやのある透明の膜（クリア塗装）を重ねて、部屋の明かりを筋で映す
-    const m = new THREE.MeshPhysicalMaterial({
-      color,
-      flatShading: true,
-      roughness: metal.rough,
-      metalness: 1,
-      clearcoat: 1,
-      clearcoatRoughness: 0.04,
-    });
-    m.envMap = metalSky();
-    m.envMapIntensity = metal.env;
-    return m;
-  }
+  if (isMetalPaint(finish)) return metalMat(color, finish);
   const m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.245, metalness: 0.04 });
   // つやのある塗り（部屋の映り込みを強めに拾う）
   m.envMapIntensity = 2.15;

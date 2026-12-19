@@ -130,7 +130,7 @@ export function racerHull(b: Build, R: number, body: THREE.Group, packScale: num
 
   // 胴: 葉巻形。模様は胴に刷る
   const plain = p.pat === 'none' || !PATTERNS[p.pat];
-  const hullPaint = ownMat(plain ? p.c1 : '#FFFFFF');
+  const hullPaint = ownMat(plain ? p.c1 : '#FFFFFF', p.c1);
   const mid = (TAIL + NOSE) / 2;
   const hull = put(spindle(R, BODY, 12, hullPaint, mid), mid, AXIS);
   if (!plain)

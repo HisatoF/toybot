@@ -52,7 +52,7 @@
 | 防御           | `parts.defense`         | `vehicle-arms.ts` の `DEFENSE_LOOKS` | 仲間（なし・構える板・追加装甲・厚い鉄板・紋章の盾） |
 | 塗りの模様     | `Build.paint.pat`       | `livery.ts` の `PATTERNS`          | 展開図への描き方                          |
 | エンブレム     | `Build.paint.em`        | `livery.ts` の `EMBLEMS`           | 印の形（大きさ 1 の道）                   |
-| 限定の色       | `shop.json` の `looks` の `col.*` | `look.ts` の `METAL_PAINTS`        | 金属の塗り（本体の色だけ）                |
+| 限定の色       | `shop.json` の `looks` の `col.*` | `metal-paint.ts` の `METAL_PAINTS`        | 金属の塗り（本体の色だけ）                |
 | 場の意匠       | ステージの鍵と `rails`・`fall` | `mat-print.ts` の `THEMES`・`mat-scenes.ts` | 床の色と絵。外柵は `arena-edge.ts`、卓上小物は `room.ts` と `room-craft.ts`。落ちる辺には柵を置かない |
 | 場の障害物     | `stages.<鍵>.props`（机の上の物。`props.json`） | `stationery.ts` の `OBSTACLE_LOOKS` | 文房具と積み木は当たりの円内、高さは直径まで。動く物と壊れる物は `arena.ts` で更新し、接地影は `obstacle-shadow.ts` で位置と表示に合わせる |
 | 机の時間帯     | 試合の `mood`（リーグの番号） | `arena.ts` の `MOODS`        | 明かりの色・強さ・向き、映り込み、明るさ、部屋の奥の色 |
@@ -188,7 +188,7 @@
 
 ### 限定の色（金属の塗り）を足す
 
-1. `look.ts` の `METAL_PAINTS` に色（`#RRGGBB`）と、つや（`rough`）・映り込みの強さ（`env`）を1行足す。めっきは部屋の映り込みではなく専用の空（`metalSky`）を映す
+1. `metal-paint.ts` の `METAL_PAINTS` に色（`#RRGGBB`）と、つや（`rough`）・映り込みの強さ（`env`）を1行足す。金属は部屋の映り込みではなく専用の空（`metalSky`）を映し、細かい金属の粒（`addFlakes`）を重ねる
 2. `data/json/shop.json` の `looks` に `col.<名前>` で同じ色（`color`）と手に入れ方を足し、`app/src/i18n-paint.ts` の `COLORS` に名前を足す（揃っているかは `app/src/looks.test.ts` が見る）
 3. 金属の塗りは本体の色にだけ使う。黄（溜めの色）と見分けられるかを `/looks.html` の「金属の塗り」で見る（ADR-284）
 
