@@ -1,4 +1,5 @@
 // フェーズ3：武器を撃つ
+import { jetting } from './comet';
 import { techOn } from './tech-dmg';
 import { canFireSub } from './chips';
 import { hurt, launchUp, spawn } from './combat';
@@ -53,7 +54,7 @@ export function fireWeapons(ctx: World): void {
     if (me.windT > 0 && me.windAct === 'missile') turnSub(ctx, me, me.aimX, me.aimY);
     else turnSub(ctx, me, tgS.x, tgS.y);
     // 防御・集中後の休止・打ち上げ中は、溜め終わりの一発も中断する。連射の残弾は保持する。
-    if (me.guard || me.dodgeT > 0 || me.focusRec > 0 || me.launched) {
+    if (me.guard || me.dodgeT > 0 || jetting(me) || me.focusRec > 0 || me.launched) {
       me.pendingShot = null;
       continue;
     }

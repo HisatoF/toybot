@@ -18,7 +18,8 @@ type ArmSlot = 'main' | 'sub' | 'device';
 /** 一覧の数値のうち、軸に使う所（見出しと棒の長さ） */
 type Bar = { k: UiKey; bar?: number };
 
-const shots = (p: Part) => (p.salvo ?? p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
+// ふたごニードル（sh.pair、ADR-282）は 2 本を並べて撃つ
+const shots = (p: Part) => (p.salvo ?? (p.sh?.pair ? 2 : p.sh?.n) ?? 1) * (p.sh?.burst ?? 1);
 const r1 = (x: number) => String(Math.round(x * 10) / 10);
 const sec = (x: number) => `${r1(x)}${t('sec')}`;
 

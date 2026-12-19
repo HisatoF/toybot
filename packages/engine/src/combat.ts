@@ -30,15 +30,17 @@ export function spawn(
 ) {
   const sh = spec.sh,
     base = Math.atan2(ty - y0, tx - x0),
-    n = sh.n || 1,
+    // ふたごニードル（ADR-282）: 砲口が 2 つ。砲の線から左右へ「車体の半径 × pair」ずつ離して、平行に 2 本撃つ
+    n = sh.pair ? 2 : sh.n || 1,
     spr = spec.spread != null ? spec.spread : sh.spread || 0;
   for (let k = 0; k < n; k++) {
-    let a = base + (n > 1 ? spr * (k / (n - 1) - 0.5) : 0) + (ctx.r() - 0.5) * 2 * (sh.acc || 0);
+    let a = base + (n > 1 && !sh.pair ? spr * (k / (n - 1) - 0.5) : 0) + (ctx.r() - 0.5) * 2 * (sh.acc || 0);
     // カーブショット：横へずらして撃ち出し、追尾で曲がって回り込む
     if (spec.curve) a += spec.curve * src.dir;
+    const side = sh.pair ? (k ? 1 : -1) * sh.pair * src.s.r : 0;
     ctx.shots.push({
-      x: x0,
-      y: y0,
+      x: x0 - Math.sin(base) * side,
+      y: y0 + Math.cos(base) * side,
       vx: Math.cos(a) * sh.spd,
       vy: Math.sin(a) * sh.spd,
       o: src.i,
@@ -65,6 +67,7 @@ export function spawn(
       burn: (sh.splash && spec.burn) || undefined,
       mist: spec.mist || undefined,
       glare: spec.glare || undefined,
+      thread: spec.thread || undefined,
     });
     src.shots++;
   }

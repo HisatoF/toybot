@@ -131,21 +131,26 @@ function chargeFx(S: FxScene, k: number, R: number, cx: number, cy: number, lift
   X.flare(cx, cy, lift + R, GLOW, 0.12 + 0.1 * pull);
 }
 
-/** 回避ダッシュは後方の両方の炎を伸ばす。旋回中も噴射口の位置と向きは描画中の車体に合わせる。 */
+/**
+ * 回避ダッシュは後方の両方の炎を伸ばす。旋回中も噴射口の位置と向きは描画中の車体に合わせる。
+ * ほうきぼしロケット（ADR-282）は、噴射で走り抜けている間（当たらない時間のあとも）、太く長い炎を出す
+ */
 function boosterFx(S: FxScene, k: number, speed: number): void {
   const rig = S.rigs[k],
     R = rig.R,
     matrix = rig.body.matrixWorld,
     m = matrix.elements,
     angle = Math.atan2(m[2], m[0]),
-    power = S.snaps[k].dodging ? 1.55 : Math.min(1, (speed - 60) / 140),
+    jet = S.builds[k].legs === 'comet' && S.snaps[k].defensePose === 'dodge',
+    power = jet ? 2.6 : S.snaps[k].dodging ? 1.55 : Math.min(1, (speed - 60) / 140),
     flick = fxMotion.calm ? 0.8 : 0.9 + 0.1 * Math.sin(S.t * 18 + k),
     length = R * (0.45 + power * 1.32) * flick;
   for (const jet of rig.jets) {
     tmp.copy(jet).applyMatrix4(matrix);
     const x = tmp.x + 300,
       y = tmp.z + 300;
-    S.fx.streak(x, y, tmp.y, angle, length, R * 0.36, '#FF9345');
+    S.fx.streak(x, y, tmp.y, angle, length, R * (jet ? 0.6 : 0.36), '#FF9345');
+    if (jet) S.fx.streak(x, y, tmp.y, angle, length * 0.6, R * 0.3, '#FFE9A8');
     S.fx.glow(x, y, tmp.y, R * (1 + power * 0.85), '#FFB061', 0.46 * flick);
   }
 }
@@ -234,7 +239,7 @@ export function machineFx(S: FxScene): void {
       }
     }
     const speed = (moved / 2) * FPS;
-    if (S.post === 0 && b.legs === 'booster' && speed > 60) boosterFx(S, k, speed);
+    if (S.post === 0 && (b.legs === 'booster' || b.legs === 'comet') && speed > 60) boosterFx(S, k, speed);
     // 弱ると煙を吹く（残りが 3 割を切ったら。HP の最大は最初のフレームの値）
     const full = at[0].hp || 1;
     if (S.post === 0 && s.hp > 0 && s.hp / full < 0.3)

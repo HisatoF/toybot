@@ -116,6 +116,8 @@ export interface ShotSpec {
   home?: number;
   acc?: number;
   cluster?: ClusterSpec;
+  /** 砲口が 2 つの武器（ADR-282）: 2 本を砲の線の左右へ「車体の半径 × pair」ずつ離して平行に撃つ。見た目の砲口（muzzle.z）と同じ割合 */
+  pair?: number;
 }
 
 /**

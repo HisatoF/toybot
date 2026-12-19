@@ -7,6 +7,7 @@ import { INK, METAL, box, chrome, cyl, mat, rbox } from './look';
 import { band, plinth, turned } from './vehicle-enamel';
 import { buildHammerHead, HEAD_RADIUS } from './hammer-head';
 import { buildLance } from './vehicle-lance';
+import { buildTwin, TWIN_GAP } from './vehicle-twin';
 
 export { guardPlate } from './vehicle-enamel';
 
@@ -425,6 +426,11 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
     muzzle: { x: 3.647 },
     reach: { S: 3.875, M: 3.647, L: 3.219 },
     build: ({ R, ink, steel, g, tip }) => buildLance(R, g, ink, steel, tip ?? 3.647),
+  },
+  // ふたごニードル（レーサー号のそろいの武器）: 左右に離れた 2 本の細い筒。砲口は 2 つ（エンジンの sh.pair と同じ割合。形は vehicle-twin.ts）
+  twin: {
+    muzzle: { x: 1.62, z: [-TWIN_GAP, TWIN_GAP] },
+    build: ({ R, ink, steel, g }) => buildTwin(R, g, ink, steel),
   },
 };
 /** 表にない主武器（データだけ先に足したとき）の仮の形: 短い筒 */

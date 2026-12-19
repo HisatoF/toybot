@@ -67,11 +67,13 @@ export type PartKind =
   | 'glare'
   | 'lance'
   | 'gallop'
-  | 'crest';
+  | 'crest'
+  | 'twin'
+  | 'comet';
 
 type P = Part &
   Record<string, unknown> & {
-    sh?: { shape?: string; n?: number; burst?: number; splash?: number; home?: number };
+    sh?: { shape?: string; n?: number; burst?: number; splash?: number; home?: number; pair?: number };
   };
 
 /**
@@ -83,6 +85,7 @@ export function partKind(slot: string, part: Part): PartKind {
   if (!p.w && !p.o) return 'none';
   if (slot === 'legs' && p.anchor) return 'anchor';
   if (slot === 'legs' && p.gallop) return 'gallop';
+  if (slot === 'legs' && p.comet) return 'comet';
   if (slot === 'defense' && p.sponge) return 'sponge';
   if (slot === 'defense' && p.tilt) return 'crest';
   if (slot === 'legs')
@@ -132,6 +135,7 @@ export function partKind(slot: string, part: Part): PartKind {
   if (shape === 'superball') return 'superball';
   if (shape === 'bouncer') return 'bouncer';
   if (shape === 'ball') return 'cannon';
+  if (p.sh?.pair) return 'twin';
   if (shape === 'needle') return p.bounce ? 'bow' : 'rifle';
   if (n > 1) return 'shotgun';
   if ((p.sh?.burst ?? 1) > 3) return p.aim ? 'gatling' : 'pea';
@@ -174,11 +178,14 @@ const DRIVE: Partial<Record<PartKind, string>> = {
   blink: TIRES + '<ellipse cx="11" cy="5" rx="8" ry="2.7" fill="var(--read)"/><path d="M2 3v3m19-3v3"/>',
   anchor: TRACK + '<path d="M19 4v15m-3-3 3 4 3-4M16 7h6"/>',
   gallop: TIRES,
+  comet: TIRES,
 };
-/** 専用の形を持つ車体（ワンオフ機体）は、車格の絵の代わりにその形を描く。ナイト号 = 台座に載った馬の頭 */
+/** 専用の形を持つ車体（ワンオフ機体）は、車格の絵の代わりにその形を描く。ナイト号 = 台座に載った馬の頭、レーサー号 = 尾びれのある葉巻形の胴 */
 const HULL: Partial<Record<PartKind, string>> = {
   gallop:
     '<path fill="var(--trait)" d="M3 13V9q0-5 4-6l1-2 1.5 2.5 4.5 3 1 2.5-1 1.5-3.5-1 1 3.5z"/><path d="M9.5 6h.1"/><path fill="var(--paper)" d="M2 13h12v3H2z"/>',
+  comet:
+    '<path fill="var(--paper)" d="M3 9 2 3h4l4 6z"/><path fill="var(--a)" d="M2 9h11l9 3.5-5 3.5H3l2-3.5z"/><circle cx="12" cy="7.5" r="2" fill="var(--paper)"/>',
 };
 const GUARD: Partial<Record<PartKind, string>> = {
   shield: '<path fill="var(--paper)" d="m13 8 5-2 4.5 2v4q0 4-4.5 6-5-2-5-6z"/><path d="M18 10v4"/>',
@@ -395,6 +402,9 @@ const PATHS: Record<PartKind, Print> = {
   lance: ['b', '<path d="m3.5 15.5 5 5 4-9zM15.5 8.5l5.5 1-3.5 3.5z"/>', '<path d="m2 22 4-4m6-6 9-9"/>'],
   gallop: ['a', '<circle cx="15" cy="13" r="7"/>', '<circle cx="15" cy="13" r="2"/><path d="M1 8h6M1 13h4M1 18h6"/>'],
   crest: ['b', '<path d="M4 3h16v9q0 6-8 10-8-4-8-10z"/>', '<path d="M12 3v19M4 10h16"/>'],
+  // 2 本並んだ針の筒・尾を引くほうきぼし
+  twin: ['a', '<path d="M2 4h11v5H2zM2 15h11v5H2z"/>', '<path d="M13 6.5h9M13 17.5h9M6 9v6"/>'],
+  comet: ['b', '<circle cx="16" cy="8" r="5.5"/>', '<path d="M11 12 3 20M9 7 2 11M17 15l-4 7"/>'],
 };
 
 /** 小さな装備表示は再使用待ちの色が背後から見えるように、線のまま残す。 */

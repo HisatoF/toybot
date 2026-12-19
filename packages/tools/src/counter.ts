@@ -75,6 +75,12 @@ function carry(x: number, slot: Slot, key: string): Build | null {
   if (slot === 'device' && p.device.act && !has('place')) b.chips.at.unshift({ if: 'always', do: 'place' });
   if (slot === 'sub' && p.sub.perChain && !has('finish')) b.chips.at.unshift({ if: 'always', do: 'finish' });
   if (slot === 'main' && p.main.joust && !has('lunge')) b.chips.at.unshift({ if: 'always', do: 'lunge' });
+  // 噴射する足（ほうきぼしロケット）は、回避のチップがないと噴射しない。持っていない NPC には 1 枚足す
+  if (slot === 'legs' && p.legs.comet && !b.chips.df.some((c) => c.do === 'dodge')) {
+    b.chips.df = [{ if: 'near', do: 'dodge' }, ...b.chips.df];
+    const total = b.chips.mv.length + b.chips.at.length + b.chips.df.length;
+    if (total > D.rules.maxChips && b.chips.at.length > 1) b.chips.at.pop();
+  }
   if (b.chips.at.length > 6) b.chips.at.pop();
   return validateBuild(b, D).length ? null : b;
 }

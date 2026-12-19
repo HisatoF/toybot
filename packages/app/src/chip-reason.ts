@@ -41,6 +41,10 @@ const why: Record<UnusedChip['reason'], Record<Lang, [string, string]>> = {
     ja: ['隠れ場所なし', '使える隠れ場所がありませんでした。'],
     en: ['No cover', 'There was no usable cover.'],
   },
+  path: {
+    ja: ['前がふさがり', '前がふさがっていて、噴射できませんでした。'],
+    en: ['No room', 'The way ahead was blocked, so it could not jet.'],
+  },
   stall: {
     ja: ['膠着を回避', '膠着を抜ける行動が優先されました。'],
     en: ['Stalemate', 'Breaking the stalemate took priority.'],

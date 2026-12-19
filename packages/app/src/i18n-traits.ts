@@ -30,6 +30,10 @@ export const TRAITS_EN: Record<string, [string, string]> = {
   launch: ['Launch', 'Lifts the foe. An airborne foe cannot move and is open to anti-air.'],
   aa: ['Anti-air', 'Strong against airborne foes. Pair with a launch, or use against jumpers.'],
   break: ['Pierce', 'Goes through a guard. Shields and reflectors do not stop it.'],
+  thread: [
+    'Slip-through',
+    'Decoy dolls, magnet buoys and chaff do not stop it. It also passes through a foe it hits and reaches the one behind.',
+  ],
   jam: ['Disrupt', "Breaks the foe's tactics or position. Works on foes with a fixed plan."],
   trap: ['Trap', 'Set it and let the foe step on it. Suits backing off and luring.'],
   sentry: ['Sentry', 'Keeps firing on its own once deployed, freeing you to move.'],

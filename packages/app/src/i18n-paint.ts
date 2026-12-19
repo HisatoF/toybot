@@ -11,6 +11,7 @@ export const PATTERNS: Record<string, [string, string]> = {
   blotch: ['まだら', 'Blotches'],
   sparkle: ['きらきら', 'Sparkles'],
   quarter: ['もんしょう割り', 'Quartered'],
+  finish: ['ゴールライン', 'Finish Line'],
 };
 export const EMBLEMS: Record<string, [string, string]> = {
   none: ['なし', 'None'],
@@ -25,6 +26,7 @@ export const EMBLEMS: Record<string, [string, string]> = {
   trophy: ['トロフィー', 'Trophy'],
   clover: ['よつば', 'Clover'],
   knight: ['ナイト', 'Knight'],
+  comet: ['ほうきぼし', 'Comet'],
   initial: ['頭文字', 'Initial'],
 };
 

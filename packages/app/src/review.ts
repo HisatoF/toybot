@@ -13,9 +13,9 @@ import type { BattleEvent, Build, FrameRecord, Role, StopIdle, StopShot, StopTal
 import { ROLES } from '@toybot/types';
 import { actionName, condName, partName, t } from './i18n';
 
-/** 受けたダメージの出どころ1つ: 相手のどの口（主武器・サブ・装置）か、ジャンプ・はね返しか */
+/** 受けたダメージの出どころ1つ: 相手のどの口（主武器・サブ・装置・足回り）か、ジャンプ・はね返しか。足回りは、噴射の跡の火（ADR-282） */
 export interface Hurt {
-  from: 'main' | 'sub' | 'device' | 'jump' | 'reflect';
+  from: 'main' | 'sub' | 'device' | 'legs' | 'jump' | 'reflect';
   dmg: number;
   /** 受けたダメージ全体に占める割合（0〜1） */
   share: number;
@@ -212,7 +212,8 @@ const STOP_NAME = {
 /** 振り返りを、画面に出す名前にする。opp は相手の構成（どのパーツに削られたかの名前に使う） */
 export function reviewView(rv: Review, opp: Build): ReviewView {
   const { parts, conditions, actions } = GAME_DATA;
-  const part = (slot: 'main' | 'sub' | 'device') => partName(opp[slot], parts[slot][opp[slot]]?.name ?? opp[slot]);
+  const part = (slot: 'main' | 'sub' | 'device' | 'legs') =>
+    partName(opp[slot], parts[slot][opp[slot]]?.name ?? opp[slot]);
   const name = (h: Hurt) => (h.from === 'jump' ? t('rvJump') : h.from === 'reflect' ? t('rvReflect') : part(h.from));
   const role = { mv: t('roleMv'), at: t('roleAt'), df: t('roleDf') };
   return {

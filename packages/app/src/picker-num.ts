@@ -13,7 +13,7 @@ const r1 = (x: number) => (Math.round(x * 10) / 10).toString();
 
 /** 武装の数値: 威力（1回の当たり×発数）・射程・間隔。このマシンの大きさに合わせた値 */
 export function armNums(slot: ArmSlot, p: MachineStats['p'][ArmSlot]): Num[] {
-  const n = (p.salvo ?? p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
+  const n = (p.salvo ?? (p.sh?.pair ? 2 : p.sh?.n) ?? 1) * (p.sh?.burst ?? 1);
   const out: Num[] = [];
   // 助走で威力が変わる槍（ADR-281）は、走らずに当てた値〜助走を付けた値の幅で見せる（比べる値と棒は元の値）
   const j = p.joust;

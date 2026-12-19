@@ -84,6 +84,7 @@ export const CHASSIS_EN: Record<string, string> = {
   spongecar: 'Sponge Armored Car',
   anchordozer: 'Anchor Heavy',
   knight: 'The Knight',
+  racer: 'The Racer',
 };
 export const PARTS_EN: Record<string, string> = {
   blaster: 'Pop Blaster',
@@ -146,6 +147,8 @@ export const PARTS_EN: Record<string, string> = {
   lance: 'Jousting Lance',
   gallop: 'Gallop Wheels',
   crest: 'Crest Shield',
+  twin: 'Twin Needles',
+  comet: 'Comet Rocket',
   none: 'None',
 };
 
@@ -231,6 +234,9 @@ export const PART_DESC_EN: Record<string, string> = {
     'Speed x1.05. Lunges faster (3.6x speed; normally 2.5x) and can lunge again sooner (2.2s; normally 3.5s). Turns slowly. No dodge.',
   crest:
     'Takes 40% damage from the front, but only during a lunge wind-up and the lunge itself. There is no guard action, so it does nothing the rest of the time. Sides and rear stay open.',
+  twin: 'Fires two thin needles side by side from twin muzzles (10 each, range 300). The needles are very fast. Bullet-stopping gadgets (decoy doll, magnet buoy, chaff) do not stop them, and they pass through a foe they hit and keep flying. Walls and obstacles still stop them. Each needle is small, so armor shrugs it off.',
+  comet:
+    'Speed x1.15. Instead of a dodge, jets straight ahead for 0.6s at 3x speed (untouchable only for the first 0.2s). While jetting, pulls (wire, magnet) and slows (net, sticky, mud) do not work on it. Its path burns for 2.5s (5 damage every 0.5s to foes on it). It cannot steer or shoot while jetting and only goes the way it is facing. Hitting a wall or obstacle stops the jet.',
   mud: 'Throws a mud pad at the foe’s feet. For 6s, everyone inside radius 95 — you too — is slowed and cannot dodge. Smaller machines sink deeper (speed: Small x0.2, Medium x0.5, Large x0.65) and stay slowed for 0.8s after leaving. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
 };
 
@@ -253,6 +259,8 @@ export const CHASSIS_DESC_EN: Record<string, string> = {
   anchordozer: 'Stand still to shrug off knockback, launches and some damage. Very slow to get going.',
   knight:
     'A limited model shaped like a chess knight. Charges past the foe behind its crest shield. Struggles against foes that read the wind-up and guard or dodge.',
+  racer:
+    'A limited model shaped like a tin rocket car. Jets straight through and leaves a trail of fire, shaking off foes that try to catch it. It cannot steer mid-jet, so walls and placed traps are trouble.',
 };
 
 /** 向きが合うときの利点（parts.json の bt）の英語。日本語文を鍵にする（同じ文は同じ訳） */
@@ -298,5 +306,6 @@ export const PART_BONUS_EN: Record<string, string> = {
   '負けているときもっと強い（最大2倍）': 'Even stronger when behind (up to 2x)',
   'もっと長くにらむ（0.9秒）': 'Longer glare (0.9s)',
   '次の踏み込みがもっと速い（1.4秒）': 'Lunges again even sooner (1.4s)',
+  '次の噴射が速い（3.8秒）': 'Jets again sooner (3.8s)',
   '突っ込む間もっと固い（被ダメ30%）': 'Tougher while charging (takes 30% damage)',
 };

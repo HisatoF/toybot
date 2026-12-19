@@ -191,6 +191,7 @@ export const LEG_LOOKS: Record<string, LegLook> = {
   roller: { base: 'wheels', trim: 'rocket' },
   anchor: { base: 'tracks', trim: 'anchor' },
   gallop: { base: 'wheels', hull: 'knight' },
+  comet: { base: 'wheels', hull: 'racer' },
 };
 /** 足回りの飾り: 大きな噴射口（ブースター）・赤い尾びれ（ダッシュ）・柱の上の輪（テレポ）・横のロケット（ローラー） */
 export type LegTrim = 'booster' | 'spoiler' | 'blink' | 'rocket' | 'anchor';
@@ -198,7 +199,7 @@ export interface LegLook {
   base: LegBase;
   trim?: LegTrim;
   /** 専用の形を持つ車体（ワンオフ機体）の足回り。車体・足回り・砲塔をまとめて、その形の作りに任せる（vehicle.ts の HULLS） */
-  hull?: 'knight';
+  hull?: 'knight' | 'racer';
 }
 /** 表にない足回り（データだけ先に足したとき）の仮の形: 車輪 */
 export const legLook = (kind: string): LegLook => LEG_LOOKS[kind] ?? { base: 'wheels' };

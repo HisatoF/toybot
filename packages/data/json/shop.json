@@ -394,6 +394,16 @@
       "price": 0,
       "league": 0,
       "points": 450
+    },
+    "chassis.racer": {
+      "price": 0,
+      "league": 0,
+      "points": 600
+    },
+    "main.twin": {
+      "price": 0,
+      "league": 0,
+      "points": 450
     }
   },
   "craft": {
@@ -470,6 +480,12 @@
     },
     "pat.quarter": {
       "rank": 10
+    },
+    "em.comet": {
+      "rank": 50
+    },
+    "pat.finish": {
+      "rank": 5
     }
   },
   "rankSeason": {

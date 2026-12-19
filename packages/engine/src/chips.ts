@@ -1,5 +1,6 @@
 // AIチップの評価：行動が使えるか・条件が成り立つか・役割ごとに1枚選ぶ（ADR-045〜048）
 import type { ActionKey, Chip, ConditionKey, Role } from '@toybot/types';
+import { jetClear } from './comet';
 import { devList } from './devices';
 import { losOK } from './queries';
 import { qadd } from './quirks';
@@ -11,7 +12,7 @@ import type { World } from './world';
 export const restless = (ctx: World): boolean => !!ctx.stall && elapsed(ctx.t - ctx.hurtAt, ctx.stall.after);
 
 /** 作戦選択と振り返りで同じ判定を使う。使えるときは理由なし。 */
-export type ActionBlock = 'equipment' | 'wait' | 'range' | 'sight' | 'slow' | 'limit' | 'terrain' | 'stall';
+export type ActionBlock = 'equipment' | 'wait' | 'range' | 'sight' | 'slow' | 'limit' | 'terrain' | 'stall' | 'path';
 
 function subBlock(ctx: World, me: Machine, d: number): ActionBlock | undefined {
   const sb = me.s.p.sub;
@@ -37,6 +38,8 @@ export function actionBlock(ctx: World, me: Machine, act: ActionKey, d: number):
     case 'dodge':
       if (!p.legs.dodgeCd) return 'equipment';
       if (!(me.dodgeCd <= 0)) return 'wait';
+      // ほうきぼしロケット（ADR-282）の噴射は、鈍りを振り切る（鈍っていても出せる）。前がふさがっていたら出さない
+      if (p.legs.comet) return jetClear(ctx, me) ? undefined : 'path';
       return ctx.slowNoDodge && me.slowT > 0 ? 'slow' : undefined;
     case 'lunge':
       if (!p.main.melee) return 'equipment';

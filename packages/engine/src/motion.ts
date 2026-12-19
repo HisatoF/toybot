@@ -1,5 +1,6 @@
 // フェーズ2：引き寄せと位置の更新
 import { beyond, clamp } from './geometry';
+import { jetTick, jetting, stopJet } from './comet';
 import { endLunge, tilting } from './joust';
 import { shoveProp } from './loose';
 import { pinCheck, pushShare } from './push';
@@ -18,6 +19,11 @@ export function moveMachines(ctx: World): void {
   }
   for (const me of M) {
     if (me.airT > 0 || gone(ctx, me)) continue;
+    // ほうきぼしロケット（ADR-282）で噴射している間は、引き寄せ（ワイヤー・磁石ブイ）が効かない
+    if (jetting(me)) {
+      me.pullT = 0;
+      continue;
+    }
     if (me.pullT > 0) {
       const src = M[me.pullBy],
         ddx = src.x - me.x,
@@ -72,7 +78,8 @@ export function moveMachines(ctx: World): void {
     if (gone(ctx, me)) continue;
     const R = me.s.r;
     // 槍で突っ込んでいる間（ADR-281）は、車体の前にしか進まない: 壁・ふち・障害物に当たったら、沿ってすべらずに止まり、突っ込みはそこで終わる
-    if (tilting(me)) railLimit(ctx, me);
+    // 噴射で走り抜けている間（ADR-282）も同じ: 曲がれないので、当たった所で止まって噴射が終わる
+    if (tilting(me) || jetting(me)) railLimit(ctx, me);
     if (ctx.fall) {
       moveOpen(ctx, me, kbKeep);
       continue;
@@ -140,6 +147,8 @@ export function moveMachines(ctx: World): void {
   // 押し合いで壁・障害物にめり込まない（ADR-229）
   if (ctx.body) for (const me of M) if (!gone(ctx, me)) settle(ctx, me);
   if (ctx.fall) for (const me of M) if (!gone(ctx, me)) checkOut(ctx, me);
+  // 噴射（ADR-282）の 1 コマを締める: 通った跡に火を置き、時間が切れたら終える
+  for (const me of M) jetTick(ctx, me);
 }
 
 /**
@@ -197,7 +206,8 @@ function railLimit(ctx: World, me: Machine): void {
   }
   me.vx *= lo;
   me.vy *= lo;
-  endLunge(ctx, me);
+  if (jetting(me)) stopJet(me);
+  else endLunge(ctx, me);
 }
 
 /** 重さで変わる動かされやすさ（被弾の押しと同じ: 基準の重さ ÷ 重さ、上下の限りあり） */

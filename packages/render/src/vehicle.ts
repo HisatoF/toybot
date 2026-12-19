@@ -29,6 +29,7 @@ import {
 import { DEFENSE_LOOKS, armParts, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
 import { poseGuard, type GuardSpot } from './vehicle-enamel';
 import { knightHull } from './vehicle-knight';
+import { racerHull } from './vehicle-racer';
 import { crestShield } from './vehicle-lance';
 import { backPack } from './vehicle-packs';
 import { buildHover } from './vehicle-hover';
@@ -98,8 +99,8 @@ export const BODY: Record<FrameSize, { len: number; wid: number; hgt: number; li
  * 置き場所は [前後, 左右]（R に対する割合）。前後はバギーと装甲車が車体の後ろの端から、重機が車体のまん中から
  */
 export const PACK_SCALE = 1.5;
-/** 専用の形を持つ車体（ワンオフ機体、ADR-281）。足回りの見た目の表（LEG_LOOKS）の hull と同じ名前 */
-const HULLS = { knight: knightHull };
+/** 専用の形を持つ車体（ワンオフ機体、ADR-281・282）。足回りの見た目の表（LEG_LOOKS）の hull と同じ名前 */
+const HULLS = { knight: knightHull, racer: racerHull };
 const PACK_AT: Record<FrameSize, [number, number]> = { S: [0.45, 0.43], M: [0.42, 0.47], L: [0.62, 0.72] };
 
 /**
