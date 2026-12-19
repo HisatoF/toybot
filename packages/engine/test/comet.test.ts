@@ -1,4 +1,4 @@
-// ワンオフ機体「レーサー号」のそろいのパーツ（ADR-282）の仕組みを固定する
+// ワンオフ機体「スピードレーサー」のそろいのパーツ（ADR-282）の仕組みを固定する
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
 import type { Build } from '@toybot/types';

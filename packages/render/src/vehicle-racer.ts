@@ -1,5 +1,5 @@
 /**
- * ワンオフ機体「レーサー号」の形（ADR-282）。ブリキのロケットカーが、そのままぜんまいのおもちゃになった姿:
+ * ワンオフ機体「スピードレーサー」の形（ADR-282）。ブリキのロケットカーが、そのままぜんまいのおもちゃになった姿:
  * - 葉巻形の胴の先に 2 色目の鼻先、後ろに大きなロケットの噴射口（ほうきぼしロケット。噴射の炎はここから出る）
  * - 車輪は胴の外へ張り出した 4 つ（前が小さく、後ろが大きい）。上から見て、胴・車輪・V 字の尾びれで読める
  * - 操縦席から顔を出した操縦士が砲塔として相手を向く。主武器は操縦席の前から出る
@@ -107,7 +107,7 @@ function pilot(b: Pick<Build, 'frame' | 'main'>, R: number, c1: string, c2: stri
 }
 
 /**
- * レーサー号を body に組み立てて、動かす部品を返す（vehicle.ts の buildVehicle が、足回りの見た目の表の hull から呼ぶ）。
+ * スピードレーサーを body に組み立てて、動かす部品を返す（vehicle.ts の buildVehicle が、足回りの見た目の表の hull から呼ぶ）。
  * packScale は背負い物の倍率（量産の車体と同じ値）
  */
 export function racerHull(b: Build, R: number, body: THREE.Group, packScale: number) {
