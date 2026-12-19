@@ -180,7 +180,7 @@ const DRIVE: Partial<Record<PartKind, string>> = {
   gallop: TIRES,
   comet: TIRES,
 };
-/** 専用の形を持つ車体（ワンオフ機体）は、車格の絵の代わりにその形を描く。ナイト号 = 台座に載った馬の頭、レーサー号 = 尾びれのある葉巻形の胴 */
+/** 専用の形を持つ車体（ワンオフ機体）は、車格の絵の代わりにその形を描く。ホップナイト = 台座に載った馬の頭、スピードレーサー = 尾びれのある葉巻形の胴 */
 const HULL: Partial<Record<PartKind, string>> = {
   gallop:
     '<path fill="var(--trait)" d="M3 13V9q0-5 4-6l1-2 1.5 2.5 4.5 3 1 2.5-1 1.5-3.5-1 1 3.5z"/><path d="M9.5 6h.1"/><path fill="var(--paper)" d="M2 13h12v3H2z"/>',

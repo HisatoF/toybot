@@ -1,4 +1,4 @@
-// ワンオフ機体「ナイト号」のそろいのパーツ（ADR-281）の仕組みを固定する
+// ワンオフ機体「ホップナイト」のそろいのパーツ（ADR-281）の仕組みを固定する
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
 import type { Build } from '@toybot/types';
@@ -41,7 +41,7 @@ const knight = (over: Partial<Build> = {}) =>
     ...over,
   });
 const J = GAME_DATA.parts.main.lance.joust!;
-/** ナイト号（M）のギャロップホイールの、次の踏み込みまで。読まれた時の立て直し（miss）は、これより長い */
+/** ホップナイト（M）のギャロップホイールの、次の踏み込みまで。読まれた時の立て直し（miss）は、これより長い */
 const GALLOP_CD = GAME_DATA.parts.legs.gallop.bonus!.gallop!.cd;
 
 describe('いっきうちランス', () => {
@@ -267,7 +267,7 @@ describe('いっきうちランス', () => {
 });
 
 describe('いっきうちランスの突っ込みが押す向き', () => {
-  /** 右（head 0）へ突っ込んでいるナイト号が、斜め前の相手を突いた場面 */
+  /** 右（head 0）へ突っ込んでいるホップナイトが、斜め前の相手を突いた場面 */
   const scene = (t: Build) => {
     const s = pair(knight(), t, 40);
     s.e.y = s.m.y + 40;

@@ -83,8 +83,8 @@ export const CHASSIS_EN: Record<string, string> = {
   ironfort: 'Iron Fortress',
   spongecar: 'Sponge Armored Car',
   anchordozer: 'Anchor Heavy',
-  knight: 'The Knight',
-  racer: 'The Racer',
+  knight: 'The Hop Knight',
+  racer: 'The Speed Racer',
 };
 export const PARTS_EN: Record<string, string> = {
   blaster: 'Pop Blaster',

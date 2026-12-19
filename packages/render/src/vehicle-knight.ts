@@ -1,5 +1,5 @@
 /**
- * ワンオフ機体「ナイト号」の形（ADR-281）。チェスのナイトの駒が、そのままぜんまいのおもちゃになった姿:
+ * ワンオフ機体「ホップナイト」の形（ADR-281）。チェスのナイトの駒が、そのままぜんまいのおもちゃになった姿:
  * - 丸い台座（駒の足）の裾に 4 つの車輪（ギャロップホイール）を隠し、後ろにぜんまいの鍵
  * - 馬の胸像が砲塔として相手を向く。主武器は胸から前へ出る
  * - 背負い物は、台座の後ろの左右に張り出した丸い台に載せる（胸像が回っても当たらない所）
@@ -152,7 +152,7 @@ function bust(b: Pick<Build, 'frame' | 'main'>, R: number, c1: string, c2: strin
 }
 
 /**
- * ナイト号を body に組み立てて、動かす部品を返す（vehicle.ts の buildVehicle が、足回りの見た目の表の hull から呼ぶ）。
+ * ホップナイトを body に組み立てて、動かす部品を返す（vehicle.ts の buildVehicle が、足回りの見た目の表の hull から呼ぶ）。
  * packScale は背負い物の倍率（量産の車体と同じ値）
  */
 export function knightHull(b: Build, R: number, body: THREE.Group, packScale: number) {

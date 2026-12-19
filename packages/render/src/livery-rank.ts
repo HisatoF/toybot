@@ -29,7 +29,7 @@ export const RANK_PATTERNS: Record<string, (c: Ctx, w: number, h: number, c2: st
 };
 
 export const RANK_EMBLEMS: Record<string, (c: Ctx, solid: boolean) => void> = {
-  // ナイト（ADR-281）: チェスのナイトの駒の横顔。ナイト号では盾の紋章になる
+  // ナイト（ADR-281）: チェスのナイトの駒の横顔。ホップナイトでは盾の紋章になる
   knight: (c) =>
     poly(c, [
       [-0.7, 0.95],
