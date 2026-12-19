@@ -8,12 +8,11 @@ import * as THREE from 'three';
  * メタリック塗装のように金属の色で光を返す。色の値は塗りの色（Paint.c1・c2）と同じ文字で持つので、データの形は変わらない。
  * 金は明るい金。溜めの黄（ADR-055）とは光り方で見分ける（溜めは自分で光り、金は映り込みの明暗で光る）。
  */
-export const METAL_PAINTS: Record<string, { rough: number; env: number; flake: number; bulge: number; spark: number }> =
-  {
-    '#FFC83D': { rough: 0.14, env: 2.8, flake: 0.03, bulge: 0.05, spark: 1 }, // 金ぴか（金の延べ棒のように、なめらかで明暗の差を大きく）
-    '#D8DCE2': { rough: 0.14, env: 2.2, flake: 0.04, bulge: 0.045, spark: 0.6 }, // 銀ぴか
-    '#D08155': { rough: 0.15, env: 2.4, flake: 0.04, bulge: 0.045, spark: 0.6 }, // 銅ぴか
-  };
+export const METAL_PAINTS: Record<string, { rough: number; env: number; bulge: number }> = {
+  '#FFC83D': { rough: 0.14, env: 2.8, bulge: 0.05 }, // 金ぴか（金の延べ棒のように、なめらかで明暗の差を大きく）
+  '#D8DCE2': { rough: 0.14, env: 2.2, bulge: 0.045 }, // 銀ぴか
+  '#D08155': { rough: 0.15, env: 2.4, bulge: 0.045 }, // 銅ぴか
+};
 export const isMetalPaint = (c: string): boolean => c in METAL_PAINTS;
 
 let sky: THREE.CanvasTexture | null = null;
@@ -61,55 +60,21 @@ function metalSky(): THREE.CanvasTexture {
 }
 
 /**
- * メタリック塗装の金属の粒（フレーク）。形の上の位置ごとに、面の向きと粗さを少しずつばらつかせる。
- * 向きのずれた粒だけが光を拾って、細かくきらめく。位置は形の中の座標なので、動いても粒は塗りに付いたまま
+ * 平らな面を、ふくらんだ面のように見せる（部品の中心から外へ、面の向きを少しずつ倒す）。
+ * 金属は映り込みで明暗が付くので、1 つの面の中にも光から影への流れができる（平らな 1 色だと金が黄土色に見える）
  */
-function addFlakes(m: THREE.MeshStandardMaterial, amount: number, bulge: number, spark: number): void {
-  m.customProgramCacheKey = () => 'metal-flakes';
+function addBulge(m: THREE.MeshStandardMaterial, bulge: number): void {
+  m.customProgramCacheKey = () => 'metal-bulge';
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.flakeAmt = { value: amount };
     sh.uniforms.bulgeAmt = { value: bulge };
-    sh.uniforms.sparkAmt = { value: spark };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFlake;\nvarying vec3 vBulge;')
-      .replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nvFlake = position;\nvBulge = mat3(modelMatrix) * position;',
-      );
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBulge;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBulge = mat3(modelMatrix) * position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-varying vec3 vFlake;
-varying vec3 vBulge;
-uniform float flakeAmt;
-uniform float bulgeAmt;
-uniform float sparkAmt;
-vec3 flakeHash(vec3 p) {
-  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.xxy + p.yxx) * p.zyx);
-}`,
-      )
-      .replace(
-        '#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>
-vec3 flakeN = flakeHash(floor(vFlake * 6.0)) - 0.5;
-roughnessFactor = clamp(roughnessFactor + flakeN.z * flakeAmt * 0.6, 0.04, 1.0);`,
-      )
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBulge;\nuniform float bulgeAmt;')
       .replace(
         '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>
-// 平らな面を、ふくらんだ面のように見せる（部品の中心から外へ向きを少しずつ倒す）。面の上に光から影への流れができる
-normal = normalize(normal + (viewMatrix * vec4(vBulge, 0.0)).xyz * bulgeAmt + flakeN * flakeAmt);`,
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-// まばらな粒が、こちらを向いた時だけキラッと光る（向きは粒ごとにばらばら）
-vec3 sparkH = flakeHash(floor(vFlake * 2.3) + 17.0);
-float sparkFace = max(dot(normalize(normal + (sparkH - 0.5) * 1.6), normalize(vViewPosition)), 0.0);
-totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0), 0.6) * step(0.93, sparkH.x) * pow(sparkFace, 12.0) * sparkAmt * 3.0;`,
+        '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(vBulge, 0.0)).xyz * bulgeAmt);',
       );
   };
 }
@@ -119,7 +84,7 @@ export function metalMat(color: string, finish: string): THREE.MeshStandardMater
   const metal = METAL_PAINTS[finish];
   // メタリック塗装: 金属の色がそのまま光を返し、表面は少し粗くて光がやわらかく広がる（濡れたつやは乗せない）
   const m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: metal.rough, metalness: 1 });
-  addFlakes(m, metal.flake, metal.bulge, metal.spark);
+  addBulge(m, metal.bulge);
   m.envMap = metalSky();
   m.envMapIntensity = metal.env;
   return m;
