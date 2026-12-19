@@ -203,7 +203,7 @@
 html.reduce-motion .rksnode.on::before {
   animation: none;
 }
-/* 順位の限定の見た目（ADR-277）: 絵と「トップ N」。今の順位で届く物は色、まだの物は影 */
+/* 順位の限定の見た目（ADR-281）: 絵と「トップ N」。今の順位で届く物は色、まだの物は影 */
 .rksgifts {
   display: flex;
   align-items: center;

@@ -45,7 +45,7 @@ export function fireWeapons(ctx: World): void {
       me.aimY = tgM.y;
     }
     if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile')) turnFace(ctx, me, me.aimX, me.aimY);
-    // いっきうちランス（ADR-277）: 踏み込みの溜めの間に、槍をすれ違う側へ構える。突っ込み始めたら、槍の向きは変えない
+    // いっきうちランス（ADR-281）: 踏み込みの溜めの間に、槍をすれ違う側へ構える。突っ込み始めたら、槍の向きは変えない
     else if (couched(me) && me.face !== undefined) {
       if (!tilting(me)) me.face = dodgeAngle(me.face, couchAim(ctx, me, en), dt, me.dir);
     } else turnFace(ctx, me, tgM.x, tgM.y);
@@ -80,7 +80,7 @@ export function fireWeapons(ctx: World): void {
       } else if (r() < 0.95) {
         const dg = en.dodgeT > 0;
         stopShot(me, dg ? 'dodge' : 'hit');
-        // いっきうちランス（ADR-277）: 助走が長いほど、傷と押しが大きい。構えた盾にはじかれると助走は無駄になる。
+        // いっきうちランス（ADR-281）: 助走が長いほど、傷と押しが大きい。構えた盾にはじかれると助走は無駄になる。
         // よけられるか、はじかれると（読まれると）、次の踏み込みまでが長くなる
         const run = w.joust ? joustMul(me, lanceParried(ctx, me, en)) : 1;
         if (dg) joustMiss(me);
@@ -160,7 +160,7 @@ export function fireWeapons(ctx: World): void {
         tele && dodgedNow,
       );
     };
-    // いっきうちランス（ADR-277）: 突っ込む間に槍先が届いたら、その場で 1 回だけ突く（踏み込みは終えず、そのまま走り抜ける）。
+    // いっきうちランス（ADR-281）: 突っ込む間に槍先が届いたら、その場で 1 回だけ突く（踏み込みは終えず、そのまま走り抜ける）。
     // 踏み込みは踏み込みの待ちで数えるので、主武器の待ちは問わない
     if (tilting(me) && me.runX !== undefined && d <= reach && armTouches(ctx, me, en, w.range)) {
       me.lungeEnd = ctx.t;

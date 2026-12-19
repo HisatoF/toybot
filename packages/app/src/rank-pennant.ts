@@ -1,6 +1,6 @@
 /**
  * 順位の旗（ADR-221）。鍵は topN。段ごとに布の色が変わり、旗に N を書く。
- * ランクの季節のカードと、塗りタブの順位の限定品（ADR-277）で同じ絵を使う。色は ranked-season.css。
+ * ランクの季節のカードと、塗りタブの順位の限定品（ADR-281）で同じ絵を使う。色は ranked-season.css。
  */
 import { h } from './dom';
 import { t } from './i18n';

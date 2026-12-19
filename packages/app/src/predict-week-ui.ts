@@ -62,7 +62,7 @@ function days(ms: number): string {
 }
 
 /**
- * 予想ポイントで交換する品の棚（予想専用の癖パーツ ADR-222、ワンオフ機体の車体とそろいの武器 ADR-277）。絵・名前・ポイントの値段・交換のボタン。
+ * 予想ポイントで交換する品の棚（予想専用の癖パーツ ADR-222、ワンオフ機体の車体とそろいの武器 ADR-281）。絵・名前・ポイントの値段・交換のボタン。
  * 足りないときは「あと N」で押せない。持っている物は ✓
  */
 export function pointShelf(points: number, owned: readonly string[], trade: (key: string) => void): HTMLElement {

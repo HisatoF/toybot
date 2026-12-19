@@ -1,4 +1,4 @@
-// ワンオフ機体「ナイト号」のそろいのパーツ（ADR-277）の仕組みを固定する
+// ワンオフ機体「ナイト号」のそろいのパーツ（ADR-281）の仕組みを固定する
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
 import type { Build } from '@toybot/types';

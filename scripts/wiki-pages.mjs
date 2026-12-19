@@ -134,7 +134,7 @@ export function dataPages() {
       '車体（大きさ・足回り・防御の組）と、大きさごとの基本の値を確かめる',
       src('frames.json', 'size-scale.json', 'chassis.json', 'parts.json', 'shop.json'),
       `
-## 大きさ（S・M・L）
+## 大きさ（小型・中型・大型）
 
 ${table(
   ['鍵', '名前', '特徴', '耐久', '装甲', '速さ', '重量の上限', '出力の上限', '体の半径'],

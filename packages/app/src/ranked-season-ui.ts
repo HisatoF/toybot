@@ -4,7 +4,7 @@
  * - 右: 季節の番号と締めまでの日数、今の順位を大きく、次の段まで「あと N 位」
  * - その下に 8 段の報酬の道（500 位 → 1 位）。越えた段は色、今の段は輪、まだの段は影
  * - いちばん下に最高レートと試合の数の棒、もらった物
- * - 道の下に、順位の限定の見た目（ADR-277）: 絵と「トップ N」。今の順位で届く物は色、まだの物は影
+ * - 道の下に、順位の限定の見た目（ADR-281）: 絵と「トップ N」。今の順位で届く物は色、まだの物は影
  */
 import { SHOP } from '@toybot/data';
 import { drawEmblem, drawPattern } from '@toybot/render';
@@ -132,7 +132,7 @@ const GIFT_C2 = '#3A3F55';
 /** 絵の高さ（画素。表示はこの半分） */
 const GIFT = 44;
 
-/** 順位の限定の見た目（ADR-277）。季節の締めに N 位以内ならもらえる。店の表から読む */
+/** 順位の限定の見た目（ADR-281）。季節の締めに N 位以内ならもらえる。店の表から読む */
 function limitedLooks(s: SeasonInfo): HTMLElement | undefined {
   const items = Object.entries(SHOP.looks ?? {})
     .flatMap(([key, it]) => (it.rank === undefined ? [] : [{ key, rank: it.rank }]))

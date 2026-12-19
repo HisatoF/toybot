@@ -245,7 +245,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   const mv = me.act.mv;
   // 車体の向きの扱い（ADR-205・261）。打ち上げ・テレポの間は車体を回さない。
   let mode: DriveMode = 'go';
-  // いっきうちランス（ADR-277）で突っ込んでいる間か（車体の向きを変えない）
+  // いっきうちランス（ADR-281）で突っ込んでいる間か（車体の向きを変えない）
   let tilt = false;
   const tm = me.tech && me.airT <= 0 ? techMove(ctx, me, en, d, ux, uy) : null;
   if (tm) [vx, vy, sp, mode] = tm;
@@ -286,7 +286,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     if (mode === 'dodge' && me.dodgeT <= 0) me.mvT = MO.steady?.mvHold;
   } else if (me.lungeT > 0) {
     mode = 'dash';
-    // いっきうちランス（ADR-277）は車体の前へまっすぐ突っ込み、相手の横を走り抜ける（曲がれない・手前で止まらない）
+    // いっきうちランス（ADR-281）は車体の前へまっすぐ突っ込み、相手の横を走り抜ける（曲がれない・手前で止まらない）
     tilt = tilting(me) && me.head !== undefined;
     vx = tilt ? Math.cos(me.head!) : ux;
     vy = tilt ? Math.sin(me.head!) : uy;
@@ -332,7 +332,7 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
   const h0 = me.head;
   // 副目標の攻撃に反応した盾は、その相手へ車体を向ける。攻撃用の目標は替えない。
   const shield = me.guard && dfBy && dfBy !== en ? dfBy : null;
-  // いっきうちランス（ADR-277）の溜めは、相手の真ん中ではなく、すれ違う向きへ向き直る
+  // いっきうちランス（ADR-281）の溜めは、相手の真ん中ではなく、すれ違う向きへ向き直る
   const [bx, by] =
     mode === 'brace' && me.windAct === 'lunge' && me.s.p.main.joust
       ? passDir(ctx, me, en)

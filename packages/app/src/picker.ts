@@ -34,6 +34,7 @@ import {
   frameName,
   partName,
   quirkText,
+  sizeName,
   t,
   type UiKey,
 } from './i18n';
@@ -159,7 +160,7 @@ export class PartPicker {
     this.pickOpen(es);
     const sale = arrange(es.filter((e) => e.state === 'sale'));
     const later = arrange(es.filter((e) => e.state === 'locked'));
-    // 店は並んでいる物とこれから並ぶ物。ガレージの持ち物は大きさ（S・M・L）ごとに区切る
+    // 店は並んでいる物とこれから並ぶ物。ガレージの持ち物は大きさ（小型・中型・大型）ごとに区切る
     if (this.shopMode) return this.shopList(sale, later, CHASSIS_COLS, false);
     const out: HTMLElement[] = [this.listBar(null, CHASSIS_COLS)];
     for (const z of new Set(all.filter(([, e]) => e.state === 'owned').map(([n]) => n))) {
@@ -200,7 +201,7 @@ export class PartPicker {
                   { k: 'output', txt: String(part.o), v: part.o },
                 ],
           lines,
-          fit: part.fit ? { text: `${part.fit}${t('fit')}`, hit: part.fit === b.frame } : undefined,
+          fit: part.fit ? { text: `${sizeName(part.fit)}${t('fit')}`, hit: part.fit === b.frame } : undefined,
           traits: traitsOf(slot, part),
           arm: true,
           warn: on ? null : warnOf(s),

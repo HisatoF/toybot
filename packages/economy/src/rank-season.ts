@@ -77,7 +77,7 @@ export function seasonPlaces(
 
 /**
  * 終わった季節の勲章と飾り（seasonPlaces で決めた standing）を財布に入れる。now の季節より前の成績だけを締める（同じ季節に 2 度は入れない）。
- * shop を渡すと、その順位でもらえる見た目の限定品（shop.looks の rank、ADR-277）も持ち物に足す（looks で返す）。
+ * shop を渡すと、その順位でもらえる見た目の限定品（shop.looks の rank、ADR-281）も持ち物に足す（looks で返す）。
  * stat は締めたら undefined を返す（次の試合から新しい季節を数える）
  */
 export function closeSeason(

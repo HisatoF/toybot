@@ -332,7 +332,7 @@ export interface Shop {
   predict?: PredictRule;
   /** ランクマッチの季節と勲章（ADR-221） */
   rankSeason?: RankSeasonRule;
-  /** 見た目の品（ADR-222・223）。名前は「pat.なみ」「em.肉球」の形。コインの値段 price か予想ポイント points。rank は買えない限定品で、ランクの季節をその順位以内で終えた人に渡す（ADR-277）。ここにない模様・エンブレムは最初から使える */
+  /** 見た目の品（ADR-222・223）。名前は「pat.なみ」「em.肉球」の形。コインの値段 price か予想ポイント points。rank は買えない限定品で、ランクの季節をその順位以内で終えた人に渡す（ADR-281）。ここにない模様・エンブレムは最初から使える */
   looks?: Record<string, { price?: number; points?: number; rank?: number }>;
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */

@@ -15,7 +15,7 @@ const r1 = (x: number) => (Math.round(x * 10) / 10).toString();
 export function armNums(slot: ArmSlot, p: MachineStats['p'][ArmSlot]): Num[] {
   const n = (p.salvo ?? p.sh?.n ?? 1) * (p.sh?.burst ?? 1);
   const out: Num[] = [];
-  // 助走で威力が変わる槍（ADR-277）は、走らずに当てた値〜助走を付けた値の幅で見せる（比べる値と棒は元の値）
+  // 助走で威力が変わる槍（ADR-281）は、走らずに当てた値〜助走を付けた値の幅で見せる（比べる値と棒は元の値）
   const j = p.joust;
   const one = j && p.dmg ? `${r1(p.dmg * j.low)}〜${r1(p.dmg * j.max)}` : r1(p.dmg ?? 0);
   if (p.dmg) out.push({ k: 'dmgK', txt: n > 1 ? `${r1(p.dmg)}×${n}` : one, v: p.dmg * n, dir: 1 });

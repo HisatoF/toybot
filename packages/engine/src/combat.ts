@@ -237,7 +237,7 @@ export function hurt(
     }
     dmg -= blk;
   }
-  // もんしょうシールド（ADR-277）: 踏み込みの溜めと踏み込みの間は、車体の前から来る傷が減る（貫く一撃・地雷・火は減らせない）
+  // もんしょうシールド（ADR-281）: 踏み込みの溜めと踏み込みの間は、車体の前から来る傷が減る（貫く一撃・地雷・火は減らせない）
   if (tgt.s.p.defense.tilt && !pierce && !burn && kind !== 'mine') {
     const cut = dmg * (1 - tiltMul(ctx, tgt, fx, fy));
     blk += cut;
@@ -275,7 +275,7 @@ export function hurt(
   // 明示の kb は「押す技」。場外のあるステージで端を越えられるのは、押す技で押された間だけ
   const pushy = !!kb;
   const KN = ctx.motion.knock;
-  // いっきうちランス（ADR-277）の突っ込みの突きは、突っ込んだ向きへ押す（それ以外は null）
+  // いっきうちランス（ADR-281）の突っ込みの突きは、突っ込んだ向きへ押す（それ以外は null）
   const cd = chargeDir(src, kind);
   if (KN && dmg > 0) {
     const wk = clamp(KN.refWeight / Math.max(1, tgt.s.weight), KN.minMul, KN.maxMul);

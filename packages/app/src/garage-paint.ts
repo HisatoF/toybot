@@ -87,7 +87,7 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
       btn.append(cv, h('span', '', name(k)));
       btn.onclick = () => set({ paint: { ...p, [k2]: k } });
       if (st === 'rank' && looks) {
-        // 順位の限定品（ADR-277）: 買えない。錠前と順位の旗（季節のカードと同じ絵）だけ出す
+        // 順位の限定品（ADR-281）: 買えない。錠前と順位の旗（季節のカードと同じ絵）だけ出す
         const tag = h('span', 'lprice');
         const ic = h('i', 'lockic');
         ic.innerHTML = LOCK_SVG;

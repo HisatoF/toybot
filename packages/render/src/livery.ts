@@ -184,7 +184,7 @@ export const PATTERNS: Record<string, PatternDraw> = {
       for (let j = Math.floor(-m / step) - 1; j * step < h + m + step; j++)
         star(i * step + (j & 1 ? step / 2 : 0), j * step + step / 2, h * ((i + j) % 3 === 0 ? 0.13 : 0.08));
   },
-  // 紋章の四つ割り（ランクの季節の限定品、ADR-277）: 前後左右に 4 つに割り、たすきの 2 つを 2 色目で塗る
+  // 紋章の四つ割り（ランクの季節の限定品、ADR-281）: 前後左右に 4 つに割り、たすきの 2 つを 2 色目で塗る
   quarter: (c, w, h, c2, m) => {
     c.fillStyle = c2;
     c.fillRect(w / 2, -m, w / 2 + m, h / 2 + m);
@@ -390,7 +390,7 @@ export const EMBLEMS: Record<string, EmblemPath> = {
       c.arc(x, y, 0.46, 0, Math.PI * 2);
     }
   },
-  // ナイト（ランクの季節の限定品、ADR-277）: チェスのナイトの駒の横顔。ナイト号では盾の紋章になる
+  // ナイト（ランクの季節の限定品、ADR-281）: チェスのナイトの駒の横顔。ナイト号では盾の紋章になる
   knight: (c) =>
     poly(c, [
       [-0.7, 0.95],

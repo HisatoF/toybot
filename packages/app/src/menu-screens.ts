@@ -388,7 +388,7 @@ export class MenuScreens {
 
     const side = (b: Build, s: 0 | 1, who: string) => {
       const c = h('div', 'vsside s' + s);
-      // 絵と名前だけ（大きさの名前・相手の型の一言は付けない、ADR-202）
+      // 絵と名前だけ（大きさの札・相手の型の一言は付けない、ADR-202・ADR-280）
       c.append(portrait(b, s, 'vspic', 240), h('b', '', who));
       return c;
     };

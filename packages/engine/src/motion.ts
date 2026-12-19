@@ -71,7 +71,7 @@ export function moveMachines(ctx: World): void {
   for (const me of M) {
     if (gone(ctx, me)) continue;
     const R = me.s.r;
-    // 槍で突っ込んでいる間（ADR-277）は、車体の前にしか進まない: 壁・ふち・障害物に当たったら、沿ってすべらずに止まり、突っ込みはそこで終わる
+    // 槍で突っ込んでいる間（ADR-281）は、車体の前にしか進まない: 壁・ふち・障害物に当たったら、沿ってすべらずに止まり、突っ込みはそこで終わる
     if (tilting(me)) railLimit(ctx, me);
     if (ctx.fall) {
       moveOpen(ctx, me, kbKeep);
@@ -221,7 +221,7 @@ function overlap(ctx: World, a: Machine, b: Machine): void {
         ux = dx / d,
         uy = dy / d;
       const was = [a.x, a.y, b.x, b.y];
-      // 槍で突っ込んでいる側（ADR-277）は、ぶつかっても横へそれない: 自分がゆずるのは車体の前後の分だけで、横の分は相手がゆずる
+      // 槍で突っ込んでいる側（ADR-281）は、ぶつかっても横へそれない: 自分がゆずるのは車体の前後の分だけで、横の分は相手がゆずる
       const ta = tilting(a) && a.head !== undefined,
         tb = tilting(b) && b.head !== undefined;
       if (ta !== tb) {

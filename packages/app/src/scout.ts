@@ -11,6 +11,7 @@ import { keyLabel } from './stat-icons';
 import { portrait } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
 import { h } from './dom';
+import { sizeTag } from './size-tag';
 
 /** 得意な距離: 主武器の射程から（近接は密着） */
 function rangeOf(b: Build): string {
@@ -29,7 +30,7 @@ export function scoutCard(opp: Build, close: () => void): HTMLElement {
 
   const head = h('div', 'schead');
   const nm = h('div', 'scname');
-  nm.append(h('b', '', npcName(opp.name)));
+  nm.append(h('b', '', npcName(opp.name)), sizeTag(opp.frame));
   const x = h('button', 'sclose', '×') as HTMLButtonElement;
   x.title = x.ariaLabel = t('close');
   x.onclick = close;

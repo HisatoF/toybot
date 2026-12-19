@@ -23,7 +23,7 @@ describe('見た目の品（ADR-222・223）', () => {
     // 保存を読み直しても持っている
     expect(sanitizeWallet(b, SHOP, []).owned).toContain(ptKey);
   });
-  it('順位の限定品（ADR-277）は、コインでも予想ポイントでも手に入らない', () => {
+  it('順位の限定品（ADR-281）は、コインでも予想ポイントでも手に入らない', () => {
     const key = Object.entries(SHOP.looks!).find(([, v]) => v.rank !== undefined)![0];
     const w = { ...startWallet(SHOP, []), money: 99_999, points: 99_999 };
     expect(lookState(w, SHOP, key)).toBe('rank');

@@ -62,7 +62,7 @@ describe('ランクマッチの季節と勲章（ADR-221）', () => {
     expect(closeSeason(x.wallet, s, 3, st).wallet.rankMedals).toHaveLength(1);
     expect(sanitizeWallet(x.wallet, SHOP, []).rankMedals).toEqual(x.wallet.rankMedals);
   });
-  it('順位の限定の見た目（ADR-277）は、その順位以内で季節を終えたときに 1 回だけもらう', () => {
+  it('順位の限定の見た目（ADR-281）は、その順位以内で季節を終えたときに 1 回だけもらう', () => {
     const w = startWallet(SHOP, []);
     const s = { id: 1, games: 12, peak: 1200 };
     const limited = Object.entries(SHOP.looks!).filter(([, v]) => v.rank !== undefined);
