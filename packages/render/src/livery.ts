@@ -167,35 +167,6 @@ export const PATTERNS: Record<string, PatternDraw> = {
       }
     if (m > 0) for (const [x, , r] of spots) c.fillRect(x * w - r * h, -m, r * h * 2, m * 0.6);
   },
-  // ダイヤ（限定の品、ADR-283。予想の称号）: 斜めに並ぶひし形と、それを通る細い斜めの線（アーガイル）
-  argyle: (c, w, h, c2, m) => {
-    c.fillStyle = c2;
-    const q = h / 3,
-      hw = q * 0.5;
-    for (let i = Math.floor(-m / q) - 1; i * q < w + m + q; i++)
-      for (let j = Math.floor(-m / q) - 1; j * q < h + m + q; j++) {
-        if ((i + j) & 1) continue;
-        const x = i * q + q / 2,
-          y = j * q + q / 2;
-        c.beginPath();
-        c.moveTo(x, y - hw);
-        c.lineTo(x + hw, y);
-        c.lineTo(x, y + hw);
-        c.lineTo(x - hw, y);
-        c.closePath();
-        c.fill();
-      }
-    c.strokeStyle = c2;
-    c.lineWidth = h * 0.012;
-    c.beginPath();
-    for (let i = Math.floor(-(m + h) / q) - 2; i * q < w + m + h + q; i++) {
-      c.moveTo(i * q - m - q, -m - q);
-      c.lineTo(i * q + h + m + q, h + m + q);
-      c.moveTo(i * q + h + m + q, -m - q);
-      c.lineTo(i * q - m - q, h + m + q);
-    }
-    c.stroke();
-  },
   // きらきら（予想ポイントの品、ADR-222）: 四つ角の光の粒を散らす
   sparkle: (c, w, h, c2, m) => {
     c.fillStyle = c2;
@@ -416,47 +387,6 @@ export const EMBLEMS: Record<string, EmblemPath> = {
     }
   },
   ...RANK_EMBLEMS,
-  // 月桂樹（限定の品、ADR-283。ランクマッチの季節の 1 位）: 下で結んで上が開いた左右の枝に、葉が 6 枚ずつ
-  laurel: (c) => {
-    c.beginPath();
-    for (const s of [-1, 1])
-      for (let k = 0; k < 6; k++) {
-        const a = Math.PI * (0.4 - k * 0.145),
-          x = s * Math.cos(a) * 0.74,
-          y = Math.sin(a) * 0.74 + 0.05,
-          r = 0.29 - k * 0.018,
-          rot = s * (a + Math.PI / 2) + 0.35 * s;
-        c.moveTo(x + Math.cos(rot) * r, y + Math.sin(rot) * r);
-        c.ellipse(x, y, r, r * 0.46, rot, 0, Math.PI * 2);
-      }
-    c.moveTo(0.16, 0.86);
-    c.arc(0, 0.86, 0.16, 0, Math.PI * 2);
-  },
-  // 勲章（限定の品、ADR-283。ランクマッチの季節の 3 位以内）: 2 本のリボンに吊った丸いメダル
-  medal: (c, solid) => {
-    poly(c, [
-      [-0.62, -1],
-      [-0.2, -1],
-      [0.12, -0.2],
-      [-0.3, -0.2],
-    ]);
-    c.moveTo(0.62, -1);
-    c.lineTo(0.2, -1);
-    c.lineTo(-0.12, -0.2);
-    c.lineTo(0.3, -0.2);
-    c.closePath();
-    c.moveTo(0.62, 0.3);
-    c.arc(0, 0.3, 0.62, 0, Math.PI * 2);
-    if (solid) return;
-    // メダルの中の星を抜く
-    c.moveTo(0, 0.3 - 0.36);
-    for (let k = 10; k >= 0; k--) {
-      const a = (k / 10) * Math.PI * 2 - Math.PI / 2,
-        r = k % 2 ? 0.16 : 0.36;
-      c.lineTo(Math.cos(a) * r, 0.3 + Math.sin(a) * r);
-    }
-    c.closePath();
-  },
   // 頭文字: 丸い地に名前の1文字（文字は drawEmblem が入れる）
   initial: (c) => {
     c.beginPath();

@@ -37,9 +37,11 @@ import type { BurnRule, BurnSpec } from './burn';
 import type { KaiPartFields } from './kai';
 import type { OneoffPartFields } from './oneoff';
 import type { PredictRule } from './predict';
+import type { LookItem, Paint } from './looks';
 import type { RankSeasonRule } from './rank-season';
 export type { RankSeasonRule } from './rank-season';
 export type { PredictRule, PredictTitle } from './predict';
+export type { LookItem, Paint } from './looks';
 export type { KaiPartFields } from './kai';
 export type { OneoffPartFields } from './oneoff';
 export type { BurnRule, BurnSpec } from './burn';
@@ -244,27 +246,6 @@ export interface Chip {
 
 export type ChipSet = Record<Role, Chip[]>;
 
-export interface Paint {
-  c1: string;
-  c2: string;
-  pat: string;
-  em: string;
-}
-
-/** 見た目の品の手に入れ方（ADR-223・281・283） */
-export interface LookItem {
-  price?: number;
-  points?: number;
-  /** 限定の品: ランクマッチの季節をこの順位以内で終えるともらえる（ADR-281） */
-  rank?: number;
-  /** 限定の品: このリーグ（番号）を勝ち抜くともらえる（ADR-283） */
-  reward?: number;
-  /** 限定の品: 週の予想でこの称号か、それより上の称号を取ると使える（ADR-283） */
-  title?: string;
-  /** 色の品だけ: 塗りの色（Paint.c1 と同じ書き方）。描き方は render の METAL_PAINTS */
-  color?: string;
-}
-
 /** マシンの構成 */
 export interface Build {
   name: string;
@@ -348,11 +329,7 @@ export interface Shop {
   predict?: PredictRule;
   /** ランクマッチの季節と勲章（ADR-221） */
   rankSeason?: RankSeasonRule;
-  /**
-   * 見た目の品（ADR-222・223・281・283）。「pat.なみ」「em.肉球」「col.gold」の形の名前と、手に入れ方。
-   * コインの値段 price か予想ポイント points で買う品と、買えない限定の品（rank: ランクの季節の順位、
-   * reward: 勝ち抜いたリーグの番号、title: 予想の称号）がある。ここにない模様・エンブレム・色は最初から使える
-   */
+  /** 見た目の品（ADR-222・223・281・283）。名前は「pat.なみ」「em.肉球」「col.gold」の形。ここにない物は最初から使える */
   looks?: Record<string, LookItem>;
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
