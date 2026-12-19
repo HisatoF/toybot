@@ -132,6 +132,13 @@ export interface Machine {
   readsSeen?: number;
   /** 踏み込みが終わった時刻（その直後の一撃も読める攻撃に数える。rules.readThreat、ADR-172） */
   lungeEnd?: number;
+  /** いっきうちランス（ADR-281）: 踏み込みを始めた所。助走の長さを数える */
+  runX?: number;
+  runY?: number;
+  /** ほうきぼしロケット（ADR-282）: 噴射の残り秒数、最後に火を置いた所、もう 1 つ目の火を置いたか */
+  jetT?: number;
+  jetX?: number;
+  jetY?: number;
   /** 試作の sim が参照しているが、どこでも設定されない（常に未定義） */
   dead?: boolean;
   /** 場外に落ちた（その試合は負け） */
@@ -217,6 +224,9 @@ export interface Shot extends Placed {
   burn?: BurnSpec;
   /** 回避の無敵の間も当たる霧（もくもくスプレー、ADR-218） */
   mist?: boolean;
+  /** ふたごニードル（ADR-282）: 置き物に止められず、当たった相手も突き抜ける針。hitOn = もう当たった相手の番号 */
+  thread?: boolean;
+  hitOn?: number[];
   /** にらみ札（ADR-222）: 当てた相手の次の溜めがのびる秒数 */
   glare?: number;
 }
@@ -226,7 +236,7 @@ export interface Fire extends Placed {
   life: number;
   rad: number;
   dmg: number;
-  via: 'main' | 'sub' | 'device';
+  via: 'main' | 'sub' | 'device' | 'legs';
 }
 
 export interface Mine extends Placed {

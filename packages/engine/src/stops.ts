@@ -11,9 +11,12 @@ export function stopShot(m: Machine, why: StopShot): void {
   s[why] = (s[why] ?? 0) + 1;
 }
 
-/** 飛んだ弾 1 つの行方を数える（はね返された弾は、はね返した側の物なので数えない。回避でかわされた弾が届かずに消えたら「回避」） */
+/**
+ * 飛んだ弾 1 つの行方を数える（はね返された弾は、はね返した側の物なので数えない。回避でかわされた弾が届かずに消えたら「回避」）。
+ * 突き抜ける針（ADR-282）は、最初に当たった時に「当たり」と数え、そのあとの行方は数えない
+ */
 export function stopBullet(m: Machine, p: Shot, why: StopShot): void {
-  if (p.kind === 'reflect') return;
+  if (p.kind === 'reflect' || p.hitOn?.length) return;
   stopShot(m, why === 'range' && p.dodged ? 'dodge' : why);
 }
 

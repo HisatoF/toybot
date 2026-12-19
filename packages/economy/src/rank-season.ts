@@ -5,6 +5,7 @@
  * 時刻は引数で受け取る（ここでは時計を読まない）。
  */
 import type { RankSeasonRule, Shop } from '@toybot/types';
+import { seasonLooks } from './looks';
 import { titleOf } from './predict-week';
 import type { Wallet } from './wallet';
 
@@ -76,6 +77,7 @@ export function seasonPlaces(
 
 /**
  * 終わった季節の勲章と飾り（seasonPlaces で決めた standing）を財布に入れる。now の季節より前の成績だけを締める（同じ季節に 2 度は入れない）。
+ * shop を渡すと、その順位でもらえる見た目の限定品（shop.looks の rank、ADR-281）も持ち物に足す（looks で返す）。
  * stat は締めたら undefined を返す（次の試合から新しい季節を数える）
  */
 export function closeSeason(
@@ -83,11 +85,14 @@ export function closeSeason(
   stat: SeasonStat | undefined,
   now: number,
   standing?: SeasonStanding,
-): { wallet: Wallet; stat: SeasonStat | undefined; medal?: SeasonMedal } {
+  shop?: Shop,
+): { wallet: Wallet; stat: SeasonStat | undefined; medal?: SeasonMedal; looks?: string[] } {
   if (!stat || stat.id >= now) return { wallet: w, stat };
   const medal = standing?.medal;
   const ribbon = standing?.ribbon;
-  if ((!medal && !ribbon) || w.rankMedals?.some((m) => m.season === stat.id)) return { wallet: w, stat: undefined };
+  const looks = standing && shop ? seasonLooks(w, shop, standing.place) : [];
+  if ((!medal && !ribbon && !looks.length) || w.rankMedals?.some((m) => m.season === stat.id))
+    return { wallet: w, stat: undefined };
   const entry = {
     season: stat.id,
     peak: stat.peak,
@@ -96,8 +101,13 @@ export function closeSeason(
     ...(ribbon ? { ribbon } : {}),
   };
   return {
-    wallet: { ...w, rankMedals: [...(w.rankMedals ?? []), entry] },
+    wallet: {
+      ...w,
+      ...(looks.length ? { owned: [...w.owned, ...looks] } : {}),
+      ...(medal || ribbon ? { rankMedals: [...(w.rankMedals ?? []), entry] } : {}),
+    },
     stat: undefined,
     ...(medal ? { medal } : {}),
+    ...(looks.length ? { looks } : {}),
   };
 }

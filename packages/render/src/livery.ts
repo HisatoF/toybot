@@ -11,6 +11,7 @@
  * - 黄（溜めの色）は塗りに使えないので、ここでも使わない
  */
 import * as THREE from 'three';
+import { RANK_EMBLEMS, RANK_PATTERNS } from './livery-rank';
 import { INK } from './look';
 import { paint } from './tex';
 import { TextureCache } from './texture-cache';
@@ -184,6 +185,7 @@ export const PATTERNS: Record<string, PatternDraw> = {
       for (let j = Math.floor(-m / step) - 1; j * step < h + m + step; j++)
         star(i * step + (j & 1 ? step / 2 : 0), j * step + step / 2, h * ((i + j) % 3 === 0 ? 0.13 : 0.08));
   },
+  ...RANK_PATTERNS,
 };
 
 /** 模様を描く（地の色から）。m は折り返しの幅（上の説明）。ガレージの選ぶ札でも使う（m は 0） */
@@ -384,6 +386,7 @@ export const EMBLEMS: Record<string, EmblemPath> = {
       c.arc(x, y, 0.46, 0, Math.PI * 2);
     }
   },
+  ...RANK_EMBLEMS,
   // 頭文字: 丸い地に名前の1文字（文字は drawEmblem が入れる）
   initial: (c) => {
     c.beginPath();

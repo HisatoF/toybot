@@ -35,11 +35,13 @@ export type { PaceRule } from './pace';
 export type { DriveRule } from './drive';
 import type { BurnRule, BurnSpec } from './burn';
 import type { KaiPartFields } from './kai';
+import type { OneoffPartFields } from './oneoff';
 import type { PredictRule } from './predict';
 import type { RankSeasonRule } from './rank-season';
 export type { RankSeasonRule } from './rank-season';
 export type { PredictRule, PredictTitle } from './predict';
 export type { KaiPartFields } from './kai';
+export type { OneoffPartFields } from './oneoff';
 export type { BurnRule, BurnSpec } from './burn';
 import type { BombletSpec } from './bomblets';
 export type { BombletSpec } from './bomblets';
@@ -114,13 +116,15 @@ export interface ShotSpec {
   home?: number;
   acc?: number;
   cluster?: ClusterSpec;
+  /** 砲口が 2 つの武器（ADR-282）: 2 本を砲の線の左右へ「車体の半径 × pair」ずつ離して平行に撃つ。見た目の砲口（muzzle.z）と同じ割合 */
+  pair?: number;
 }
 
 /**
  * パーツ1つ。差し込み口ごとに使う項目が違うので、項目はほぼすべて任意。
  * 共通: name / w（重量）/ o（出力）/ fit（相性の良い大きさ）/ bonus（相性ボーナスで上書きする値）
  */
-export interface Part extends KaiPartFields {
+export interface Part extends KaiPartFields, OneoffPartFields {
   name: string;
   w: number;
   o: number;
@@ -330,8 +334,8 @@ export interface Shop {
   predict?: PredictRule;
   /** ランクマッチの季節と勲章（ADR-221） */
   rankSeason?: RankSeasonRule;
-  /** 見た目の品（ADR-222・223）。「pat.なみ」「em.肉球」の形の名前と、コインの値段 price か予想ポイント points。ここにない模様・エンブレムは最初から使える */
-  looks?: Record<string, { price?: number; points?: number }>;
+  /** 見た目の品（ADR-222・223）。名前は「pat.なみ」「em.肉球」の形。コインの値段 price か予想ポイント points。rank は買えない限定品で、ランクの季節をその順位以内で終えた人に渡す（ADR-281）。ここにない模様・エンブレムは最初から使える */
+  looks?: Record<string, { price?: number; points?: number; rank?: number }>;
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
   craft?: CraftRule;

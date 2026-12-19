@@ -48,8 +48,8 @@
 | 車体の大きさ   | `frames`                | `vehicle.ts` の `BODY`             | 長さ・幅・高さ・床からの高さ              |
 | 主武器         | `parts.main`            | `vehicle-arms.ts` の `MAIN_LOOKS`  | 形（`build`）と砲口（`muzzle`）を並べて。近接は振った瞬間の演出の形（`strike`、`fx-melee.ts`）と、当たりの届く長さ（`reach`、届く距離 ÷ 車体の半径。`app/src/looks.test.ts` がデータと突き合わせる。ADR-240）も書く。ふだんは短く、振る瞬間だけ `reach` まで伸びる武器は、動きの型（`move`）も書く（下の「近接の主武器を足す」） |
 | サブ武器・装置 | `parts.sub`・`parts.device` | `vehicle-packs.ts` の `PACK_LOOKS` | 形の一言（`shape`）と組み立て（`build`） |
-| 足回り         | `parts.legs`            | `vehicle-legs.ts` の `LEG_LOOKS`   | 土台（車輪・履帯・ホバー）と飾り（`trim`: 噴射口・尾びれ・瞬間移動の輪・左右のロケット） |
-| 防御           | `parts.defense`         | `vehicle-arms.ts` の `DEFENSE_LOOKS` | 仲間（なし・構える板・追加装甲・厚い鉄板） |
+| 足回り         | `parts.legs`            | `vehicle-legs.ts` の `LEG_LOOKS`   | 土台（車輪・履帯・ホバー）と飾り（`trim`: 噴射口・尾びれ・瞬間移動の輪・左右のロケット）。車体ごと専用の形にする足回りは `hull`（下の「専用の形の車体を足す」） |
+| 防御           | `parts.defense`         | `vehicle-arms.ts` の `DEFENSE_LOOKS` | 仲間（なし・構える板・追加装甲・厚い鉄板・紋章の盾） |
 | 塗りの模様     | `Build.paint.pat`       | `livery.ts` の `PATTERNS`          | 展開図への描き方                          |
 | エンブレム     | `Build.paint.em`        | `livery.ts` の `EMBLEMS`           | 印の形（大きさ 1 の道）                   |
 | 場の意匠       | ステージの鍵と `rails`・`fall` | `mat-print.ts` の `THEMES`・`mat-scenes.ts` | 床の色と絵。外柵は `arena-edge.ts`、卓上小物は `room.ts` と `room-craft.ts`。落ちる辺には柵を置かない |
@@ -145,6 +145,25 @@
   構える板は、畳んでいる間も面を外へ向ける（盾は丸い円盤、はねかえし板は明るい鏡。裏の暗い面を見せない）
 - 車体の大きさ: `BODY` に寸法、`hullOf` に形、`details.ts` に大きさごとの飾り。エンブレムを貼る面も決める
 
+### 専用の形の車体を足す（限定モデル。ADR-281）
+
+箱の車体（`BODY`・`hullOf`）ではなく、車体まるごと専用の形にする。足回りが車体ごとにしか付かない物（単品で売らない）に限る。
+
+1. `vehicle-legs.ts` の `LEG_LOOKS` の行に `hull: '<名前>'` を書く（例: `gallop: { base: 'wheels', hull: 'knight' }`）
+2. 形は `vehicle-<名前>.ts` に 1 ファイルで書き、`vehicle.ts` の `HULLS` に 1 行足す。`vehicle.ts` からは読み込まない
+   （依存が輪になる。部品は `look.ts`・`vehicle-enamel.ts`・`vehicle-legs.ts`・`vehicle-packs.ts`・`vehicle-trim.ts` から使う）
+3. 返す物は箱の車体と同じ（`VehicleRig` から `root`・`body`・`ring`・`R` を除いた物）。対戦と展示台が動かすのは
+   砲塔（`turret`）・砲身（`barrel`）・車輪（`wheels`）・ぜんまいの鍵（`key`）・背負い物（`subPack`）・盾（`guardPart` と `guardSpots`）
+4. 塗りの模様は `printLivery`、エンブレムは `emblem` で、箱の車体と同じ品がそのまま付くようにする（限定モデルでも塗りは選べる）
+5. 背負い物の載る所（サブ武器と装置の 2 か所）を決め、いちばん大きい背負い物でも砲塔と重ならないかを `/looks.html` で見る
+6. 盾を持つなら、畳んだ所と構えた所を `guardSpots` に 2 つ書く（`poseGuard` が置く）。踏み込みの間だけ構える盾は `guardOnLunge`
+
+- ナイト号（`vehicle-knight.ts`）: チェスのナイトの胸像が砲塔。胸像ごと狙いへ回り、槍は胸像の横に抱える
+- 紋章の盾（`vehicle-lance.ts` の `crestShield`）は、付けているエンブレムを紋章として面に貼る
+- レーサー号（`vehicle-racer.ts`）: 葉巻の形のロケットカー。細い胴にむき出しの 4 輪、後ろに V 字の尾びれと大きな噴射口。
+  操縦席のドライバー（ヘルメットとゴーグル、なびくマフラー）が砲塔で、主武器はその下から前へ出る。背負い物は左右の張り出しに載る
+- 噴射の炎を出す足回りは、噴射口の位置を `jets` に返す（炎の演出 `fx-machines.ts` の `boosterFx` がそこから出す）
+
 ### 机の時間帯を足す
 
 - `arena.ts` の `MOODS` に1行足す（昼下がり・夕方・夜のあかり・決勝の舞台の次）。変えるのは明かりと背景だけで、形と演出は同じ
@@ -153,7 +172,7 @@
 
 ### 塗りの模様を足す
 
-1. `livery.ts` の `PATTERNS` に描き方を1つ足す。`(c, w, h, c2, m)` で、地の色は塗ってある
+1. `livery.ts` の `PATTERNS` に描き方を1つ足す（順位の限定の物は `livery-rank.ts`）。`(c, w, h, c2, m)` で、地の色は塗ってある
    - 上の面は x: 0〜w（左が後ろ・右が前）、y: 0〜h（左右）。長さの単位は h（どの車体でも丸が丸になる）
    - まわり m の幅は折り返して前後・左右の面になる。柄を面の向こうへ続けたいときは、そこまで描く
    - 使える色は地の色と2色目（と、2色目を生成りへ寄せた `tint`）だけ
@@ -162,7 +181,7 @@
 
 ### エンブレムを足す
 
-1. `livery.ts` の `EMBLEMS` に印の形を1つ足す。中心が原点、半径 1 の道（穴がある形は `solid` のとき穴を抜かない）
+1. `livery.ts` の `EMBLEMS` に印の形を1つ足す（順位の限定の物は `livery-rank.ts`）。中心が原点、半径 1 の道（穴がある形は `solid` のとき穴を抜かない）
 2. `app/src/i18n.ts` の `EMBLEMS` に名前を足す
 3. `/looks.html` の「エンブレム」で、濃い印・明るい印・中間の印のどれでも読めるかを見る（台紙の色は自動で切り替わる）
 

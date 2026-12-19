@@ -83,8 +83,9 @@ export function updateShots(ctx: World): void {
       return false;
     }
     // チャフ：雲の中では敵味方どちらの弾も消える
+    // ふたごニードル（ADR-282）の針は、弾を止める置き物（チャフ・磁石ブイ・おとり人形）に止められず、吸い寄せられない
     for (const cf of ctx.chaffs)
-      if (Math.hypot(p.x - cf.x, p.y - cf.y) < cf.rad) {
+      if (!p.thread && Math.hypot(p.x - cf.x, p.y - cf.y) < cf.rad) {
         // 消えた弾は全部見せる。従来の打ち消し音の頻度と、記録なしの再計算の乱数列を保つ。
         const audible = r() < 0.3;
         if (rec) {
@@ -98,7 +99,7 @@ export function updateShots(ctx: World): void {
       }
     // 磁石ブイ：近くを通る相手の弾を吸い寄せ、ぶつかったら止める
     for (const g of ctx.magnets) {
-      if (sameTeam(g.o, p.o) || p.shape === 'hook') continue;
+      if (sameTeam(g.o, p.o) || p.shape === 'hook' || p.thread) continue;
       const gx = g.x - p.x,
         gy = g.y - p.y,
         gd = Math.hypot(gx, gy);
@@ -123,7 +124,7 @@ export function updateShots(ctx: World): void {
     }
     // おとり人形：相手の弾がぶつかると止まる
     for (const dc of ctx.decoys)
-      if (!sameTeam(dc.o, p.o) && Math.hypot(p.x - dc.x, p.y - dc.y) < 12 + p.size) {
+      if (!p.thread && !sameTeam(dc.o, p.o) && Math.hypot(p.x - dc.x, p.y - dc.y) < 12 + p.size) {
         if (rec)
           E.push({ f: ctx.fi, from: dc.o, hit: true, boom: true, kind: 'decoy', tx: dc.x, ty: dc.y, rad: 8, dmg: 0 });
         stopBullet(M[p.o], p, 'prop');
@@ -219,7 +220,7 @@ export function updateShots(ctx: World): void {
         slipped = false;
       const through = piercesDodge(ctx, p);
       for (const m of ctx.foes[p.o]) {
-        if (ctx.team && m.hp <= 0) continue;
+        if ((ctx.team && m.hp <= 0) || p.hitOn?.includes(m.i)) continue;
         if (!(
           (!(m.airT > 0) || p.aa) &&
           !beyond(m.x - p.x, m.y - p.y, m.s.r + p.size) &&
@@ -240,6 +241,8 @@ export function updateShots(ctx: World): void {
       if (hit) {
         const tg = hit;
         stopBullet(M[p.o], p, 'hit');
+        // 突き抜ける針は、当たっても止まらない。同じ相手に当たるのは 1 回
+        if (p.thread) (p.hitOn ??= []).push(tg.i);
         if (p.splash) blast(ctx, p, p.x, p.y);
         else {
           hurt(
@@ -272,6 +275,7 @@ export function updateShots(ctx: World): void {
             tg.slowT = Math.max(tg.slowT, 0.8);
           }
         }
+        if (p.thread) continue;
         return false;
       }
       if (slipped) continue;

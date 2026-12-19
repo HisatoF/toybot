@@ -11,6 +11,8 @@ import { EMBLEM_KEYS, PATTERN_KEYS, emblemName, patternName, t, type UiKey } fro
 import { NAME_MAX, nameFor } from './machines';
 import type { LookAccess } from './reward-access';
 import { h } from './dom';
+import { pennant } from './rank-pennant';
+import { LOCK_SVG } from './unlock-tag';
 
 /** 買う前の 1 回目に押した見た目の品（もう一度押すと買う） */
 let armed: string | null = null;
@@ -71,7 +73,7 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
     for (const k of keys) {
       const key = `${k2}.${k}`;
       const st = looks?.state(key) ?? 'free';
-      const lock = st === 'coins' || st === 'points';
+      const lock = st === 'coins' || st === 'points' || st === 'rank';
       const btn = h(
         'button',
         `ptile pt-${k2}` + (cur === k ? ' on' : '') + (lock ? ' locked' : '') + (armed === key ? ' armed' : ''),
@@ -84,7 +86,17 @@ export function paintPanel(b: Build, set: (patch: Partial<Build>) => void, looks
       if (c) draw(c, k);
       btn.append(cv, h('span', '', name(k)));
       btn.onclick = () => set({ paint: { ...p, [k2]: k } });
-      if (lock && looks) {
+      if (st === 'rank' && looks) {
+        // 順位の限定品（ADR-281）: 買えない。錠前と順位の旗（季節のカードと同じ絵）だけ出す
+        const tag = h('span', 'lprice');
+        const ic = h('i', 'lockic');
+        ic.innerHTML = LOCK_SVG;
+        tag.append(ic, pennant(`top${looks.price(key)}`, 18));
+        btn.append(tag);
+        btn.classList.add('rank');
+        btn.disabled = true;
+        btn.title = t('lookRankHow').replace('{0}', String(looks.price(key)));
+      } else if (lock && looks) {
         // 値段の札（コインは丸、予想ポイントは桃色のひし形）。1 回目で「買う」に変わり、2 回目で買って付ける
         const price = looks.price(key);
         const have = st === 'coins' ? looks.money() : looks.points();

@@ -51,6 +51,7 @@ export const STARS = {
   rsPeak: { ja: '最高レート', en: 'Best rating' },
   rsGames: { ja: '試合', en: 'Games' },
   rsGot: { ja: 'もらった物', en: 'Trophies' },
+  rsLimited: { ja: '限定の見た目', en: 'Limited looks' },
   rsPlaceUnit: { ja: '位', en: '' },
   rsUnranked: { ja: '順位なし', en: 'Unranked' },
   rsNeedGames: { ja: 'あと {0} 試合で順位に載る', en: '{0} more games to get ranked' },
@@ -58,13 +59,17 @@ export const STARS = {
   rsPlace: { ja: '季節の順位', en: 'Season place' },
   rsPlaceN: { ja: '{0}位', en: '#{0}' },
   rsTopN: { ja: 'トップ{0}', en: 'Top {0}' },
-  pwShop: { ja: '予想ポイントで交換（予想専用パーツ）', en: 'Trade points (prediction-only parts)' },
+  pwShop: { ja: '予想ポイントで交換（予想専用の品）', en: 'Trade points (prediction-only items)' },
   pwNeed: { ja: 'あと', en: 'Vote' },
   pwNeed2: { ja: ' 票でランキングに載る', en: ' more times to get ranked' },
   // 見た目の品（ADR-222・223）
   lookBuy: { ja: '買う', en: 'Buy' },
   lookTrade: { ja: '交換', en: 'Trade' },
   lookShort: { ja: 'あと ', en: 'Need ' },
+  lookRankHow: {
+    ja: 'ランクマッチの季節を {0} 位以内で終えるともらえる',
+    en: 'Finish a ranked season in the top {0} to earn this',
+  },
   // かけらと固定シールの交換（ADR-219）
   lockTrade: { ja: '交換', en: 'Trade' },
   lockTradeHint: { ja: 'かけらを固定シール 1 枚と交換する', en: 'Trade shards for 1 lock seal' },

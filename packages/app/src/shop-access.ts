@@ -44,7 +44,7 @@ export interface ShopAccess {
 /** 見た目の品（ADR-222・223）への窓口。ガレージの塗りのタブが使う（reward-access.ts が作る） */
 export interface LookAccess {
   state(key: string): LookState;
-  /** 値段（コインか予想ポイント） */
+  /** 値段（コインか予想ポイント）。順位の限定品は、もらえる順位 */
   price(key: string): number;
   money(): number;
   points(): number;

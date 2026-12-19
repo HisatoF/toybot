@@ -7,7 +7,7 @@ import { GAME_DATA, SHOP } from '@toybot/data';
 import { pointItems } from '@toybot/economy';
 import type { Slot } from '@toybot/types';
 import { itemName, t, titleName } from './i18n';
-import { partIcon, partKind } from './part-icons';
+import { chassisKind, partIcon, partKind } from './part-icons';
 import type { PredictLine, PredictWeekView } from './online/predict-api';
 import { h } from './dom';
 
@@ -62,7 +62,7 @@ function days(ms: number): string {
 }
 
 /**
- * 予想ポイントで交換する予想専用の癖パーツの棚（ADR-222）。絵・名前・ポイントの値段・交換のボタン。
+ * 予想ポイントで交換する品の棚（予想専用の癖パーツ ADR-222、ワンオフ機体の車体とそろいの武器 ADR-281）。絵・名前・ポイントの値段・交換のボタン。
  * 足りないときは「あと N」で押せない。持っている物は ✓
  */
 export function pointShelf(points: number, owned: readonly string[], trade: (key: string) => void): HTMLElement {
@@ -70,16 +70,18 @@ export function pointShelf(points: number, owned: readonly string[], trade: (key
   box.append(h('h3', 'predh', t('pwShop')));
   const row = h('div', 'pwitems');
   for (const key of pointItems(SHOP)) {
-    const [slot, k] = key.split('.') as [Slot, string];
-    const part = GAME_DATA.parts[slot]?.[k];
-    if (!part) continue;
+    const [slot, k] = key.split('.') as [Slot | 'chassis', string];
+    const chassis = slot === 'chassis' ? GAME_DATA.chassis[k] : undefined,
+      part = slot === 'chassis' ? undefined : GAME_DATA.parts[slot]?.[k];
+    const mark = chassis ? chassisKind(chassis, GAME_DATA.parts) : part && partKind(slot, part);
+    if (!mark) continue;
     const cost = SHOP.items[key]!.points!;
     const has = owned.includes(key);
     const it = h('div', `pwitem${has ? ' own' : ''}`);
     const ic = h('span', 'pwic');
-    ic.innerHTML = partIcon(partKind(slot, part), 28);
+    ic.innerHTML = partIcon(mark, 28);
     it.append(ic, h('b', 'pwiname', itemName(key)));
-    it.title = part.d ?? '';
+    it.title = (chassis ?? part)?.d ?? '';
     const price = h('span', 'pwpts');
     price.append(h('i', 'pt'), document.createTextNode(String(cost)));
     it.append(price);

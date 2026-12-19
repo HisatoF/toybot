@@ -1,4 +1,5 @@
 // フェーズ3：武器を撃つ
+import { jetting } from './comet';
 import { techOn } from './tech-dmg';
 import { canFireSub } from './chips';
 import { hurt, launchUp, spawn } from './combat';
@@ -10,6 +11,8 @@ import { qmul } from './quirks';
 import { stopIdle, stopShot } from './stops';
 import { foe } from './team';
 import { takeGlare } from './kai';
+import { couchAim, couched, joustMiss, joustMul, lanceParried, tilting } from './joust';
+import { dodgeAngle } from './drive';
 import type { Machine } from './state';
 import type { World } from './world';
 
@@ -43,12 +46,15 @@ export function fireWeapons(ctx: World): void {
       me.aimY = tgM.y;
     }
     if (me.windT > 0 && (me.windAct === 'fire' || me.windAct === 'missile')) turnFace(ctx, me, me.aimX, me.aimY);
-    else turnFace(ctx, me, tgM.x, tgM.y);
+    // いっきうちランス（ADR-281）: 踏み込みの溜めの間に、槍をすれ違う側へ構える。突っ込み始めたら、槍の向きは変えない
+    else if (couched(me) && me.face !== undefined) {
+      if (!tilting(me)) me.face = dodgeAngle(me.face, couchAim(ctx, me, en), dt, me.dir);
+    } else turnFace(ctx, me, tgM.x, tgM.y);
     // 背負い物の回転台は、サブ武器の狙いへ回る（ADR-229）。溜めている間は溜め始めの狙いへ
     if (me.windT > 0 && me.windAct === 'missile') turnSub(ctx, me, me.aimX, me.aimY);
     else turnSub(ctx, me, tgS.x, tgS.y);
     // 防御・集中後の休止・打ち上げ中は、溜め終わりの一発も中断する。連射の残弾は保持する。
-    if (me.guard || me.dodgeT > 0 || me.focusRec > 0 || me.launched) {
+    if (me.guard || me.dodgeT > 0 || jetting(me) || me.focusRec > 0 || me.launched) {
       me.pendingShot = null;
       continue;
     }
@@ -75,7 +81,11 @@ export function fireWeapons(ctx: World): void {
       } else if (r() < 0.95) {
         const dg = en.dodgeT > 0;
         stopShot(me, dg ? 'dodge' : 'hit');
-        hurt(ctx, me, en, w.dmg * (0.9 + r() * 0.2), 'main', w.kb);
+        // いっきうちランス（ADR-281）: 助走が長いほど、傷と押しが大きい。構えた盾にはじかれると助走は無駄になる。
+        // よけられるか、はじかれると（読まれると）、次の踏み込みまでが長くなる
+        const run = w.joust ? joustMul(me, lanceParried(ctx, me, en)) : 1;
+        if (dg) joustMiss(me);
+        hurt(ctx, me, en, w.dmg * run * (0.9 + r() * 0.2), 'main', w.kb && w.kb * run);
         if (w.launch && !dg) launchUp(ctx, me, en, w.launch);
       } else {
         stopShot(me, 'aim');
@@ -151,6 +161,14 @@ export function fireWeapons(ctx: World): void {
         tele && dodgedNow,
       );
     };
+    // いっきうちランス（ADR-281）: 突っ込む間に槍先が届いたら、その場で 1 回だけ突く（踏み込みは終えず、そのまま走り抜ける）。
+    // 踏み込みは踏み込みの待ちで数えるので、主武器の待ちは問わない
+    if (tilting(me) && me.runX !== undefined && d <= reach && armTouches(ctx, me, en, w.range)) {
+      me.lungeEnd = ctx.t;
+      me.evAtk = ctx.t;
+      melee();
+      me.runX = undefined;
+    }
     // 連射の残弾も発射角を通る（ADR-211）。向きが合うまで残弾は保持する
     if (!busy && me.burstLeft > 0 && me.burstT <= 0 && aimed) {
       const [mx, my] = muzzle(ctx, me),
