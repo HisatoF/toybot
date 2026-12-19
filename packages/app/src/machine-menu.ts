@@ -22,6 +22,7 @@ import { portrait } from './menu-panels';
 import { focusEl } from './pad';
 import { partIcon, partKind } from './part-icons';
 import { h } from './dom';
+import { sizeTag } from './size-tag';
 import { functionIcon } from './function-icons';
 
 // main.ts は、組み替えの保存（keepMachine）もここから受け取る
@@ -130,7 +131,7 @@ export class MachineMenu {
       gear.append(ic);
     }
     const line = h('span', 'mline');
-    line.append(h('b', '', b.name), ...(on ? [h('span', 'mnow', t('machUsing'))] : []));
+    line.append(h('b', '', b.name), sizeTag(b.frame), ...(on ? [h('span', 'mnow', t('machUsing'))] : []));
     // 名前の下は、組めないときの注意だけ（車体の名前の注釈は付けない、ADR-202）
     text.append(line, ...(missing ? [h('small', 'warn', t('machMissing'))] : []));
     pick.append(portrait(b, 0, 'mpic', 160), text, gear);

@@ -161,7 +161,7 @@ export const PART_DESC_EN: Record<string, string> = {
   drill: 'Melee. Lands many small hits in quick succession, building your combo.',
   bow: 'Aims for 0.45s, then fires a fast arrow that bounces once off walls and cover.',
   curve: 'Shots curve sideways toward the foe, reaching around cover.',
-  peagun: '10-round burst of tiny, very fast pellets. Full damage vs unarmored (S) foes, half vs armored ones.',
+  peagun: '10-round burst of tiny, very fast pellets. Full damage vs unarmored (Small) foes, half vs armored ones.',
   pile: 'Melee. Winds up 0.55s, lunges, and drives in a stake for 70 damage. Guard and reflector cannot block it. Miss, and it cannot fire for 3s.',
   mortar:
     'Lobs 3 shells in an arc that land around the target from 0.9s later (spread radius 55, blast radius 38). Clears cover. Landing spots show on the floor — keep moving to dodge.',
@@ -221,7 +221,7 @@ export const PART_DESC_EN: Record<string, string> = {
     'Fires a heavy ball (range 250). The lower your HP share versus the foe, the harder it hits (1.8x at a 40% gap). While you lead on HP it drops to 0.6x.',
   glare:
     'Throws a card (range 300). The foe’s next wind-up (aimed shot, lunge, jump or deploy) takes 0.7s longer, making it easy to read. The card itself deals almost no damage (1). 5s reload.',
-  mud: 'Throws a mud pad at the foe’s feet. For 6s, everyone inside radius 95 — you too — is slowed and cannot dodge. Smaller machines sink deeper (speed S x0.2, M x0.5, L x0.65) and stay slowed for 0.8s after leaving. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
+  mud: 'Throws a mud pad at the foe’s feet. For 6s, everyone inside radius 95 — you too — is slowed and cannot dodge. Smaller machines sink deeper (speed: Small x0.2, Medium x0.5, Large x0.65) and stay slowed for 0.8s after leaving. Airborne and hover machines don’t sink. Needs the Deploy tactic chip to be placed.',
 };
 
 /** 車体の英語説明（chassis.json の d に対応） */

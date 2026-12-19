@@ -2,17 +2,20 @@
  * ヒント集の絵（ADR-170）。どれも見下ろしの小さな図で、文字より先に「何が起きるか」を見せる（ADR-102 の 1）。
  * - 大きさは 240 × 150 の箱にそろえ、マットの窓（暗い面）に描く。色は tokens の名前だけ（tips.css の class）
  * - 自分のマシンは陣営 A の色、相手は陣営 B の色。溜めは黄、読みは紫（試合の画面と同じ意味の色）
- * - 数字はデータから（tips.ts の値）。絵の中の文字は数字と S・M・L だけにして、言葉は本文に回す
+ * - 数字はデータから（tips.ts の値）。絵の中の文字は数字と大きさの名前（小型・中型・大型）だけにして、言葉は本文に回す
  */
 import { GAME_DATA } from '@toybot/data';
 import { MATCH_SEC } from '@toybot/engine';
 import type { FrameSize } from '@toybot/types';
+import { getLang, sizeName } from './i18n';
 import { statIconAt } from './stat-icons';
 import { FIELD, halfTurn, shrinkOf, type Fmt, type TipId } from './tips';
 
 const W = 240,
   H = 150;
 const SIZES: FrameSize[] = ['S', 'M', 'L'];
+/** 大きさの名前の字の段（英語の「Medium」は長いので一段小さく） */
+const sz = () => (getLang() === 'en' ? 'tt' : 'tt big');
 const R = () => GAME_DATA.rules;
 const F = () => GAME_DATA.frames;
 
@@ -82,12 +85,12 @@ const ART: Record<TipId, Art> = {
     const max = Math.max(...secs);
     return SIZES.map((s, i) => {
       const y = 32 + i * 42,
-        w = (secs[i] / max) * 96;
+        w = (secs[i] / max) * 84;
       return (
-        txt(18, y + 6, s, 'tt big') +
-        mach(48, y, -90, 7 + i * 3, 'a') +
-        `<rect class="tbar" x="72" y="${y - 7}" width="${w.toFixed(1)}" height="14" rx="4"/>` +
-        txt(78 + w, y + 5, f.sec(secs[i]), 'tt', 'start')
+        txt(6, y + 5, sizeName(s), 'tt', 'start') +
+        mach(78, y, -90, 7 + i * 3, 'a') +
+        `<rect class="tbar" x="98" y="${y - 7}" width="${w.toFixed(1)}" height="14" rx="4"/>` +
+        txt(104 + w, y + 5, f.sec(secs[i]), 'tt', 'start')
       );
     }).join('');
   },
@@ -130,9 +133,11 @@ const ART: Record<TipId, Art> = {
       const x = 44 + i * 76,
         a = F()[s].armor;
       const plates = a
-        ? Array.from({ length: a }, (_, k) => chipRect(x - 20, 82 + k * 11, 40, 8, 'tplateb')).join('')
-        : chipRect(x - 20, 82, 40, 8, 'tplate0');
-      return mach(x, 50, -90, 9 + i * 4, 'b') + plates + txt(x, 140, `${s} −${a}`, 'tt big');
+        ? Array.from({ length: a }, (_, k) => chipRect(x - 20, 74 + k * 11, 40, 8, 'tplateb')).join('')
+        : chipRect(x - 20, 74, 40, 8, 'tplate0');
+      return (
+        mach(x, 50, -90, 9 + i * 4, 'b') + plates + txt(x, 124, sizeName(s), 'tt') + txt(x, 146, `−${a}`, 'tt big')
+      );
     }).join(''),
   // 外の柵から内の柵へ。秒を横に
   shrink: (f) => {
@@ -274,7 +279,7 @@ const ART: Record<TipId, Art> = {
           `<rect class="tbaro" x="${x + 2}" y="${120 - ho}" width="16" height="${ho}" rx="3"/>` +
           txt(x - 10, 114 - hw, String(fr.wcap), 'tt small') +
           txt(x + 10, 114 - ho, String(fr.ocap), 'tt small') +
-          txt(x, 140, s, 'tt big')
+          txt(x, 140, sizeName(s), sz())
         );
       }).join('')
     );
@@ -290,7 +295,7 @@ const ART: Record<TipId, Art> = {
           x = 56 + i * 72;
         return (
           mach(x, 50, -90, fr.r, 'a') +
-          txt(x, 90, s, 'tt big') +
+          txt(x, 90, sizeName(s), sz()) +
           `<rect class="tbar" x="${x - 26}" y="100" width="${((fr.spd / maxSpd) * 56).toFixed(1)}" height="10" rx="3"/>` +
           `<rect class="tbar hpb" x="${x - 26}" y="124" width="${((fr.hp / maxHp) * 56).toFixed(1)}" height="10" rx="3"/>`
         );
@@ -300,13 +305,13 @@ const ART: Record<TipId, Art> = {
   // パーツ（砲）と、合う大きさの札
   fit: () =>
     `<g class="tpart"><rect x="18" y="62" width="56" height="22" rx="6"/><rect x="70" y="68" width="28" height="10" rx="3"/></g>` +
-    arrow(106, 73, 142, 73, 'tarr dim') +
+    arrow(104, 73, 134, 73, 'tarr dim') +
     SIZES.map((s, i) => {
       const on = i === 1;
       return (
-        chipRect(150, 20 + i * 40, 60, 30, on ? 'tchip on' : 'tchip') +
-        txt(170, 41 + i * 40, s, on ? 'tt big onink' : 'tt dim') +
-        (on ? `<path class="tcheck ink" d="M188 ${74}l6 6 10-12"/>` : '')
+        chipRect(140, 20 + i * 40, 92, 30, on ? 'tchip on' : 'tchip') +
+        txt(172, 41 + i * 40, sizeName(s), on ? 'tt onink' : 'tt dim') +
+        (on ? `<path class="tcheck ink" d="M208 ${74}l6 6 10-12"/>` : '')
       );
     }).join(''),
   // 2 つの癖 → 化ける

@@ -33,6 +33,7 @@ import { starCount } from './star-board';
 import { leagueName, npcName, t } from './i18n';
 import { GARAGE_TABS, garageTabs, type Tab } from './garage-tabs';
 import { h } from './dom';
+import { sizeTag } from './size-tag';
 
 /** ガレージ（組む）と店（買う） */
 export type Place = 'garage' | 'shop';
@@ -153,8 +154,10 @@ export class GarageScreen {
       ([, c]) => c.frame === b.frame && c.legs === b.legs && c.defense === b.defense,
     )?.[0];
 
-    // 名前だけ（車体や大きさの名前の注釈は付けない、ADR-202）
-    this.nameEl.replaceChildren(h('div', 'big', b.name));
+    // 名前と大きさの札（車体の名前の注釈は付けない、ADR-202。大きさは ADR-280）
+    const big = h('div', 'big', b.name);
+    big.append(' ', sizeTag(b.frame));
+    this.nameEl.replaceChildren(big);
 
     renderHead(this.navEl, this.dest, () => this.onBack(), this.backDest());
     // 共通の展示台。店は看板と背景が替わる。
@@ -450,7 +453,9 @@ export class GarageScreen {
     } else head.textContent = t('allClear');
     const scout = h('button', 'gscout' + (this.scoutOpen ? ' on' : ''));
     const label = h('span', 'gbrief');
-    label.append(head, h('b', 'grival', npcName(o.name)), h('small', '', t('scoutBtn')));
+    const rival = h('b', 'grival', npcName(o.name));
+    rival.append(' ', sizeTag(o.frame));
+    label.append(head, rival, h('small', '', t('scoutBtn')));
     if (retry) label.append(h('span', 'retry', t('lostLast')));
     scout.append(portrait(o, 1, 'gportrait'), label);
     scout.setAttribute('aria-expanded', String(this.scoutOpen));

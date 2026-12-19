@@ -74,6 +74,10 @@ const UI = {
   acts: { ja: '使える行動', en: 'Actions' },
   none: { ja: 'なし', en: 'None' },
   fit: { ja: '向き', en: ' fit' },
+  // マシンの大きさの呼び方（ADR-280）。データの鍵 S・M・L は画面に出さず、この名前で出す
+  sizeS: { ja: '小型', en: 'Small' },
+  sizeM: { ja: '中型', en: 'Medium' },
+  sizeL: { ja: '大型', en: 'Large' },
   traits: { ja: '特徴', en: 'Traits' },
   traitsEquipped: { ja: 'パーツの特徴', en: 'Part traits' },
   overW: { ja: '重量オーバー: このままでは出られません', en: 'Overweight: cannot enter' },
@@ -395,6 +399,8 @@ export const setLang = (l: Lang): void => {
   document.documentElement.lang = l;
 };
 export const t = (k: UiKey): string => UI[k][lang];
+/** マシンの大きさの名前（S → 小型・M → 中型・L → 大型、ADR-280） */
+export const sizeName = (z: string): string => (z === 'S' || z === 'M' || z === 'L' ? t(`size${z}`) : z);
 export const actionName = (key: string, ja: string): string => (lang === 'en' ? (ACTIONS_EN[key] ?? key) : ja);
 /** 使える行動の説明（なければ空） */
 export const actionHelp = (key: string): string => ACT_HELP[key]?.[lang === 'en' ? 1 : 0] ?? '';
@@ -440,8 +446,8 @@ export const leagueName = (key: string, ja: string): string => {
   const base = key.endsWith('2') ? key.slice(0, -1) : key;
   return (LEAGUES_EN[base] ?? base) + (base !== key ? ' II' : '');
 };
-const FRAMES_EN: Record<string, string> = { S: 'S Buggy', M: 'M Armored car', L: 'L Heavy machine' };
-/** 大きさの名前（データの frames[大きさ].name） */
+const FRAMES_EN: Record<string, string> = { S: 'Small buggy', M: 'Medium armored car', L: 'Large heavy machine' };
+/** 大きさの種類の名前（データの frames[大きさ].name。「小型バギー」） */
 export const frameName = (key: string, ja: string): string => (lang === 'en' ? (FRAMES_EN[key] ?? key) : ja);
 export const condName = (key: string, ja: string): string => (lang === 'en' ? (CONDS_EN[key] ?? key) : ja);
 /** チーム戦の狙い方の名前（狙いの札の右の積み木、ADR-201） */
