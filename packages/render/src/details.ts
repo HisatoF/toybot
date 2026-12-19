@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import type { FrameSize, Paint } from '@toybot/types';
 import type { LegBase } from './vehicle-legs';
 import type { DefenseFamily } from './vehicle-arms';
-import { GLASS, INK, LAMP, METAL, box, chamfer, chrome, cyl, mat, rbox } from './look';
+import { GLASS, INK, LAMP, METAL, box, chamfer, chrome, cyl, mat, ownMat, rbox } from './look';
+import { isMetalPaint } from './metal-paint';
 
 const rubber = mat(INK, { rough: 0.75 });
 const trim = mat('#374357');
@@ -200,9 +201,11 @@ export function bodyDetails(body: THREE.Group, frame: FrameSize, R: number, exte
   const isS = frame === 'S',
     isL = frame === 'L';
   const accent = mat(c2);
-  if (isS) buggy(g, mat(c1), accent, base);
-  else if (isL) loader(g, mat(c1), accent);
-  else cruiser(g, mat(c1), accent, defense === 'none' || defense === 'guard');
+  // 金属の塗り（限定の色）は、泥よけや運転台も車体と同じ金属にする
+  const coat = isMetalPaint(c1) ? ownMat(c1) : mat(c1);
+  if (isS) buggy(g, coat, accent, base);
+  else if (isL) loader(g, coat, accent);
+  else cruiser(g, coat, accent, defense === 'none' || defense === 'guard');
   const front = defense === 'plate' ? 0.25 : defense === 'sponge' ? 0.27 : 0.068;
   const x = isL ? 1.066 : (isS ? 1.25 : 1.2) + front;
   const y = isL ? 0.99 : isS ? 0.47 : 0.57;

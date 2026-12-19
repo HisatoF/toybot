@@ -10,6 +10,7 @@
  * | 防御           | parts.defense             | vehicle-arms.ts の DEFENSE_LOOKS |
  * | 塗りの模様     | Build.paint.pat           | livery.ts の PATTERNS           |
  * | エンブレム     | Build.paint.em            | livery.ts の EMBLEMS            |
+ * | 限定の色       | shop.looks の col.*（color） | metal-paint.ts の METAL_PAINTS（金属の塗り） |
  * | 特殊チップ     | specials                  | special-looks.ts の SPECIAL_LOOKS（絵と、効いている間の演出の種類） |
  * | マップ・小物   | stages・props             | mat-print.ts の THEMES・stationery.ts の OBSTACLE_LOOKS |
  * | 弾の形と出所   | parts の sh.shape         | props.ts の SHOT_MAKERS・shots.ts の SUB_SHAPES |

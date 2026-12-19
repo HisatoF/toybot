@@ -8,6 +8,7 @@ import {
   LEG_LOOKS,
   LOOK_KEYS,
   MAIN_LOOKS,
+  METAL_PAINTS,
   PACK_LOOKS,
   PortraitMaker,
   SIDE,
@@ -74,6 +75,21 @@ const missing = [
   ...Object.keys(parts.defense).filter((k) => !DEFENSE_LOOKS[k]),
 ];
 if (missing.length) $('lkMissing').append(el('p', 'lk-missing', `見た目の表にない名前: ${missing.join('、')}`));
+
+// 金属の塗り（限定の色。本体の色だけ）: 無地・模様を刷った姿を S・M・L で
+for (const metal of Object.keys(METAL_PAINTS)) {
+  const row = el('div', 'lk-row');
+  const sw = el('figure', 'lk-card');
+  sw.append(
+    canvas(120, 120, (c) => ((c.fillStyle = metal), c.fillRect(0, 0, 120, 120))),
+    el('figcaption', '', metal),
+  );
+  row.append(sw);
+  row.append(picture({ ...base('S'), paint: { c1: metal, c2: '#3A3F55', pat: 'none', em: 'star' } }));
+  row.append(picture({ ...base('M'), paint: { c1: metal, c2: '#3A3F55', pat: 'stripe', em: 'none' } }));
+  row.append(picture({ ...base('L'), paint: { c1: metal, c2: '#D9473B', pat: 'flame', em: 'laurel' } }));
+  $('lkMetal').append(row);
+}
 
 // 塗りの模様: 選ぶ札の絵と、S・M・L に刷った姿
 const COLS: [string, string][] = [

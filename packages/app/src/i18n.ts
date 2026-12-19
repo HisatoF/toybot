@@ -7,7 +7,7 @@ import { comboOf } from '@toybot/engine';
 import { MENU } from './i18n-menu';
 import { PLAY } from './i18n-play';
 import { ONLINE } from './i18n-online';
-import { EMBLEMS, PATTERNS, TITLES } from './i18n-paint';
+import { COLORS, EMBLEMS, PATTERNS, TITLES } from './i18n-paint';
 import { RUN } from './i18n-run';
 import { TEAM } from './i18n-team';
 import { MACHINES_UI } from './i18n-machines';
@@ -418,11 +418,14 @@ export const partName = (key: string, ja: string): string => (lang === 'en' ? (P
 export function itemName(key: string): string {
   const [slot, k] = key.split('.');
   if (slot === 'chassis') return chassisName(k, GAME_DATA.chassis[k]?.name ?? k);
+  if (slot === 'pat' || slot === 'em' || slot === 'col')
+    return (slot === 'pat' ? patternName : slot === 'em' ? emblemName : colorName)(k);
   const p = GAME_DATA.parts[slot as 'main' | 'sub' | 'device']?.[k];
   return partName(k, p?.name ?? k);
 }
 export const patternName = (key: string): string => (PATTERNS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 export const emblemName = (key: string): string => (EMBLEMS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
+export const colorName = (key: string): string => (COLORS[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 export const titleName = (key: string): string => (TITLES[key] ?? [key, key])[lang === 'en' ? 1 : 0];
 /** パーツの説明文（データの d）。英語は i18n-en の PART_DESC_EN */
 export const partDesc = (key: string, ja: string | undefined): string =>

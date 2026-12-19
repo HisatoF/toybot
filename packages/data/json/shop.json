@@ -486,6 +486,27 @@
     },
     "pat.finish": {
       "rank": 5
+    },
+    "em.medal": {
+      "rank": 3
+    },
+    "em.laurel": {
+      "rank": 1
+    },
+    "col.copper": {
+      "reward": 3,
+      "color": "#D08155"
+    },
+    "col.silver": {
+      "reward": 6,
+      "color": "#D8DCE2"
+    },
+    "col.gold": {
+      "reward": 7,
+      "color": "#FFC83D"
+    },
+    "pat.argyle": {
+      "title": "sharp"
     }
   },
   "rankSeason": {

@@ -13,6 +13,7 @@ export { armTrack } from './melee-track';
 export { meleeMove } from './melee-move';
 export type { VehicleRig } from './vehicle';
 export { SIDE } from './look';
+export { METAL_PAINTS, isMetalPaint } from './metal-paint';
 export { debugView, FALL_LAND } from './fall';
 export { KO_PARTS_AT, CONFETTI_AT } from './fx-machines';
 export { fxMotion } from './motion';

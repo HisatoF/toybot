@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { isMetalPaint, metalMat } from './metal-paint';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Paint } from '@toybot/types';
 
@@ -99,8 +100,12 @@ function vcMat(rough: number): THREE.MeshStandardMaterial {
   return m;
 }
 
-/** 1台ごとに光らせ方が変わる材質（被弾の白・溜めの黄）は使い回さない */
-export function ownMat(color: string): THREE.MeshStandardMaterial {
+/**
+ * 1台ごとに光らせ方が変わる材質（被弾の白・溜めの黄）は使い回さない。
+ * finish は金属の塗りかどうかを決める色（模様を刷るときは color が白なので、本体の色を別に渡す）
+ */
+export function ownMat(color: string, finish: string = color): THREE.MeshStandardMaterial {
+  if (isMetalPaint(finish)) return metalMat(color, finish);
   const m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.245, metalness: 0.04 });
   // つやのある塗り（部屋の映り込みを強めに拾う）
   m.envMapIntensity = 2.15;
