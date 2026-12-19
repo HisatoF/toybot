@@ -161,7 +161,8 @@ function shadeShell(hull: THREE.Mesh, height: number, paint: THREE.MeshStandardM
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const t = THREE.MathUtils.clamp(pos.getY(i) / height, 0, 1);
-    const v = 0.54 + 0.46 * t;
+    // 金属の塗りは映り込みで明暗が付くので、下の暗さを弱める（深く沈めると金が黄土色に見える）
+    const v = paint.metalness === 1 ? 0.82 + 0.18 * t : 0.54 + 0.46 * t;
     colors.fill(v, i * 3, i * 3 + 3);
   }
   hull.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
