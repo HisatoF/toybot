@@ -65,6 +65,11 @@ export const STARS = {
   lookBuy: { ja: '買う', en: 'Buy' },
   lookTrade: { ja: '交換', en: 'Trade' },
   lookShort: { ja: 'あと ', en: 'Need ' },
+  // 限定の見た目の品（ADR-281）: 札の「限定」と、達成条件（前に「入手先: 」を付けて出す）
+  lookLimited: { ja: '限定', en: 'Limited' },
+  lookEarnMedal: { ja: 'ランクマッチの季節で3位以内', en: 'top 3 in a ranked season' },
+  lookEarnRank: { ja: 'ランクマッチの季節で{0}位以内', en: 'top {0} in a ranked season' },
+  lookEarnTitle: { ja: '週の予想で「{0}」以上', en: 'weekly prediction title "{0}" or better' },
   // かけらと固定シールの交換（ADR-219）
   lockTrade: { ja: '交換', en: 'Trade' },
   lockTradeHint: { ja: 'かけらを固定シール 1 枚と交換する', en: 'Trade shards for 1 lock seal' },

@@ -247,6 +247,21 @@ export interface Paint {
   em: string;
 }
 
+/** 見た目の品の手に入れ方（ADR-223・281） */
+export interface LookItem {
+  price?: number;
+  points?: number;
+  /** 限定の品: このリーグ（番号）を勝ち抜くともらえる */
+  reward?: number;
+  /**
+   * 限定の品: 名誉で使えるようになる。「rank:medal」（季節の金・銀・銅の勲章）、「rank:<飾りの名前>」（その段より上の順位）、
+   * 「title:<称号の名前>」（予想の称号のその段より上）
+   */
+  honor?: string;
+  /** 色の品だけ: 塗りの色（Paint.c1 と同じ書き方）。描き方は render の METAL_PAINTS */
+  color?: string;
+}
+
 /** マシンの構成 */
 export interface Build {
   name: string;
@@ -330,8 +345,12 @@ export interface Shop {
   predict?: PredictRule;
   /** ランクマッチの季節と勲章（ADR-221） */
   rankSeason?: RankSeasonRule;
-  /** 見た目の品（ADR-222・223）。「pat.なみ」「em.肉球」の形の名前と、コインの値段 price か予想ポイント points。ここにない模様・エンブレムは最初から使える */
-  looks?: Record<string, { price?: number; points?: number }>;
+  /**
+   * 見た目の品（ADR-222・223・281）。「pat.なみ」「em.肉球」「col.金ぴか」の形の名前と、手に入れ方。
+   * コインの値段 price か予想ポイント points で買う品と、実績でもらう限定の品（reward: 勝ち抜いたリーグの番号、
+   * honor: ランクマッチの季節・予想の称号の名誉）がある。ここにない模様・エンブレム・色は最初から使える
+   */
+  looks?: Record<string, LookItem>;
   items: Record<string, ShopItem>;
   /** エンチャント（ADR-131）。古いデータにはない */
   craft?: CraftRule;

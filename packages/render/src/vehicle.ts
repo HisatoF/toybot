@@ -241,7 +241,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
 
   // 車体（塗り）と、下の台（車体と足回りの間を埋める黒い板）。模様は車体の塗りに刷る（livery.ts）
   const plain = p.pat === 'none' || !PATTERNS[p.pat];
-  const hullPaint = ownMat(plain ? p.c1 : '#FFFFFF');
+  const hullPaint = ownMat(plain ? p.c1 : '#FFFFFF', p.c1);
   const hull = add(hullOf(b.frame, L, W, H, R, hullPaint), x0, y0, 0);
   if (!plain)
     printLivery(hull as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, p.pat, p.c1, p.c2, L, W);

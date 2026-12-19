@@ -379,6 +379,31 @@ button.pill.on {
   border-color: var(--fg);
   box-shadow: 0 0 0 3px var(--a);
 }
+/* 限定の色（ADR-281）: めっきに見えるよう、色に光の筋を重ねる。手に入れるまでは沈めて押せない */
+.sw.metal {
+  background:
+    linear-gradient(135deg, transparent 30%, rgb(255 255 255 / 0.75) 42%, transparent 54%),
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55), transparent 45%), var(--metal);
+}
+.sw.metal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.sw.metal.locked {
+  opacity: 0.55;
+  filter: grayscale(0.5);
+}
+/* 押した限定の品の手に入れ方（段の下に 1 行） */
+.lhint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
 /* 模様・エンブレムを選ぶ札（今の色で描いた絵＋名前） */
 .tilerow {
   display: flex;
@@ -434,6 +459,22 @@ button.pill.on {
   box-shadow: var(--shadow-sm);
   font-size: var(--fs-xs);
   font-weight: 900;
+}
+/* 限定の品（ADR-281）の札: 左上に小さく「限定」 */
+.ptile .llimit {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--panel-solid);
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  opacity: 1;
 }
 .ptile .lprice.bad {
   color: var(--b-fg);
@@ -991,4 +1032,9 @@ input.name {
 }
 .trybtn {
   align-self: flex-start;
+}
+.sw .lockic,
+.ptile .lockic,
+.lhint .lockic {
+  display: inline-flex;
 }
