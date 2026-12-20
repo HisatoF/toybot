@@ -47,10 +47,12 @@ export const RULE_LABELS = {
   'leap.mul': '跳び込みで、跳ぶ距離がふだんの何倍まで伸びるか',
   'leap.cd': '跳び込みのあと、次に跳べるまでの待ちが何倍になるか',
   'lob.spd': '物陰越しの締め（山なりの弾）の速さの倍率',
-  'crit.chance': 'クリティカルの出る確率',
+  'readThreat.dodgeAt': 'ジャスト防御を受け付ける秒数。「敵が溜め中」の盾と回避を始める目安',
+  'counter.reset': 'ジャスト防御で主武器・サブ武器・踏み込みの再使用待ちを解除する',
+  'crit.chance': '武器に critChance がない旧データの既定値',
   'crit.mul': 'クリティカルで与える傷の倍率（相手の装甲は無視する）',
   'crit.kinds': 'クリティカルの対象になる命中の種類（自分で撃った・殴った分）',
-  'crit.read': '読み勝ちからこの秒数のあいだ、読み勝った側の命中は必ずクリティカル',
+  'crit.read': 'ジャスト防御からこの秒数のあいだ、対象の武器の命中は必ずクリティカル',
   'subCharge.perSec': 'ため撃ち: 1 秒待つごとに、傷と押す距離が増える割合',
   'subCharge.max': 'ため撃ち: 増える割合の上限（1 なら最大 2 倍）',
   specialSub: '特殊チップの副の強さ（主の効き目に対する割合）',
@@ -201,14 +203,29 @@ ${table(
   );
 
   // ---- パーツ（主武器・サブ武器・装置）
-  const SHOWN = ['name', 'dmg', 'range', 'cd', 'w', 'o', 'fit', 'bt', 'd'];
+  const SHOWN = ['name', 'dmg', 'critChance', 'range', 'cd', 'w', 'o', 'fit', 'bt', 'd'];
   const partTable = (slot) =>
     table(
-      ['鍵', '名前', '威力', '射程', '間隔', '重量', '出力', '向き', '向きが合うと', '説明', '店', 'そのほかの値'],
+      [
+        '鍵',
+        '名前',
+        '威力',
+        ...(slot === 'device' ? [] : ['基礎クリティカル率']),
+        '射程',
+        '間隔',
+        '重量',
+        '出力',
+        '向き',
+        '向きが合うと',
+        '説明',
+        '店',
+        'そのほかの値',
+      ],
       Object.entries(parts[slot]).map(([k, p]) => [
         code(k),
         p.name,
         p.dmg,
+        ...(slot === 'device' ? [] : [p.critChance == null ? '' : `${Number((p.critChance * 100).toFixed(1))}%`]),
         p.range,
         p.cd,
         p.w,

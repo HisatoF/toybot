@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA, NPCS, PRESETS } from '@toybot/data';
 import { stats } from '@toybot/engine';
-import { NEED_SHORT, actUsable, deviceWithoutPlaceChip, lackingActs, needName } from './tactics-needs';
+import { NEED_SHORT, actUsable, deviceWithoutPlaceChip, lackingActs, needName, withPlaceChip } from './tactics-needs';
 
 const D = GAME_DATA;
 
@@ -55,6 +55,16 @@ describe('作戦が、今の構成のパーツで使えるか', () => {
 });
 
 describe('装置と設置チップ（ADR-212）', () => {
+  it('攻撃の先頭にだけ設置を足す。重複・満杯・装置なしなら変えない', () => {
+    const fire = { if: 'always', do: 'sub' };
+    const before = { ...DEFAULT_BUILD.chips, at: [fire] };
+    const after = withPlaceChip(D, 'mine', before)!;
+    expect(after.at).toEqual([{ if: 'always', do: 'place' }, fire]);
+    expect(before.at).toEqual([fire]);
+    expect(withPlaceChip(D, 'mine', after)).toBeUndefined();
+    expect(withPlaceChip(D, 'none', before)).toBeUndefined();
+    expect(withPlaceChip(D, 'mine', { ...before, at: Array(D.rules.maxChips).fill(fire) })).toBeUndefined();
+  });
   it('装置を付けていて設置チップがなければ、置かれない構成として分かる', () => {
     const noChip = { ...DEFAULT_BUILD.chips, at: [] };
     expect(deviceWithoutPlaceChip(D, 'decoy', noChip)).toBe(true);

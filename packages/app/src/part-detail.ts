@@ -10,7 +10,7 @@ import type { Build, Trait } from '@toybot/types';
 import type { Loot } from '@toybot/economy';
 import { enchantRows, type EnchantHost } from './enchant-ui';
 import { partIcon, type PartMark } from './part-icons';
-import { radarChart, type Axis } from './part-spec';
+import { radarChart, type Axis, type SpecRow } from './part-spec';
 import { quirkPanel } from './quirk-view';
 import { traitPanel } from './trait-ui';
 import { keyLabel } from './stat-icons';
@@ -53,7 +53,7 @@ export interface Entry {
   arm?: boolean;
   /** 詳しくの札にだけ出す: レーダーチャートの軸と、細かい数値（見出し・値）。開いたときに作る */
   radar?: () => Axis[];
-  rows?: () => [string, string][];
+  rows?: () => SpecRow[];
   /** 一覧の行を押したとき */
   onRow: () => void;
 }
@@ -120,7 +120,11 @@ export function detailSheet(
     if (axes.length >= 3) more.append(radarChart(axes, !e.on));
     if (rows.length) {
       const dl = h('dl', 'srows');
-      for (const [k, v] of rows) dl.append(h('dt', '', k), h('dd', '', v));
+      for (const [k, v, before] of rows) {
+        const dd = h('dd', '', v);
+        if (before) dd.prepend(h('span', 'swas', before + ' → '));
+        dl.append(h('dt', '', k), dd);
+      }
       more.append(dl);
     }
     body.append(more);

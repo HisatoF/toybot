@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_DATA, NPCS } from '@toybot/data';
 import type { Build, GameData } from '@toybot/types';
-import { sim, stats } from '../src';
+import { createBattle, sim, stats } from '../src';
+import { hurt } from '../src/combat';
 
 type Hit = { f: number; from: number; hit?: boolean; dmg?: number; kind?: string; crit?: boolean; g?: boolean };
 const clone = (): GameData => JSON.parse(JSON.stringify(GAME_DATA));
+function fixedChance(chance: number) {
+  const data = clone();
+  for (const parts of [data.parts.main, data.parts.sub])
+    for (const p of Object.values(parts)) if (p.critChance !== undefined) p.critChance = chance;
+  return data;
+}
 const npc = (name: string): Build => NPCS.find((n) => n.name === name)!;
 /** 最初に傷が入った命中 */
 const firstHit = (E: readonly unknown[]): Hit => (E as Hit[]).find((e) => e.hit && (e.dmg ?? 0) > 0)!;
@@ -57,14 +64,12 @@ describe('クリティカル', () => {
     b: Build = { ...npc('カタメ'), defense: 'none', chips: { mv: [{ if: 'always', do: 'hold' }], at: [], df: [] } };
 
   it('必ず出るようにすると、最初の命中は傷が mul 倍になり、装甲を無視する', () => {
-    const plain = clone();
-    plain.rules.crit!.chance = 0;
+    const plain = fixedChance(0);
     for (const k of ['S', 'M', 'L'] as const) plain.frames[k].armor = 0;
     const d0 = firstHit(sim(plain, a, b, 'open', 5, true).E);
     expect(d0.crit).toBeUndefined();
 
-    const always = clone();
-    always.rules.crit!.chance = 1;
+    const always = fixedChance(1);
     always.frames.M.armor = 50;
     const h = firstHit(sim(always, a, b, 'open', 5, true).E);
     expect([h.f, h.kind, h.crit]).toEqual([d0.f, d0.kind, true]);
@@ -72,8 +77,7 @@ describe('クリティカル', () => {
   });
 
   it('自分で撃った・殴った命中だけに出る（地雷・砲台・着地の衝撃・はね返した弾には出ない）', () => {
-    const always = clone();
-    always.rules.crit!.chance = 1;
+    const always = fixedChance(1);
     const kinds = new Set(always.rules.crit!.kinds);
     let other = 0;
     for (let i = 0; i < NPCS.length; i += 2) {
@@ -90,8 +94,9 @@ describe('クリティカル', () => {
     expect(other).toBeGreaterThan(10);
   });
 
-  it('出る割合は rules.crit.chance のあたり（読み勝ちの見返りを除く）', () => {
-    const D = clone();
+  it('武器に設定した率のあたりで出る（ジャスト防御の見返りを除く）', () => {
+    const rate = 0.17;
+    const D = fixedChance(rate);
     delete D.rules.crit!.read;
     const C = D.rules.crit!;
     let n = 0,
@@ -105,8 +110,30 @@ describe('クリティカル', () => {
         }
     }
     expect(n).toBeGreaterThan(300);
-    expect(c / n).toBeGreaterThan(C.chance * 0.6);
-    expect(c / n).toBeLessThan(C.chance * 1.4);
+    expect(c / n).toBeGreaterThan(rate * 0.7);
+    expect(c / n).toBeLessThan(rate * 1.3);
+  });
+
+  it.each([0, 1])('主武器の率が %i のときもサブ武器と独立し、倍率は共通', (rate) => {
+    const data = clone();
+    data.parts.main.mortar.critChance = rate;
+    data.parts.sub.missile.critChance = 1 - rate;
+    const { ctx } = createBattle(data, { ...a, main: 'mortar', sub: 'missile' }, b, 'open', 3, true);
+    ctx.facing = null;
+    const [src, tgt] = ctx.M;
+    tgt.s.armor = 0;
+    for (const kind of ['main', 'mortar', 'missile', 'bomb', 'wire', 'finish']) {
+      hurt(ctx, src, tgt, 10, kind);
+      const expected = (kind === 'main' || kind === 'mortar' ? rate : 1 - rate) === 1;
+      const hit = ctx.E.at(-1)!;
+      expect(!!hit.crit, kind).toBe(expected);
+      expect(hit.dmg, kind).toBe(expected ? 10 * data.rules.crit!.mul : 10);
+    }
+    src.evRead = ctx.t;
+    for (const kind of ['main', 'missile']) {
+      hurt(ctx, src, tgt, 10, kind);
+      expect(ctx.E.at(-1)).toMatchObject({ crit: true, rd: true, dmg: 10 * data.rules.crit!.mul });
+    }
   });
 
   it('読み勝ちの見返り: 読み勝ちから rules.crit.read 秒のあいだ、読み勝った側の命中は必ずクリティカルになる', () => {

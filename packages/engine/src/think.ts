@@ -1,6 +1,7 @@
 // フェーズ1：判断と移動の向き
 import { canFireSub, pick, setRule, updateRangeConds, usable } from './chips';
 import { hurt, spawn } from './combat';
+import { dodgeBlast } from './just-defense';
 import { blastShadow, clamp } from './geometry';
 import { qmul } from './quirks';
 import { placeDevice } from './devices';
@@ -35,6 +36,7 @@ interface Turn {
   dfBy: Machine | null;
   /** 振り返り用。選び直した札より直前の移動を優先した。 */
   held?: boolean;
+  landed?: boolean;
 }
 
 export function thinkAndSteer(ctx: World): void {
@@ -58,6 +60,27 @@ export function thinkAndSteer(ctx: World): void {
     if (ctx.team && turn.me.hp <= 0) continue;
     actAndSteer(ctx, turn);
   }
+  // 着地の命中も両者がこのコマの防御を始めてから判定する。手番で成否を変えない。
+  for (const turn of turns) if (turn.landed) land(ctx, turn.me);
+}
+
+function land(ctx: World, me: Machine): void {
+  const J = me.s.jump!;
+  if (ctx.loose.length) blastProps(ctx, me.x, me.y, J.rad);
+  for (const tg of ctx.foes[me.i]) {
+    if ((ctx.team && tg.hp <= 0) || tg.airT > 0) continue;
+    if (Math.hypot(tg.x - me.x, tg.y - me.y) > J.rad + tg.s.r) {
+      dodgeBlast(ctx, tg, me.x, me.y, J.rad);
+      continue;
+    }
+    if (ctx.body && blastShadow(me.x, me.y, tg.x, tg.y, ctx.obs)) continue;
+    const save = tg.s.noKB;
+    tg.s.noKB = false;
+    hurt(ctx, me, tg, J.dmg, 'quake', J.kb, true);
+    tg.s.noKB = save;
+  }
+  if (ctx.rec)
+    ctx.E.push({ f: ctx.fi, from: me.i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
 }
 
 // 30分の1秒ずつ引いたときの端数で、集中や休止が1フレーム長引かないようにする。
@@ -157,7 +180,8 @@ function choose(ctx: World, turn: Turn): Machine | null {
   return dfBy;
 }
 
-function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
+function actAndSteer(ctx: World, turn: Turn): void {
+  const { me, en, d, ux, uy, dfBy } = turn;
   const { dt, rec, E, r, motion: MO } = ctx,
     i = me.i,
     hand = ctx.manual?.[i];
@@ -179,6 +203,8 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
       else if (!hand && turnsOnDodge(ctx, me)) [me.dx, me.dy] = dodgeDir(ctx, me, sx, sy);
       else [me.dx, me.dy] = [-sy * me.dir, sx * me.dir];
       me.evDodge = ctx.t;
+      me.dodgeX = me.x;
+      me.dodgeY = me.y;
       me.uses++;
       // ほうきぼしロケット（ADR-282）: 回避の代わりに、車体の前へまっすぐ噴射して走り抜ける
       if (me.s.p.legs.comet) startJet(ctx, me);
@@ -264,22 +290,8 @@ function actAndSteer(ctx: World, { me, en, d, ux, uy, dfBy }: Turn): void {
     if (me.airT <= 0 && me.launched) {
       me.launched = false;
     } else if (me.airT <= 0) {
-      const J = me.s.jump!;
       me.evAtk = ctx.t;
-      if (ctx.loose.length) blastProps(ctx, me.x, me.y, J.rad);
-      // 着地の衝撃波は、届く所にいる敵の全員に当たる
-      for (const tg of ctx.foes[i]) {
-        if ((ctx.team && tg.hp <= 0) || !(Math.hypot(tg.x - me.x, tg.y - me.y) <= J.rad + tg.s.r && tg.airT <= 0))
-          continue;
-        // 衝撃波も障害物の陰には届かない（ADR-229）
-        if (ctx.body && blastShadow(me.x, me.y, tg.x, tg.y, ctx.obs)) continue;
-        const save = tg.s.noKB;
-        tg.s.noKB = false;
-        hurt(ctx, me, tg, J.dmg, 'quake', J.kb, true);
-        tg.s.noKB = save;
-      }
-      if (rec)
-        E.push({ f: ctx.fi, from: i, hit: true, boom: true, kind: 'quake', tx: me.x, ty: me.y, rad: J.rad, dmg: 0 });
+      turn.landed = true;
     }
   } else if (jet) {
     mode = 'slip';

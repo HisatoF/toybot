@@ -42,6 +42,14 @@ describe('ヒント集（ADR-170）', () => {
       GAME_DATA.rules.facing!.back = was;
     }
   });
+  it('ジャスト防御の見出しには受け付け時間、本文には成功後の効果時間も出す', () => {
+    const tip = tips().find((x) => x.id === 'read')!;
+    for (const f of [FMT.ja, FMT.en]) {
+      const vals = tip.vals!(f);
+      expect(vals[tip.key!]).toBe(f.sec(GAME_DATA.rules.readThreat.dodgeAt));
+      expect(vals.sec).toBe(f.sec(GAME_DATA.rules.crit!.read!));
+    }
+  });
   it('決まりがデータに無ければ、そのヒントは出さない', () => {
     const was = GAME_DATA.rules.facing;
     delete GAME_DATA.rules.facing;

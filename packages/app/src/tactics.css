@@ -20,6 +20,15 @@
   font-weight: 800;
   color: var(--muted);
 }
+.tac-preview {
+  flex-basis: 100%;
+  font-size: var(--fs-sm);
+  color: var(--a-fg);
+  font-weight: 700;
+}
+.device-tip .buy {
+  max-width: 52%;
+}
 /* ---------- パーツの特徴（積んでいるパーツの挙動のタグ、ADR-206）。押すと、タグごとの手がかりが開く ---------- */
 .tactraits {
   margin-top: var(--sp-2);

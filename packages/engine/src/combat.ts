@@ -1,4 +1,4 @@
-// 弾を撃つ・爆発・命中（読み勝ち・はね返し・連続ヒットを含む）
+// 弾を撃つ・爆発・命中（ジャスト防御・はね返し・連続ヒットを含む）
 import { techDmg } from './tech-dmg';
 import { blastShadow, clamp } from './geometry';
 import { closeMul, faceMul, guardCovers } from './facing';
@@ -7,10 +7,11 @@ import { blastBreak } from './breakable';
 import { ignite, viaOf } from './fire';
 import { qmul } from './quirks';
 import { stopCut } from './stops';
-import { foe } from './team';
+import { countDamage } from './contribution';
+import { justDefense, justInTime } from './just-defense';
 import { planted, spongeMul, underdogMul } from './kai';
 import { chargeDir, tiltMul } from './joust';
-import type { Machine, Shot } from './state';
+import type { Fire, Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
 
@@ -26,7 +27,6 @@ export function spawn(
   tele: boolean,
   x0: number,
   y0: number,
-  readMiss?: boolean,
 ) {
   const sh = spec.sh,
     base = Math.atan2(ty - y0, tx - x0),
@@ -58,7 +58,6 @@ export function spawn(
       pull: spec.pull || 0,
       bounce: spec.bounce || 0,
       aa: !!spec.aa,
-      readMiss: !!readMiss,
       cluster: sh.cluster || null,
       split: spec.split || 80,
       swap: spec.swap || undefined,
@@ -72,14 +71,6 @@ export function spawn(
     src.shots++;
   }
   if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, fire: true, kind });
-}
-// 溜めを見て避けた結果、狙い弾が外れたら読み勝ち
-export function readOut(ctx: World, p: Shot) {
-  if (!p.readMiss || p.dodged) return;
-  const tg = foe(ctx, p.o);
-  tg.reads++;
-  p.readMiss = false;
-  if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
 }
 /** 爆発させる。届く所の敵に 1 台でも当たったら true（振り返りの数え、ADR-237） */
 export function blast(ctx: World, p: Shot, x: number, y: number): boolean {
@@ -155,6 +146,7 @@ export function launchUp(
   en.windAct = null;
   en.lungeT = 0;
   en.guard = false;
+  en.guardT = 0;
   if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, launch: true, tx: en.x, ty: en.y });
 }
 /** 回避の無敵でもかわせない弾か（rules.dodgeThrough、ADR-143） */
@@ -162,6 +154,12 @@ export function piercesDodge(ctx: World, p: Shot): boolean {
   const D = ctx.dodgeThrough;
   return (D.net && p.kind === 'net') || (D.hack && !!p.hack) || (D.splash && !!p.splash) || !!p.mist;
 }
+
+/** 通常命中で装甲を通る量。ジャスト防御後の上乗せの比較にも同じ下限を使う。 */
+function afterArmor(ctx: World, tgt: Machine, dmg: number): number {
+  return tgt.s.armor > 0 && dmg > 0 ? Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor) : dmg;
+}
+
 export function hurt(
   ctx: World,
   src: Machine,
@@ -174,19 +172,18 @@ export function hurt(
   from?: readonly [number, number],
   /** 爆風での傷（はねかえし板は返せない） */
   boom?: boolean,
+  /** 燃える地面を作った装備の枠 */
+  via?: Fire['via'],
 ) {
   // 燃える地面の傷（ADR-208）: 向き・構え・装甲で変わらず、押さず、命中と連続ヒットに数えない
   const burn = kind === 'burn';
-  // 読み勝ち：溜めのある攻撃（狙い撃ち・踏み込み）を回避か盾で受けたとき
+  // ジャスト防御の対象は溜め攻撃と、踏み込み中・直後の近接。
   const telegraphed =
     !!tele ||
     (kind === 'main' && src.lungeT > 0) ||
     (kind === 'main' && !!src.s.p.main.melee && ctx.t - (src.lungeEnd ?? -99) <= 0.3);
   if (tgt.dodgeT > 0 && !through) {
-    if (telegraphed) {
-      tgt.reads++;
-      if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tgt.i, read: true, tx: tgt.x, ty: tgt.y });
-    }
+    if (telegraphed && justInTime(ctx, ctx.t - tgt.evDodge)) justDefense(ctx, tgt, 'dodge');
     if (ctx.rec) ctx.E.push({ f: ctx.fi, from: src.i, hit: false, kind, sx: src.x, sy: src.y, tx: tgt.x, ty: tgt.y });
     return;
   }
@@ -196,17 +193,17 @@ export function hurt(
   // 近距離の報酬（ADR-211）: 近くで入った主武器・締めの一発は傷が増える
   if (!burn) dmg *= closeMul(ctx, src, tgt, kind);
   let blk = 0;
-  // 盾を貫く一撃（pierce）は、構えていても減らず、読み勝ちにもならない
+  let justGuard = false;
+  // 盾を貫く一撃（pierce）は、構えていても減らず、ジャストガードにもならない
   const pierce = kind === 'main' && !!src.s.p.main.pierce;
   // 盾は車体の前だけ守る（ADR-229）。横・後ろから来た傷は構えていても通る
   const fx = from ? from[0] : src.x,
     fy = from ? from[1] : src.y;
   if (tgt.guard && kind !== 'mine' && !pierce && !burn && guardCovers(ctx, tgt, fx, fy)) {
-    blk = dmg * (1 - tgt.s.p.defense.guard);
-    if (telegraphed) {
-      tgt.reads++;
-      if (ctx.rec) ctx.E.push({ f: ctx.fi, from: tgt.i, read: true, tx: tgt.x, ty: tgt.y });
-    }
+    // guardT は構えた最初のコマで既に dt。防いだ量と反射は通常の盾と同じ経路で扱う。
+    justGuard = telegraphed && justInTime(ctx, tgt.guardT - ctx.dt);
+    blk = justGuard ? dmg : dmg * (1 - tgt.s.p.defense.guard);
+    if (justGuard) justDefense(ctx, tgt, 'guard');
     const rf = tgt.s.p.defense.reflect;
     if (
       rf &&
@@ -265,13 +262,15 @@ export function hurt(
     if (blk > 0) tgt.evGuarded = ctx.t;
   }
   // クリティカル: 自分で撃った・殴った命中がときどき深く入る（傷が mul 倍・装甲を無視）。構えて受けた分は減ったまま
-  const CR = ctx.crit;
+  const CR = ctx.crit,
+    normal = dmg;
   let crit = false;
-  // 読み勝ちの見返り: 読み勝ちから CR.read 秒のあいだ、読み勝った側の命中は必ずクリティカル（乱数は引かない）
+  // ジャスト防御から CR.read 秒は確定。迫撃砲は主武器、爆弾や締めはサブ武器の率を使う。
   let readCrit = false;
   if (CR && dmg > 0 && CR.kinds.includes(kind)) {
-    readCrit = !!CR.read && ctx.t - (src.evRead ?? -99) <= CR.read;
-    crit = readCrit || ctx.r() < CR.chance * qmul(ctx, src, 'crit');
+    const weapon = kind === 'main' || kind === 'mortar' ? src.s.p.main : src.s.p.sub;
+    readCrit = !!CR.read && ctx.t - (src.evRead ?? -99) <= CR.read + 1e-9;
+    crit = readCrit || ctx.r() < (weapon.critChance ?? CR.chance) * qmul(ctx, src, 'crit');
     if (crit) dmg *= CR.mul;
   }
   // 被弾の押し（ADR-129）：武器の種類ごとの押す力 × 傷の大きさ ÷ マシンの重さ。明示の kb（ハンマー・着地）も重さで割る
@@ -290,11 +289,11 @@ export function hurt(
   if (tgt.s.p.legs.hover && kb) kb *= 1.5;
   // 止まっているアンカーが近接で叩かれた押しは、履帯と同じく叩いた側へはね返す（ADR-224）
   const ancKb = anc ? kb : 0;
-  if (still || anc) kb = 0;
+  if (still || anc || justGuard) kb = 0;
   // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
   // クリティカルは装甲を無視する。押す力は装甲で変えない
   const raw = dmg;
-  if (!crit && !burn && tgt.s.armor > 0 && dmg > 0) dmg = Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor);
+  if (!crit && !burn) dmg = afterArmor(ctx, tgt, dmg);
   // 装甲で3割以上弾かれた命中（画面で「弾かれた」と分かるように印を残す）
   const dull = dmg <= raw * 0.7 && raw > 0;
   tgt.hp -= dmg;
@@ -305,6 +304,12 @@ export function hurt(
   src.dealt += dmg;
   tgt.taken += dmg;
   tgt.blocked += blk;
+  if (src.contribution && tgt.contribution) {
+    countDamage(src.contribution, kind, dmg, raw - dmg, via);
+    if (readCrit) src.contribution.readBonus += dmg - afterArmor(ctx, tgt, normal);
+    tgt.contribution.guarded += blk;
+    tgt.contribution.armored += raw - dmg;
+  }
   if (!burn && kind !== 'reflected') stopCut(src, blk, raw - dmg);
   if (!burn) src.hits++;
   // 連続ヒット：1.5秒以内に次を当てると数が増える
@@ -360,4 +365,5 @@ export function hurt(
       // チーム戦だけ: 当たった相手の番号（1 対 1 は「撃った側でない方」なので入れない。記録の形を変えない）
       ...(ctx.team ? { to: tgt.i } : {}),
     });
+  return justGuard;
 }

@@ -3,6 +3,7 @@ import { jetting } from './comet';
 import { techOn } from './tech-dmg';
 import { canFireSub } from './chips';
 import { hurt, launchUp, spawn } from './combat';
+import { justDefense, justInTime } from './just-defense';
 import { lobSalvo } from './devices';
 import { clamp } from './geometry';
 import { aimPoint, bankAim, losOK } from './queries';
@@ -92,8 +93,8 @@ export function fireWeapons(ctx: World): void {
         // よけられるか、はじかれると（読まれると）、次の踏み込みまでが長くなる
         const run = w.joust ? joustMul(me, lanceParried(ctx, me, en)) : 1;
         if (dg) joustMiss(me);
-        hurt(ctx, me, en, w.dmg * run * (0.9 + r() * 0.2), 'main', w.kb && w.kb * run);
-        if (w.launch && !dg) launchUp(ctx, me, en, w.launch);
+        const blocked = hurt(ctx, me, en, w.dmg * run * (0.9 + r() * 0.2), 'main', w.kb && w.kb * run, !!w.aim);
+        if (w.launch && !dg && !blocked) launchUp(ctx, me, en, w.launch);
       } else {
         stopShot(me, 'aim');
         if (rec) E.push({ f: ctx.fi, from: i, hit: false, kind: 'main', tx: en.x, ty: en.y });
@@ -101,6 +102,7 @@ export function fireWeapons(ctx: World): void {
     };
     // 溜めのある弾は、溜め始めに相手がいた場所へ撃つ（溜め中に避ければ外れる）
     const dodgedNow = en.evDodge >= me.windStart;
+    const justMiss = () => dodgedNow && en.airT <= 0 && en.dodgeX !== undefined && justInTime(ctx, ctx.t - en.evDodge);
     const shoot = (tele: boolean) => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
       if (w.beam) {
@@ -116,18 +118,16 @@ export function fireWeapons(ctx: World): void {
         me.shots++;
         const vx = ex - ox,
           vy = ey - oy,
-          L2 = vx * vx + vy * vy || 1,
-          k = clamp(((en.x - ox) * vx + (en.y - oy) * vy) / L2, 0, 1),
-          qx = ox + vx * k - en.x,
-          qy = oy + vy * k - en.y;
+          L2 = vx * vx + vy * vy || 1;
+        const touches = (x: number, y: number) => {
+          const k = clamp(((x - ox) * vx + (y - oy) * vy) / L2, 0, 1);
+          return Math.hypot(ox + vx * k - x, oy + vy * k - y) < en.s.r + 5;
+        };
         if (rec) E.push({ f: ctx.fi, from: i, beam: true, sx: ox, sy: oy, ex, ey });
-        const beamHit = Math.hypot(qx, qy) < en.s.r + 5 && !(en.airT > 0);
+        const beamHit = touches(en.x, en.y) && !(en.airT > 0);
         stopShot(me, beamHit ? 'hit' : en.airT > 0 ? 'air' : dodgedNow ? 'dodge' : 'aim');
         if (beamHit) hurt(ctx, me, en, w.dmg * (0.9 + r() * 0.2), 'main', 0, true);
-        else if (dodgedNow) {
-          en.reads++;
-          if (rec) E.push({ f: ctx.fi, from: en.i, read: true, tx: en.x, ty: en.y });
-        }
+        else if (justMiss() && touches(en.dodgeX!, en.dodgeY!)) justDefense(ctx, en, 'dodge');
         return;
       }
       // 山なりの一斉砲撃（ADR-208）: 弾を飛ばさず、狙った所の周りへ落とす
@@ -137,7 +137,7 @@ export function fireWeapons(ctx: World): void {
       }
       const [mx, my] = muzzle(ctx, me),
         [px, py] = alongBarrel(ctx, me, tele ? me.aimX : tgM.x, tele ? me.aimY : tgM.y);
-      spawn(ctx, me, px, py, w, w.dmg, 'main', tele, mx, my, tele && dodgedNow);
+      spawn(ctx, me, px, py, w, w.dmg, 'main', tele, mx, my);
       if (w.sh.burst! > 1) {
         me.burstLeft = w.sh.burst! - 1;
         me.burstT = w.sh.bgap!;
@@ -165,7 +165,6 @@ export function fireWeapons(ctx: World): void {
         tele,
         me.x,
         me.y,
-        tele && dodgedNow,
       );
     };
     // いっきうちランス（ADR-281）: 突っ込む間に槍先が届いたら、その場で 1 回だけ突く（踏み込みは終えず、そのまま走り抜ける）。
@@ -193,10 +192,7 @@ export function fireWeapons(ctx: World): void {
         if (armTouches(ctx, me, en, w.range)) melee();
         else {
           me.cd = w.cd * 0.5;
-          if (dodgedNow) {
-            en.reads++;
-            if (rec) E.push({ f: ctx.fi, from: en.i, read: true, tx: en.x, ty: en.y });
-          }
+          if (justMiss() && armTouches(ctx, me, en, w.range, en.dodgeX, en.dodgeY)) justDefense(ctx, en, 'dodge');
         }
       } else if (ps === 'fire') {
         // 溜め終わりの一発も発射角を通る（ADR-211）。溜め中は狙いへ向き直るので、通常は合っている
@@ -326,12 +322,12 @@ function onBarrel(ctx: World, me: Machine, tx: number, ty: number, tol: number):
  * 近接の腕が相手の体に触れているか（ADR-229）: 腕は車体の縁から砲の向きへ、中心から reach の所まで伸びる棒。
  * 相手の体（円）がその棒に触れたら当たる（腕がよそを向いていれば、近くても当たらない）。決まりがなければいつも通る
  */
-function armTouches(ctx: World, me: Machine, en: Machine, reach: number): boolean {
+function armTouches(ctx: World, me: Machine, en: Machine, reach: number, x = en.x, y = en.y): boolean {
   if (!ctx.body || me.face === undefined) return true;
   const c = Math.cos(me.face),
     s = Math.sin(me.face),
-    dx = en.x - me.x,
-    dy = en.y - me.y,
+    dx = x - me.x,
+    dy = y - me.y,
     t = clamp(dx * c + dy * s, me.s.r, reach),
     qx = dx - c * t,
     qy = dy - s * t;

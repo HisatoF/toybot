@@ -55,6 +55,17 @@ export const PLAY = {
   // 攻撃が止められた所（ADR-237）。当たり・外れは撃った数のうち、減った傷は当てた傷のうち、撃てずは試合の時間のうち
   rvStop: { ja: '攻撃が止められた所', en: 'What stopped your attacks' },
   rvsHit: { ja: '当たり', en: 'Hit' },
+  rvOther: { ja: 'その他の攻撃', en: 'Other attacks' },
+  rvPin: { ja: '壁ばさみ', en: 'Wall pin' },
+  rvPlaced: { ja: '設置 {n}回', en: 'Deployed {n}' },
+  rvDeviceHits: { ja: '命中 {n}回', en: 'Hits {n}' },
+  rvGuarded: { ja: '構えで防いだ', en: 'Blocked by your guard' },
+  rvArmored: { ja: '装甲で防いだ', en: 'Blocked by your armor' },
+  rvEnemyArmor: { ja: '相手の装甲に阻まれた', en: 'Blocked by enemy armor' },
+  rvMainCut: { ja: 'うち主武器 {n}', en: '{n} from main' },
+  rvReadBonus: { ja: 'ジャスト防御後の上乗せ', en: 'Perfect defense bonus' },
+  rvReadCompare: { ja: '通常との差・与ダメージに含む', en: 'vs. normal, included in damage' },
+  rvEffects: { ja: '盾・装甲・ジャスト防御', en: 'Guard, armor and perfect defense' },
   rvsDodge: { ja: '回避でかわされた', en: 'Dodged' },
   rvsRange: { ja: '届かずに消えた', en: 'Fell short' },
   rvsOut: { ja: '場の外へそれた', en: 'Flew off the field' },
@@ -139,6 +150,22 @@ export const PLAY = {
   scoutMid: { ja: '中くらい', en: 'Mid' },
   scoutFar: { ja: '遠い', en: 'Long' },
   scoutGear: { ja: '装備', en: 'Loadout' },
+  scoutLaserAsk: {
+    ja: 'レーザーの射程は{r}。どの距離で戦う？',
+    en: 'The laser reaches {r}. At what range will you fight?',
+  },
+  scoutMineAsk: {
+    ja: '地雷は置いた場所に残る。どの道から追う？',
+    en: 'Mines stay where they land. Which route will you take?',
+  },
+  scoutWindupAsk: {
+    ja: 'ミサイルには発射前の溜めがある。いつ守る？',
+    en: 'Missiles have a wind-up. When will you defend?',
+  },
+  scoutArmorAsk: {
+    ja: '装甲は一発ごとに効く。どんな主武器で挑む？',
+    en: 'Armor reduces damage on each hit. Which main weapon will you bring?',
+  },
   // 特殊チップ（1枚だけ付ける切り札）
   spTitle: { ja: '特殊チップ', en: 'Special chip' },
   spSlotNone: { ja: '付けていない', en: 'None' },
@@ -176,8 +203,6 @@ export const PLAY = {
   scoutSpecial: { ja: '特殊チップ', en: 'Special chip' },
   // クリティカルと装甲
   critPop: { ja: 'クリティカル', en: 'Critical' },
-  readCritPop: { ja: '読みクリティカル', en: 'Read crit' },
-  counterPop: { ja: '撃ち返し！', en: 'Counter!' },
   chargedPop: { ja: 'ため撃ち', en: 'Charged' },
   armorS: { ja: '装甲', en: 'Armor' },
   armorHelp: {

@@ -2,6 +2,8 @@
 import type { ActionKey, Chip, ConditionKey, Role } from '@toybot/types';
 import { jetClear } from './comet';
 import { devList } from './devices';
+import { blastShadow } from './geometry';
+import { lungeSpec } from './joust';
 import { losOK } from './queries';
 import { qadd } from './quirks';
 import { foe, teamCond } from './team';
@@ -191,9 +193,18 @@ export function observeCondition(ctx: World, c: ConditionKey, me: Machine, en: M
   return cond(ctx, c, me, en, d);
 }
 
-/** 「敵が溜め中→回避」は、溜めた攻撃が届く直前まで待つ（ADR-172）。ほかの札は通常の条件を見る。 */
-export function dodgeWindow(ctx: World, chip: Chip, me: Machine, en: Machine): boolean | undefined {
-  if (chip.if === 'ewind' && chip.do === 'dodge') return threat(ctx, me, en, ctx.readThreat.dodgeAt);
+/** 「敵が溜め中→回避・構える」は、溜めた攻撃が届く直前まで待つ。ほかの札は通常の条件を見る。 */
+export function defenseWindow(ctx: World, chip: Chip, me: Machine, en: Machine): boolean | undefined {
+  if (chip.if !== 'ewind' || (chip.do !== 'dodge' && chip.do !== 'guard')) return;
+  const within = ctx.readThreat.dodgeAt;
+  if (threat(ctx, me, en, within, chip.do === 'guard')) return true;
+  // 空から落下弾は照準が止まり、着弾する範囲に自分がいるときだけ防御する。
+  for (const bo of ctx.bombs) {
+    if (!bo.sb.sky || bo.o !== en.i || bo.follow > 0 || bo.t > within) continue;
+    if (Math.hypot(me.x - bo.x, me.y - bo.y) > bo.sb.radius + me.s.r) continue;
+    if (!ctx.body || !blastShadow(bo.x, bo.y, me.x, me.y, ctx.obs)) return true;
+  }
+  return false;
 }
 /**
  * 距離の条件の判定をフレームの頭で1回だけ進める。遊び幅（rules.motion.condBand）があれば、
@@ -228,7 +239,7 @@ export function pick(
     if (k === 0 && me.hackT) continue;
     const c = list[k];
     const holds = (e: Machine, dd: number, raw: boolean) =>
-      dodgeWindow(ctx, c, me, e) ?? cond(ctx, c.if, me, e, dd, raw);
+      defenseWindow(ctx, c, me, e) ?? cond(ctx, c.if, me, e, dd, raw);
     let by = en,
       ok = holds(en, d, false);
     if (!ok && alt && ctx.teamRule.wary!.includes(c.if)) {
@@ -251,7 +262,7 @@ export function setRule(ctx: World, me: Machine, role: Role, k: number, act: Act
  * 読みの時機（rules.readThreat、ADR-172）: 相手の溜めた攻撃が、within 秒以内に自分へ届くか。
  * 溜め中（届くのは溜めの残り）・踏み込み中・跳んでいる間（着地まで）・溜めて撃った弾が飛んでいる間（届くまで）
  */
-function threat(ctx: World, me: Machine, en: Machine, within: number): boolean {
+function threat(ctx: World, me: Machine, en: Machine, within: number, guard = false): boolean {
   // 届くまでの秒: 溜めの残り＋（踏み込みなら踏み込みの長さ、弾なら飛ぶ時間）
   const d = Math.hypot(me.x - en.x, me.y - en.y);
   const fly = (sh?: { spd: number; home?: number }) => (sh && sh.spd ? Math.max(0, d - me.s.r) / sh.spd : 0);
@@ -270,11 +281,17 @@ function threat(ctx: World, me: Machine, en: Machine, within: number): boolean {
               : wait + (en.s.jump?.air ?? 0);
     if (eta <= within) return true;
   }
-  if (en.lungeT > 0 && en.lungeT <= within) return true;
+  if (en.lungeT > 0) {
+    if (en.lungeT <= within) return true;
+    // ランスは踏み込みの途中でも槍先が届く。突く前なら、残りの距離と突進の速さから盾を構える。
+    if (guard && en.runX !== undefined && d <= en.s.p.main.range + me.s.r + within * en.s.spd * lungeSpec(en)[0])
+      return true;
+  }
   if (en.airT > 0 && !en.launched && en.s.jump && en.airT <= within) return true;
   for (const p of ctx.shots) {
-    if (p.o !== en.i || !p.tele || p.dodged) continue;
-    const dd = Math.hypot(me.x - p.x, me.y - p.y) - me.s.r - p.size - (p.splash || 0),
+    if (p.o !== en.i || !p.tele || (p.dodged && (!p.avoided || p.avoided & (1 << me.i)))) continue;
+    // 回避は爆風の外へ出る余裕を取り、盾は砲弾が触れる直前に構える。
+    const dd = Math.hypot(me.x - p.x, me.y - p.y) - me.s.r - p.size - (guard ? 0 : p.splash || 0),
       v = Math.hypot(p.vx, p.vy) || 1;
     if (dd / v <= within) return true;
   }

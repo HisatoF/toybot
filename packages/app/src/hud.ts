@@ -15,7 +15,7 @@ import { PopTrack } from './hud-pops';
 import { statIcon } from './stat-icons';
 import { momentAt, MomentTrack } from './moments';
 
-export { READ_POPS, specialPop } from './hud-pops';
+export { specialPop } from './hud-pops';
 
 export interface HudMatch {
   /** マシンの番号の順（1 対 1 は 2 台。チーム戦は 4 台で、2 = A の相棒、3 = B の相棒） */
@@ -208,7 +208,7 @@ export class Hud {
       for (let k = 0; k < snaps.length; k++) if (snaps[k].hp > 0) bodies.push(view.bodyBounds(k));
     }
     const occupied = placeHeads(at, bands, width, height, bodies);
-    this.damage.begin(occupied, height);
+    this.damage.begin(occupied, height, bodies);
     at.forEach((p, k) => {
       const { box, tag } = this.overs[k];
       box.style.transform = position(p.x, p.y);

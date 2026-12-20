@@ -64,10 +64,20 @@ export function numAxes(nums: Bar[], base?: Bar[]): Axis[] {
   return nums.map((n) => ({ label: t(n.k), v: n.bar ?? 0, base: base?.find((b) => b.k === n.k)?.bar }));
 }
 
-/** 武装の細かい数値（その品にある項目だけ）。p はこのマシンの大きさに合わせた値、part は品の元の値 */
-export function armRows(part: Part, p: Part): [string, string][] {
+export type SpecRow = [label: string, value: string, before?: string];
+
+/** 武装の細かい数値。p はこのマシンの大きさに合わせた値。基礎クリティカル率は武器自体の値を比べる。 */
+export function armRows(part: Part, p: Part, equipped?: Part): SpecRow[] {
+  const out: SpecRow[] = [];
+  if (p.dmg && p.cd) out.push([t('spDps'), r1((p.dmg * shots(p)) / p.cd)]);
+  if (part.critChance !== undefined) {
+    const pct = (rate: number) => `${r1(rate * 100)}%`;
+    const row: SpecRow = [t('spCritChance'), pct(part.critChance)];
+    const prior = equipped?.critChance;
+    if (prior !== undefined && prior !== part.critChance) row[2] = pct(prior);
+    out.push(row);
+  }
   const rows: [UiKey, string | null][] = [
-    ['spDps', p.dmg && p.cd ? r1((p.dmg * shots(p)) / p.cd) : null],
     ['spShots', shots(p) > 1 ? String(shots(p)) : null],
     ['spSpeed', p.sh?.spd ? String(Math.round(p.sh.spd)) : null],
     ['spSpread', p.sh?.acc ? `±${Math.round((p.sh.acc * 180) / Math.PI)}°` : null],
@@ -82,7 +92,7 @@ export function armRows(part: Part, p: Part): [string, string][] {
     ['spBomblets', p.bomblets && p.dmg ? `${r1(p.dmg * p.bomblets.k)}×${p.bomblets.n}` : null],
     ['spMax', p.max ? String(p.max) : null],
   ];
-  const out = rows.filter((r): r is [UiKey, string] => r[1] !== null).map(([k, v]): [string, string] => [t(k), v]);
+  for (const [k, v] of rows) if (v !== null) out.push([t(k), v]);
   if (part.fit && part.bt) out.push([`${sizeName(part.fit)}${t('spFit')}`, bonusText(part.bt)]);
   return out;
 }

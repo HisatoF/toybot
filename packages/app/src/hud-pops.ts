@@ -37,13 +37,6 @@ export function specialPop(ev: Pick<Ev, 'special' | 'spEnd' | 'quiet' | 'sub'>) 
   };
 }
 
-/** 読みの流れの文字の合図（読み勝ち → 撃ち返し → 読みクリティカル）。デザインの見本も同じ表から描く */
-export const READ_POPS = {
-  readWin: { color: '#9B8CFF', size: 22 },
-  counterPop: { color: '#B9A8FF', size: 17 },
-  readCritPop: { color: '#B9A8FF', size: 20 },
-} as const;
-
 interface Pop {
   text: string;
   color: string;
@@ -63,9 +56,9 @@ function damage(e: Ev, total: number, repeat: boolean): Pop | undefined {
   if (total <= 0) return shield ? { text: t('guardPop'), color: '#C9BCFF', size: 16, life: 20, shield } : undefined;
   if (e.crit)
     return {
-      text: `${repeat ? '✦' : t(e.rd ? 'readCritPop' : 'critPop')} -${total}`,
-      color: e.rd ? READ_POPS.readCritPop.color : '#FF8A5C',
-      size: repeat ? 18 : READ_POPS.readCritPop.size,
+      text: `${repeat ? '✦' : t('critPop')} -${total}`,
+      color: e.rd ? '#B9A8FF' : '#FF8A5C',
+      size: repeat ? 18 : 20,
       life: repeat ? 20 : CRIT_LIFE,
       shield,
     };
@@ -81,11 +74,11 @@ function damage(e: Ev, total: number, repeat: boolean): Pop | undefined {
 }
 
 function signal(e: Ev): Pop | undefined {
-  if (e.read) return { text: t('readWin'), ...READ_POPS.readWin, life: 36 };
+  if (e.read && e.just)
+    return { text: t(e.just === 'guard' ? 'justGuard' : 'justDodge'), color: '#9B8CFF', size: 22, life: 36 };
   if (e.finish) return { text: `${t('finish')} ${e.n ?? ''}${t('hits')}`, color: '#FFC845', size: 20, life: 30 };
   if (e.launch) return { text: t('launched'), color: '#B8F0FF', size: 20, life: 30 };
   if (e.charged) return { text: `${t('chargedPop')} ×${e.charged}`, color: '#FFC845', size: 18, life: 24 };
-  if (e.counter) return { text: t('counterPop'), ...READ_POPS.counterPop, dy: SUB_POP_DROP, life: 36 };
   if (e.out) return { text: t('outPop'), color: '#FF8A5C', size: 26, life: 36 };
   const chip = specialPop(e);
   if (chip && chip !== 'skip') return { ...chip, life: 36 };
@@ -93,6 +86,18 @@ function signal(e: Ev): Pop | undefined {
 
 type Row = Pop & { event: BattleEvent; x: number; y: number; follow?: number };
 type Around = readonly { e: BattleEvent }[];
+
+/** 同じコマの同じ着弾点にジャスト防御の合図があるときだけ、対応する通常の合図を省く。 */
+function hasDefense(events: Around, i: number, just: 'guard' | 'dodge'): boolean {
+  const e = events[i].e;
+  while (i > 0 && events[i - 1].e.f === e.f) i--;
+  for (; i < events.length && events[i].e.f === e.f; i++) {
+    const b = events[i].e;
+    if (b.read && b.just === just && b.tx === e.tx && b.ty === e.ty && (e.to === undefined || b.from === e.to))
+      return true;
+  }
+  return false;
+}
 
 /** 記録はコマ順。同じ発生元・相手・効果の同時命中だけをまとめ、元の記録には書き込まない。 */
 export function popRows(events: Around): Row[] {
@@ -125,13 +130,23 @@ export function popRows(events: Around): Row[] {
           }
         }
       }
+      if (total === 0 && e.g && hasDefense(events, i, 'guard')) continue;
       pop = damage(event, total, repeat);
     } else if (e.hit === false) {
-      // 読み勝ちと回避は同じ位置に二重表示しない。近接の空振りには攻撃元の座標がない。
-      if (events.some(({ e: b }) => b.f === e.f && b.read && b.tx === e.tx && b.ty === e.ty)) continue;
+      // 近接の空振りには攻撃元の座標がない。
       const miss = e.kind === 'main' && e.sx === undefined && e.sy === undefined;
+      if (!miss && hasDefense(events, i, 'dodge')) continue;
       pop = { text: t(miss ? 'missed' : 'dodged'), color: '#F3F1EA', size: 14, life: 20 };
-    } else pop = signal(e);
+    } else {
+      // 同じ機体が同じコマに何発防いでも合図は一つ。古い記録にない防御の種類は推定しない。
+      if (e.read && e.just) {
+        for (let j = i + 1; j < events.length && events[j].e.f === e.f; j++) {
+          const b = events[j].e;
+          if (b.from === e.from && b.read && b.just) (merged ??= new Set()).add(j);
+        }
+      }
+      pop = signal(e);
+    }
     if (pop) rows.push({ ...pop, event, x: Number(e.tx ?? 0), y: Number(e.ty ?? 0), follow });
   }
   return rows;
@@ -150,7 +165,18 @@ export class PopTrack {
   at(view: BattleView, clock: number, count: number) {
     const f = Math.floor(clock);
     if (f !== this.frame || count !== this.count) {
-      this.rows = popRows(view.eventsAround(f, HISTORY)).filter((row) => f - row.event.f < row.life);
+      const rows = popRows(view.eventsAround(f, HISTORY));
+      this.rows = rows.filter(({ event, life }, i) => {
+        if (f - event.f >= life) return false;
+        if (!event.just) return true;
+        // 次のジャスト防御か、成功後のクリティカルに引き継ぐ。後続の数字が消えても先の合図は復活させない。
+        for (let j = i + 1; j < rows.length; j++) {
+          const next = rows[j].event;
+          if (next.from !== event.from || next.f === event.f) continue;
+          if (next.just || (next.hit && next.crit && next.rd)) return false;
+        }
+        return true;
+      });
       this.frame = f;
       this.count = count;
     }

@@ -2,6 +2,7 @@
   "main": {
     "blaster": {
       "name": "ポップブラスター",
+      "critChance": 0.1,
       "range": 260,
       "dmg": 6.5,
       "cd": 0.9,
@@ -25,6 +26,7 @@
     },
     "scatter": {
       "name": "ばらまきショット",
+      "critChance": 0.08,
       "range": 180,
       "dmg": 7,
       "cd": 1.1,
@@ -47,6 +49,7 @@
     },
     "rifle": {
       "name": "ロングライフル",
+      "critChance": 0.1,
       "range": 380,
       "dmg": 30,
       "cd": 1.4,
@@ -69,6 +72,7 @@
     },
     "cannon": {
       "name": "ドカンキャノン",
+      "critChance": 0.08,
       "range": 330,
       "dmg": 55,
       "cd": 2.4,
@@ -92,6 +96,7 @@
     },
     "bounce": {
       "name": "はねかえり弾",
+      "critChance": 0.1,
       "range": 280,
       "dmg": 18,
       "cd": 0.8,
@@ -114,6 +119,7 @@
     },
     "laser": {
       "name": "照準レーザー",
+      "critChance": 0.1,
       "range": 420,
       "dmg": 55,
       "cd": 3.2,
@@ -130,6 +136,7 @@
     },
     "upper": {
       "name": "うちあげアーム",
+      "critChance": 0.14,
       "range": 50,
       "dmg": 30,
       "cd": 1.6,
@@ -147,6 +154,7 @@
     },
     "hammer": {
       "name": "ぶんぶんハンマー",
+      "critChance": 0.14,
       "range": 55,
       "dmg": 40,
       "cd": 1,
@@ -165,6 +173,7 @@
     },
     "gatling": {
       "name": "ツインガトリング",
+      "critChance": 0.1,
       "range": 270,
       "dmg": 7,
       "cd": 1.2,
@@ -189,6 +198,7 @@
     },
     "drill": {
       "name": "ぐりぐりドリル",
+      "critChance": 0.14,
       "range": 48,
       "dmg": 15,
       "cd": 0.3,
@@ -204,6 +214,7 @@
     },
     "bow": {
       "name": "ねらい撃ちボウ",
+      "critChance": 0.1,
       "range": 340,
       "dmg": 26,
       "cd": 1.5,
@@ -227,6 +238,7 @@
     },
     "curve": {
       "name": "カーブショット",
+      "critChance": 0.1,
       "range": 300,
       "dmg": 24,
       "cd": 1.3,
@@ -250,6 +262,7 @@
     },
     "peagun": {
       "name": "まめつぶマシンガン",
+      "critChance": 0.12,
       "range": 250,
       "dmg": 2.6,
       "cd": 1,
@@ -273,6 +286,7 @@
     },
     "pile": {
       "name": "くいうちバンカー",
+      "critChance": 0.14,
       "range": 50,
       "dmg": 70,
       "cd": 3,
@@ -292,6 +306,7 @@
     },
     "mortar": {
       "name": "ぽんぽん迫撃砲",
+      "critChance": 0.08,
       "range": 380,
       "dmg": 16,
       "cd": 3,
@@ -310,6 +325,7 @@
     },
     "fireball": {
       "name": "ひのたまランチャー",
+      "critChance": 0.08,
       "range": 300,
       "dmg": 14,
       "cd": 1.7,
@@ -341,6 +357,7 @@
     },
     "mist": {
       "name": "もくもくスプレー",
+      "critChance": 0.08,
       "range": 140,
       "dmg": 7,
       "cd": 0.8,
@@ -366,6 +383,7 @@
     },
     "underdog": {
       "name": "あなうめランチャー",
+      "critChance": 0.1,
       "range": 250,
       "dmg": 27,
       "cd": 1.1,
@@ -396,6 +414,7 @@
     },
     "lance": {
       "name": "いっきうちランス",
+      "critChance": 0.14,
       "range": 62,
       "keep": 150,
       "dmg": 60,
@@ -422,6 +441,7 @@
     },
     "twin": {
       "name": "ふたごニードル",
+      "critChance": 0.1,
       "range": 270,
       "dmg": 8,
       "cd": 0.6,
@@ -452,6 +472,7 @@
     },
     "bomb": {
       "name": "ころころボム",
+      "critChance": 0.08,
       "range": 300,
       "dmg": 30,
       "cd": 3,
@@ -468,6 +489,7 @@
     },
     "net": {
       "name": "とりもちネット",
+      "critChance": 0,
       "range": 260,
       "dmg": 4,
       "cd": 4,
@@ -490,6 +512,7 @@
     },
     "missile": {
       "name": "ちびミサイル",
+      "critChance": 0.1,
       "range": 420,
       "dmg": 16,
       "cd": 2.5,
@@ -513,6 +536,7 @@
     },
     "cluster": {
       "name": "はじけ弾",
+      "critChance": 0.08,
       "range": 340,
       "dmg": 10,
       "cd": 4.5,
@@ -541,6 +565,7 @@
     },
     "wire": {
       "name": "引き寄せワイヤー",
+      "critChance": 0.1,
       "range": 280,
       "dmg": 4,
       "cd": 4,
@@ -563,6 +588,7 @@
     },
     "aa": {
       "name": "対空バルカン",
+      "critChance": 0.1,
       "range": 300,
       "dmg": 7,
       "cd": 1.6,
@@ -587,6 +613,7 @@
     },
     "shime": {
       "name": "しめのバズーカ",
+      "critChance": 0.08,
       "range": 320,
       "dmg": 10,
       "perChain": 9,
@@ -613,6 +640,7 @@
     },
     "sky": {
       "name": "空から落下弾",
+      "critChance": 0.08,
       "range": 340,
       "dmg": 42,
       "cd": 4.5,
@@ -631,6 +659,7 @@
     },
     "rockets": {
       "name": "ばらまきロケット",
+      "critChance": 0.08,
       "range": 360,
       "dmg": 9,
       "cd": 4,
@@ -654,6 +683,7 @@
     },
     "sticky": {
       "name": "ねばねばボム",
+      "critChance": 0.08,
       "range": 260,
       "dmg": 34,
       "cd": 4.5,
@@ -672,6 +702,7 @@
     },
     "net2": {
       "name": "ふたまたネット",
+      "critChance": 0,
       "range": 240,
       "dmg": 3,
       "cd": 5,
@@ -695,6 +726,7 @@
     },
     "lowmissile": {
       "name": "低空ミサイル",
+      "critChance": 0.1,
       "range": 360,
       "dmg": 16,
       "cd": 2.2,
@@ -717,6 +749,7 @@
     },
     "superball": {
       "name": "スーパーボール",
+      "critChance": 0.1,
       "range": 340,
       "dmg": 15,
       "cd": 2.4,
@@ -740,6 +773,7 @@
     },
     "swap": {
       "name": "入れ替えビーコン",
+      "critChance": 0.1,
       "range": 300,
       "dmg": 6,
       "cd": 7,
@@ -762,6 +796,7 @@
     },
     "hack": {
       "name": "ハッキング弾",
+      "critChance": 0.1,
       "range": 320,
       "dmg": 6,
       "cd": 6,
@@ -784,6 +819,7 @@
     },
     "firebomb": {
       "name": "めらめらボム",
+      "critChance": 0.08,
       "range": 280,
       "dmg": 12,
       "cd": 5,
@@ -805,6 +841,7 @@
     },
     "clusterbomb": {
       "name": "クラスター爆弾",
+      "critChance": 0.08,
       "range": 300,
       "dmg": 14,
       "cd": 4.5,
@@ -834,6 +871,7 @@
     },
     "glare": {
       "name": "にらみ札",
+      "critChance": 0.1,
       "range": 300,
       "dmg": 1,
       "cd": 5,

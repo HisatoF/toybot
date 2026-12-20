@@ -1,5 +1,6 @@
 import type { ActionKey, BattleEvent, Build, FrameRecord, Obstacle, Role, StageKey, Winner } from '@toybot/types';
 import type { BurnSpec, ClusterSpec, Quirk, StopTally, TechSpec } from '@toybot/types';
+import type { Contribution } from './contribution';
 import type { MachineStats, ResolvedPart } from './stats';
 
 /**
@@ -28,6 +29,8 @@ export interface Machine {
   tally: Record<string, number>;
   /** 自分の攻撃が止められた内訳（振り返り用、ADR-237）。結果には効かない。何も撃っていなければない */
   stop?: StopTally;
+  /** 記録を取る 1 対 1 のみ。記録のフレーム・出来事には入れない。 */
+  contribution?: Contribution;
   dir: number;
   dirT: number;
   uses: number;
@@ -55,6 +58,9 @@ export interface Machine {
   focusRec: number;
   /** 直前の出来事の時刻（「直後」条件で使う） */
   evDodge: number;
+  /** 回避開始時の位置。動いて弾道や爆発範囲から抜けたときの判定に使う。 */
+  dodgeX?: number;
+  dodgeY?: number;
   evAtk: number;
   evGuard: number;
   evPulled: number;
@@ -209,11 +215,12 @@ export interface Shot extends Placed {
   /** 溜めのある攻撃の弾（避けると読み勝ち） */
   tele: boolean;
   dodged: boolean;
+  /** ジャスト回避した機体のビット集合。貫通弾の命中履歴 hitOn とは別に保持する。 */
+  avoided?: number;
   slow: number;
   pull?: number;
   bounce?: number;
   aa?: boolean;
-  readMiss?: boolean;
   cluster?: ClusterSpec | null;
   /** 癖パーツ：当たると位置の入れ替え／チップを止める秒数 */
   swap?: boolean;

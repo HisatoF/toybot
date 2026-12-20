@@ -14,8 +14,8 @@ export const MENU = {
   },
   shopSub: { ja: '車体・武装・特殊チップを買う', en: 'Buy chassis, weapons and special chips' },
   readHelp: {
-    ja: '相手の溜めやスキを見て動くためのチップです。買うと、作戦の「もし◯◯なら」で選べるようになります。読み勝ちすると、直後 1.5 秒の攻撃が必ずクリティカルになります。',
-    en: 'Chips that react to the rival\'s wind-ups and openings. Buy one to pick it as the "if" of a tactic. After you win a read, your hits are guaranteed crits for 1.5 seconds.',
+    ja: '買うと、相手の溜めやスキを作戦の「もし◯◯なら」で選べます。ジャストガードかジャスト回避に成功すると、1.5 秒間は主武器などの命中が必ずクリティカルになります。',
+    en: 'Buy these chips to use enemy wind-ups and openings as tactic conditions. A perfect guard or dodge guarantees critical hits with eligible weapons for 1.5s.',
   },
   shopNewSub: { ja: '新しい品が並んでいます', en: 'New items in stock' },
   watchSub: { ja: '勝敗予想・NPC どうしの試合', en: 'Predictions and NPC matches' },

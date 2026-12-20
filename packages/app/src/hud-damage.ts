@@ -1,4 +1,4 @@
-/** 出現時にだけ空きを探す。画面上の絶対位置を固定せず、着弾点からのずれを保つ。 */
+/** 出現時に左右の位置を決める。あとから札や先発の数字が重なったときだけ縦に避ける。 */
 import type { BattleEvent } from '@toybot/types';
 import { fitRow, inside, type Area } from './hud-layout';
 
@@ -15,6 +15,7 @@ export class DamageLabels {
   private width = 0;
   private positions: Area[] = [];
   private occupied: Area[] = [];
+  private bodies: readonly Area[] = [];
   private used = 0;
   private height = Infinity;
 
@@ -22,9 +23,10 @@ export class DamageLabels {
     this.offsets = new WeakMap();
   }
 
-  begin(occupied: Area[] = [], height = Infinity): void {
+  begin(occupied: Area[] = [], height = Infinity, bodies: readonly Area[] = []): void {
     if (this.height !== height) this.reset();
     this.occupied = occupied;
+    this.bodies = bodies;
     this.height = height;
     this.used = 0;
   }
@@ -37,7 +39,15 @@ export class DamageLabels {
     const saved = event && this.offsets.get(event);
     if (saved) {
       const left = inside(x + saved.dx, saved.hw, screen);
-      const bottom = inside(y + saved.dy - saved.h / 2, saved.h / 2, this.height) + saved.h / 2;
+      let bottom = inside(y + saved.dy - saved.h / 2, saved.h / 2, this.height) + saved.h / 2;
+      // 動く車体は初回だけ避ける。保存したずれを書き換えず、巻き戻しても同じ位置に戻す。
+      for (const box of this.occupied) {
+        if (left + saved.hw <= box.l || left - saved.hw >= box.r || bottom <= box.t || bottom - saved.h >= box.b)
+          continue;
+        if (this.bodies.includes(box)) continue;
+        bottom = fitRow(left, bottom, saved.hw, saved.h, this.height, this.occupied, this.bodies);
+        break;
+      }
       return this.reserve(left, bottom, saved.hw, saved.h);
     }
     const hw = labelWidth(text, size) + (shield ? Math.ceil((size + 3) * 0.65) : 0),

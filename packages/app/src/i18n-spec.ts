@@ -7,6 +7,7 @@ export const SPEC = {
   spLight: { ja: '軽さ', en: 'Lightness' },
   spSaving: { ja: '省エネ', en: 'Efficiency' },
   spDps: { ja: '1秒あたりの威力', en: 'Damage per sec' },
+  spCritChance: { ja: '基礎クリティカル率', en: 'Base crit chance' },
   spShots: { ja: '1回に撃つ数', en: 'Shots per trigger' },
   spSpread: { ja: '弾のばらつき', en: 'Spread' },
   spHome: { ja: '相手を追う', en: 'Homing' },

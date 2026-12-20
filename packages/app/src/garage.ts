@@ -21,16 +21,15 @@ import { restoreTrial } from './trial-changes';
 import { isSeen } from './list-prefs';
 import { leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
 import { renderHead, navIcon, type Dest } from './nav';
-import { portrait, type NextMatch } from './menu-panels';
+import type { NextMatch } from './menu-panels';
 export type { NextMatch } from './menu-panels';
 import { paintPanel } from './garage-paint';
 import { artOf } from './shop-tiles';
 import { PartPicker } from './picker';
 import { GarageStats } from './garage-stats';
 import { guideScouted } from './guide';
-import { scoutCard } from './scout';
-import { starCount } from './star-board';
-import { leagueName, npcName, t } from './i18n';
+import { garageScout, scoutCard } from './scout';
+import { t } from './i18n';
 import { GARAGE_TABS, garageTabs, type Tab } from './garage-tabs';
 import { h } from './dom';
 import { sizeTag } from './size-tag';
@@ -281,8 +280,7 @@ export class GarageScreen {
 
   /** 組む・買うを切り替える（店を出るときは並んでいた品を見たことにする） */
   go(d: Place, shopTab?: ShopTab): void {
-    if (d === 'shop')
-      this.shopTab = shopTab ?? (this.tab === 'chassis' ? 'chassis' : this.tab === 'chips' ? 'cond' : 'arms');
+    if (d === 'shop') this.shopTab = shopTab ?? 'arms';
     if (this.dest === d && d !== 'shop') return;
     if (this.dest === 'shop' && d !== 'shop') leaveShop(this.shop);
     this.dest = d;
@@ -442,27 +440,22 @@ export class GarageScreen {
 
   /** リーグのどこにいて、次は誰か。次の一手は大きなボタン1つ（ADR-102） */
   private renderNext(): void {
-    const { opp: o, league: lg, beaten, retry } = this.next;
-    const head = h('span', 'k');
-    if (lg) {
-      head.append(h('span', '', leagueName(lg.key, lg.name)));
-      // 星のリーグは星の数（ADR-217）、勝ち抜きのリーグは倒した数の点
-      const dots = h('span', 'dots');
-      lg.npcs.forEach((_, i) => dots.append(h('i', i < beaten ? 'done' : i === beaten ? 'now' : '')));
-      head.append(this.next.stars ? starCount(this.next.stars) : dots);
-    } else head.textContent = t('allClear');
-    const scout = h('button', 'gscout' + (this.scoutOpen ? ' on' : ''));
-    const label = h('span', 'gbrief');
-    const rival = h('b', 'grival', npcName(o.name));
-    rival.append(' ', sizeTag(o.frame));
-    label.append(head, rival, h('small', '', t('scoutBtn')));
-    if (retry) label.append(h('span', 'retry', t('lostLast')));
-    scout.append(portrait(o, 1, 'gportrait'), label);
-    scout.setAttribute('aria-expanded', String(this.scoutOpen));
-    scout.onclick = () => this.toggleScout();
-    this.oppEl.replaceChildren(scout);
+    const { league: lg, retry } = this.next;
+    this.oppEl.replaceChildren(garageScout(this.next, this.scoutOpen, () => this.toggleScout()));
     if (this.fightBtn.disabled) this.oppEl.append(h('span', 'why', t('overW')));
-    if (this.scoutOpen) this.oppEl.append(scoutCard(o, () => this.toggleScout()));
+    if (this.scoutOpen)
+      this.oppEl.append(
+        scoutCard(this.next, {
+          close: () => this.toggleScout(),
+          tactics: () => {
+            this.scoutOpen = false;
+            closeChipPicker();
+            this.enter('garage', 'chips');
+            this.focusEditor();
+          },
+          practice: this.tryBtn.disabled ? undefined : () => this.tryBtn.click(),
+        }),
+      );
     this.tryBtn.textContent = t(this.previous ? 'rvPracticeNext' : 'garagePractice');
     this.tryBtn.title = t('practiceNote');
     this.fightBtn.innerHTML = navIcon('play', 20);

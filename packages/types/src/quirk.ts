@@ -34,7 +34,7 @@ export type QuirkWhen =
  * wind = 溜めの進む速さ、slow = 足止めを長くする倍率、place = 置ける数を足す
  */
 /**
- * crit = クリティカルの出やすさの倍率（rules.crit.chance に掛ける）。
+ * crit = クリティカルの出やすさの倍率（武器の critChance に掛ける）。
  * heal = 効き始めた瞬間に1回、耐久が上限の v 倍回復する（特殊チップ用。試合に1回）
  */
 export type QuirkEff = 'dmg' | 'armor' | 'cd' | 'wind' | 'slow' | 'place' | 'crit' | 'heal';

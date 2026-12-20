@@ -34,3 +34,10 @@ export const needName = (D: GameData, key: string, en: boolean): string =>
 /** 装置を付けているのに、作戦に「設置物を置く」チップがないか（装備しただけでは一生置かれない落とし穴。ADR-212） */
 export const deviceWithoutPlaceChip = (D: GameData, device: string, chips: ChipSet): boolean =>
   D.parts.device[device]?.act === 'place' && !chips.at.some((c) => c.do === 'place');
+
+/** 設置は攻撃の先頭。元の札は動かさず、満杯なら一枚も捨てない。 */
+export function withPlaceChip(D: GameData, device: string, chips: ChipSet): ChipSet | undefined {
+  if (!deviceWithoutPlaceChip(D, device, chips)) return;
+  if (ROLES.reduce((n, r) => n + chips[r].length, 0) >= D.rules.maxChips) return;
+  return { ...chips, at: [{ if: 'always', do: 'place' }, ...chips.at] };
+}

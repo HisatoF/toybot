@@ -16,6 +16,7 @@ import { navIcon } from './nav';
 import { functionIcon, type FunctionIcon } from './function-icons';
 import type { TrialPair } from './trial';
 import { trialView } from './trial-view';
+import { contributionPanel } from './contribution-panel';
 
 /** 1台ぶんの成績（エンジンの結果から作る） */
 export interface SideStats {
@@ -267,6 +268,7 @@ function reviewBox(v: ReviewView, open: boolean, edit?: (target: EditTarget) => 
   // 自分で開いたときは、振り返りを札の上へ寄せる（数字の表の下に隠れて、チップの行が 1〜2 行しか見えないため）
   sum.onclick = () => requestAnimationFrame(() => box.open && box.scrollIntoView({ block: 'start' }));
   box.append(sum);
+  if (v.contribution) box.append(contributionPanel(v.contribution));
   const bar = (cls: string, label: string, share: number, note = '', go?: () => void) => {
     const row = h(go ? 'button' : 'div', 'rvrow ' + cls + (go ? ' go' : ''));
     row.title = label;

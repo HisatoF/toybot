@@ -58,8 +58,8 @@ const why: Record<UnusedChip['reason'], Record<Lang, [string, string]>> = {
     en: ['Slowed', 'The machine was slowed and could not act.'],
   },
   timing: {
-    ja: ['回避待ち', '攻撃が届く直前まで回避を待っていました。'],
-    en: ['Waiting', 'The machine waited to dodge until just before impact.'],
+    ja: ['防御待ち', '溜め攻撃が届く直前まで防御を待っていました。'],
+    en: ['Waiting', 'The machine waited until just before impact to guard or dodge.'],
   },
 };
 

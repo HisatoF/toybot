@@ -6,12 +6,59 @@
 import { GAME_DATA } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import type { Build } from '@toybot/types';
-import { actionName, npcName, partName, t, type UiKey } from './i18n';
+import { actionName, leagueName, npcName, partName, t, type UiKey } from './i18n';
 import { keyLabel } from './stat-icons';
-import { portrait } from './menu-panels';
+import { portrait, type NextMatch } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
 import { h } from './dom';
 import { sizeTag } from './size-tag';
+import { starCount } from './star-board';
+
+/** ブリキの初戦は従来の案内。2戦目からは公開装備だけを見て、試したいことを1つ示す。 */
+function scoutQuestion({ league, beaten, opp }: NextMatch, range?: number): string | undefined {
+  if (league?.key !== 'tin' || !beaten) return;
+  if (opp.main === 'laser' && range != null) return t('scoutLaserAsk').replace('{r}', String(range));
+  if (opp.device === 'mine') return t('scoutMineAsk');
+  if (opp.sub === 'missile') return t('scoutWindupAsk');
+  if (opp.defense === 'armor') return t('scoutArmorAsk');
+}
+
+/** リーグの対戦カード。 */
+export function leagueStage(n: NextMatch, me: Build, open: boolean, toggle: () => void): HTMLElement {
+  const side = (b: Build, s: 0 | 1, who: string) => {
+    const c = h('div', 'vsside s' + s);
+    c.append(portrait(b, s, 'vspic', 240), h('b', '', who));
+    return c;
+  };
+  const stage = h('div', 'vsstage');
+  const scout = h('button', 'ghost vscout' + (open ? ' on' : ''), t('scoutBtn'));
+  scout.setAttribute('aria-expanded', String(open));
+  scout.onclick = toggle;
+  stage.append(side(me, 0, me.name), h('span', 'mmark', 'VS'), side(n.opp, 1, npcName(n.opp.name)), scout);
+  return stage;
+}
+
+/** ガレージの下見の入口には、リーグとその中の進みも出す。 */
+export function garageScout(n: NextMatch, open: boolean, toggle: () => void): HTMLButtonElement {
+  const { opp: o, league: lg, beaten, retry } = n;
+  const head = h('span', 'k');
+  if (lg) {
+    head.append(h('span', '', leagueName(lg.key, lg.name)));
+    const dots = h('span', 'dots');
+    lg.npcs.forEach((_, i) => dots.append(h('i', i < beaten ? 'done' : i === beaten ? 'now' : '')));
+    head.append(n.stars ? starCount(n.stars) : dots);
+  } else head.textContent = t('allClear');
+  const scout = h('button', 'gscout' + (open ? ' on' : ''));
+  const label = h('span', 'gbrief');
+  const rival = h('b', 'grival', npcName(o.name));
+  rival.append(' ', sizeTag(o.frame));
+  label.append(head, rival, h('small', '', t('scoutBtn')));
+  if (retry) label.append(h('span', 'retry', t('lostLast')));
+  scout.append(portrait(o, 1, 'gportrait'), label);
+  scout.setAttribute('aria-expanded', String(open));
+  scout.onclick = toggle;
+  return scout;
+}
 
 /** 得意な距離: 主武器の射程から（近接は密着） */
 function rangeOf(b: Build): string {
@@ -21,7 +68,15 @@ function rangeOf(b: Build): string {
   return t(r <= 230 ? 'scoutNear' : r <= 340 ? 'scoutMid' : 'scoutFar');
 }
 
-export function scoutCard(opp: Build, close: () => void): HTMLElement {
+interface ScoutActions {
+  close: () => void;
+  tactics: () => void;
+  /** 重量超過のときは渡さない。 */
+  practice?: () => void;
+}
+
+export function scoutCard(next: NextMatch, go: ScoutActions): HTMLElement {
+  const { opp, league, beaten } = next;
   const { parts, actions } = GAME_DATA;
   const s = stats(GAME_DATA, opp);
   const box = h('div', 'scout');
@@ -33,7 +88,7 @@ export function scoutCard(opp: Build, close: () => void): HTMLElement {
   nm.append(h('b', '', npcName(opp.name)), sizeTag(opp.frame));
   const x = h('button', 'sclose', '×') as HTMLButtonElement;
   x.title = x.ariaLabel = t('close');
-  x.onclick = close;
+  x.onclick = go.close;
   head.append(portrait(opp, 1, 'scpic', 240), nm, x);
   box.append(head);
 
@@ -51,6 +106,8 @@ export function scoutCard(opp: Build, close: () => void): HTMLElement {
     nums.append(n);
   }
   box.append(nums);
+  const question = scoutQuestion(next, s.p.main.range);
+  if (question) box.append(h('div', 'scquestion', question));
 
   box.append(h('div', 'group', t('scoutGear')));
   const gear = h('div', 'scgear');
@@ -70,6 +127,16 @@ export function scoutCard(opp: Build, close: () => void): HTMLElement {
     const acts = h('div', 'scacts');
     for (const a of s.acts) acts.append(h('span', 'pill', actionName(a, actions[a]?.name ?? a)));
     box.append(acts);
+  }
+  if (league && (league.key !== 'tin' || beaten > 0)) {
+    const actions = h('div', 'scactions');
+    const edit = h('button', 'ghost sctactics', t('gotoTactics'));
+    edit.onclick = go.tactics;
+    const practice = h('button', 'ghost scpractice', t('garagePractice'));
+    practice.disabled = !go.practice;
+    practice.onclick = go.practice ?? null;
+    actions.append(edit, practice);
+    box.append(actions, h('small', 'scnote', t(go.practice ? 'practiceNote' : 'overW')));
   }
   return box;
 }

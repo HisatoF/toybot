@@ -45,15 +45,15 @@ export const TIPS = {
     ja: '主武器とサブ武器は、砲の向きから左右 {arc} の内にいる相手だけを撃つ（近接は広め）。|砲はすぐには向き直れないので、回り込むと撃たれない時間ができる。置く物は向きに関係なく使える。',
     en: 'Main and sub weapons only fire at rivals within {arc} either side of the gun (wider for melee).|Guns turn slowly, so circling a rival buys time when it cannot shoot. Placed devices work in any direction.',
   },
-  tipReadT: { ja: '溜めを読んで避ける', en: 'Read the wind-up' },
+  tipReadT: { ja: 'ジャスト防御', en: 'Perfect defense' },
   tipReadB: {
-    ja: '黄色く光るのは攻撃の溜め。回避か盾で受けると「読み勝ち」。|読み勝つと武器の待ちが消えてすぐ撃ち返せ、{sec} のあいだ当たりが必ずクリティカルになる。',
-    en: 'A yellow glow is an attack winding up. Dodge or block it to win the read.|A read reloads your weapons for an instant counter, and every hit for {sec} is a critical.',
+    ja: '黄色く光る溜め攻撃が届く直前の {window} に、正面で盾を構えるか回避するとダメージなし。早く構えた盾はダメージを減らすだけ。|ジャストガードかジャスト回避で武器の待ち時間が消え、{sec} の間は主武器などの命中が必ずクリティカルになる。',
+    en: 'Yellow signals a wind-up. Block from the front or dodge in the last {window} before impact to take no damage. An early guard only reduces damage.|A perfect guard or perfect dodge resets weapon cooldowns. For {sec}, every hit with your main weapon or another eligible weapon is critical.',
   },
   tipCritT: { ja: 'クリティカルは装甲を無視', en: 'Criticals ignore armor' },
   tipCritB: {
-    ja: '自分で撃った・殴った当たりの {often} がクリティカル。|傷が {mul} になり、相手の装甲を無視する。',
-    en: '{often} of your shots and strikes land as criticals.|They deal {mul} damage and ignore armor.',
+    ja: 'クリティカル率は武器ごとに決まる。ガレージで見比べよう。|クリティカルは相手の装甲を無視し、ダメージが {mul} になる。',
+    en: 'Each weapon has its own critical hit chance. Compare them in the garage.|Critical hits ignore armor and deal {mul} damage.',
   },
   tipArmorT: { ja: '装甲は 1 発ごとに引く', en: 'Armor blocks every hit' },
   tipArmorB: {

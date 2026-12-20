@@ -6,7 +6,7 @@
  * - チップの札: 今の作戦を、最初から「もし〔条件〕▷〔行動〕」の札で見せる（chip-cards.ts）。主役はここ
  * - 狙いの札: チーム戦で狙う相手を決める札（チップの札の下の段。見本を入れ替えても変わらない、ADR-201）
  * 見本と読む条件は最初から全部使える（ADR-176）。店で買うのは特殊チップ（special-ui.ts）。
- * 言葉は短く: 見本は名前だけ（説明は吹き出しへ）、決まりの説明は 1 行。
+ * 見本は名前だけ。触れた見本の動きだけを下に短く出す。
  * hisato:「作戦は説明が長いのでもっとシンプルに(説明なくても良いかも)」
  * ガレージから店へのボタンは置かない（店はホームから入る。選び窓の「店」の札が買える場所を知らせる）。
  */
@@ -22,7 +22,8 @@ import { lastUse } from './review';
 import type { ShopAccess } from './shop-access';
 import { specialPanel, specialShelf, specialSlot } from './special-ui';
 import { clearSpot, keepOwnChips, ownChips } from './tactics-memo';
-import { deviceWithoutPlaceChip, lackingActs, needName } from './tactics-needs';
+import { lackingActs, needName } from './tactics-needs';
+import { deviceTip } from './device-tip';
 import { traitStrip } from './trait-ui';
 import { unlockTag } from './unlock-tag';
 import { h } from './dom';
@@ -103,6 +104,12 @@ function presetStrip(
   const row = h('div', 'tacpills');
   row.append(h('span', 'taclabel', t('presets')));
   const cur = presetOf(b.chips);
+  const preview = h('div', 'tac-preview');
+  const current = cur ? presetText(cur.name, cur.d)[1] : '';
+  const reset = () => {
+    preview.textContent = current || t('presetHelp');
+  };
+  reset();
   const apply = (c: ChipSet) => {
     if (!cur) keepOwnChips(b.chips);
     clearSpot();
@@ -112,8 +119,12 @@ function presetStrip(
     const btn = h('button', 'tacpill' + (on ? ' on' : '') + (lacking.length ? ' partial' : '')) as HTMLButtonElement;
     btn.setAttribute('aria-pressed', String(on));
     btn.append(h('b', '', name));
-    // 説明は札に書かない（名前だけ）。読みたいときは吹き出しで
-    if (tip) btn.title = tip;
+    const describe = () => {
+      preview.textContent = tip || t('ownHelp');
+    };
+    btn.setAttribute('aria-description', tip || t('ownHelp'));
+    btn.onmouseenter = btn.onfocus = describe;
+    btn.onmouseleave = btn.onblur = reset;
     for (const k of lacking) btn.append(h('span', 'ptag', t('needParts') + needName(D, k, getLang() === 'en')));
     btn.onclick = () => !on && apply(chips);
     return btn;
@@ -147,6 +158,7 @@ function presetStrip(
     row.append(fold);
     if (open) row.append(...more);
   }
+  row.append(preview);
   return row;
 }
 
@@ -213,23 +225,7 @@ export function renderChips(
     out.push(tip);
   }
 
-  // 装置を付けたのに置くチップがないときの一押し: 一番上に入れる
-  // （攻撃チップは上から1枚だけ選ばれるので、常時成り立つチップの下では置かれない。ADR-212）
-  if (deviceWithoutPlaceChip(D, b.device, b.chips)) {
-    const tip = h('div', 'readtry');
-    const what = `${condName('always', D.conditions.always.name)} → ${actionName('place', D.actions.place.name)}`;
-    tip.append(h('span', '', t('deviceChipTry')), h('b', '', what));
-    if (n < max) {
-      const add = h('button', 'buy', t('deviceChipAdd')) as HTMLButtonElement;
-      add.onclick = () => {
-        const c = copy(b.chips);
-        c.at.unshift({ if: 'always', do: 'place' });
-        onChips(c);
-      };
-      tip.append(add);
-    }
-    out.push(tip);
-  }
+  out.push(...deviceTip(b, onChips));
 
   // チップの札の見出し: 枚数と、決まりの 1 行。右に「練習試合で試す」
   const head = h('div', 'tachead');

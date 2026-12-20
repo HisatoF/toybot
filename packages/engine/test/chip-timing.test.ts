@@ -82,7 +82,7 @@ describe('全機が同じ時点の相手を見て作戦を決める（ADR-253）
     expect(me.fired.at).toEqual([0]);
   });
 
-  it('チーム戦では狙いを変えずに、自分を狙って溜めているもう1台へ盾を向ける', () => {
+  it('チーム戦では狙いを変えず、もう1台の攻撃が届く直前にそちらへ盾を向ける', () => {
     const b = createBattle(GAME_DATA, guard, still, 'open', 1, true, [still, laser]);
     const { M } = b.ctx;
     for (const [i, x, y] of [
@@ -92,7 +92,9 @@ describe('全機が同じ時点の相手を見て作戦を決める（ADR-253）
       [3, 300, 500],
     ])
       Object.assign(M[i], { x, y, cd: 9 });
-    Object.assign(M[3], { windT: 0.6, windAct: 'fire' });
+    Object.assign(M[3], { windT: b.ctx.readThreat.dodgeAt + 2 * b.ctx.dt, windAct: 'fire' });
+    stepBattle(b);
+    expect(M[0].guard).toBe(false);
     stepBattle(b);
     expect(M[3].tg).toBe(0);
     expect(M[0].tg).toBe(1);
@@ -119,6 +121,79 @@ describe('全機が同じ時点の相手を見て作戦を決める（ADR-253）
     me.dodgeCd = 0;
     Object.assign(en, { windAct: 'fire', windT: 1 });
     expect(pick(ctx, me, en, 300, 'df')[0]).toBe('dodge');
+  });
+});
+
+describe('溜め攻撃に対する防御の時機', () => {
+  it.each(['near', 'always'])('溜め中の盾だけが直前まで待ち、%s の盾と溜め中の移動は待たない', (condition) => {
+    const bot: Build = {
+      ...guard,
+      chips: {
+        ...guard.chips,
+        mv: [{ if: 'ewind', do: 'retreat' }],
+        df: [...guard.chips.df, { if: condition, do: 'guard' }],
+      },
+    };
+    const { ctx } = duel(bot, laser);
+    const [me, en] = ctx.M;
+    Object.assign(en, { windAct: 'fire', windT: ctx.readThreat.dodgeAt + ctx.dt });
+    expect(pick(ctx, me, en, 80, 'df').slice(0, 2)).toEqual(['guard', 1]);
+    expect(pick(ctx, me, en, 80, 'mv')[0]).toBe('retreat');
+    en.windT = ctx.readThreat.dodgeAt;
+    expect(pick(ctx, me, en, 80, 'df').slice(0, 2)).toEqual(['guard', 0]);
+  });
+
+  it.each([
+    { main: 'cannon', distance: 300 },
+    { main: 'upper', distance: 50 },
+    { main: 'hammer', distance: 155, action: 'lunge' },
+    { main: 'lance', distance: 95, action: 'lunge' },
+    { main: 'hammer', distance: 160, action: 'jump' },
+    { main: 'hammer', distance: 275, sub: 'missile' },
+  ])('届く直前に盾を構え、最初の一撃を防ぎ切る（$main・距離$distance）', ({ main, distance, action, sub }) => {
+    const attack: Build = {
+      ...still,
+      main,
+      sub: sub ?? 'none',
+      chips: { ...still.chips, at: action ? [{ if: 'always', do: action }] : [] },
+    };
+    const b = duel(attack, guard);
+    const { ctx } = b,
+      [en, me] = ctx.M;
+    Object.assign(en, { x: 100, cd: action === 'jump' ? 9 : 0, scd: 0 });
+    Object.assign(me, { x: en.x + distance, cd: 9 });
+    while (ctx.fi < 90 && !ctx.E.some((e) => e.from === en.i && e.hit)) stepBattle(b);
+    expect(ctx.E.some((e) => e.from === en.i && e.hit && e.g)).toBe(true);
+    expect(me.guardT).toBeGreaterThan(0);
+    expect(me.guardT - ctx.dt).toBeLessThanOrEqual(ctx.readThreat.dodgeAt + 1e-9);
+    expect(ctx.E.some((e) => e.from === me.i && e.just === 'guard')).toBe(true);
+    expect(me.hp).toBe(me.s.hp);
+    expect(me.fired.df).toEqual([1]);
+  });
+
+  it.each(['guard', 'dodge'])('空から落下弾の落下位置が決まり、着弾直前で範囲内のときだけ %s を選ぶ', (act) => {
+    const bot: Build = {
+      ...guard,
+      legs: 'booster',
+      chips: { ...guard.chips, df: [{ if: 'ewind', do: act }], mv: [{ if: 'ewind', do: 'retreat' }] },
+    };
+    const { ctx } = duel(bot, { ...still, sub: 'sky' });
+    const [me, en] = ctx.M;
+    const bo = { o: en.i, sb: en.s.p.sub, x: me.x, y: me.y, t: ctx.readThreat.dodgeAt, follow: 0.1 };
+    ctx.bombs.push(bo);
+    const defense = () => pick(ctx, me, en, 300, 'df')[0];
+    expect(defense()).toBeNull();
+    bo.follow = 0;
+    bo.t += ctx.dt;
+    expect(defense()).toBeNull();
+    bo.t = ctx.readThreat.dodgeAt;
+    bo.x = me.x + me.s.r + bo.sb.radius + 1;
+    expect(defense()).toBeNull();
+    bo.x -= 1;
+    expect(defense()).toBe(act);
+    expect(pick(ctx, me, en, 300, 'mv')[0]).not.toBe('retreat');
+    ctx.obs.push([me.x + 28, me.y, 5]);
+    expect(defense()).toBeNull();
   });
 });
 

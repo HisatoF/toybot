@@ -111,9 +111,12 @@ describe('一度も選ばれなかった作戦の振り返り', () => {
     expect(me.rule.mv).toBe(1);
   });
 
-  it('回避の直前待ち、足止め、先頭札のハッキング、膠着防止を区別する', () => {
+  it('盾と回避の直前待ち、足止め、先頭札のハッキング、膠着防止を区別する', () => {
     const { me, en, ctx, step } = setup(
-      { mv: [chip('approach'), chip('retreat')], df: [chip('guard'), chip('dodge', 'ewind'), chip('dodge')] },
+      {
+        mv: [chip('approach'), chip('retreat')],
+        df: [chip('guard'), chip('guard', 'ewind'), chip('dodge', 'ewind'), chip('dodge')],
+      },
       { legs: 'booster' },
     );
     ctx.t = 10;
@@ -121,7 +124,18 @@ describe('一度も選ばれなかった作戦の振り返り', () => {
     me.slowT = 1;
     en.windT = 1;
     en.windAct = 'fire';
-    expect(step().map((row) => row.reason)).toEqual(['hack', 'stall', 'hack', 'timing', 'slow']);
+    expect(step().map((row) => row.reason)).toEqual(['hack', 'stall', 'hack', 'timing', 'timing', 'slow']);
+  });
+
+  it('空から落下弾が届く直前の盾は、再使用待ちで出せなかった場合も条件成立として数える', () => {
+    const bot = build({ df: [chip('guard', 'ewind')] });
+    const b = createBattle(GAME_DATA, bot, { ...DEFAULT_BUILD, sub: 'sky' }, 'open', 2, true);
+    const [me, en] = b.ctx.M;
+    me.guardCd = 1;
+    b.ctx.bombs.push({ x: me.x, y: me.y, o: en.i, sb: en.s.p.sub, t: 0.2, follow: 0 });
+    const report = watchChips(b.ctx);
+    stepBattle(b);
+    expect(report()).toEqual([{ role: 'df', n: 0, reason: 'wait', count: 1, matched: 1 }]);
   });
 
   it('上位の攻撃札が使えたときにも、下位の距離・装備・設置上限・再使用待ちを調べる', () => {

@@ -2,6 +2,7 @@
 // 種類の判定・置く・フェーズ5で動かす、のどれもこのファイルだけで済むようにする
 import type { Part } from '@toybot/types';
 import { hurt, launchUp, spawn } from './combat';
+import { dodgeBlast } from './just-defense';
 import { blastShadow, clamp, segBlocked } from './geometry';
 import { blastProps } from './loose';
 import { blastBreak } from './breakable';
@@ -83,6 +84,7 @@ export function placeDevice(ctx: World, me: Machine, en: Machine, ux: number, uy
       ...(ctx.body?.turretTurn ? { face: Math.atan2(en.y - ty, en.x - tx) } : {}),
     });
   }
+  if (me.contribution) me.contribution.placed++;
 }
 
 /**
@@ -181,20 +183,14 @@ export function updateDevices(ctx: World): void {
       kind = bo.main ? 'mortar' : 'bomb';
     // 爆発は、届く所にいる敵の全員に当たる（味方には当たらない）
     for (const tg of ctx.foes[bo.o]) {
-      if (ctx.team && tg.hp <= 0) continue;
-      if (bo.sb.sky && !(Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r) && !(tg.airT > 0)) {
-        // 空からの弾の「読み勝ち」は、狙われていた相手だけ
-        if (!ctx.team || tg === tg0) {
-          tg.reads++;
-          if (rec) E.push({ f: ctx.fi, from: tg.i, read: true, tx: tg.x, ty: tg.y });
-        }
+      if ((ctx.team && tg.hp <= 0) || tg.airT > 0) continue;
+      if (Math.hypot(tg.x - bo.x, tg.y - bo.y) > bo.sb.radius + tg.s.r) {
+        // 単に範囲の外にいた機体には加点しない。
+        if (bo.sb.sky) dodgeBlast(ctx, tg, bo.x, bo.y, bo.sb.radius);
+        continue;
       }
-      if (
-        !(tg.airT > 0) &&
-        Math.hypot(tg.x - bo.x, tg.y - bo.y) <= bo.sb.radius + tg.s.r &&
-        !(ctx.body && blastShadow(bo.x, bo.y, tg.x, tg.y, ctx.obs))
-      )
-        hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), kind, 0, false, false, [bo.x, bo.y]);
+      if (!(ctx.body && blastShadow(bo.x, bo.y, tg.x, tg.y, ctx.obs)))
+        hurt(ctx, src, tg, bo.sb.dmg * (bo.k ?? 1) * (0.9 + r() * 0.2), kind, 0, !!bo.sb.sky, false, [bo.x, bo.y]);
     }
     if (ctx.loose.length) blastProps(ctx, bo.x, bo.y, bo.sb.radius);
     if (ctx.brk.length) blastBreak(ctx, bo.x, bo.y, bo.sb.radius, bo.sb.dmg * (bo.k ?? 1), bo.o);
@@ -228,7 +224,7 @@ export function updateDevices(ctx: World): void {
       const f = fireOn(ctx, m);
       if (!f) continue;
       m.burnAt = ctx.fi + gap;
-      hurt(ctx, M[f.o], m, f.dmg, 'burn', 0, false, true);
+      hurt(ctx, M[f.o], m, f.dmg, 'burn', 0, false, true, undefined, false, f.via);
       // どの枠の武装が付けた火か（振り返りの「何にやられたか」に使う）
       if (rec) E[E.length - 1].via = f.via;
     }

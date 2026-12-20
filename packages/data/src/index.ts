@@ -171,6 +171,12 @@ export function validateData(data: GameData = GAME_DATA): string[] {
   }
   for (const s of SLOTS)
     for (const [k, p] of Object.entries(data.parts[s])) {
+      if (
+        (s === 'main' || s === 'sub') &&
+        k !== 'none' &&
+        !(typeof p.critChance === 'number' && p.critChance >= 0 && p.critChance <= 1)
+      )
+        errs.push(`パーツ ${s}.${k}: critChance は 0〜1 の数値で指定する`);
       if (p.act && !data.actions[p.act]) errs.push(`パーツ ${s}.${k}: 行動 ${p.act} がない`);
       if (p.fit && !data.frames[p.fit]) errs.push(`パーツ ${s}.${k}: 相性の大きさ ${p.fit} がない`);
     }

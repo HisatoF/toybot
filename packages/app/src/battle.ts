@@ -212,7 +212,14 @@ export class BattleScreen {
       this.bar.reset(r.F.length - 1, r.t, this.pos);
     } else this.load(rec, maxHp, stats);
     // 自分の試合は、結果の札に振り返り（何に削られたか・作戦の働き）を出す
-    this.review = reviewForMatch(rec, this.mine, stats[0].stop, unused);
+    const tally = r.M[0].contribution;
+    this.review = reviewForMatch(
+      rec,
+      this.mine,
+      stats[0].stop,
+      unused,
+      tally ? { me: rec.input.a, tally, total: stats[0].dealt } : undefined,
+    );
     const out = m.onResult?.(r.win, rec, r);
     this.note = typeof out === 'string' ? out : out?.note;
     this.promo = typeof out === 'object' ? out.promo : undefined;
