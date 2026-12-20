@@ -5,7 +5,8 @@
  * - 攻撃が止められた所（ADR-237）: 撃った弾の行方・構えと装甲で減った傷・撃てなかった時間。エンジンが数えた内訳（stop）から
  * 対戦の計算はしない。記録（毎フレームの「選ばれたチップの番号」と命中の出来事）だけを読む。
  */
-import type { UnusedChip } from '@toybot/engine';
+import type { Contribution, UnusedChip } from '@toybot/engine';
+import { contributionView, type ContributionView } from './contribution';
 import { chipReason } from './chip-reason';
 import { GAME_DATA } from '@toybot/data';
 import type { BattleRecord } from '@toybot/record';
@@ -15,7 +16,7 @@ import { actionName, condName, partName, t } from './i18n';
 
 /** 受けたダメージの出どころ1つ: 相手のどの口（主武器・サブ・装置・足回り）か、ジャンプ・はね返しか。足回りは、噴射の跡の火（ADR-282） */
 export interface Hurt {
-  from: 'main' | 'sub' | 'device' | 'legs' | 'jump' | 'reflect';
+  from: 'main' | 'sub' | 'device' | 'legs' | 'jump' | 'reflect' | 'pin';
   dmg: number;
   /** 受けたダメージ全体に占める割合（0〜1） */
   share: number;
@@ -42,6 +43,7 @@ export interface StopRow {
   share: number;
 }
 export interface Review {
+  contribution?: { me: Build; tally: Contribution; total: number };
   hurt: Hurt[];
   chips: ChipUse[];
   /** 攻撃が止められた所。エンジンの内訳がない記録（古い記録など）にはない */
@@ -91,6 +93,7 @@ const SOURCE: Record<string, Hurt['from']> = {
   turret: 'device',
   spring: 'device',
   quake: 'jump',
+  pin: 'pin',
   reflected: 'reflect',
   reflect: 'reflect',
 };
@@ -158,10 +161,12 @@ export function reviewForMatch(
   mine: boolean,
   stop?: StopTally,
   unused?: readonly UnusedChip[],
+  contribution?: Review['contribution'],
 ): Review | null {
   if (!mine) return null;
   if (rec.input.mates || !rec.frames?.length) return keepReview(null);
   const review = reviewOf(rec.frames, rec.events, rec.input.a, 0, stop, rec.result.t);
+  if (contribution) review.contribution = contribution;
   for (const reason of unused ?? []) {
     const row = review.chips.find((c) => c.role === reason.role && c.n === reason.n);
     if (row?.share === 0) row.unused = reason;
@@ -187,6 +192,7 @@ export function percent(share: number): string {
 
 /** 結果の札に出す形（訳した名前と割合）。hurt は多い順に上位3つ、chips は役割ごとに上から */
 export interface ReviewView {
+  contribution?: ContributionView;
   hurt: { name: string; share: number }[];
   /** key・n = どの札か（役割と、その中で上から何枚目か。押すと作戦タブのその札へ） */
   chips: { role: string; key: Role; n: number; text: string; share: number; reason?: ReturnType<typeof chipReason> }[];
@@ -214,9 +220,17 @@ export function reviewView(rv: Review, opp: Build): ReviewView {
   const { parts, conditions, actions } = GAME_DATA;
   const part = (slot: 'main' | 'sub' | 'device' | 'legs') =>
     partName(opp[slot], parts[slot][opp[slot]]?.name ?? opp[slot]);
-  const name = (h: Hurt) => (h.from === 'jump' ? t('rvJump') : h.from === 'reflect' ? t('rvReflect') : part(h.from));
+  const name = (h: Hurt) => {
+    if (h.from === 'jump') return t('rvJump');
+    if (h.from === 'reflect') return t('rvReflect');
+    if (h.from === 'pin') return t('rvPin');
+    return part(h.from);
+  };
   const role = { mv: t('roleMv'), at: t('roleAt'), df: t('roleDf') };
   return {
+    ...(rv.contribution
+      ? { contribution: contributionView(rv.contribution.me, rv.contribution.tally, rv.contribution.total) }
+      : {}),
     hurt: rv.hurt.slice(0, 3).map((h) => ({ name: name(h), share: h.share })),
     chips: rv.chips.map((c) => ({
       role: role[c.role],

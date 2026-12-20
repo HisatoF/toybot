@@ -11,6 +11,7 @@ import { belowBand, topBand } from './hud-layout';
 import { t } from './i18n';
 import { COACH_HINTS } from './i18n-coach';
 import { renderResult, type SideStats } from './result';
+import { contributionView } from './contribution';
 import { AIM_GUIDE_COLORS } from '@toybot/render';
 import { $, h } from './dom';
 
@@ -92,6 +93,20 @@ function result(): void {
       coach: { text: COACH_HINTS['モチモチ号']!.ja, btn: { label: '付けて再戦', run: () => {} } },
       // 振り返り: 何に削られたか・攻撃が止められた所（ADR-237）・作戦の働き
       review: {
+        contribution: contributionView(
+          DEFAULT_BUILD,
+          {
+            dealt: { main: 140, sub: 72, device: 0, legs: 0, other: 0 },
+            placed: 0,
+            deviceHits: 0,
+            guarded: 47,
+            armored: 31,
+            enemyArmor: 0,
+            enemyMainArmor: 0,
+            readBonus: 0,
+          },
+          212,
+        ),
         hurt: [
           { name: 'とりもちネット', share: 0.58 },
           { name: 'ポップブラスター', share: 0.42 },

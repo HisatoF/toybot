@@ -1,0 +1,45 @@
+.rv-impact {
+  padding-block: var(--sp-1) var(--sp-3);
+  border-bottom: 1px dashed var(--fill-5);
+}
+.rv-impact .rvcol:only-child {
+  grid-column: 1 / -1;
+}
+.rv-impact .rvcol > b,
+.rv-impact-line {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.rv-impact-line {
+  position: relative;
+  flex-wrap: wrap;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  padding: var(--sp-1) var(--sp-2);
+  font-weight: 800;
+  background: var(--fill-1);
+  font-variant-numeric: tabular-nums;
+}
+.rv-impact-line::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--share, 0) * 100%);
+  height: 3px;
+  background: var(--a-fg);
+  border-radius: var(--r-pill);
+}
+.rv-impact-line small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.rv-impact-line b {
+  margin-left: auto;
+  font-weight: 900;
+  color: var(--a-fg);
+}
+.rv-impact .rvcol + .rvcol .rv-impact-line b {
+  color: var(--read-ink);
+}

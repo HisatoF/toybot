@@ -1,6 +1,11 @@
 /** 作戦タブ（チップの札）の言葉。i18n.ts の UI に混ぜて使う */
 export const CHIPS_UI = {
   chipsTitle: { ja: 'チップ', en: 'Chips' },
+  chipsNote: {
+    ja: '移動・攻撃・防御でそれぞれ、条件に合う一番上の札を使います。',
+    en: 'Each role uses its first matching chip. Edit either block to change it.',
+  },
+  presets: { ja: '見本', en: 'Presets' },
   chipIf: { ja: 'もし', en: 'If' },
   presetsMore: { ja: 'パーツが足りない見本', en: 'Presets that need a part' },
   chipIdle: { ja: '出番なし', en: 'not selected' },
