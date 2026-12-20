@@ -15,15 +15,15 @@ import { sizeTag } from './size-tag';
 import { starCount } from './star-board';
 
 /** ブリキの初戦は従来の案内。2戦目からは公開装備だけを見て、試したいことを1つ示す。 */
-function observation({ league, beaten, opp }: NextMatch) {
+function scoutQuestion({ league, beaten, opp }: NextMatch, range?: number): string | undefined {
   if (league?.key !== 'tin' || !beaten) return;
-  if (opp.main === 'laser') return { slot: 'main', label: 'scoutLaser' } as const;
-  if (opp.device === 'mine') return { slot: 'device', label: 'scoutMine' } as const;
-  if (opp.sub === 'missile') return { slot: 'sub', label: 'scoutWindup' } as const;
-  if (opp.defense === 'armor') return { slot: 'defense', label: 'scoutArmor' } as const;
+  if (opp.main === 'laser' && range != null) return t('scoutLaserAsk').replace('{r}', String(range));
+  if (opp.device === 'mine') return t('scoutMineAsk');
+  if (opp.sub === 'missile') return t('scoutWindupAsk');
+  if (opp.defense === 'armor') return t('scoutArmorAsk');
 }
 
-/** リーグの対戦カード。装備に関する短い手がかりは下見の入口にだけ添える。 */
+/** リーグの対戦カード。 */
 export function leagueStage(n: NextMatch, me: Build, open: boolean, toggle: () => void): HTMLElement {
   const side = (b: Build, s: 0 | 1, who: string) => {
     const c = h('div', 'vsside s' + s);
@@ -32,8 +32,6 @@ export function leagueStage(n: NextMatch, me: Build, open: boolean, toggle: () =
   };
   const stage = h('div', 'vsstage');
   const scout = h('button', 'ghost vscout' + (open ? ' on' : ''), t('scoutBtn'));
-  const cue = observation(n);
-  if (cue) scout.append(h('small', '', t(cue.label)));
   scout.setAttribute('aria-expanded', String(open));
   scout.onclick = toggle;
   stage.append(side(me, 0, me.name), h('span', 'mmark', 'VS'), side(n.opp, 1, npcName(n.opp.name)), scout);
@@ -79,7 +77,6 @@ interface ScoutActions {
 
 export function scoutCard(next: NextMatch, go: ScoutActions): HTMLElement {
   const { opp, league, beaten } = next;
-  const cue = observation(next);
   const { parts, actions } = GAME_DATA;
   const s = stats(GAME_DATA, opp);
   const box = h('div', 'scout');
@@ -109,10 +106,8 @@ export function scoutCard(next: NextMatch, go: ScoutActions): HTMLElement {
     nums.append(n);
   }
   box.append(nums);
-  if (cue) {
-    const text = t(`${cue.label}Ask`).replace('{r}', String(s.p.main.range));
-    box.append(h('div', 'scquestion', text));
-  }
+  const question = scoutQuestion(next, s.p.main.range);
+  if (question) box.append(h('div', 'scquestion', question));
 
   box.append(h('div', 'group', t('scoutGear')));
   const gear = h('div', 'scgear');
@@ -120,7 +115,7 @@ export function scoutCard(next: NextMatch, go: ScoutActions): HTMLElement {
     const key = opp[slot];
     const p = parts[slot][key];
     if (!p || key === 'none') continue;
-    const row = h('div', 'scpart' + (cue?.slot === slot ? ' focus-gear' : ''));
+    const row = h('div', 'scpart');
     const ic = h('span', 'picon');
     ic.innerHTML = partIcon(partKind(slot, p), 20);
     row.append(ic, h('span', '', partName(key, p.name)));

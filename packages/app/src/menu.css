@@ -316,17 +316,8 @@
   flex: none;
 }
 .scquestion {
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-sm);
-  background: var(--trait-fill);
   font-size: var(--fs-md);
-  font-weight: 800;
   line-height: var(--line-text);
-}
-.scpart.focus-gear {
-  color: var(--b-fg);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .scactions {
   display: grid;
@@ -342,14 +333,6 @@
 .scnote {
   font-size: var(--fs-xs);
   color: var(--muted);
-}
-.vscout small {
-  display: block;
-  color: var(--b-fg);
-  font-size: var(--fs-xs);
-}
-.vscout.on small {
-  color: inherit;
 }
 #gopp .scout {
   left: 0;

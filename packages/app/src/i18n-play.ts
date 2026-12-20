@@ -150,10 +150,6 @@ export const PLAY = {
   scoutMid: { ja: '中くらい', en: 'Mid' },
   scoutFar: { ja: '遠い', en: 'Long' },
   scoutGear: { ja: '装備', en: 'Loadout' },
-  scoutLaser: { ja: '長い射程', en: 'Long range' },
-  scoutMine: { ja: '足元の地雷', en: 'Mines' },
-  scoutWindup: { ja: '発射前の溜め', en: 'Wind-up' },
-  scoutArmor: { ja: '厚い装甲', en: 'Armor' },
   scoutLaserAsk: {
     ja: 'レーザーの射程は{r}。どの距離で戦う？',
     en: 'The laser reaches {r}. At what range will you fight?',

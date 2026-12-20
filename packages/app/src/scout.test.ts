@@ -25,7 +25,10 @@ beforeEach(() => {
     createElement() {
       const el = {
         className: '',
-        append() {},
+        textContent: '',
+        append(...nodes: (Node | string)[]) {
+          for (const n of nodes) el.textContent += typeof n === 'string' ? n : (n.textContent ?? '');
+        },
         setAttribute() {},
         click() {
           if (!el.disabled) el.onclick?.call(el, {} as PointerEvent);
@@ -50,18 +53,21 @@ describe('次の相手の下見', () => {
     expect(find('scactions')).toBeUndefined();
   });
 
-  it.each(['ja', 'en'] as const)('ブリキ2戦目以降は入口と札で同じ装備に注目させる（%s）', (lang) => {
+  it.each(['ja', 'en'] as const)('入口は「相手を見る」だけで、下見の装備は同じ書式にする（%s）', (lang) => {
     setLang(lang);
-    const cues = ['scoutLaser', 'scoutMine', 'scoutWindup', 'scoutArmor'] as const;
-    for (const [i, cue] of cues.entries()) {
+    const questions = ['scoutLaserAsk', 'scoutMineAsk', 'scoutWindupAsk', 'scoutArmorAsk'] as const;
+    for (const [i, question] of questions.entries()) {
       tags.length = 0;
       const n = next(i + 1);
       leagueStage(n, DEFAULT_BUILD, false, vi.fn());
-      expect(tags.some((el) => el.textContent === t(cue))).toBe(true);
+      expect(find('vscout')?.textContent).toBe(t('scoutBtn'));
+      expect(find('scquestion')).toBeUndefined();
       scoutCard(n, go());
       const range = stats(GAME_DATA, n.opp).p.main.range;
-      expect(find('scquestion')?.textContent).toBe(t(`${cue}Ask`).replace('{r}', String(range)));
-      expect(tags.filter((el) => el.className.includes('focus-gear'))).toHaveLength(1);
+      expect(find('scquestion')?.textContent).toBe(t(question).replace('{r}', String(range)));
+      const gear = tags.filter((el) => el.className.split(' ').includes('scpart'));
+      expect(gear.length).toBeGreaterThan(0);
+      for (const el of gear) expect(el.className).toBe('scpart');
     }
   });
 
