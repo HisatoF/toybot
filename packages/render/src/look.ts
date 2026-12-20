@@ -254,7 +254,7 @@ export function setupRenderer(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
 
 /**
  * 結合後の三角形を順番どおり番号で引く。位置・法線・色の全ビットが一致する頂点だけ共有する。
- * 車体では法線を残し、面の境目・光沢・影を保つ。文字列のキーは組み立て時に大量に作らない。
+ * 影を受ける面・滑らかな面では法線を残す。文字列のキーは組み立て時に大量に作らない。
  * bake が渡すのは非インデックスの Float32 の3要素属性だけ。
  */
 function shareVertices(g: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -307,13 +307,28 @@ function shareVertices(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
+/** フラットな面をまとめるとき、結合後に使わない法線・UV の展開と変換を省く。 */
+function positionsOnly(source: THREE.BufferGeometry, matrix: THREE.Matrix4) {
+  const {
+    index,
+    attributes: { position },
+  } = source;
+  const n = index ? index.count : position.count;
+  const pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
+  for (let i = 0; i < n; i++) {
+    const j = index ? index.getX(i) : i;
+    pos.setXYZ(i, position.getX(j), position.getY(j), position.getZ(j));
+  }
+  return new THREE.BufferGeometry().setAttribute('position', pos.applyMatrix4(matrix));
+}
+
 /**
  * 動かない形を1つにまとめる（描画回数を減らす、ADR-095）。group の中の形を group から見た位置に焼き込む。
  * - 光らない単色の物は、色を頂点に移して1回で描く（色がいくつあっても1回）
  * - 金属・光る物・塗り（1台ごとの材質）は材質ごとに1つ
  * - keep に入れた物とその中身（動かす部品）、InstancedMesh・線・透明な物・絵を貼った物はそのまま残す
  * - つやは「つやあり・つや消し」の2段に寄せる。oneRough を渡すと単色の物をそのつや1つにまとめる（車輪など小さな部品）
- * - lean を付けると、影を受けないフラットな面の法線も省く（対戦場の動かない形で使う）
+ * - lean を付けると、影を受けないフラットな面の法線も省く（対戦場・マシンの部品）
  * - preserveMaterial は材質が同じ物だけをまとめる。可動物のつやを丸めずに残す
  * - 中身のなくなった入れ物は取り除く（毎フレームたどる物を減らす）
  */
@@ -343,13 +358,15 @@ export function bake(
     if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || o === (group as THREE.Object3D)) return;
     const m = o.material as THREE.MeshStandardMaterial;
     if (Array.isArray(o.material) || m.transparent || m.map || o.userData.keep) return;
-    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(
-      rel.multiplyMatrices(inv, o.matrixWorld),
-    );
-    // lean: 面ごとの陰影で影を受けない形は、頂点の法線を使わないので位置（と色）だけ持つ
+    rel.multiplyMatrices(inv, o.matrixWorld);
     const flat = lean && m.flatShading === true && !o.receiveShadow;
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && (flat || k !== 'normal')) g.deleteAttribute(k);
-    if (!flat && !g.attributes.normal) g.computeVertexNormals();
+    const g = flat
+      ? positionsOnly(o.geometry, rel)
+      : (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(rel);
+    if (!flat) {
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+      if (!g.attributes.normal) g.computeVertexNormals();
+    }
     const raw = preserveMaterial ? undefined : (m.userData.vc as number | undefined);
     const vc = raw === undefined ? undefined : (oneRough ?? (raw < 0.55 ? 0.4 : 0.85));
     if (vc !== undefined) {

@@ -40,7 +40,8 @@ interface Kit {
  * 光と弾がずれるので、必ず並べて書く。x は先端、z は左右に並ぶ口（R に対する割合）
  */
 export interface MainLook {
-  muzzle: { x: number; z?: number[] };
+  /** paired は左右の砲口から一度に撃つ。ほかの複数砲口は交互に光る。 */
+  muzzle: { x: number; z?: number[]; paired?: boolean };
   /** 近接の武器の、振った・打ち込んだ瞬間の演出の形（fx-melee.ts）。弾の出ない武器だけ */
   strike?: 'pile' | 'hammer' | 'drill' | 'upper' | 'lance';
   /**
@@ -429,7 +430,7 @@ export const MAIN_LOOKS: Record<string, MainLook> = {
   },
   // ふたごニードル（スピードレーサーのそろいの武器）: 左右に離れた 2 本の細い筒。砲口は 2 つ（エンジンの sh.pair と同じ割合。形は vehicle-twin.ts）
   twin: {
-    muzzle: { x: 1.62, z: [-TWIN_GAP, TWIN_GAP] },
+    muzzle: { x: 1.62, z: [-TWIN_GAP, TWIN_GAP], paired: true },
     build: ({ R, ink, steel, g }) => buildTwin(R, g, ink, steel),
   },
 };

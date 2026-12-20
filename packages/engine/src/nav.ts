@@ -48,21 +48,25 @@ export function bodyBlocked(
 export function freeGrid(obs: readonly Obstacle[], R: number, rim: number): Uint8Array {
   const g = new Uint8Array(N * N),
     lo = R + rim;
-  for (let j = 0; j < N; j++)
-    for (let i = 0; i < N; i++) {
-      const x = (i + 0.5) * C,
-        y = (j + 0.5) * C;
-      if (x < lo - C / 2 || x > 600 - lo + C / 2 || y < lo - C / 2 || y > 600 - lo + C / 2) continue;
-      let ok = 1;
-      for (const [cx, cy, r] of obs) {
-        const m = r + R - C / 2;
-        if ((x - cx) ** 2 + (y - cy) ** 2 < m * m) {
-          ok = 0;
-          break;
-        }
+  // まず柵の内側を埋め、各障害物が届く長方形の中だけ円との重なりを調べる。
+  let start = 0,
+    end = N;
+  while (start < N && (start + 0.5) * C < lo - C / 2) start++;
+  while (end > start && (end - 0.5) * C > 600 - lo + C / 2) end--;
+  for (let j = start; j < end; j++) g.fill(1, j * N + start, j * N + end);
+  for (const [cx, cy, r] of obs) {
+    const m = Math.abs(r + R - C / 2),
+      left = cellOf(cx - m),
+      right = cellOf(cx + m),
+      bottom = cellOf(cy + m);
+    for (let j = cellOf(cy - m); j <= bottom; j++) {
+      const dy = (j + 0.5) * C - cy;
+      for (let i = left; i <= right; i++) {
+        const dx = (i + 0.5) * C - cx;
+        if (dx * dx + dy * dy < m * m) g[j * N + i] = 0;
       }
-      g[j * N + i] = ok;
     }
+  }
   return g;
 }
 
@@ -95,68 +99,66 @@ const DI = [1, -1, 0, 0, 1, 1, -1, -1],
   DJ = [0, 0, 1, -1, 1, -1, 1, -1],
   DC = [10, 10, 10, 10, 14, 14, 14, 14];
 
+// 道を引き直すたびに配列を作り直さない。戻り道は cost を更新したます目だけ読む。
+const cells = N * N;
+const work = new WeakMap<Uint8Array, { cost: Int32Array; prev: Uint16Array; heap: number[] }>();
+
 /** 格子の A*（8 方向。斜めは両隣が置けるときだけ）。from から to までのます目の並び（from を含まない）。届かなければ null */
 export function findPath(g: Uint8Array, from: number, to: number): number[] | null {
   if (from === to) return [];
-  const cost = new Int32Array(N * N).fill(-1),
-    prev = new Int32Array(N * N).fill(-1),
-    ti = to % N,
+  let w = work.get(g);
+  if (!w) {
+    w = { cost: new Int32Array(cells), prev: new Uint16Array(cells), heap: [] };
+    work.set(g, w);
+  }
+  const { cost, prev, heap } = w;
+  cost.fill(-1);
+  heap.length = 0;
+  const ti = to % N,
     tj = (to / N) | 0;
   const h = (k: number) => {
     const dx = Math.abs((k % N) - ti),
       dy = Math.abs(((k / N) | 0) - tj);
     return 10 * Math.max(dx, dy) + 4 * Math.min(dx, dy);
   };
-  // 二分ヒープ（並びは f、同点はます目の番号）
-  const hk: number[] = [],
-    hf: number[] = [];
+  // f とます目番号を一つの整数にして、f が同点のときだけ番号で比べる。
   const push = (k: number, f: number) => {
-    let n = hk.length;
-    hk.push(k);
-    hf.push(f);
+    const value = f * cells + k;
+    let n = heap.length;
     while (n > 0) {
       const p = (n - 1) >> 1;
-      if (hf[p] < f || (hf[p] === f && hk[p] < k)) break;
-      hk[n] = hk[p];
-      hf[n] = hf[p];
+      if (heap[p] <= value) break;
+      heap[n] = heap[p];
       n = p;
     }
-    hk[n] = k;
-    hf[n] = f;
+    heap[n] = value;
   };
   const pop = (): number => {
-    const top = hk[0],
-      lk = hk.pop()!,
-      lf = hf.pop()!;
-    if (hk.length) {
+    const top = heap[0],
+      last = heap.pop()!;
+    if (heap.length) {
       let n = 0;
       for (;;) {
         const a = 2 * n + 1,
           b = a + 1;
-        let m = n,
-          mk = lk,
-          mf = lf;
-        if (a < hk.length && (hf[a] < mf || (hf[a] === mf && hk[a] < mk))) {
-          m = a;
-          mk = hk[a];
-          mf = hf[a];
-        }
-        if (b < hk.length && (hf[b] < mf || (hf[b] === mf && hk[b] < mk))) m = b;
-        if (m === n) break;
-        hk[n] = hk[m];
-        hf[n] = hf[m];
+        if (a >= heap.length) break;
+        const m = b < heap.length && heap[b] < heap[a] ? b : a;
+        if (last <= heap[m]) break;
+        heap[n] = heap[m];
         n = m;
       }
-      hk[n] = lk;
-      hf[n] = lf;
+      heap[n] = last;
     }
     return top;
   };
   cost[from] = 0;
   push(from, h(from));
-  while (hk.length) {
-    const k = pop();
+  while (heap.length) {
+    const entry = pop(),
+      k = entry % cells;
     if (k === to) break;
+    // より短い経路が後から入った古い候補は展開しない。
+    if (entry !== (cost[k] + h(k)) * cells + k) continue;
     const i = k % N,
       j = (k / N) | 0,
       ck = cost[k];

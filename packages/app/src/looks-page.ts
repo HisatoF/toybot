@@ -76,6 +76,30 @@ const missing = [
 ];
 if (missing.length) $('lkMissing').append(el('p', 'lk-missing', `見た目の表にない名前: ${missing.join('、')}`));
 
+// 足回りの単品見本では見えない、専用の砲塔・盾・背負い物との組み合わせ。
+const suits = {
+  knight: { main: 'lance', paint: { ...PLAIN, pat: 'quarter', em: 'knight' } },
+  racer: { main: 'twin', paint: { ...PLAIN, c1: '#D9473B', pat: 'finish', em: 'comet' } },
+};
+for (const chassis of Object.values(GAME_DATA.chassis)) {
+  const key = LEG_LOOKS[chassis.legs]?.hull;
+  if (!key) continue;
+  const { main, paint } = suits[key];
+  const b = { ...base(chassis.frame), ...chassis, main, paint };
+  const row = el('div', 'lk-row'),
+    title = el('figure', 'lk-card'),
+    caption = el('figcaption');
+  caption.append(el('b', '', chassis.name), el('small', '', parts.main[main].name));
+  title.append(picture(b, true), caption);
+  row.append(
+    title,
+    picture({ ...b, paint: PLAIN }),
+    picture({ ...b, sub: 'missile' }),
+    picture({ ...b, sub: 'rockets', device: 'rocketpod' }),
+  );
+  $('lkOneoff').append(row);
+}
+
 // 金属の塗り（限定の色。本体の色だけ）: 無地・模様を刷った姿を S・M・L で
 for (const metal of Object.keys(METAL_PAINTS)) {
   const row = el('div', 'lk-row');

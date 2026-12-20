@@ -46,10 +46,11 @@ function swapPlaces(ctx: World, a: Machine, b: Machine) {
 
 /** 弾を進め、当たり・跳ね返り・分裂・チャフでの消滅を処理する */
 export function updateShots(ctx: World): void {
+  if (!ctx.shots.length && !ctx.extra.length) return;
   const { M, dt, rec, E, obs, r } = ctx;
   ctx.shots = ctx.shots.filter((p) => {
     // 弾が向かう相手（割れる・追尾するときの目当て）。チーム戦は、弾にいちばん近い敵
-    const tg = ctx.team ? (nearestFoe(ctx, p.o, p.x, p.y) ?? foe(ctx, p.o)) : M[1 - p.o];
+    const tg = ctx.team && (p.cluster || p.home) ? (nearestFoe(ctx, p.o, p.x, p.y) ?? foe(ctx, p.o)) : M[p.o ^ 1];
     // クラスター：相手に近づくか射程の端で割れて、子弾を前方へばらまく
     if (p.cluster && (Math.hypot(tg.x - p.x, tg.y - p.y) < p.split! || p.dist >= p.max * 0.95)) {
       const c = p.cluster,
@@ -143,15 +144,18 @@ export function updateShots(ctx: World): void {
       p.vx = Math.cos(na) * sp;
       p.vy = Math.sin(na) * sp;
     }
-    const steps = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 8)),
+    const travel = Math.hypot(p.vx, p.vy) * dt,
+      steps = Math.max(1, Math.ceil(travel / 8)),
+      through = piercesDodge(ctx, p),
       // 縮む柵（ADR-167）の内では、弾も寄った柵で止まる・跳ね返る（ADR-229）
       lo = ctx.body && !ctx.fall ? ctx.edge : 0,
       hi = 600 - lo;
-    let bounced = false;
+    let bounced = false,
+      stride = travel / steps;
     for (let k = 0; k < steps; k++) {
       p.x += (p.vx * dt) / steps;
       p.y += (p.vy * dt) / steps;
-      p.dist += (Math.hypot(p.vx, p.vy) * dt) / steps;
+      p.dist += stride;
       if (p.x < lo || p.x > hi || p.y < lo || p.y > hi) {
         // 跳ね返るのは壁かガードレールのある辺だけ（場外のあるステージの柵のない辺では、そのまま外へ飛んでいく）
         const RL = ctx.rails,
@@ -192,11 +196,14 @@ export function updateShots(ctx: World): void {
             if (ctx.brk.length && !p.splash) hurtProp(ctx, o, p.dmg, p.o, p.x, p.y);
             if ((p.bounce ?? 0) > 0) {
               p.bounce!--;
-              const nx = (p.x - cx) / (Math.hypot(p.x - cx, p.y - cy) || 1),
-                ny = (p.y - cy) / (Math.hypot(p.x - cx, p.y - cy) || 1),
+              const dist = Math.hypot(p.x - cx, p.y - cy) || 1,
+                nx = (p.x - cx) / dist,
+                ny = (p.y - cy) / dist,
                 dot = p.vx * nx + p.vy * ny;
               p.vx -= 2 * dot * nx;
               p.vy -= 2 * dot * ny;
+              // 反射の丸め誤差も含め、次の小刻み移動から新しい速さで積算する。
+              stride = (Math.hypot(p.vx, p.vy) * dt) / steps;
               p.x = cx + nx * (cr + p.size + 0.5);
               p.y = cy + ny * (cr + p.size + 0.5);
               bounced = true;
@@ -218,7 +225,6 @@ export function updateShots(ctx: World): void {
       // 当たり: 敵の全員を見る（味方には当たらない）。回避でかわされた弾は、そのまま飛び続ける
       let hit: Machine | null = null,
         slipped = false;
-      const through = piercesDodge(ctx, p);
       for (const m of ctx.foes[p.o]) {
         if ((ctx.team && m.hp <= 0) || p.hitOn?.includes(m.i)) continue;
         if (!(

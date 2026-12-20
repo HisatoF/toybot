@@ -221,6 +221,21 @@ describe('マシンの動きの印', () => {
     expect(fx.glow).not.toHaveBeenCalled();
   });
 
+  it('ほうきぼしは噴射の最初から無敵が切れた後まで二重の炎。通常走行の炎には芯がない', () => {
+    const draw = (jet: boolean, moving: boolean) => {
+      const { S, fx, at } = scene(2, { dodging: false, defensePose: jet ? 'dodge' : null });
+      S.builds[0].legs = 'comet';
+      Object.assign(S.rigs[0], { jets: [new THREE.Vector3(-20, 8, 0)], body: new THREE.Group() });
+      if (moving) at[0].x -= 12;
+      machineFx(S);
+      return fx.streak.mock.calls.map((line) => line[6]);
+    };
+    expect(draw(false, false)).toEqual([]);
+    expect(draw(false, true)).toEqual(['#FF9345']);
+    expect(draw(true, false)).toEqual(['#FF9345', '#FFE9A8']);
+    expect(draw(true, true)).toEqual(draw(true, false));
+  });
+
   it('旋回中もブースターは後ろの両口から車体に沿って噴き、回避中は通常の最高速より炎が伸びる', () => {
     const body = new THREE.Group();
     const { jets } = buildLegs(body, 'wheels', 'booster', 'M', R, -1.2 * R, 0.32, { top: 1.02, halfW: 0.85 });

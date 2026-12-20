@@ -35,8 +35,8 @@ export function fireWeapons(ctx: World): void {
     const sb = p.sub;
     // おとり人形があれば狙いがそちらへ向く（なければ相手そのもの）
     // 山なりの砲撃（主武器の radius）は、落ちるまでの時間のぶんだけ先を狙う
-    const tgM = aimPoint(ctx, me, en, w.range, w.sh?.spd, w.radius ? w.delay : 0),
-      tgS = aimPoint(ctx, me, en, sb.range || 0, sb.sh?.spd);
+    const tgM = aimPoint(ctx, me, en, w.range, w.sh?.spd, w.radius ? w.delay : 0, d),
+      tgS = aimPoint(ctx, me, en, sb.range || 0, sb.sh?.spd, 0, d);
     // 向きと背後（ADR-169、発射角の統一はADR-211）: 砲は狙う所へ旋回の速さでしか向き直れず、
     // 撃つ物（主・サブの射撃）は、そのパーツの arc の内に狙いがあるときだけ撃てる
     // 溜めている間は溜め始めの狙いへ向いたまま（溜め終わりの一発はその向きへ出る）
@@ -62,15 +62,22 @@ export function fireWeapons(ctx: World): void {
     // 砲撃態勢（ADR-216）の間は、向きに関係なく撃てる
     const sieging = !!me.tech && techOn(me, 'siege');
     // 撃つ主武器は、砲の線が相手の体（＋弾の大きさ・広がり）に乗ってから撃つ（ADR-229）。近接・山なりは別
-    const tolM = en.s.r + (w.sh?.size ?? 0) + d * Math.sin(Math.min(Math.PI / 2, (w.spread ?? w.sh?.spread ?? 0) / 2)),
-      lineM = w.melee ? armTouches(ctx, me, en, w.range) : w.radius || onBarrel(ctx, me, tgM.x, tgM.y, tolM);
-    const aimed = sieging || (facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w)) && lineM);
-    // サブ武器（背負い物）は車体に付いている（ADR-229）: 車体の向きの扇の内で撃つ。まっすぐ飛ぶ物は車体の前の線が相手に乗ってから
-    const sAng = subAng(ctx, me),
-      subAimed =
-        sieging ||
-        (facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb), sAng) &&
-          (!!sb.sh?.home || onLine(ctx, me, sAng, tgS.x, tgS.y, en.s.r + (sb.sh?.size ?? 0))));
+    // 旋回は毎フレーム続ける。発射角と砲の線を調べるのは、引き金を引けるときだけ。
+    const burst = !busy && me.burstLeft > 0 && me.burstT <= 0;
+    let aimed = sieging;
+    if (
+      !sieging &&
+      (burst || (!busy && me.cd <= 0 && d <= reach)) &&
+      facingOK(ctx, me, tgM.x, tgM.y, partArc(ctx, w))
+    ) {
+      if (w.melee) aimed = armTouches(ctx, me, en, w.range);
+      else if (w.radius) aimed = true;
+      else {
+        const tol =
+          en.s.r + (w.sh?.size ?? 0) + d * Math.sin(Math.min(Math.PI / 2, (w.spread ?? w.sh?.spread ?? 0) / 2));
+        aimed = onBarrel(ctx, me, tgM.x, tgM.y, tol);
+      }
+    }
     // 近接：当たり判定はそのまま（踏み込みで届く）
     const melee = () => {
       me.cd = w.cd * (me.focusT > 0 ? 0.5 : 1);
@@ -170,7 +177,7 @@ export function fireWeapons(ctx: World): void {
       me.runX = undefined;
     }
     // 連射の残弾も発射角を通る（ADR-211）。向きが合うまで残弾は保持する
-    if (!busy && me.burstLeft > 0 && me.burstT <= 0 && aimed) {
+    if (burst && aimed) {
       const [mx, my] = muzzle(ctx, me),
         [px, py] = alongBarrel(ctx, me, tgM.x, tgM.y);
       spawn(ctx, me, px, py, w, w.dmg, 'main', false, mx, my);
@@ -243,7 +250,13 @@ export function fireWeapons(ctx: World): void {
       // 撃てる状態なのに撃てなかった（振り返り、ADR-237）: 射程の外・砲の向き直り・見通しのどれで止まったか
       stopIdle(me, d > reach ? 'far' : !aimed ? 'turn' : 'los', dt);
     // サブの発射とため撃ちは同じ条件。置く・落とす型（radius）は向きも見通しも問わない。
-    if (free && me.windT <= 0 && (sb.radius || subAimed) && canFireSub(ctx, me, d)) {
+    if (free && me.windT <= 0 && canFireSub(ctx, me, d)) {
+      // サブ武器は車体の向きの扇の内で撃つ。まっすぐ飛ぶ物は前の線が相手に乗ってから（ADR-229）
+      if (!sb.radius && !sieging) {
+        const a = subAng(ctx, me);
+        if (!facingOK(ctx, me, tgS.x, tgS.y, partArc(ctx, sb), a)) continue;
+        if (!sb.sh?.home && !onLine(ctx, me, a, tgS.x, tgS.y, en.s.r + (sb.sh?.size ?? 0))) continue;
+      }
       if (me.subHold && me.subOrder !== 'fire') {
         // 移動前のチップ選択時にも撃てる状態で、あえて待った分だけ加算する。
         if (me.subOrder === 'wait') {

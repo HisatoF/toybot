@@ -11,17 +11,7 @@
  *   hisato:「デフォルトは操作できるようにしておこう。自分で動かすの作り込みもして。」
  * - 渡した向きも「入力」の一部。同じ構成・シード・向きの並びなら、同じ結果になる（記録の input.hand に残す）
  */
-import type {
-  ActionKey,
-  BattleEvent,
-  Build,
-  FrameRecord,
-  GameData,
-  Obstacle,
-  Role,
-  StageKey,
-  Winner,
-} from '@toybot/types';
+import type { BattleEvent, Build, FrameRecord, GameData, Obstacle, StageKey, Winner } from '@toybot/types';
 import { SITU_DEFAULT, TEAM_DEFAULT, startPads } from '@toybot/types';
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
@@ -32,7 +22,7 @@ import { techOf } from './tech';
 import { rngF } from './rng';
 import { updateShots } from './shots';
 import { stats } from './stats';
-import type { BattleResult, Breakable, Loose, Machine } from './state';
+import type { BattleResult, Breakable, InitialMachine, Loose, Machine } from './state';
 import { thinkAndSteer } from './think';
 import { pickTargets } from './aim';
 import { teamDown, teamHp } from './team';
@@ -117,7 +107,9 @@ export function createBattle(
       q = quirkList(data, b);
     // 旧版で縦位置を引いていた分。待ち時間や回り込む向きの乱数は同じ種で変えない。
     r();
-    const m = {
+    // 装備・行動順によって途中でプロパティが増えると、毎フレームの読み書きが遅くなる。
+    // 値の決まる時期は変えず、全機で同じ順に場所を用意する。未定義の値は記録に入らない。
+    const m: InitialMachine = {
       i,
       b,
       s,
@@ -126,12 +118,12 @@ export function createBattle(
       y: pads[i].y,
       cd: 0.2 + r() * 0.4,
       scd: 0.5 + r(),
-      act: { mv: 'hold', at: null, df: null } as Record<Role, ActionKey | null>,
+      act: { mv: 'hold', at: null, df: null },
       rule: { mv: -1, at: -1, df: -1 },
       dir: r() < 0.5 ? 1 : -1,
       dirT: 1.5 + r(),
       fired: { mv: b.chips.mv.map(() => 0), at: b.chips.at.map(() => 0), df: b.chips.df.map(() => 0) },
-      tally: {} as Record<string, number>,
+      tally: {},
       uses: 0,
       dealt: 0,
       taken: 0,
@@ -152,7 +144,7 @@ export function createBattle(
       dx: 0,
       dy: 0,
       windT: 0,
-      windAct: null as string | null,
+      windAct: null,
       focusT: 0,
       focusCd: 0,
       focusRec: 0,
@@ -174,8 +166,74 @@ export function createBattle(
       aimShot: false,
       airT: 0,
       jumpCd: 0,
-    } as Machine;
-    // 追加オプションの癖（ADR-120）。ないときは何も足さない（記録・結果が今までと同じ）
+      // 溜め・跳躍・射撃
+      windStart: undefined,
+      jx: undefined,
+      jy: undefined,
+      jv: undefined,
+      px: undefined,
+      py: undefined,
+      aimX: undefined,
+      aimY: undefined,
+      pendingShot: undefined,
+      burstT: undefined,
+      burstLeft: undefined,
+      subCharge: undefined,
+      subOrder: undefined,
+      subHold: undefined,
+      // 向き・舵取り・作戦の条件
+      face: undefined,
+      head: undefined,
+      sface: undefined,
+      farOn: undefined,
+      nearOn: undefined,
+      farSince: undefined,
+      mvT: undefined,
+      backT: undefined,
+      backSide: undefined,
+      escape: undefined,
+      slideX: undefined,
+      slideY: undefined,
+      pinT: undefined,
+      sideT: undefined,
+      wallOn: undefined,
+      aheadOn: undefined,
+      behindOn: undefined,
+      nav: undefined,
+      tg: undefined,
+      mfarOn: undefined,
+      enear2On: undefined,
+      lungeEnd: undefined,
+      runX: undefined,
+      runY: undefined,
+      jetT: undefined,
+      jetX: undefined,
+      jetY: undefined,
+      // 装備・被弾・集計
+      q: undefined,
+      sp: undefined,
+      tech: undefined,
+      hackT: undefined,
+      glare: undefined,
+      mudK: undefined,
+      burnAt: undefined,
+      shoveT: undefined,
+      out: undefined,
+      techT: undefined,
+      techCd: undefined,
+      recv: undefined,
+      techTo: undefined,
+      evLow: undefined,
+      evHalf: undefined,
+      evHurt: undefined,
+      evGuarded: undefined,
+      spSt: undefined,
+      evRead: undefined,
+      readsSeen: undefined,
+      stop: undefined,
+      maxChain: undefined,
+    };
+    // 追加オプションの癖（ADR-120）
     if (q.length) m.q = q;
     // 特殊チップ（1枚だけ付ける切り札）。効き目は q の中、ここはきっかけと合図の世話に使う
     const sp = specialOf(data, b);
@@ -198,7 +256,7 @@ export function createBattle(
     if (data.rules.drive) m.head = i & 1 ? Math.PI : 0;
     // 背負い物の回転台（ADR-229）: 始めは相手の方を向く
     if (data.rules.body?.subTurret && data.rules.facing) m.sface = i & 1 ? Math.PI : 0;
-    return m;
+    return m as Machine;
   };
   const M = (mates ? [A, Bb, mates[0], mates[1]] : [A, Bb]).map(mk),
     dt = 1 / 30,

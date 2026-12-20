@@ -177,15 +177,18 @@ const DRIVE: Partial<Record<PartKind, string>> = {
   roller: TIRES + '<path fill="var(--b)" d="M2 4h14l5 3-5 3H2l3-3z"/>',
   blink: TIRES + '<ellipse cx="11" cy="5" rx="8" ry="2.7" fill="var(--read)"/><path d="M2 3v3m19-3v3"/>',
   anchor: TRACK + '<path d="M19 4v15m-3-3 3 4 3-4M16 7h6"/>',
-  gallop: TIRES,
-  comet: TIRES,
+  // 丸い台座の下に両輪を収め、盾を畳んだ位置とも分ける。ロケットカーは後輪を大きく。
+  gallop:
+    '<g fill="var(--paper)" stroke-width="2.2"><circle cx="6" cy="19" r="2.6"/><circle cx="15" cy="19" r="2.6"/></g>',
+  comet:
+    '<g fill="var(--paper)" stroke-width="2.2"><circle cx="6" cy="18.5" r="3"/><circle cx="17.5" cy="19.2" r="2.3"/></g>',
 };
 /** 専用の形を持つ車体（ワンオフ機体）は、車格の絵の代わりにその形を描く。ホップナイト = 台座に載った馬の頭、スピードレーサー = 尾びれのある葉巻形の胴 */
 const HULL: Partial<Record<PartKind, string>> = {
   gallop:
-    '<path fill="var(--trait)" d="M3 13V9q0-5 4-6l1-2 1.5 2.5 4.5 3 1 2.5-1 1.5-3.5-1 1 3.5z"/><path d="M9.5 6h.1"/><path fill="var(--paper)" d="M2 13h12v3H2z"/>',
+    '<path fill="var(--trait)" d="M3.5 12V9Q3 5 7 3l1-2 1.6 2.5 4.3 3.1-1.2 2.9-3.2-1 1 3.5z"/><path d="M9 5.7h.1"/><rect x="2" y="12" width="15" height="2.6" rx="1.3" fill="var(--paper)"/>',
   comet:
-    '<path fill="var(--paper)" d="M3 9 2 3h4l4 6z"/><path fill="var(--a)" d="M2 9h11l9 3.5-5 3.5H3l2-3.5z"/><circle cx="12" cy="7.5" r="2" fill="var(--paper)"/>',
+    '<path fill="var(--paper)" d="M4 9 1.5 3h3.6l4.2 6z"/><path fill="var(--a)" d="M2 9h10q6 0 10 4.4L19 15H4z"/><circle cx="12" cy="6.7" r="2.3" fill="var(--paper)"/>',
 };
 const GUARD: Partial<Record<PartKind, string>> = {
   shield: '<path fill="var(--paper)" d="m13 8 5-2 4.5 2v4q0 4-4.5 6-5-2-5-6z"/><path d="M18 10v4"/>',
@@ -194,7 +197,8 @@ const GUARD: Partial<Record<PartKind, string>> = {
   sponge:
     '<rect x="4" y="4" rx="3" width="17" height="10" fill="var(--a)"/><path stroke-width="2.5" d="M8 8h.1M12 11h.1M17 7h.1"/>',
   armor: '<path fill="var(--paper)" d="M19 9q-3 6 3 10h-6l-1-9z"/>',
-  crest: '<path fill="var(--paper)" d="M15 11h7v4q0 3-3.5 5-3.5-2-3.5-5z"/><path d="M18.5 11v9m-3.5-5h7"/>',
+  crest:
+    '<path fill="var(--paper)" d="m15.5 6.5 3.5-1.3 3.5 1.3V10q0 2.7-3.5 4.8-3.5-2.1-3.5-4.8z"/><path d="M19 6v8m-3.5-5h7" stroke-width="1.5"/>',
 };
 
 function chassisShape({ frame, legs, defense }: ChassisKind): string {
@@ -399,12 +403,20 @@ const PATHS: Record<PartKind, Print> = {
     '<path stroke-width="3" d="M6 10h.1M14 9h.1M17 15h.1M10 15h.1"/>',
   ],
   // ワンオフ機体のそろいのパーツ: 馬上試合の槍（つばと小旗）・走る車輪・十字の紋章の盾
-  lance: ['b', '<path d="m3.5 15.5 5 5 4-9zM15.5 8.5l5.5 1-3.5 3.5z"/>', '<path d="m2 22 4-4m6-6 9-9"/>'],
-  gallop: ['a', '<circle cx="15" cy="13" r="7"/>', '<circle cx="15" cy="13" r="2"/><path d="M1 8h6M1 13h4M1 18h6"/>'],
-  crest: ['b', '<path d="M4 3h16v9q0 6-8 10-8-4-8-10z"/>', '<path d="M12 3v19M4 10h16"/>'],
+  lance: ['b', '<path d="m3 15 6 6 2-10zM15 7l3.5-3.5L22 5l-1.5 2.5L22 11z"/>', '<path d="m2 22 4-4M10 12 21 1.5"/>'],
+  gallop: [
+    'a',
+    '<circle cx="15" cy="12" r="7.2"/>',
+    '<circle cx="15" cy="12" r="2.4"/><path d="M1.5 7H6M3.5 12h4M1.5 17H6"/>',
+  ],
+  crest: ['b', '<path d="m3.5 5 8.5-3 8.5 3v6q0 6.5-8.5 11-8.5-4.5-8.5-11z"/>', '<path d="M12 2v20M4 10h16"/>'],
   // 2 本並んだ針の筒・尾を引くほうきぼし
-  twin: ['a', '<path d="M2 4h11v5H2zM2 15h11v5H2z"/>', '<path d="M13 6.5h9M13 17.5h9M6 9v6"/>'],
-  comet: ['b', '<circle cx="16" cy="8" r="5.5"/>', '<path d="M11 12 3 20M9 7 2 11M17 15l-4 7"/>'],
+  twin: [
+    'a',
+    '<path d="M2 4h10l4 2.5L12 9H2zM2 15h10l4 2.5-4 2.5H2z"/>',
+    '<path d="M16 6.5h6M16 17.5h6M5 9v6M10 4v5m0 6v5"/>',
+  ],
+  comet: ['b', '<path d="m3 21 7.5-14.5A5.4 5.4 0 1 1 17.5 13z"/>', '<path d="M2 12 6 5M12 22l7-4M15.5 8.5h.1"/>'],
 };
 
 /** 小さな装備表示は再使用待ちの色が背後から見えるように、線のまま残す。 */

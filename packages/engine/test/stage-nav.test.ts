@@ -69,6 +69,33 @@ describe('ステージの点検', () => {
 });
 
 describe('経路探索', () => {
+  it('柵・障害物の境界は通せる。格子の端からはみ出す物も隣の行をふさがない', () => {
+    // R + rim = 20、障害物の判定半径は 20。中心から 2 ます目は円にちょうど接する。
+    const g = freeGrid(
+      [
+        [15, 25, 10],
+        [585, 105, 10],
+      ],
+      15,
+      5,
+    );
+    const at = (i: number, j: number) => g[j * 60 + i];
+    expect([at(0, 5), at(1, 5), at(58, 5), at(59, 5)]).toEqual([0, 1, 1, 0]);
+    expect([at(2, 2), at(3, 2), at(58, 1)]).toEqual([0, 1, 1]);
+    expect([at(57, 10), at(56, 10), at(1, 11)]).toEqual([0, 1, 1]);
+  });
+
+  it('同じ格子で行き先を変えても、前回の候補や到達不能の印が次の探索に残らない', () => {
+    const g = freeGrid([[305, 305, 25]], 15, 0);
+    const left = 30 * 60 + 21,
+      right = left + 18;
+    const first = findPath(g, left, right)!;
+    expect(first.some((k) => k < 30 * 60)).toBe(true);
+    expect(findPath(g, right, right - 1)).toEqual([right - 1]);
+    expect(findPath(g, right, 30 * 60 + 30)).toBeNull();
+    expect(findPath(g, left, right)).toEqual(first);
+  });
+
   it('袋小路の格子では道がない・ひらけた格子では道がある', () => {
     const open = freeGrid([], 17, 0);
     expect(findPath(open, 5 * 60 + 5, 50 * 60 + 50)?.length).toBeGreaterThan(0);

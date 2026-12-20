@@ -9,6 +9,7 @@
  * - 動かない部品は1つにまとめて描く（look.ts の bake）。動かす部品だけを VehicleRig で返す
  */
 import * as THREE from 'three';
+import { bakeBody, bakeTurret, shadeShell } from './vehicle-assembly';
 import type { Build, FrameSize } from '@toybot/types';
 import { bodyDetails } from './details';
 import {
@@ -26,7 +27,7 @@ import {
   rbox,
   turned,
 } from './look';
-import { DEFENSE_LOOKS, armParts, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
+import { DEFENSE_LOOKS, MAIN_LOOKS, type armParts, barrelFor, guardPlate, muzzlesOf } from './vehicle-arms';
 import { poseGuard, type GuardSpot } from './vehicle-enamel';
 import { knightHull } from './vehicle-knight';
 import { racerHull } from './vehicle-racer';
@@ -51,7 +52,7 @@ export interface VehicleRig {
   /** 砲身の中で動かす部品（振る腕 swing・伸びる柄 slide と slide2・杭 stake。melee-move.ts が動かす）。ない武器は空 */
   arm: ReturnType<typeof armParts>;
   /** 回る車輪（向きは z 軸） */
-  wheels: THREE.Object3D[];
+  wheels: Legs['wheels'];
   /** 履帯の上を流れる爪 */
   treads: Tread[];
   /** ブースターの噴射口。ほかの足回りは空 */
@@ -66,6 +67,7 @@ export interface VehicleRig {
   hover: boolean;
   /** 主武器の砲口（砲身から見た位置）。発射の光と、弾が見え始める位置 */
   muzzles: THREE.Vector3[];
+  paired: boolean;
   /** サブ武器の発射口（車体から見た位置。背負い物の上）。なければ null */
   port: THREE.Vector3 | null;
   /** サブ武器の背負い物（回転台に載っていて、記録の sface の向きへ回る。ADR-229）。なければ null */
@@ -155,22 +157,6 @@ function hullOf(frame: FrameSize, L: number, W: number, H: number, R: number, pa
   return hull;
 }
 
-/** 車体の裾を少し暗くして塗りに深みを付ける。模様と無地の両方で、同じ材質のまま陰影を乗せる。 */
-function shadeShell(hull: THREE.Mesh, height: number, paint: THREE.MeshStandardMaterial): void {
-  const pos = hull.geometry.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const t = THREE.MathUtils.clamp(pos.getY(i) / height, 0, 1);
-    // 金属の塗りは映り込みで明暗が付くので、下の暗さを弱める（深く沈めると金が黄土色に見える）
-    const v = paint.metalness === 1 ? 0.82 + 0.18 * t : 0.54 + 0.46 * t;
-    colors.fill(v, i * 3, i * 3 + 3);
-  }
-  hull.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  paint.vertexColors = true;
-  // 車体は1台専用の材質。結合すると頂点の陰影が失われる。
-  hull.userData.keep = true;
-}
-
 export const RING_OPACITY = 0.82;
 
 /** 接地影の縁に陣営色を残す。B は四方に切れ目を入れ、色以外でも A と見分けられるようにする。 */
@@ -227,7 +213,8 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   root.add(shadow);
   // 専用の形を持つ車体は、車体・足回り・砲塔をまとめて専用の作りに任せる
   const leg = legLook(b.legs);
-  if (leg.hull) return { root, body, ring, R, ...HULLS[leg.hull](b, R, body, PACK_SCALE) };
+  const paired = !!MAIN_LOOKS[b.main]?.muzzle.paired;
+  if (leg.hull) return { root, body, ring, R, paired, ...HULLS[leg.hull](b, R, body, PACK_SCALE) };
 
   const L = spec.len * R,
     W = spec.wid * R,
@@ -377,10 +364,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   if (guardPart) moving.push(guardPart);
   if (antenna) moving.push(antenna);
   if (subPack) moving.push(subPack);
-  bake(body, { keep: moving });
-  bake(key);
-  if (guardPart) bake(guardPart);
-  if (subPack) bake(subPack);
+  bakeBody(body, moving, key, subPack, guardPart);
 
   const muzzles = muzzlesOf(b.main, R, b.frame);
   return {
@@ -398,6 +382,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     fans,
     hover,
     muzzles,
+    paired,
     port,
     subPack,
     paints: [paint, hullPaint],
@@ -418,7 +403,7 @@ function antennaFor(R: number, c2: string): THREE.Group {
   const tip = new THREE.Mesh(new THREE.IcosahedronGeometry(0.099 * R, 1), mat(c2));
   tip.position.y = 0.676 * R;
   tip.castShadow = true;
-  return bake(new THREE.Group().add(socket, rod, tip), { oneRough: 0.4 });
+  return bake(new THREE.Group().add(socket, rod, tip), { oneRough: 0.4, lean: true });
 }
 
 /** 主武器の札は、車体を組み立てずにこの部分だけを描く。取り付け位置も車体と共通。 */
@@ -451,12 +436,7 @@ export function buildTurret(b: Pick<Build, 'frame' | 'main' | 'paint'>, R: numbe
     antenna.position.set(-0.3 * R, 0.3 * R, -0.22 * R);
     turret.add(antenna);
   }
-  bake(turret, { keep: antenna ? [barrel, antenna] : [barrel] });
-  // ドリルの刃・振る腕・伸びる柄・杭のように動かす部品（名前つきの入れ物）は、砲身とは別に、入れ物ごとにまとめる
-  const arm = armParts(barrel),
-    armList = Object.values(arm);
-  bake(barrel, { keep: armList });
-  for (const o of armList) bake(o as THREE.Group, { keep: armList.filter((c) => c !== o) });
+  const arm = bakeTurret(turret, barrel, antenna);
   return { turret, barrel, arm, paint, antenna };
 }
 
