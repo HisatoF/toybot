@@ -5,6 +5,7 @@ import { GLOW, SIDE } from './look';
 import { fxMotion } from './motion';
 import { hitRadius, incoming, SOLID_HIT } from './impact';
 import { hasExhaust } from './shots';
+import { MAIN_LOOKS } from './vehicle-arms';
 
 const PAPER = '#FFFBE9';
 const SILVER = '#C5CFDB';
@@ -73,8 +74,33 @@ function rays(X: Effects, x: number, y: number, h: number, r: number, age: numbe
 }
 
 /** 火花・星・輪を同じ接触点に置く。盾に当たったら盾の縁まで出す。 */
-const point = { x: 0, y: 0, dx: 0, dy: 0 };
+const point = { x: 0, y: 0, dx: 0, dy: 0, lance: null as number | null, length: 0 };
+function isLance(S: FxScene, e: FxEvent): e is FxEvent & { from: number } {
+  return e.kind === 'main' && e.from !== undefined && MAIN_LOOKS[S.builds[e.from]?.main]?.strike === 'lance';
+}
 function hitPoint(S: FxScene, e: FxEvent, R: number) {
+  // すれ違う槍は相手の中心を向かない。命中したコマの槍の線と、相手の体（盾）の手前の交点を使う。
+  point.lance = null;
+  if (isLance(S, e)) {
+    const me = S.snapAt[e.from]?.[e.f] ?? S.snaps[e.from];
+    const x = e.sx ?? me.x,
+      y = e.sy ?? me.y;
+    const a = me?.face ?? Math.atan2(e.ty - y, e.tx - x);
+    const c = Math.cos(a),
+      s = Math.sin(a),
+      dx = e.tx - x,
+      dy = e.ty - y;
+    const r = e.g ? R * 1.8 : R,
+      cross = c * dy - s * dx;
+    const t = Math.max(0, c * dx + s * dy - Math.sqrt(Math.max(0, r * r - cross * cross)));
+    point.x = x + c * t;
+    point.y = y + s * t;
+    point.dx = (point.x - e.tx) / r;
+    point.dy = (point.y - e.ty) / r;
+    point.lance = a;
+    point.length = t;
+    return point;
+  }
   const an = incoming(S.evAt[e.f], e, R),
     reach = R * (e.g ? 1.8 : 0.98);
   point.dx = Math.cos(an);
@@ -85,6 +111,10 @@ function hitPoint(S: FxScene, e: FxEvent, R: number) {
 }
 
 export function hitHeight(S: FxScene, e: FxEvent, target: number, R: number): number {
+  if (isLance(S, e)) {
+    const rig = S.rigs[e.from];
+    return rig.turret.position.y + rig.barrel.position.y + 3 * rig.R * (S.snapAt[e.from]?.[e.f]?.height ?? 0);
+  }
   return R * (1.44 + 3 * (S.snapAt[target]?.[e.f]?.height ?? 0));
 }
 
@@ -127,12 +157,22 @@ export function hitFx(S: FxScene, e: FxEvent, ago: number, seed: number, R: numb
     big = dmg >= SOLID_HIT || !!e.crit;
   const col = e.crit ? CRIT : sparkColor(!!e.g, e.kind === 'reflected');
   const X = S.fx,
-    { x, y, dx, dy } = hitPoint(S, e, R);
+    { x, y, dx, dy, lance, length: distance } = hitPoint(S, e, R);
   // 装甲で弾かれたら、接触点で小さい銀の火花が短く散る。盾で受けたときは盾の紫を優先。
   if (e.ar && !e.g && !e.crit) return X.sparkBurst(x, y, h, dx, dy, ago / 6, seed, 3, SILVER, 0.65);
   X.sparkBurst(x, y, h, dx, dy, ago / 11, seed, Math.min(13, 3 + Math.floor(dmg / 3)), col);
-  // 近接には専用の接触点がある。通常の盾は弧だけを残し、同時に深い当たりが出たときは朱の星も出す。
-  if (contact || (e.g && !e.crit)) return;
+  // 槍の線を一瞬だけ白く引く。弾いた盾では紫の火花までにし、貫通の印は出さない。
+  if (lance !== null) {
+    if (!fxMotion.calm && ago < 5) {
+      const k = 1 - ago / 5,
+        length = Math.min(34, distance) * k;
+      const sx = x - Math.cos(lance) * length,
+        sy = y - Math.sin(lance) * length;
+      X.ribbon(sx, sy, h, x, y, h, 7 * k, e.g ? READ : '#FFE6B5', 0.7 * k);
+      X.ribbon(sx, sy, h, x, y, h, 2.6 * k, PAPER, k);
+    }
+  } else if (contact) return;
+  if (e.g && !e.crit) return;
   const size = Math.min(26, 9 + dmg * 0.38);
   X.star(x, y, h + 2, size, ago / (big ? 9 : 6), seed, col);
   if (e.crit) rays(X, x, y, h + 2, size, ago / 8, seed, CRIT);

@@ -185,3 +185,17 @@ it('動きを減らしても移動は追い、開始の旋回・一撃の寄り�
   expect(shot(79, 0.1)).toEqual(shot(79));
   expect(c.position.x).toBeGreaterThan(start);
 });
+
+it('決着直後は倒れた側に寄り、その後は離れた勝者も画面に収める', () => {
+  const a = machine(15, 30);
+  const index = replay([frame(a, machine(580, 565)), frame(a, machine(580, 565, 0))], []);
+  const cam = new RelayCam(),
+    c = new THREE.PerspectiveCamera(38, 16 / 9, 10, 3000);
+  function aim(post: number) {
+    cam.aim(c, index, [17, 17], 1, post);
+    c.updateMatrixWorld();
+    return index.frames[1].map((m) => new THREE.Vector3(m.x - 300, 20, m.y - 300).project(c));
+  }
+  expect(Math.abs(aim(0.1)[0].x)).toBeGreaterThan(1);
+  for (const p of aim(1.6)) expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(0.95);
+});

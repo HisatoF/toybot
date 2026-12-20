@@ -18,6 +18,24 @@ const rig = () =>
 const row = (shape: string, x: number): ShotRow => [x, 300, 0, 4, shape, 0];
 
 describe('今のフレームに見える弾', () => {
+  it('ふたごニードルは片方が消えたときも、残った針の側の砲口から飛ぶ', () => {
+    const a = rig(),
+      batch = new ShotBatch();
+    a.paired = true;
+    a.muzzles = [new Vector3(28, 12, -9), new Vector3(28, 27, 9)];
+    const left: ShotRow = [332, 291, 0, 2, 'needle', 0],
+      right: ShotRow = [332, 309, 0, 2, 'needle', 0];
+    batch.update([right, left], snaps, [a, rig()]);
+    const heights = batch.visible.map((v) => v.h);
+    expect(heights[0]).toBeGreaterThan(heights[1]);
+    batch.update([right], snaps, [a, rig()]);
+    expect(batch.visible[0].h).toBe(heights[0]);
+    a.barrel.rotation.y = -Math.PI / 2;
+    a.barrel.updateMatrixWorld();
+    batch.update([[291, 332, 0, 2, 'needle', Math.PI / 2]], snaps, [a, rig()]);
+    expect(batch.visible[0].h).toBeCloseTo(heights[0]);
+  });
+
   it('連射中も姿勢の更新は車体側で一度だけ。回転・反動を含む発射口は座標変換と一致する', () => {
     const a = rig(),
       rigs = [a, rig()],

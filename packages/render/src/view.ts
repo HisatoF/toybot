@@ -313,14 +313,15 @@ export class BattleView {
       );
       // ブースターは進路へ旋回するので、車体の傾きは走行と同じ。テレポだけ横に揺らす。
       if (post === 0 && !gone) {
-        if (s.lunging) rig.body.rotation.z = pitch - 0.18;
+        // 長いランスは水平に近く構えて、突進中に穂先や小旗が床を突き抜けないようにする。
+        if (s.lunging) rig.body.rotation.z = m.builds[k].main === 'lance' ? pitch * 0.3 - 0.045 : pitch - 0.18;
         else if (s.dodging && m.builds[k].legs === 'blink' && !fxMotion.calm)
           rig.body.rotation.x = 0.3 * Math.sin(t * 20);
       }
       rig.body.rotation.z += reaction.pitch;
       rig.body.rotation.x += reaction.roll;
       const rollV = roll[k][i] + (roll[k][j] - roll[k][i]) * u;
-      for (const w of rig.wheels) w.rotation.y = -rollV / (R * 0.3);
+      for (const w of rig.wheels) w.rotation.y = -rollV / w.radius;
       // ホバーの送風機: いつも回り、進むと速く回る（負けると止まる）
       for (const fan of rig.fans) fan.rotation.x = (lost ? still : t) * 21 + rollV / (R * 0.16);
       // 履帯の爪は走った分だけ前へ流す（間隔ごとにくり返す）
@@ -357,7 +358,7 @@ export class BattleView {
       rig.barrel.position.x = -(melee + reaction.barrel) * R * 0.3;
       rig.body.rotation.z += melee * 0.05;
       // 足元の動きの向き（作戦の移動）。大きな動きの最中と試合後は出さない
-      const busy = s.dodging || s.lunging || s.height > 0 || post > 0 || intro > 0 || gone;
+      const busy = s.dodging || s.defensePose === 'dodge' || s.lunging || s.height > 0 || post > 0 || intro > 0 || gone;
       if (this.showIntent && !busy) this.marks[k].set(snapAt[k], evAt, k, pos, Math.atan2(o.y - y, o.x - x), R, m.hand);
       else this.marks[k].group.visible = false;
       const wind = s.windingUp && !post ? (fxMotion.calm ? 0.65 : 0.55 + 0.45 * Math.sin(t * 30)) : 0;
@@ -388,7 +389,7 @@ export class BattleView {
     for (const q of f.bo) P.bomb(q as unknown[], i);
     for (const q of f.cf) P.chaff(q as unknown[], i);
     for (const q of f.md ?? []) P.mud(q as unknown[], i);
-    for (const q of f.fr ?? []) P.fire(q as unknown[], i);
+    P.fire(f.fr, t);
     for (const q of f.mg) P.magnet(q as unknown[], i);
     for (const q of f.dc ?? []) P.decoy(q as unknown[], i);
     for (let k = 0; k < N; k++) {

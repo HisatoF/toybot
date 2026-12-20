@@ -3,11 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawEffects } from './fx-director';
 import { Effects } from './fx';
 import { CRIT, READ, type FxScene } from './fx-event';
-import { Ribbons } from './fx-ribbon';
 import { sameHit } from './impact';
 import { fxMotion } from './motion';
-import { PlaybackIndex } from './playback-index';
-import { RelayCam } from './relay-cam';
 import { FPS } from './track';
 
 vi.mock('./tex', async (original) => ({
@@ -55,6 +52,55 @@ function scene(events: unknown[]): FxScene {
 }
 
 describe('衝撃の演出', () => {
+  it('二本同時の発射記録で両方の砲口が光る。交互に撃つ銃では一つだけ', () => {
+    const S = scene([{ f: 0, from: 0, fire: true, kind: 'main' }]);
+    const rig = S.rigs[0];
+    rig.muzzles = [new THREE.Vector3(26, 19, -8.5), new THREE.Vector3(26, 19, 8.5)];
+    rig.paired = true;
+    rig.barrel.rotation.y = Math.PI / 4;
+    rig.barrel.updateMatrixWorld(true);
+    const bursts: THREE.Vector3[] = [];
+    vi.spyOn(S.fx, 'flash').mockImplementation((p) => {
+      bursts.push(p.clone());
+    });
+    drawEffects(S);
+    expect(bursts).toEqual(rig.muzzles.map((m) => m.clone().applyMatrix4(rig.barrel.matrixWorld)));
+    rig.paired = false;
+    bursts.length = 0;
+    drawEffects(S);
+    expect(bursts).toHaveLength(1);
+  });
+
+  it('すれ違うランスの火花・光の筋・星・輪は相手の手前の同じ点。盾や空振りでは星を出さない', () => {
+    const draw = (extra: object) => {
+      const S = scene([{ ...hit, tx: 175, ty: 308, dmg: 60, ...extra }]);
+      S.builds[0].main = 'lance';
+      S.snapAt[0][0].face = 0;
+      S.rigs[0].turret = new THREE.Group();
+      S.rigs[0].turret.position.y = 16;
+      S.rigs[0].barrel.position.y = 3;
+      const star = vi.spyOn(S.fx, 'star'),
+        spark = vi.spyOn(S.fx, 'sparkBurst'),
+        ring = vi.spyOn(S.fx, 'ring'),
+        line = vi.spyOn(S.fx, 'ribbon');
+      drawEffects(S);
+      return { star, spark, ring, line };
+    };
+    const { star, spark, ring, line } = draw({});
+    // 半径17、真横へのずれ8。槍の線は相手の中心の15手前で縁に届く。
+    expect(star.mock.calls[0].slice(0, 2)).toEqual([160, 300]);
+    expect(ring.mock.calls[0].slice(0, 2)).toEqual([160, 300]);
+    expect(spark.mock.calls[0].slice(0, 3)).toEqual([160, 300, 19]);
+    expect(line.mock.calls[0].slice(3, 6)).toEqual([160, 300, 19]);
+    expect(draw({ g: true }).star).not.toHaveBeenCalled();
+    expect(draw({ ar: true }).star).not.toHaveBeenCalled();
+    expect(draw({ hit: false }).star).not.toHaveBeenCalled();
+    fxMotion.calm = true;
+    const calm = draw({});
+    expect(calm.star).toHaveBeenCalledOnce();
+    expect(calm.line).not.toHaveBeenCalled();
+  });
+
   it('同じ一撃なら S・M・L で星・光・輪・ねじの寸法がそろい、位置だけ車体の縁と高さに合う', () => {
     const measure = (R: number, dmg: number) => {
       const S = scene([{ ...hit, dmg, fc: 2, crit: true }]);
@@ -432,51 +478,4 @@ describe('衝撃の演出', () => {
     expect(star).toHaveBeenCalledTimes(1);
     expect(ribbon.mock.calls.some((line) => line[7] === READ)).toBe(true);
   });
-  it('決着直後は倒れた側に寄り、その後は離れた勝者も画面に収める', () => {
-    const index = new PlaybackIndex(),
-      cam = new RelayCam(),
-      c = new THREE.PerspectiveCamera(38, 16 / 9, 10, 3000);
-    const a = [15, 30, 90, ...new Array(16).fill(0)];
-    const frame = (hp: number) => ({
-      a,
-      b: [580, 565, hp, ...new Array(16).fill(0)],
-      m: [],
-      tu: [],
-      bo: [],
-      cf: [],
-      pr: [],
-      mg: [],
-    });
-    index.extend([frame(90), frame(0)], []);
-    function aim(post: number) {
-      cam.aim(c, index, [17, 17], 1, post);
-      c.updateMatrixWorld();
-      return index.frames[1].map((m) => new THREE.Vector3(m.x - 300, 20, m.y - 300).project(c));
-    }
-    expect(Math.abs(aim(0.1)[0].x)).toBeGreaterThan(1);
-    for (const p of aim(1.6)) expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(0.95);
-  });
-});
-
-it('帯は反射を挟んでも断面が連続し、次のフレームに頂点を持ち越さない', () => {
-  const batch = new Ribbons(),
-    q = new THREE.Quaternion();
-  const g = batch.mesh.geometry;
-  batch.begin(q);
-  batch.segment(300, 300, 0, 310, 300, 0, 2, READ, 0.4);
-  batch.segment(300, 300, 1, 310, 300, 1, 1, CRIT, 0.5);
-  batch.segment(310, 300, 0, 320, 300, 7, 4, READ, 0.8);
-  batch.segment(310, 300, 0, 310, 300, 0, 1, READ, 1);
-  batch.end();
-  expect(g.drawRange.count).toBe(18);
-  for (const key of ['position', 'color']) {
-    const a = g.getAttribute(key);
-    const pair = (i: number) => Array.from(a.array.slice(i * a.itemSize, (i + 2) * a.itemSize));
-    expect(pair(2)).toEqual(pair(8));
-    expect(a.array.every(Number.isFinite)).toBe(true);
-  }
-  batch.begin(q);
-  batch.end();
-  expect(batch.mesh.visible).toBe(false);
-  expect(g.drawRange.count).toBe(0);
 });

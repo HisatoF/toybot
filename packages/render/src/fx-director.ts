@@ -24,7 +24,6 @@ import {
 } from './fx-impact';
 import { cheerOf, impactOf, sameHit } from './impact';
 import { FPS } from './track';
-import { fireFx } from './fx-fire';
 import { finaleFx, machineFx, paintsOf, specialFx } from './fx-machines';
 import { fxMotion } from './motion';
 import { quirkFx } from './fx-quirks';
@@ -276,22 +275,26 @@ export function drawEffects(S: FxScene): FxOut {
     }
     const ang = Math.atan2(o.y - s.y, o.x - s.x);
     if (e.kind === 'main' || !rig.port) {
-      // 主武器: 砲口の光と、前へ伸びる短い光、白い煙。口が2つある武器は交互に光る
-      const p = muzzleAt(rig, e.f, tmp);
-      if (a < 1) {
-        forward.set(1, 0, 0).transformDirection(rig.barrel.matrixWorld);
-        const L = rig.R * (fxMotion.calm ? 0.72 : 1.45) * (1 - a);
-        const x = p.x + 300,
+      // ふたごニードルは一つの発射記録で左右を同時に光らせる。連射の口は従来どおり交互。
+      const pair = rig.paired && e.kind === 'main';
+      const size = rig.R * (pair ? 0.68 : 1);
+      if (a < 1) forward.set(1, 0, 0).transformDirection(rig.barrel.matrixWorld);
+      for (let n = 0; n < (pair ? 2 : 1); n++) {
+        const p = muzzleAt(rig, pair ? n : e.f, tmp),
+          x = p.x + 300,
           y = p.z + 300;
-        const ex = x + forward.x * L,
-          ey = y + forward.z * L,
-          eh = p.y + forward.y * L;
-        X.ribbon(x, y, p.y, ex, ey, eh, rig.R * 0.32 * (1 - a), GLOW, 1 - a);
-        X.ribbon(x, y, p.y, ex, ey, eh, rig.R * 0.14 * (1 - a), '#FFFFFF', 1 - a);
-        X.flare(p.x + 300, p.z + 300, p.y + 8, '#FFE9A8', 0.3 * (1 - a));
-        X.flash(p, rig.R * 0.3, a);
+        if (a < 1) {
+          const L = size * (fxMotion.calm ? 0.72 : 1.45) * (1 - a);
+          const ex = x + forward.x * L,
+            ey = y + forward.z * L,
+            eh = p.y + forward.y * L;
+          X.ribbon(x, y, p.y, ex, ey, eh, size * 0.32 * (1 - a), GLOW, 1 - a);
+          X.ribbon(x, y, p.y, ex, ey, eh, size * 0.14 * (1 - a), '#FFFFFF', 1 - a);
+          X.flare(x, y, p.y + 8, '#FFE9A8', 0.3 * (1 - a));
+          X.flash(p, size * 0.3, a);
+        }
+        X.puff(x, y, p.y, size * 0.16, ago / 6, e.f + e.from * 7 + n, '#F3F1EA', 8);
       }
-      X.puff(p.x + 300, p.z + 300, p.y, rig.R * 0.16, ago / 6, e.f + e.from * 7, '#F3F1EA', 8);
     } else {
       // サブ武器: 背負い物の発射口から、小さな光と後ろへ吹く煙
       const p = portAt(rig, tmp);
@@ -332,7 +335,9 @@ export function drawEffects(S: FxScene): FxOut {
     }
   }
 
-  fireFx(S);
+  // 炎そのものは FireField がまとめて描く。最も強い光を選ぶ照り返しだけに参加させる。
+  const fires = S.frames[S.i].fr as number[][] | undefined;
+  if (fires) for (const [x, y, , life] of fires) X.flare(x, y, 22, '#FF8A3D', 0.25 * Math.min(1, life / 0.5));
   bump(meleeFx(S));
   machineFx(S);
   const fin = finaleFx(S);

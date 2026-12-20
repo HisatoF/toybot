@@ -124,7 +124,9 @@ export function shotView(
     if (away) out.room = d;
     return out;
   }
-  const m = muzzleAt(rig, 0, tmp);
+  // 同時に出た二本は、発射方向の左右で口を選ぶ。片方がすぐ消えても記録の並びに頼らない。
+  const mouth = rig.paired && dy * Math.cos(ang) - dx * Math.sin(ang) > 0 ? 1 : 0;
+  const m = muzzleAt(rig, mouth, tmp);
   const reach = Math.hypot(m.x + 300 - s.x, m.z + 300 - s.y);
   if (away && d < reach * 0.85) return null;
   if (away) out.room = Math.max(1, d - reach * 0.85);

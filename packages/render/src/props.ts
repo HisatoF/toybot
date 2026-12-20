@@ -7,6 +7,7 @@ import { GLOW, INK, METAL, SIDE, bake, box, chrome, cyl, hue, mat, rbox } from '
 import type { ShotRow, ShotView } from './shots';
 import { reticleTex } from './tex';
 import { Pool } from './pool';
+import { FireField } from './fx-fire';
 import { MudPools } from './props-mud';
 import { SnarePools, hookLook, netLook } from './props-snare';
 
@@ -98,8 +99,7 @@ export class Props {
   private cores: Pool;
   private lines: Pool;
   private decoys: Pool;
-  private fireRings: Pool;
-  private fireFloors: Pool;
+  private fires?: FireField;
   /** ぬかるみの床（ADR-218） */
   private muds: MudPools;
   /** ネットのかぶさりとワイヤーの綱（props-snare.ts） */
@@ -214,19 +214,8 @@ export class Props {
       o.add(head);
       return o;
     });
-    // 燃える地面（ADR-208）: 傷を受ける範囲の縁（持ち主の陣営の色の輪）と、焦げた床（炎は fx-fire.ts）
-    this.fireRings = this.pool(() => {
-      const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 40), fade(SIDE[0], 0.9));
-      m.rotation.x = -Math.PI / 2;
-      return m;
-    });
     this.muds = new MudPools(g);
     this.snares = new SnarePools(g);
-    this.fireFloors = this.pool(() => {
-      const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32), fade('#E0621C', 0.3));
-      m.rotation.x = -Math.PI / 2;
-      return m;
-    });
     // 山なりの弾が落ちる所の面（陣営の色。落ちるまでに濃くなる）
     this.lobFloors = this.pool(() => {
       const m = new THREE.Mesh(new THREE.CircleGeometry(1, 32), fade(SIDE[0], 0.2));
@@ -349,21 +338,13 @@ export class Props {
     m.color.copy(hue(sky ? '#FF5A5A' : SIDE[(o as number) & 1]));
     m.opacity = 0.35 + 0.65 * near;
   }
-  /** 燃える地面 [x, y, 陣営, 残り秒数, 半径]。縁の輪は、消える前の 0.5 秒で薄くなる（ADR-208） */
-  fire([x, y, o, life, rad]: Tuple, f: number): void {
-    const k = Math.min(1, (life as number) / 0.5),
-      px = (x as number) - 300,
-      pz = (y as number) - 300;
-    const floor = this.fireFloors.take() as THREE.Mesh;
-    floor.position.set(px, 0.7, pz);
-    floor.scale.setScalar(rad as number);
-    (floor.material as THREE.MeshBasicMaterial).opacity = (0.26 + 0.05 * Math.sin(f * 0.5)) * k;
-    const ring = this.fireRings.take() as THREE.Mesh;
-    ring.position.set(px, 0.9, pz);
-    ring.scale.setScalar(rad as number);
-    const m = ring.material as THREE.MeshBasicMaterial;
-    m.color.copy(hue(SIDE[(o as number) & 1]));
-    m.opacity = 0.9 * k;
+  /** 火を使わない試合では描画用の領域を確保しない。 */
+  fire(rows: unknown[] | undefined, time: number): void {
+    if (!this.fires && rows?.length) {
+      this.fires = new FireField();
+      this.group.add(this.fires.mesh);
+    }
+    this.fires?.draw(rows, time);
   }
   mud(q: Tuple, f: number): void {
     this.muds.draw(q, f);
