@@ -85,9 +85,12 @@ describe('試合の計算を受付から外す（ADR-233）', () => {
   it('別のスレッドの計算はその場の計算と同じ', async () => {
     const pool = startSimPool(2);
     try {
-      const inputs = NPCS.slice(0, 3).map((b, i) => [b, NPCS[i + 3]!, 'town', 100 + i, false] as const);
-      const got = await pool.batch(inputs.map((x) => [...x]) as never);
-      expect(got).toEqual(inputs.map((x) => sim(GAME_DATA, ...x)));
+      const inputs: Parameters<SimBatch>[0] = NPCS.slice(0, 3).map((b, i) => [b, NPCS[i + 3]!, 'town', 100 + i, false]);
+      // 空、1 件、スレッド数で割り切れない件数を同じプールに渡しても、入力順に戻る。
+      expect(await pool.batch([])).toEqual([]);
+      const [many, one] = await Promise.all([pool.batch(inputs), pool.batch(inputs.slice(1, 2))]);
+      expect(many).toEqual(inputs.map((x) => sim(GAME_DATA, ...x)));
+      expect(one).toEqual([many[1]]);
     } finally {
       await pool.close();
     }
