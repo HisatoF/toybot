@@ -21,12 +21,12 @@ export const CHIPS_UI = {
   showParts: { ja: '表示する', en: 'Show' },
   deviceChipTry: {
     ja: '装置を使うには「設置物を置く」チップが必要です。',
-    en: 'Add a placement chip to use this device.',
+    en: 'Add a Deploy chip to use this device.',
   },
   deviceChipFull: {
     ja: '装置が使えません。作戦で攻撃の札を「設置物を置く」に替えるか、1枠空けましょう。',
-    en: 'To use this device, free a chip slot or change an attack chip to Place in Tactics.',
+    en: 'To use this device, free a chip slot or change an attack chip to Deploy in Tactics.',
   },
-  deviceChipAdd: { ja: '攻撃の先頭に「常に設置」を追加', en: 'Add Always → Place first' },
+  deviceChipAdd: { ja: '攻撃の先頭に「常に設置」を追加', en: 'Add Always → Deploy first' },
   rvFix: { ja: 'この札を直しに行く', en: 'Edit this chip' },
 } as const;
