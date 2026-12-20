@@ -108,7 +108,8 @@ export class PortraitMaker {
     return this.capture(vehicleKeys(b, R).appearance, () => {
       const rig = buildVehicle(b, R, side);
       rig.ring.visible = false;
-      rig.turret.rotation.y = 0.35;
+      // 同時発射の左右の針の間に、鼻先の番号札と操縦士の顔が見える向き。
+      rig.turret.rotation.y = rig.paired ? -0.08 : 0.35;
       return fit(rig.root, this.camera, { subject: rig.body, fill: 0.9, maxScale: 1.45 * (17 / R) ** 0.9 });
     });
   }

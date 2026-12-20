@@ -287,6 +287,34 @@ const frames = [
 ] as const;
 
 describe('展示台と札の見た目', () => {
+  it('ギャロップホイールは左右が同じ軸で回り、どの角度でも突起が台座の下に収まる', () => {
+    const r = 17;
+    const rig = vehicle.buildVehicle({ ...b, legs: 'gallop', main: 'lance', defense: 'crest' }, r, SIDE[0]);
+    rig.body.updateMatrixWorld(true);
+    const base = rig.body.children.filter((m) => m instanceof THREE.Mesh);
+    const ray = new THREE.Raycaster();
+    ray.ray.direction.set(0, 1, 0);
+    expect(rig.wheels).toHaveLength(2);
+    for (const axle of rig.wheels) {
+      expect(axle.children).toHaveLength(1);
+      const wheel = axle.children[0] as THREE.Mesh;
+      const p = wheel.geometry.attributes.position;
+      // 車軸のローカル y が回転軸。中心からの最大距離で、突起が真上に来る瞬間まで含める。
+      let radius = 0;
+      for (let i = 0; i < p.count; i++) radius = Math.max(radius, Math.hypot(p.getX(i), p.getZ(i)));
+      const bounds = new THREE.Box3().setFromObject(axle, true);
+      expect(bounds.min.z).toBeLessThan(-0.9 * r);
+      expect(bounds.max.z).toBeGreaterThan(0.9 * r);
+      expect(Math.abs(axle.position.y - radius)).toBeLessThan(0.012 * r);
+      // 塗り面より低い黒い底板も含め、4 輪の接地位置から上向きに測る。
+      for (const side of [-1, 1]) {
+        ray.ray.origin.set(axle.position.x, 0, side * 0.86 * r);
+        const [bottom] = ray.intersectObjects(base, false);
+        expect(bottom.distance - (axle.position.y + radius)).toBeGreaterThan(0.03 * r);
+      }
+    }
+  });
+
   it('長いパーツ・尾びれ・背の高いアンテナも含めて札の枠に収まる', () => {
     const maker = new PortraitMaker();
     let label = '';
@@ -310,6 +338,26 @@ describe('展示台と札の見た目', () => {
       maker.drawPack(name);
     }
     maker.dispose();
+  });
+
+  it('長いランスの先まで、展示台を回しても縦長・横長の枠に収まる', () => {
+    const build = vi.spyOn(vehicle, 'buildVehicle');
+    const view = new ShowroomView(document.createElement('canvas'));
+    gpu.render.mockImplementation((_scene: THREE.Scene, camera: THREE.Camera) => {
+      const rig = build.mock.results.at(-1)!.value as vehicle.VehicleRig;
+      expect(extent(rig.body, camera)).toBeLessThan(0.99);
+    });
+    for (const [frame, r] of frames) {
+      view.setBuild({ ...b, frame, legs: 'gallop', main: 'lance', defense: 'crest' }, r);
+      for (const width of [340, 460, 840, 1120]) {
+        view.resize(width, 640);
+        for (let i = 0; i < 16; i++) {
+          view.drag(12.5 * Math.PI);
+          view.draw(0.1);
+        }
+      }
+    }
+    view.dispose();
   });
 
   it('展示台を一周させても車輪やアンテナが切れず、横の飾りは半径に比例する', () => {

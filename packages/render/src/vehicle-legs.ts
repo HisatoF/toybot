@@ -3,7 +3,7 @@
  *
  * 決まりごと:
  * - 回る物（車輪・履帯の輪）と流れる物（履帯の爪）だけを動かせる部品として返し、ほかは車体に焼き込む
- * - 車輪1つは形をまとめて1回で描く（溝やボルトを足しても描画は増えない、ADR-095）
+ * - 同じ軸で回る左右の車輪はまとめて1回で描く（溝やボルトを足しても描画は増えない、ADR-095）
  */
 import * as THREE from 'three';
 import type { FrameSize } from '@toybot/types';
@@ -22,21 +22,19 @@ export interface Tread {
   x: number;
 }
 
+export type Axle = THREE.Group & { radius: number };
+
 export interface Legs {
   /** 回る輪（向きは z 軸。rotation.y で回す） */
-  wheels: THREE.Object3D[];
+  wheels: Axle[];
   treads: Tread[];
   /** 後ろ向きのブースター左右の噴射口（車体から見た位置）。 */
   jets: THREE.Vector3[];
 }
 
 /** 車輪1つ。タイヤは肩を落とし、銀のリムの奥に3本のスポークを渡す。履帯の両端は溝なし。 */
-export function wheel(rad: number, wid: number, s: number, tread = true): THREE.Group {
-  const g = new THREE.Group();
-  // 左右とも車輪の回転軸は同じ。片側だけ輪の中身を裏返して、外側にリムを向ける。
+function wheel(rad: number, wid: number, tread: boolean) {
   const outer = new THREE.Group();
-  if (s < 0) outer.rotation.x = Math.PI;
-  g.add(outer);
   const n = tread ? 12 : 10;
   const tire = tread ? 0.94 : 1;
   const band = (color: string, ...section: [number, number][]) => outer.add(turned(rad, wid, section, n, mat(color)));
@@ -71,11 +69,24 @@ export function wheel(rad: number, wid: number, s: number, tread = true): THREE.
   const cap = cyl(rad * 0.2, rad * 0.26, wid * 0.17, 6, mat(HUB));
   cap.position.y = wid * 0.6;
   outer.add(cap);
-  g.rotation.x = Math.PI / 2;
-  return bake(g, { oneRough: 0.6 });
+  return outer;
 }
 
-function wheelSet(g: THREE.Group, frame: FrameSize, R: number, out: THREE.Object3D[]): void {
+/** 同じ軸の左右は一緒に回す。裏側だけ反転し、どちらもリムが外を向くようにする。 */
+export function wheelAxle(radius: number, width: number, halfSpan: number, tread = true): Axle {
+  const g = Object.assign(new THREE.Group(), { radius });
+  const right = wheel(radius, width, tread);
+  const left = right.clone();
+  right.position.y = halfSpan;
+  left.position.y = -halfSpan;
+  left.rotation.x = Math.PI;
+  g.add(left, right);
+  bake(g, { oneRough: 0.6, lean: true });
+  g.rotation.x = Math.PI / 2;
+  return g;
+}
+
+function wheelSet(g: THREE.Group, frame: FrameSize, R: number, out: Axle[]): void {
   const xs = frame === 'S' ? [-0.8, 0.85] : [-0.75, 0, 0.75];
   const zr = frame === 'S' ? 0.78 : 0.95;
   for (const x of xs) {
@@ -85,12 +96,10 @@ function wheelSet(g: THREE.Group, frame: FrameSize, R: number, out: THREE.Object
     const axle = box(0.16 * R, 0.15 * R, 2 * (zr - 0.11) * R, mat(INK));
     axle.position.set(x * R, rad, 0);
     g.add(axle);
-    for (const s of [-1, 1]) {
-      const w = wheel(rad, 0.3 * R, s);
-      w.position.set(x * R, rad, s * zr * R);
-      g.add(w);
-      out.push(w);
-    }
+    const w = wheelAxle(rad, 0.3 * R, zr * R);
+    w.position.set(x * R, rad, 0);
+    g.add(w);
+    out.push(w);
   }
   // 装甲車の泥よけは前後の端を折り下げて、左右それぞれの3輪を覆う。
   if (frame !== 'S') {
@@ -122,6 +131,13 @@ function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs, wide:
   const zr = trackEdge(frame, wide) - hw;
   const x0 = frame === 'L' ? -0.05 * R : 0;
   const pitch = 0.2 * R;
+  // 両端の輪は帯より少し外に出して、回転が見えるようにする。
+  for (const e of [-1, 1]) {
+    const w = wheelAxle(0.2 * R, 0.1 * R, (zr + hw - 0.03) * R, false);
+    w.position.set(x0 + e * (len / 2 - 0.22) * R, 0.22 * R, 0);
+    g.add(w);
+    legs.wheels.push(w);
+  }
   for (const s of [-1, 1]) {
     // 両端の輪の外周に沿わせた帯。横の面を平らに残し、転輪や枠の根元を埋め込む。
     const shape = new THREE.Shape();
@@ -148,13 +164,6 @@ function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs, wide:
         g.add(part);
       }
     }
-    // 両端の輪（回る）。帯より少し外に出して、回転が見えるように
-    for (const e of [-1, 1]) {
-      const w = wheel(0.2 * R, 0.1 * R, s, false);
-      w.position.set(x0 + e * (len / 2 - 0.22) * R, 0.22 * R, s * (zr + hw - 0.03) * R);
-      g.add(w);
-      legs.wheels.push(w);
-    }
     // 上の面を流れる爪
     const cleats = new THREE.Group();
     const span = (len - 0.62) * R;
@@ -165,7 +174,7 @@ function trackSet(g: THREE.Group, frame: FrameSize, R: number, legs: Legs, wide:
       c.position.x = (k - (n - 1) / 2) * pitch;
       cleats.add(c);
     }
-    bake(cleats, { oneRough: 0.85 });
+    bake(cleats, { oneRough: 0.85, lean: true });
     for (const c of cleats.children) c.castShadow = false;
     cleats.position.set(x0 - pitch / 2, 0.45 * R, s * zr * R);
     g.add(cleats);

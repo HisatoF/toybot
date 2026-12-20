@@ -7,12 +7,14 @@
  * 量産の車体（vehicle.ts）と同じく、塗りは 1 色目が胴と操縦席、2 色目が鼻先と尾びれ。模様は胴に刷り、エンブレムは鼻先の丸い番号札に貼る
  */
 import * as THREE from 'three';
+import { bakeBody, bakeTurret, shadeShell } from './vehicle-assembly';
 import type { Build } from '@toybot/types';
-import { DEFAULT_PAINT, INK, bake, chamfer, chrome, cyl, mat, ownMat, rbox, turned, turnedSurface } from './look';
+import { DEFAULT_PAINT, INK, box, chamfer, chrome, cyl, mat, ownMat, rbox, turned, turnedSurface } from './look';
 import { PATTERNS, emblem, printLivery } from './livery';
-import { armParts, barrelFor, muzzlesOf } from './vehicle-arms';
-import { wheel } from './vehicle-legs';
+import { barrelFor, muzzlesOf } from './vehicle-arms';
+import { wheelAxle, type Axle } from './vehicle-legs';
 import { backPack } from './vehicle-packs';
+import { driver } from './vehicle-pilot';
 import { windKey } from './vehicle-trim';
 
 const IVORY = '#F1EDE2';
@@ -20,24 +22,22 @@ const IVORY = '#F1EDE2';
 const AXIS = 0.5;
 const TAIL = -1.15;
 const NOSE = 1.0;
-const SEAT: [number, number] = [-0.1, 0.84];
-/** 操縦士の頭の高さ（砲塔の底から） */
-const HEAD = 0.44;
+const SEAT: [number, number] = [0, 0.85];
 /** 背負い物の板（前後, 高さ, 左右） */
-const PAD: [number, number, number] = [0.1, 0.34, 0.74];
+const PAD: [number, number, number] = [0.065, 0.325, 0.835];
 /** 車輪（前後, 半径, 幅, 左右）: 前と後ろ */
 const WHEELS: [number, number, number, number][] = [
-  [0.84, 0.26, 0.2, 0.8],
-  [-0.72, 0.34, 0.28, 0.84],
+  [0.864, 0.273, 0.219, 0.809],
+  [-0.784, 0.351, 0.298, 0.855],
 ];
 /** 胴の輪郭 [半径, 前後]（後ろ → 前） */
 const BODY: [number, number][] = [
   [0, TAIL],
   [0.25, TAIL],
   [0.33, -0.9],
-  [0.39, -0.4],
-  [0.4, 0.1],
-  [0.37, 0.55],
+  [0.426, -0.4],
+  [0.44, 0.1],
+  [0.389, 0.55],
   [0.3, NOSE],
 ];
 
@@ -59,50 +59,12 @@ function spindle(R: number, profile: [number, number][], sides: number, m: THREE
 function pilot(b: Pick<Build, 'frame' | 'main'>, R: number, c1: string, c2: string) {
   const turret = new THREE.Group();
   turret.position.set(SEAT[0] * R, SEAT[1] * R, 0);
-  const paint = ownMat(c1),
-    ink = mat(INK, { rough: 0.6 }),
-    accent = mat(c2, { rough: 0.35 });
-  const put = <T extends THREE.Object3D>(o: T, x: number, y: number, z = 0): T => (
-    o.position.set(x * R, y * R, z * R),
-    turret.add(o),
-    o
-  );
-  // 操縦席（塗りの丸い胴）。主武器は、この前から出る
-  turret.add(
-    turned(
-      R,
-      R,
-      [
-        [0.42, 0],
-        [0.4, 0.22],
-        [0.3, 0.3],
-        [0, 0.3],
-      ],
-      12,
-      paint,
-    ),
-  );
-  // 操縦士: 操縦席から出たヘルメットの頭。黒いゴーグル、2 色目のとさかと、後ろへなびくマフラー
-  const ball = (r: number, m: THREE.Material) => {
-    const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r * R, 1), m);
-    o.castShadow = true;
-    return o;
-  };
-  put(ball(0.2, mat(IVORY, { rough: 0.3 })), -0.1, HEAD);
-  put(rbox(0.1 * R, 0.1 * R, 0.3 * R, ink, 0.03 * R), 0.06, HEAD + 0.02);
-  for (const s of [-1, 1]) put(ball(0.055, chrome()), 0.1, HEAD + 0.02, s * 0.075);
-  put(rbox(0.28 * R, 0.12 * R, 0.07 * R, accent, 0.02 * R), -0.13, HEAD + 0.14);
-  put(rbox(0.36 * R, 0.05 * R, 0.16 * R, accent, 0.015 * R), -0.36, HEAD - 0.02).rotation.z = -0.2;
-  put(rbox(0.28 * R, 0.05 * R, 0.14 * R, accent, 0.015 * R), -0.63, HEAD + 0.07).rotation.z = -0.5;
+  const paint = ownMat(c1);
+  turret.add(driver(R, paint, mat(c2, { rough: 0.35 })));
   const barrel = barrelFor(b.main, R, b.frame);
-  barrel.position.y = 0.12 * R;
+  barrel.position.y = 0.24 * R;
   turret.add(barrel);
-  bake(turret, { keep: [barrel] });
-  // 動かす部品（名前つきの入れ物）は、砲身とは別に入れ物ごとにまとめる（vehicle.ts の buildTurret と同じ）
-  const arm = armParts(barrel),
-    armList = Object.values(arm);
-  bake(barrel, { keep: armList });
-  for (const o of armList) bake(o as THREE.Group, { keep: armList.filter((c) => c !== o) });
+  const arm = bakeTurret(turret, barrel);
   return { turret, barrel, arm, paint };
 }
 
@@ -122,10 +84,16 @@ export function racerHull(b: Build, R: number, body: THREE.Group, packScale: num
   );
 
   // 足回り: 胴の外へ張り出した 4 つの車輪と、銀の車軸
-  const wheels: THREE.Object3D[] = [];
+  const wheels: Axle[] = [];
   for (const [x, rad, wid, z] of WHEELS) {
-    for (const s of [-1, 1]) wheels.push(put(wheel(rad * R, wid * R, s, rad > 0.3), x, rad, s * z));
-    put(cyl(0.05 * R, 0.05 * R, z * 2 * R, 6, steel), x, rad).rotation.x = Math.PI / 2;
+    wheels.push(put(wheelAxle(rad * R, wid * R, z * R, rad > 0.3), x, rad));
+    put(cyl(0.058 * R, 0.058 * R, (z * 2 - wid * 0.7) * R, 8, steel), x, rad).rotation.x = Math.PI / 2;
+    // 車輪の根元に二本のアームを渡す。車輪が前後で違う大きさでも内側に届く。
+    for (const s of [-1, 1]) {
+      const arm = put(box(0.095 * R, 0.066 * R, 0.54 * R, ink), x - Math.sign(x) * 0.132, rad + 0.054, s * 0.476);
+      arm.rotation.set(s * 0.27, s * Math.sign(x) * 0.54, 0);
+      put(cyl(0.1 * R, 0.1 * R, 0.14 * R, 8, ink), x, rad, s * 0.66).rotation.x = Math.PI / 2;
+    }
   }
 
   // 胴: 葉巻形。模様は胴に刷る
@@ -140,10 +108,9 @@ export function racerHull(b: Build, R: number, body: THREE.Group, packScale: num
       p.c1,
       p.c2,
       (NOSE - TAIL) * R,
-      0.8 * R,
+      0.88 * R,
     );
-  // 絵を刷った胴は bake でまとめない（材質が 1 台専用）
-  hull.userData.keep = true;
+  shadeShell(hull, 0.81 * R, hullPaint, -0.405 * R);
   // 鼻先（2 色目のとんがり）と、境目の銀の輪、先の銀の玉
   put(
     spindle(
@@ -178,18 +145,31 @@ export function racerHull(b: Build, R: number, body: THREE.Group, packScale: num
   const tip = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 * R, 1), steel);
   tip.castShadow = true;
   put(tip, 1.41, AXIS);
+  // 前翼と左右の小さな翼端板。タイヤの内側にすきまを空ける。
+  put(box(0.3 * R, 0.072 * R, 1.17 * R, ink), 1.127, 0.232).rotation.z = -0.138;
+  put(box(0.063 * R, 0.074 * R, 1.18 * R, accent), 1.254, 0.222).rotation.z = -0.138;
+  for (const s of [-1, 1]) {
+    const plate = new THREE.Shape();
+    plate.moveTo(0.927 * R, 0.333 * R);
+    plate.lineTo(1.118 * R, 0.324 * R);
+    plate.lineTo(1.331 * R, 0.213 * R);
+    plate.lineTo(1.311 * R, 0.154 * R);
+    plate.lineTo(1.018 * R, 0.154 * R);
+    plate.closePath();
+    put(chamfer(plate, 0.05 * R, mat(p.c1), 0.012 * R), 0, 0, s * 0.562);
+    put(cyl(0.035 * R, 0.035 * R, 0.064 * R, 6, steel), 1.099, 0.245, s * 0.562).rotation.x = Math.PI / 2;
+  }
   // ロケットの噴射口: 銀のらっぱと、黒い奥
   put(
     spindle(
       R,
       [
-        [0, TAIL - 0.12],
-        [0.17, TAIL - 0.12],
-        [0.3, TAIL - 0.34],
-        [0.33, TAIL - 0.34],
-        [0.24, TAIL - 0.2],
-        [0.19, TAIL - 0.1],
-        [0.25, TAIL + 0.02],
+        [0.304, TAIL - 0.34],
+        [0.351, TAIL - 0.34],
+        [0.351, TAIL - 0.283],
+        [0.268, TAIL - 0.17],
+        [0.224, TAIL - 0.08],
+        [0.27, TAIL + 0.035],
       ],
       12,
       steel,
@@ -197,30 +177,119 @@ export function racerHull(b: Build, R: number, body: THREE.Group, packScale: num
     0,
     AXIS,
   );
-  put(cyl(0.18 * R, 0.18 * R, 0.02 * R, 12, ink), TAIL - 0.13, AXIS).rotation.z = Math.PI / 2;
-  // 胴の横を通る銀の排気管
-  for (const s of [-1, 1])
-    put(cyl(0.05 * R, 0.05 * R, 1.1 * R, 6, steel), -0.4, 0.34, s * 0.36).rotation.z = Math.PI / 2;
+  put(
+    spindle(
+      R,
+      [
+        [0, TAIL - 0.15],
+        [0.175, TAIL - 0.15],
+        [0.304, TAIL - 0.34],
+      ],
+      12,
+      ink,
+    ),
+    0,
+    AXIS,
+  );
+  put(
+    spindle(
+      R,
+      [
+        [0.118, TAIL - 0.17],
+        [0.168, TAIL - 0.18],
+        [0.19, TAIL - 0.17],
+      ],
+      12,
+      mat('#E4623B'),
+    ),
+    0,
+    AXIS,
+  );
+  put(
+    spindle(
+      R,
+      [
+        [0.242, TAIL - 0.103],
+        [0.269, TAIL - 0.075],
+        [0.295, TAIL + 0.06],
+        [0.264, TAIL + 0.08],
+      ],
+      12,
+      ink,
+    ),
+    0,
+    AXIS,
+  );
+  // 銀の排気管と、胴の側面にある細い吸気口。
+  for (const s of [-1, 1]) {
+    put(
+      spindle(
+        R,
+        [
+          [0.04, -1.092],
+          [0.079, -1.092],
+          [0.079, -0.998],
+          [0.048, -0.935],
+          [0.048, 0.12],
+        ],
+        8,
+        steel,
+      ),
+      0,
+      0.373,
+      s * 0.39,
+    );
+    put(cyl(0.046 * R, 0.046 * R, 0.02 * R, 8, ink), -1.09, 0.373, s * 0.39).rotation.z = Math.PI / 2;
+    for (let i = 0; i < 3; i++) {
+      const vent = put(box(0.044 * R, 0.168 * R, 0.035 * R, ink), 0.483 + i * 0.088, 0.514, s * (0.385 - i * 0.013));
+      vent.rotation.z = -0.346;
+    }
+  }
   // V 字の尾びれ（2 色目。後ろへ流れた板を左右へ開く）
   for (const s of [-1, 1]) {
     const shape = new THREE.Shape();
     (
       [
-        [-0.5, 0],
-        [-1.12, 0],
-        [-1.4, 0.6],
-        [-1.1, 0.6],
+        [-0.48, -0.03],
+        [-1.082, -0.03],
+        [-1.446, 0.622],
+        [-1.38, 0.67],
+        [-1.199, 0.647],
       ] as [number, number][]
     ).forEach(([x, y], i) => (i ? shape.lineTo(x * R, y * R) : shape.moveTo(x * R, y * R)));
     shape.closePath();
-    const fin = put(chamfer(shape, 0.08 * R, accent, 0.02 * R), 0, 0.72, s * 0.16);
-    fin.rotation.x = s * 0.62;
+    const fin = put(chamfer(shape, 0.074 * R, accent, 0.016 * R), 0, 0.693, s * 0.186);
+    fin.rotation.x = s * 0.69;
+    const stripe = box(0.097 * R, 0.484 * R, 0.086 * R, mat(p.c1));
+    stripe.position.set(-1.099 * R, 0.355 * R, 0);
+    stripe.rotation.z = 0.66;
+    fin.add(stripe);
   }
   // 鼻先の上の丸い番号札（エンブレムを貼る）
-  const plate = put(cyl(0.25 * R, 0.25 * R, 0.14 * R, 12, mat(IVORY, { rough: 0.5 })), 0.62, AXIS + 0.28);
-  plate.rotation.z = -0.1;
-  const e = emblem(p.em, p.c2, 0.19 * R, b.name);
-  if (e) put(e, 0.627, AXIS + 0.357).rotation.z = -0.1;
+  const plate = new THREE.Group();
+  plate.add(
+    turned(
+      R,
+      R,
+      [
+        [0.25, -0.059],
+        [0.268, 0.009],
+        [0.242, 0.041],
+        [0, 0.041],
+      ],
+      14,
+      ink,
+    ),
+  );
+  put(plate, 0.757, AXIS + 0.328).rotation.z = -0.214;
+  const disc = cyl(0.22 * R, 0.227 * R, 0.026 * R, 14, mat(IVORY));
+  plate.add(disc);
+  disc.position.y = 0.049 * R;
+  const e = emblem(p.em, p.c2, 0.197 * R, b.name);
+  if (e) {
+    plate.add(e);
+    e.position.y = 0.064 * R;
+  }
   // ぜんまいの鍵（尾びれの間から後ろへ）
   const key = put(windKey(R), TAIL + 0.14, AXIS + 0.42);
   key.scale.setScalar(0.8);
@@ -236,20 +305,18 @@ export function racerHull(b: Build, R: number, body: THREE.Group, packScale: num
     const k = backPack(name, R);
     if (!k) continue;
     const z = (back++ ? 1 : -1) * PAD[2];
-    k.scale.setScalar(packScale * 0.82);
+    k.scale.setScalar(packScale * 0.73);
     put(k, PAD[0], PAD[1], z);
     put(rbox(0.7 * R, 0.08 * R, 0.62 * R, ink, 0.03 * R), PAD[0], PAD[1] - 0.04, z * 0.86);
     if (name === b.sub) {
-      port = k.position.clone().setY((PAD[1] + 0.4 * packScale * 0.82) * R);
+      port = k.position.clone().setY((PAD[1] + 0.4 * packScale * 0.73) * R);
       subPack = k;
     }
   }
 
   const moving: THREE.Object3D[] = [turret, key, ...wheels];
   if (subPack) moving.push(subPack);
-  bake(body, { keep: moving });
-  bake(key);
-  if (subPack) bake(subPack);
+  bakeBody(body, moving, key, subPack);
 
   return {
     turret,

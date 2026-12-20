@@ -24,6 +24,8 @@ export class ShowroomView {
   private pop = 0;
   private baseScale = 1;
   private modelHeight = 0;
+  private armRadius = 0;
+  private armHeight = 0;
   private keys: ReturnType<typeof vehicleKeys> | null = null;
   private trash: THREE.Material[] = [];
 
@@ -94,6 +96,11 @@ export class ShowroomView {
     // 台の後ろに回ったアンテナの先や旗まで入る高さを、載せ替えたときにだけ測る。
     rig.root.updateMatrixWorld(true);
     this.modelHeight = new THREE.Box3().setFromObject(rig.body, true).max.y;
+    // 首振り・台の回転を含めた砲口（槍先）の通る円。視点は回転中に動かさない。
+    const pivot = rig.turret.position;
+    this.armRadius =
+      (Math.hypot(pivot.x, pivot.z) + Math.max(...rig.muzzles.map((p) => Math.hypot(p.x, p.z)))) * this.baseScale;
+    this.armHeight = (pivot.y + rig.barrel.position.y) * this.baseScale + rig.root.position.y;
     this.frameCamera();
     this.turntable.add(rig.root);
     this.keys = keys;
@@ -117,7 +124,10 @@ export class ShowroomView {
   private frameCamera(): void {
     // 通常は台の下に数値の板の余白を取る。背の高い機体だけ注視点を上げて少し引く。
     const tall = Math.max(0, this.modelHeight - 46);
-    const fit = Math.max(1 + tall / 275, 1.1 / this.camera.aspect);
+    // 左右の視野に円が接する距離を求め、組み替え直後の弾みと高さのぶん余白を取る。
+    const halfFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect);
+    const distance = (this.armRadius * 1.075) / Math.sin(halfFov) + (this.armHeight + 6) * 0.45;
+    const fit = Math.max(1 + tall / 275, 1.1 / this.camera.aspect, distance / Math.hypot(120, 255));
     this.camera.position.set(0, 120 * fit, 255 * fit);
     this.camera.lookAt(0, -6 + tall * 0.67, 0);
     this.camera.updateProjectionMatrix();
