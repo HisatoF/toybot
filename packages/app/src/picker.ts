@@ -39,6 +39,7 @@ import {
   type UiKey,
 } from './i18n';
 import { h } from './dom';
+import { deviceTip } from './device-tip';
 
 export interface PickerHost extends RowHost {
   readonly build: Build;
@@ -227,6 +228,7 @@ export class PartPicker {
 
     const out: HTMLElement[] = [this.slotBar()];
     if (this.shopMode) return [...out, ...this.shopList(sale, later, cols, true)];
+    if (slot === 'device') out.push(...deviceTip(b, (chips) => this.g.set({ chips })));
     // 持ち物: 癖なし・癖ありを分け、それぞれ出す・隠すを切り替える
     out.push(this.listBar(this.catBar(plain.length, quirky.length), cols));
     if (prefs.cats.plain) {
@@ -299,6 +301,7 @@ export class PartPicker {
       const c = h('button', 'pcat k-' + k + (cats[k] ? ' on' : '')) as HTMLButtonElement;
       c.setAttribute('aria-pressed', String(cats[k]));
       c.append(h('i', 'mk', mark), h('span', '', t(label)), h('span', 'n', String(n)));
+      if (!cats[k] && n > 0) c.append(h('span', 'reveal', t('showParts')));
       c.title = t(cats[k] ? 'catHide' : 'catShow');
       c.onclick = () => {
         prefs.cats = { ...cats, [k]: !cats[k] };

@@ -281,8 +281,7 @@ export class GarageScreen {
 
   /** 組む・買うを切り替える（店を出るときは並んでいた品を見たことにする） */
   go(d: Place, shopTab?: ShopTab): void {
-    if (d === 'shop')
-      this.shopTab = shopTab ?? (this.tab === 'chassis' ? 'chassis' : this.tab === 'chips' ? 'cond' : 'arms');
+    if (d === 'shop') this.shopTab = shopTab ?? 'arms';
     if (this.dest === d && d !== 'shop') return;
     if (this.dest === 'shop' && d !== 'shop') leaveShop(this.shop);
     this.dest = d;

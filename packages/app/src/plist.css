@@ -73,6 +73,14 @@
 .pcat:not(.on) .mk {
   color: var(--muted);
 }
+.pcat:has(.reveal) {
+  opacity: 1;
+}
+.pcat .reveal {
+  font-size: var(--fs-xs);
+  color: var(--a-fg);
+  text-decoration: underline;
+}
 .pempty {
   margin: 24px 0;
   text-align: center;

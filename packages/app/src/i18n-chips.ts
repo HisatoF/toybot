@@ -16,10 +16,17 @@ export const CHIPS_UI = {
     ja: '一度も選ばれませんでした。条件が合っても、上の札が優先されることがあります。',
     en: 'Never selected. A higher chip can take priority even when this condition is met.',
   },
+  presetHelp: { ja: '見本を選ぶと下のチップが入れ替わります。', en: 'Pick a preset to replace the chips below.' },
+  ownHelp: { ja: '自分で組んだチップの組み合わせです。', en: 'Your custom set of chips.' },
+  showParts: { ja: '表示する', en: 'Show' },
   deviceChipTry: {
-    ja: '装置を付けていますが、置くチップがありません。このままでは置かれません: ',
-    en: 'A device is equipped but no chip places it. It will never be placed: ',
+    ja: '装置を使うには「設置物を置く」チップが必要です。',
+    en: 'Add a placement chip to use this device.',
   },
-  deviceChipAdd: { ja: '一番上に入れる', en: 'Add at top' },
+  deviceChipFull: {
+    ja: '装置が使えません。作戦で攻撃の札を「設置物を置く」に替えるか、1枠空けましょう。',
+    en: 'To use this device, free a chip slot or change an attack chip to Place in Tactics.',
+  },
+  deviceChipAdd: { ja: '攻撃の先頭に「常に設置」を追加', en: 'Add Always → Place first' },
   rvFix: { ja: 'この札を直しに行く', en: 'Edit this chip' },
 } as const;

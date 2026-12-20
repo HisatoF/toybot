@@ -114,7 +114,7 @@ function demoShop(): void {
 
 /** ガレージの「作戦」タブ: 見本の作戦（どれも選べる。足りないパーツは札で出す、ADR-176）と自分で組む */
 function demoTactics(): void {
-  let b = { ...DEFAULT_BUILD };
+  let b = { ...DEFAULT_BUILD, device: 'mine' };
   const draw = () =>
     $('dsTactics').replaceChildren(
       ...renderChips(

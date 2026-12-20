@@ -188,7 +188,10 @@ const UI = {
   dfltDf: { ja: 'なければ何もしない', en: 'Else: nothing' },
   addChip: { ja: '＋ チップを足す', en: '+ Add chip' },
   chipCount: { ja: 'チップ', en: 'Chips' },
-  chipsNote: { ja: '役割ごとに、上の札ほど優先', en: 'In each role, the top chip wins' },
+  chipsNote: {
+    ja: '移動・攻撃・防御でそれぞれ、条件に合う一番上の札を使います。',
+    en: 'Each role uses its first matching chip. Edit either block to change it.',
+  },
   presets: { ja: '見本', en: 'Presets' },
   up: { ja: '上へ', en: 'Up' },
   down: { ja: '下へ', en: 'Down' },
