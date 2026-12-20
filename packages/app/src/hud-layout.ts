@@ -74,7 +74,15 @@ export const inside = (x: number, hw: number, width: number): number =>
   Math.max(hw + GAP, Math.min(width - hw - GAP, x));
 
 /** 画面の端と置いてある札を避ける。置ける場所のうち、希望の高さにいちばん近い行へ。 */
-export function fitRow(x: number, y: number, hw: number, h: number, height: number, occupied: readonly Area[]): number {
+export function fitRow(
+  x: number,
+  y: number,
+  hw: number,
+  h: number,
+  height: number,
+  occupied: readonly Area[],
+  ignore?: readonly Area[],
+): number {
   const top = GAP + h,
     bottom = height - GAP;
   let above = Math.min(y, bottom),
@@ -84,6 +92,7 @@ export function fitRow(x: number, y: number, hw: number, h: number, height: numb
     let moved = false;
     for (const box of occupied) {
       if (x + hw + GAP <= box.l || x - hw - GAP >= box.r) continue;
+      if (ignore?.includes(box)) continue;
       if (above > box.t - GAP && above - h < box.b + GAP) {
         above = box.t - GAP;
         moved = true;

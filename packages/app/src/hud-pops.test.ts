@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import type { BattleEvent } from '@toybot/types';
 import type { BattleView } from '@toybot/render';
 import { popRows, PopTrack, READ_POPS } from './hud-pops';
-import { t } from './i18n';
+import { getLang, setLang, t } from './i18n';
 
 const at = { f: 10, from: 0, tx: 180, ty: 210 };
 const hit = { ...at, hit: true, kind: 'main', dmg: 9 };
@@ -39,6 +39,48 @@ it('回避と空振りを分け、読み勝ちと重なる回避は省く。別�
   expect(rows(read, dodge, { ...dodge, tx: 390 }).map((r) => r.text)).toEqual([t('readWin'), t('dodged')]);
   expect(rows(dodge, read).map((r) => r.text)).toEqual([t('readWin')]);
   expect(rows(read, { ...dodge, f: 11 })).toHaveLength(2);
+});
+
+it('同じ台の同じコマの読み勝ちと撃ち返しを座標や記録順によらずまとめ、他の台や後のコマを残す', () => {
+  const read = Object.freeze({ ...at, read: true });
+  const counter = Object.freeze({ ...at, tx: 225, counter: true });
+  const other = { ...counter, from: 2 };
+  const later = { ...read, f: 11 };
+  const lang = getLang();
+  vi.stubGlobal('document', { documentElement: { lang } });
+  try {
+    setLang('ja');
+    const list = rows(read, other, hit, counter, later);
+    expect(list.map((row) => row.text)).toEqual(['読み勝ち → 撃ち返し！', t('counterPop'), '-9', t('readWin')]);
+    expect(list[0].event).toBe(read);
+    expect(list[0].x).toBe(read.tx);
+    expect(rows(counter, read)).toEqual([list[0]]);
+    setLang('en');
+    expect(rows(read, counter)[0].text).toBe('Read → Counter!');
+  } finally {
+    setLang(lang);
+    vi.unstubAllGlobals();
+  }
+});
+
+it('次の読みクリティカルへ同じ台の合図だけ引き継ぎ、巻き戻しで復元する。傷の数字は消さない', () => {
+  const read = { ...at, read: true };
+  const counter = { ...at, counter: true };
+  const ally = { ...read, from: 2 };
+  const crit = { ...hit, f: 14, crit: true, rd: true };
+  const again = { ...read, f: 45 };
+  const list = [read, counter, ally, hit, { ...hit, f: 11, crit: true }, crit, again, { ...again, f: 47 }];
+  const view = {
+    eventsAround: (f: number, span: number) => list.filter((e) => f - span < e.f && e.f <= f).map((e) => ({ e })),
+  } as unknown as BattleView;
+  const track = new PopTrack();
+  const atFrame = (f: number) => track.at(view, f, 90).map((row) => row.event);
+  expect(atFrame(13)).toEqual([read, ally, hit, list[4]]);
+  expect(atFrame(14)).toEqual([ally, hit, list[4], crit]);
+  expect(atFrame(44)).toEqual([ally]);
+  expect(atFrame(45)).toEqual([ally, again]);
+  expect(atFrame(47)).toEqual([list[7]]);
+  expect(atFrame(13.5)).toEqual([read, ally, hit, list[4]]);
 });
 
 it('同時命中を足し、最も強い1発で数字の大きさを決める。記録や並びは変えない', () => {

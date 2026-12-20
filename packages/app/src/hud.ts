@@ -208,7 +208,7 @@ export class Hud {
       for (let k = 0; k < snaps.length; k++) if (snaps[k].hp > 0) bodies.push(view.bodyBounds(k));
     }
     const occupied = placeHeads(at, bands, width, height, bodies);
-    this.damage.begin(occupied, height);
+    this.damage.begin(occupied, height, bodies);
     at.forEach((p, k) => {
       const { box, tag } = this.overs[k];
       box.style.transform = position(p.x, p.y);

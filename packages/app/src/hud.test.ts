@@ -187,6 +187,32 @@ it('車体をよけた数字は左右を行き来せず、カメラと浮き上�
   expect(draw(249.9, 0).x).toBeGreaterThan(250);
 });
 
+it('あとから行動名や先発の数字が重なった時だけ縦に避け、車体に引きずられず巻き戻しで位置が戻る', () => {
+  const labels = new DamageLabels();
+  const head = { l: 50, r: 210, t: 180, b: 204 };
+  const tag = { l: 75, r: 185, t: 150, b: 175 };
+  const body = { l: 100, r: 155, t: 210, b: 280 };
+  const first = { f: 10, from: 0 };
+  const next = { f: 12, from: 1 };
+  const draw = (x: number, event: typeof first) => labels.place(x, 170, '-8', 17, 600, false, event);
+  labels.begin([head], 400);
+  const a = draw(130, first);
+  const b = draw(250, next);
+  const boxes = [head, tag, body];
+  labels.begin(boxes, 400, [body]);
+  const moved = draw(130, first);
+  expect(moved.x).toBe(a.x);
+  expect(moved.y).toBeLessThan(tag.t);
+  const stacked = draw(130, next);
+  expect(stacked.x).toBe(a.x);
+  expect(stacked.y).toBeLessThan(boxes[3].t);
+  labels.begin([head], 400);
+  expect(draw(130, first)).toEqual(a);
+  expect(draw(250, next)).toEqual(b);
+  labels.begin([head, tag], 400, [tag]);
+  expect(draw(130, first)).toEqual(a);
+});
+
 it('同じ数字の後続は先発を避け、先発が消えても位置を保つ。画面の大きさが変われば選び直す', () => {
   const labels = new DamageLabels();
   const first = { f: 10, from: 0 },

@@ -128,8 +128,8 @@ function readPops(): void {
     { hit: true, dmg: 3, ar: true },
     { hit: true, dmg: 6, g: true },
     { hit: true, dmg: 0, g: true },
-    { read: true },
-    { counter: true },
+    { f: 6, read: true },
+    { f: 6, counter: true },
     { hit: true, crit: true, rd: true, dmg: 38 },
   ];
   for (const v of popRows(examples.map((e, f) => ({ e: { f, from: 0, tx: 0, ty: 0, ...e } })))) {

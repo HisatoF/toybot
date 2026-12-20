@@ -80,7 +80,9 @@ function damage(e: Ev, total: number, repeat: boolean): Pop | undefined {
   return { text, color, size: 17, life: 20 };
 }
 
-function signal(e: Ev): Pop | undefined {
+function signal(e: Ev, counter: boolean): Pop | undefined {
+  if (e.read && counter)
+    return { text: `${t('readWin').replace(/[!！]$/, '')} → ${t('counterPop')}`, ...READ_POPS.counterPop, life: 36 };
   if (e.read) return { text: t('readWin'), ...READ_POPS.readWin, life: 36 };
   if (e.finish) return { text: `${t('finish')} ${e.n ?? ''}${t('hits')}`, color: '#FFC845', size: 20, life: 30 };
   if (e.launch) return { text: t('launched'), color: '#B8F0FF', size: 20, life: 30 };
@@ -131,8 +133,22 @@ export function popRows(events: Around): Row[] {
       if (events.some(({ e: b }) => b.f === e.f && b.read && b.tx === e.tx && b.ty === e.ty)) continue;
       const miss = e.kind === 'main' && e.sx === undefined && e.sy === undefined;
       pop = { text: t(miss ? 'missed' : 'dodged'), color: '#F3F1EA', size: 14, life: 20 };
-    } else pop = signal(e);
-    if (pop) rows.push({ ...pop, event, x: Number(e.tx ?? 0), y: Number(e.ty ?? 0), follow });
+    } else {
+      // 読み勝ちの直後に押し戻されていても、同じコマに同じ台の待ちが消えたら一つの合図にする。
+      let counter = !!e.counter;
+      if (e.read || e.counter) {
+        for (let j = i + 1; j < events.length && events[j].e.f === e.f; j++) {
+          const b = events[j].e;
+          if (b.from !== e.from || !(b.read || b.counter)) continue;
+          (merged ??= new Set()).add(j);
+          if (b.read && !event.read) event = b;
+          if (b.counter) counter = true;
+        }
+      }
+      pop = signal(event, counter);
+    }
+    const point = event.read ? event : e;
+    if (pop) rows.push({ ...pop, event, x: Number(point.tx ?? 0), y: Number(point.ty ?? 0), follow });
   }
   return rows;
 }
@@ -150,7 +166,18 @@ export class PopTrack {
   at(view: BattleView, clock: number, count: number) {
     const f = Math.floor(clock);
     if (f !== this.frame || count !== this.count) {
-      this.rows = popRows(view.eventsAround(f, HISTORY)).filter((row) => f - row.event.f < row.life);
+      const rows = popRows(view.eventsAround(f, HISTORY));
+      this.rows = rows.filter(({ event, life }, i) => {
+        if (f - event.f >= life) return false;
+        if (!event.read && !event.counter) return true;
+        // 次の読みか読みクリティカルに引き継ぐ。短い後続の数字が消えた後も、先の合図は復活させない。
+        for (let j = i + 1; j < rows.length; j++) {
+          const next = rows[j].event;
+          if (next.from !== event.from || next.f === event.f) continue;
+          if (next.read || next.counter || (next.hit && next.crit && next.rd)) return false;
+        }
+        return true;
+      });
       this.frame = f;
       this.count = count;
     }
