@@ -1,6 +1,6 @@
 /** 自分の作戦で、一度も選ばれなかった札の内訳。試合の記録・マシンには追加しない。 */
 import { ROLES, type Build, type GameData, type Role, type StageKey } from '@toybot/types';
-import { actionBlock, dodgeWindow, observeCondition, type ActionBlock } from './chips';
+import { actionBlock, defenseWindow, observeCondition, type ActionBlock } from './chips';
 import { battleResult, createBattle, stepBattle } from './sim';
 import type { BattleResult } from './state';
 import type { World } from './world';
@@ -40,13 +40,15 @@ export function watchChips(ctx: World): () => UnusedChip[] {
     }
     for (const row of rows) {
       const { role, chip, n, causes } = row;
-      if (me.fired[role][n] || !observeCondition(ctx, chip.if, me, en, d)) continue;
+      if (me.fired[role][n]) continue;
+      const ready = defenseWindow(ctx, chip, me, en);
+      if (!ready && !observeCondition(ctx, chip.if, me, en, d)) continue;
       row.matched++;
       let cause: Cause | undefined;
       if (busy) cause = 'busy';
       else if (role === 'at' && defending) cause = 'defense';
       else if (n === 0 && me.hackT) cause = 'hack';
-      else if (dodgeWindow(ctx, chip, me, en) === false) cause = 'timing';
+      else if (ready === false) cause = 'timing';
       else {
         // 盾の持続上限で選び直した後の待ち時間、移動を保持した後の札番号を使う。
         cause = actionBlock(ctx, me, chip.do, d);

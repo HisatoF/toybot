@@ -1,5 +1,6 @@
 // フェーズ4：弾の移動と当たり
-import { blast, hurt, piercesDodge, readOut } from './combat';
+import { blast, hurt, piercesDodge } from './combat';
+import { dodgedArea, justDefense, justInTime } from './just-defense';
 import { beyond, clamp } from './geometry';
 import { hitProp } from './loose';
 import { hurtProp } from './breakable';
@@ -75,7 +76,6 @@ export function updateShots(ctx: World): void {
           tele: false,
           dodged: false,
           slow: 0,
-          readMiss: false,
           cluster: null,
         });
       }
@@ -95,7 +95,6 @@ export function updateShots(ctx: World): void {
           else E.push({ f: ctx.fi, from: cf.o, kind: 'chaff', tx: p.x, ty: p.y });
         }
         stopBullet(M[p.o], p, 'prop');
-        readOut(ctx, p);
         return false;
       }
     // 磁石ブイ：近くを通る相手の弾を吸い寄せ、ぶつかったら止める
@@ -108,7 +107,6 @@ export function updateShots(ctx: World): void {
         if (rec)
           E.push({ f: ctx.fi, from: g.o, hit: true, boom: true, kind: 'absorb', tx: g.x, ty: g.y, rad: 8, dmg: 0 });
         stopBullet(M[p.o], p, 'prop');
-        readOut(ctx, p);
         return false;
       }
       if (gd < g.dv.mrad * 0.7) {
@@ -129,7 +127,6 @@ export function updateShots(ctx: World): void {
         if (rec)
           E.push({ f: ctx.fi, from: dc.o, hit: true, boom: true, kind: 'decoy', tx: dc.x, ty: dc.y, rad: 8, dmg: 0 });
         stopBullet(M[p.o], p, 'prop');
-        readOut(ctx, p);
         return false;
       }
     if (p.home) {
@@ -182,7 +179,6 @@ export function updateShots(ctx: World): void {
           recordContact(ctx, p, 'wall', x, y, x - p.x, y - p.y);
         }
         stopBullet(M[p.o], p, 'out');
-        readOut(ctx, p);
         return false;
       }
       let hitObs = false;
@@ -219,23 +215,28 @@ export function updateShots(ctx: World): void {
       if (hitObs) {
         // 爆風が届いて当たれば「当たり」、届かなければ「障害物」
         stopBullet(M[p.o], p, p.splash && blast(ctx, p, p.x, p.y) ? 'hit' : 'wall');
-        if (!p.splash) readOut(ctx, p);
         return false;
       }
       // 当たり: 敵の全員を見る（味方には当たらない）。回避でかわされた弾は、そのまま飛び続ける
       let hit: Machine | null = null,
         slipped = false;
       for (const m of ctx.foes[p.o]) {
-        if ((ctx.team && m.hp <= 0) || p.hitOn?.includes(m.i)) continue;
-        if (!(
-          (!(m.airT > 0) || p.aa) &&
-          !beyond(m.x - p.x, m.y - p.y, m.s.r + p.size) &&
-          Math.hypot(m.x - p.x, m.y - p.y) < m.s.r + p.size
-        ))
-          continue;
-        if (m.dodgeT > 0 && !through) {
-          if (!p.dodged) {
+        if ((ctx.team && m.hp <= 0) || p.hitOn?.includes(m.i) || (p.avoided && p.avoided & (1 << m.i))) continue;
+        if (m.airT > 0 && !p.aa) continue;
+        if (beyond(m.x - p.x, m.y - p.y, m.s.r + p.size) || Math.hypot(m.x - p.x, m.y - p.y) >= m.s.r + p.size) {
+          // 回避前の位置に弾が届いたときだけ成功。壁やおとりで消えても加点しない。
+          if (p.tele && !through && dodgedArea(ctx, m, p.x, p.y, p.size)) {
             p.dodged = true;
+            p.avoided = (p.avoided ?? 0) | (1 << m.i);
+            justDefense(ctx, m, 'dodge');
+          }
+          continue;
+        }
+        if (m.dodgeT > 0 && !through) {
+          const just = p.tele && justInTime(ctx, ctx.t - m.evDodge);
+          if (!p.dodged || just) {
+            p.dodged = true;
+            if (just) p.avoided = (p.avoided ?? 0) | (1 << m.i);
             hurt(ctx, M[p.o], m, 0, p.kind, 0, p.tele);
           }
           slipped = true;
@@ -290,7 +291,6 @@ export function updateShots(ctx: World): void {
         if (!p.splash) {
           // 同じコマで反射した弾には、反射点の光だけを残す。
           if (rec && !bounced) recordFlight(ctx, p, 'expire');
-          readOut(ctx, p);
         }
         return false;
       }

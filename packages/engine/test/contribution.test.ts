@@ -50,7 +50,8 @@ describe('1 対 1 の作戦と装備の働き', () => {
 
   it('読みクリだけ、構えを適用した後の通常命中と比べる。装甲の下限と無視した差を含む', () => {
     const { ctx, a, b, attack, defense } = duel();
-    ctx.crit = { chance: 1, mul: 1.3, kinds: ['main'], read: 1.5 };
+    ctx.crit = { chance: 0, mul: 1.3, kinds: ['main'], read: 1.5 };
+    a.s.p.main = { ...a.s.p.main, critChance: 1 };
     b.guard = true;
     hurt(ctx, a, b, 5, 'main'); // 普通のクリティカル
     expect(attack.readBonus).toBe(0);

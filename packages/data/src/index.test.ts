@@ -6,6 +6,15 @@ describe('データの整合性', () => {
   it('データ全体に矛盾がない', () => {
     expect(validateData()).toEqual([]);
   });
+  it('武器の基礎クリティカル率を設定し忘れたり、割合とパーセントを取り違えたりしたら知らせる', () => {
+    const data = structuredClone(GAME_DATA);
+    delete data.parts.main.peagun.critChance;
+    data.parts.sub.missile.critChance = 10;
+    expect(validateData(data)).toEqual([
+      expect.stringContaining('main.peagun'),
+      expect.stringContaining('sub.missile'),
+    ]);
+  });
   it('すべての NPC と初期構成が正しい構成', () => {
     expect([DEFAULT_BUILD, ...NPCS].flatMap((b) => validateBuild(b))).toEqual([]);
   });

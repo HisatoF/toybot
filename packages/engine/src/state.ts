@@ -58,6 +58,9 @@ export interface Machine {
   focusRec: number;
   /** 直前の出来事の時刻（「直後」条件で使う） */
   evDodge: number;
+  /** 回避開始時の位置。動いて弾道や爆発範囲から抜けたときの判定に使う。 */
+  dodgeX?: number;
+  dodgeY?: number;
   evAtk: number;
   evGuard: number;
   evPulled: number;
@@ -212,11 +215,12 @@ export interface Shot extends Placed {
   /** 溜めのある攻撃の弾（避けると読み勝ち） */
   tele: boolean;
   dodged: boolean;
+  /** ジャスト回避した機体のビット集合。貫通弾の命中履歴 hitOn とは別に保持する。 */
+  avoided?: number;
   slow: number;
   pull?: number;
   bounce?: number;
   aa?: boolean;
-  readMiss?: boolean;
   cluster?: ClusterSpec | null;
   /** 癖パーツ：当たると位置の入れ替え／チップを止める秒数 */
   swap?: boolean;

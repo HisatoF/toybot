@@ -142,6 +142,8 @@ export interface Part extends KaiPartFields, OneoffPartFields {
   sh?: ShotSpec;
   range?: number;
   dmg?: number;
+  /** 武器の通常命中1回ごとの基礎クリティカル率（0〜1）。ダメージ倍率は rules.crit.mul が共通。 */
+  critChance?: number;
   cd?: number;
   aim?: number;
   /** 撃てる向きの広さ（度、砲の向きからの許容半角。ADR-211）。未指定は rules.facing.arc。近接主武器の未指定はその2倍 */
@@ -366,7 +368,7 @@ export interface Rules {
   burn: BurnRule;
   /** 網やワイヤーで鈍っている間は回避ダッシュを出せない（ADR-143）。無しなら出せる */
   slowNoDodge?: boolean;
-  /** 読みの時機（ADR-172）: 「敵が溜め中」を、溜めた攻撃が届き終えるまで成り立たせる。回避は届く dodgeAt 秒前まで待つ */
+  /** 溜め攻撃への盾・回避を始める目安と、ジャスト防御を受け付ける秒数。 */
   readThreat: { dodgeAt: number };
   /** 光線（beam）の狙いが止まる発射の何秒前か。それまで狙いは相手を追い、光線は砲の向きへ出る（ADR-214） */
   beamLock: number;
@@ -380,10 +382,10 @@ export interface Rules {
    */
   lob: { spd: number };
   /**
-   * クリティカル: kinds の命中（自分で撃った・殴った分）は chance の確率で、与える傷が mul 倍になり、相手の装甲を無視する。
+   * クリティカル: kinds の命中（自分で撃った・殴った分）は武器の critChance の確率で、与える傷が mul 倍になり、相手の装甲を無視する。
    * 構えて受けた分（盾・はねかえし板）は無視しない。置いた物（地雷・砲台）・着地の衝撃・はね返した弾は対象外。無しなら出ない。
    * hisato:「クリティカルも実装したい。(ダメージ1.3倍、ダメージ減衰を無効にするとか)」
-   * read = 読み勝ちの見返り: 読み勝ちからこの秒数のあいだ、読み勝った側の命中は必ずクリティカルになる（運ではなく読みで装甲を抜く）。無しなら見返りなし
+   * chance は率を持たない武器の既定値。read はジャスト防御の直後、対象の命中が必ずクリティカルになる秒数。
    */
   crit?: { chance: number; mul: number; kinds: string[]; read?: number };
   /**

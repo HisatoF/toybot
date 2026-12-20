@@ -13,7 +13,7 @@ export interface Contribution {
   /** 自分の攻撃が相手の装甲で減った量。そのうち主武器の分が enemyMainArmor。 */
   enemyArmor: number;
   enemyMainArmor: number;
-  /** 読みクリティカルで通常の命中より増えた量。装甲を無視した分を含む。 */
+  /** ジャスト防御後のクリティカルで通常の命中より増えた量。装甲を無視した分を含む。 */
   readBonus: number;
 }
 

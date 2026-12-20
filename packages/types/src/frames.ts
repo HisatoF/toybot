@@ -43,6 +43,8 @@ export interface FrameRecord {
 export interface BattleEvent {
   f: number;
   from: number;
+  /** ジャスト防御の種類。古い記録の read には無い。 */
+  just?: 'guard' | 'dodge';
   [k: string]: unknown;
 }
 
