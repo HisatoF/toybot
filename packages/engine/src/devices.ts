@@ -83,6 +83,7 @@ export function placeDevice(ctx: World, me: Machine, en: Machine, ux: number, uy
       ...(ctx.body?.turretTurn ? { face: Math.atan2(en.y - ty, en.x - tx) } : {}),
     });
   }
+  if (me.contribution) me.contribution.placed++;
 }
 
 /**
@@ -228,7 +229,7 @@ export function updateDevices(ctx: World): void {
       const f = fireOn(ctx, m);
       if (!f) continue;
       m.burnAt = ctx.fi + gap;
-      hurt(ctx, M[f.o], m, f.dmg, 'burn', 0, false, true);
+      hurt(ctx, M[f.o], m, f.dmg, 'burn', 0, false, true, undefined, false, f.via);
       // どの枠の武装が付けた火か（振り返りの「何にやられたか」に使う）
       if (rec) E[E.length - 1].via = f.via;
     }

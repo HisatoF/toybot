@@ -13,6 +13,7 @@
  */
 import type { BattleEvent, Build, FrameRecord, GameData, Obstacle, StageKey, Winner } from '@toybot/types';
 import { SITU_DEFAULT, TEAM_DEFAULT, startPads } from '@toybot/types';
+import { newContribution } from './contribution';
 import { updateDevices } from './devices';
 import { recordFrame } from './frame-record';
 import { moveProps } from './loose';
@@ -231,6 +232,7 @@ export function createBattle(
       evRead: undefined,
       readsSeen: undefined,
       stop: undefined,
+      contribution: rec && !mates ? newContribution() : undefined,
       maxChain: undefined,
     };
     // 追加オプションの癖（ADR-120）

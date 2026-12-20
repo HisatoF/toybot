@@ -1,5 +1,6 @@
 import type { ActionKey, BattleEvent, Build, FrameRecord, Obstacle, Role, StageKey, Winner } from '@toybot/types';
 import type { BurnSpec, ClusterSpec, Quirk, StopTally, TechSpec } from '@toybot/types';
+import type { Contribution } from './contribution';
 import type { MachineStats, ResolvedPart } from './stats';
 
 /**
@@ -28,6 +29,8 @@ export interface Machine {
   tally: Record<string, number>;
   /** 自分の攻撃が止められた内訳（振り返り用、ADR-237）。結果には効かない。何も撃っていなければない */
   stop?: StopTally;
+  /** 記録を取る 1 対 1 のみ。記録のフレーム・出来事には入れない。 */
+  contribution?: Contribution;
   dir: number;
   dirT: number;
   uses: number;

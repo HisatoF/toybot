@@ -9,6 +9,7 @@ export type { MachineStats, ResolvedPart } from './stats';
 export { battleResult, createBattle, handAt, MAX_T as MATCH_SEC, sim, stepBattle } from './sim';
 export { simWithChipReview, type ChipReason, type UnusedChip } from './chip-review';
 export type { Battle, Hand, Mates } from './sim';
+export type { Contribution } from './contribution';
 export type { BattleResult, Bomb, Chaff, Decoy, Machine, Magnet, Mine, Shot, Turret } from './state';
 export { ENGINE_VERSION } from './version';
 // チーム向けの条件（道具が、成り立つ割合を測るのに使う。ADR-201）

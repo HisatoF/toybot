@@ -7,10 +7,11 @@ import { blastBreak } from './breakable';
 import { ignite, viaOf } from './fire';
 import { qmul } from './quirks';
 import { stopCut } from './stops';
+import { countDamage } from './contribution';
 import { foe } from './team';
 import { planted, spongeMul, underdogMul } from './kai';
 import { chargeDir, tiltMul } from './joust';
-import type { Machine, Shot } from './state';
+import type { Fire, Machine, Shot } from './state';
 import type { ResolvedPart } from './stats';
 import type { World } from './world';
 
@@ -162,6 +163,12 @@ export function piercesDodge(ctx: World, p: Shot): boolean {
   const D = ctx.dodgeThrough;
   return (D.net && p.kind === 'net') || (D.hack && !!p.hack) || (D.splash && !!p.splash) || !!p.mist;
 }
+
+/** 通常命中で装甲を通る量。読みクリティカルの比較にも同じ下限を使う。 */
+function afterArmor(ctx: World, tgt: Machine, dmg: number): number {
+  return tgt.s.armor > 0 && dmg > 0 ? Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor) : dmg;
+}
+
 export function hurt(
   ctx: World,
   src: Machine,
@@ -174,6 +181,8 @@ export function hurt(
   from?: readonly [number, number],
   /** 爆風での傷（はねかえし板は返せない） */
   boom?: boolean,
+  /** 燃える地面を作った装備の枠 */
+  via?: Fire['via'],
 ) {
   // 燃える地面の傷（ADR-208）: 向き・構え・装甲で変わらず、押さず、命中と連続ヒットに数えない
   const burn = kind === 'burn';
@@ -265,7 +274,8 @@ export function hurt(
     if (blk > 0) tgt.evGuarded = ctx.t;
   }
   // クリティカル: 自分で撃った・殴った命中がときどき深く入る（傷が mul 倍・装甲を無視）。構えて受けた分は減ったまま
-  const CR = ctx.crit;
+  const CR = ctx.crit,
+    normal = dmg;
   let crit = false;
   // 読み勝ちの見返り: 読み勝ちから CR.read 秒のあいだ、読み勝った側の命中は必ずクリティカル（乱数は引かない）
   let readCrit = false;
@@ -294,7 +304,7 @@ export function hurt(
   // 装甲: 1発ごとに固定値を引く（小さい連射は弾かれ、重い一撃は通る）。元の傷の armorMin 倍は必ず通る。
   // クリティカルは装甲を無視する。押す力は装甲で変えない
   const raw = dmg;
-  if (!crit && !burn && tgt.s.armor > 0 && dmg > 0) dmg = Math.max(dmg * ctx.armorMin, dmg - tgt.s.armor);
+  if (!crit && !burn) dmg = afterArmor(ctx, tgt, dmg);
   // 装甲で3割以上弾かれた命中（画面で「弾かれた」と分かるように印を残す）
   const dull = dmg <= raw * 0.7 && raw > 0;
   tgt.hp -= dmg;
@@ -305,6 +315,12 @@ export function hurt(
   src.dealt += dmg;
   tgt.taken += dmg;
   tgt.blocked += blk;
+  if (src.contribution && tgt.contribution) {
+    countDamage(src.contribution, kind, dmg, raw - dmg, via);
+    if (readCrit) src.contribution.readBonus += dmg - afterArmor(ctx, tgt, normal);
+    tgt.contribution.guarded += blk;
+    tgt.contribution.armored += raw - dmg;
+  }
   if (!burn && kind !== 'reflected') stopCut(src, blk, raw - dmg);
   if (!burn) src.hits++;
   // 連続ヒット：1.5秒以内に次を当てると数が増える
