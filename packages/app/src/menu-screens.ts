@@ -14,7 +14,8 @@ import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
 import { GUIDE, guideManualShown, guideOff, guideScouted, manualUnlocked, nextStep } from './guide';
-import { scoutCard } from './scout';
+import { leagueStage, scoutCard } from './scout';
+import type { Kind } from './solo-match';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
 import { starBoard, starCount, taskLines } from './star-board';
@@ -43,7 +44,7 @@ export interface MenuHooks {
   freePrize: () => number;
   leagueParent?: () => 'home' | 'play';
   go: (d: Dest | 'home' | 'settings', step?: 'read') => void;
-  fight: (kind: 'league' | 'free') => void;
+  fight: (kind: Kind) => void;
   /** 星のリーグで次の相手を選ぶ（ADR-217） */
   choose: (name: string) => void;
   /** 勝敗予想の窓（オフラインなら null、ADR-123） */
@@ -386,25 +387,14 @@ export class MenuScreens {
     }
     const ok = stats(GAME_DATA, me).valid;
 
-    const side = (b: Build, s: 0 | 1, who: string) => {
-      const c = h('div', 'vsside s' + s);
-      // 絵と名前だけ（大きさの札・相手の型の一言は付けない、ADR-202・ADR-280）
-      c.append(portrait(b, s, 'vspic', 240), h('b', '', who));
-      return c;
-    };
-    const stage = h('div', 'vsstage');
-    stage.append(side(me, 0, me.name), h('span', 'mmark', 'VS'), side(n.opp, 1, npcName(n.opp.name)));
-    // 相手の下見: 押すと、装備・得意な距離・使える行動の札が帯の上に出る
-    const scout = h('button', 'ghost vscout' + (this.scout ? ' on' : ''), t('scoutBtn')) as HTMLButtonElement;
-    scout.setAttribute('aria-expanded', String(this.scout));
-    scout.onclick = () => {
+    const stage = leagueStage(n, me, this.scout, () => {
       if (this.closeScout()) return;
+      clearTimeout(this.timer); // 勝ち上がりの途中で下見したら、自動では次戦に進まない。
       this.scout = true;
       guideScouted();
       this.versus();
       this.first('versus')?.focus({ preventScroll: true });
-    };
-    stage.append(scout);
+    });
 
     const head = h('div', 'vshead');
     head.append(h('b', '', t(lg ? 'nextOpp' : 'freeFight')));
@@ -447,7 +437,19 @@ export class MenuScreens {
     right.append(act);
     if (!ok) right.append(h('span', 'why', t('overW')));
     bar.append(info, right);
-    if (this.scout) bar.append(scoutCard(n.opp, () => this.closeScout()));
+    if (this.scout) {
+      const leave = (go: () => void) => () => {
+        this.scout = false;
+        go();
+      };
+      bar.append(
+        scoutCard(n, {
+          close: () => this.closeScout(),
+          tactics: leave(() => this.hk.go('garage', 'read')),
+          practice: ok ? leave(() => this.hk.fight('practice')) : undefined,
+        }),
+      );
+    }
     const top = h('div', 'vstop');
     top.append(...leagueRow(n));
     // 今いるリーグを、帯の見える所へ寄せる（後半のリーグでは、右へ送った位置から始まる）

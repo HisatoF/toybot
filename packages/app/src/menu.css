@@ -309,6 +309,47 @@
   box-shadow: var(--shadow-card);
   text-align: left;
   animation: fadeUp 0.2s var(--ease-out) both;
+  max-height: calc(100vh - 232px);
+  overflow-y: auto;
+}
+.scout > * {
+  flex: none;
+}
+.scquestion {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--trait-fill);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: var(--line-text);
+}
+.scpart.focus-gear {
+  color: var(--b-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.scactions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+  border-top: 1px dashed var(--fill-4);
+  padding-top: var(--sp-3);
+}
+.scactions .sctactics {
+  background: var(--a);
+  color: var(--ink);
+}
+.scnote {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.vscout small {
+  display: block;
+  color: var(--b-fg);
+  font-size: var(--fs-xs);
+}
+.vscout.on small {
+  color: inherit;
 }
 #gopp .scout {
   left: 0;

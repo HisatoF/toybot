@@ -260,6 +260,17 @@ body.ds-guide {
   margin-left: 0;
 }
 
+/* 下見の札と、それを開くボタンを並べて確認する。 */
+#dsScout {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-evenly;
+}
+#dsScout .scout {
+  position: static;
+  max-height: none;
+}
+
 /* パーツの一覧と詳しくの札の見本（本番はガレージの右の枠の中） */
 .ds-panel {
   display: flex;

@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_BUILD, GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
+import { stats } from '@toybot/engine';
+import type { NextMatch } from './menu-panels';
+import { setLang, t } from './i18n';
+import { garageScout, leagueStage, scoutCard } from './scout';
+
+vi.mock('./menu-panels', () => ({ portrait: () => document.createElement('span') }));
+
+const next = (beaten: number, league = LEAGUES[0]): NextMatch => ({
+  league,
+  beaten,
+  opp: NPCS.find((npc) => npc.name === league.npcs[beaten])!,
+  retry: false,
+});
+
+/** 実際に札を組み立て、WebGL を使う似顔絵だけ省いて文字と押した後の行き先を調べる。 */
+const tags: HTMLButtonElement[] = [];
+const find = (cls: string) => tags.find((n) => n.className.split(' ').includes(cls));
+const go = () => ({ close: vi.fn(), tactics: vi.fn(), practice: vi.fn() });
+
+beforeEach(() => {
+  vi.stubGlobal('document', {
+    documentElement: { lang: 'ja' },
+    createElement() {
+      const el = {
+        className: '',
+        append() {},
+        setAttribute() {},
+        click() {
+          if (!el.disabled) el.onclick?.call(el, {} as PointerEvent);
+        },
+      } as unknown as HTMLButtonElement;
+      tags.push(el);
+      return el;
+    },
+  });
+});
+
+afterEach(() => {
+  tags.length = 0;
+  setLang('ja');
+  vi.unstubAllGlobals();
+});
+
+describe('次の相手の下見', () => {
+  it.each([next(0), { ...next(1), league: null }])('初戦と全制覇後は下見だけにする', (n) => {
+    scoutCard(n, go());
+    expect(find('scquestion')).toBeUndefined();
+    expect(find('scactions')).toBeUndefined();
+  });
+
+  it.each(['ja', 'en'] as const)('ブリキ2戦目以降は入口と札で同じ装備に注目させる（%s）', (lang) => {
+    setLang(lang);
+    const cues = ['scoutLaser', 'scoutMine', 'scoutWindup', 'scoutArmor'] as const;
+    for (const [i, cue] of cues.entries()) {
+      tags.length = 0;
+      const n = next(i + 1);
+      leagueStage(n, DEFAULT_BUILD, false, vi.fn());
+      expect(tags.some((el) => el.textContent === t(cue))).toBe(true);
+      scoutCard(n, go());
+      const range = stats(GAME_DATA, n.opp).p.main.range;
+      expect(find('scquestion')?.textContent).toBe(t(`${cue}Ask`).replace('{r}', String(range)));
+      expect(tags.filter((el) => el.className.includes('focus-gear'))).toHaveLength(1);
+    }
+  });
+
+  it('敵の名前や作戦が同じでも、地雷を外すと地雷の案内は出ない', () => {
+    const n = next(2);
+    scoutCard({ ...n, opp: { ...n.opp, device: 'none' } }, go());
+    expect(find('scquestion')).toBeUndefined();
+  });
+
+  it('下見を開くだけでは練習も編集も始まらず、選んだ操作だけが呼ばれる', () => {
+    const n = next(1);
+    const actions = go();
+    leagueStage(n, DEFAULT_BUILD, false, () => scoutCard(n, actions));
+    find('vscout')!.click();
+    expect(actions.practice).not.toHaveBeenCalled();
+    expect(actions.tactics).not.toHaveBeenCalled();
+    expect(find('scnote')?.textContent).toBe(t('practiceNote'));
+    find('scpractice')!.click();
+    expect(actions.practice).toHaveBeenCalledOnce();
+    expect(actions.tactics).not.toHaveBeenCalled();
+  });
+
+  it('重量超過では理由を出し、練習は止めても作戦は開ける', () => {
+    const n = next(0, LEAGUES[1]);
+    const actions = go();
+    garageScout(n, false, () => scoutCard(n, { ...actions, practice: undefined })).click();
+    expect(find('scquestion')).toBeUndefined();
+    expect(find('scpractice')?.disabled).toBe(true);
+    expect(find('scnote')?.textContent).toBe(t('overW'));
+    find('sctactics')!.click();
+    expect(actions.tactics).toHaveBeenCalledOnce();
+  });
+});

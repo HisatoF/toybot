@@ -139,6 +139,26 @@ export const PLAY = {
   scoutMid: { ja: '中くらい', en: 'Mid' },
   scoutFar: { ja: '遠い', en: 'Long' },
   scoutGear: { ja: '装備', en: 'Loadout' },
+  scoutLaser: { ja: '長い射程', en: 'Long range' },
+  scoutMine: { ja: '足元の地雷', en: 'Mines' },
+  scoutWindup: { ja: '発射前の溜め', en: 'Wind-up' },
+  scoutArmor: { ja: '厚い装甲', en: 'Armor' },
+  scoutLaserAsk: {
+    ja: 'レーザーの射程は{r}。どの距離で戦う？',
+    en: 'The laser reaches {r}. At what range will you fight?',
+  },
+  scoutMineAsk: {
+    ja: '地雷は置いた場所に残る。どの道から追う？',
+    en: 'Mines stay where they land. Which route will you take?',
+  },
+  scoutWindupAsk: {
+    ja: 'ミサイルには発射前の溜めがある。いつ守る？',
+    en: 'Missiles have a wind-up. When will you defend?',
+  },
+  scoutArmorAsk: {
+    ja: '装甲は一発ごとに効く。どんな主武器で挑む？',
+    en: 'Armor reduces damage on each hit. Which main weapon will you bring?',
+  },
   // 特殊チップ（1枚だけ付ける切り札）
   spTitle: { ja: '特殊チップ', en: 'Special chip' },
   spSlotNone: { ja: '付けていない', en: 'None' },

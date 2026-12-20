@@ -293,6 +293,7 @@ const menus = new MenuScreens({
     else if (d === 'garage' || d === 'shop') {
       garage.enter(d, step === 'read' ? 'chips' : undefined);
       show('garage');
+      if (step === 'read') garage.focusEditor();
     } else show(d);
   },
   fight: (k) => startFight(garage.build, k),

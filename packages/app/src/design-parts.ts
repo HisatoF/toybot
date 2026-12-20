@@ -11,6 +11,7 @@ import { shopTabs, showcase } from './shop-screen';
 import { condShelf, renderChips } from './chips';
 import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
+import { leagueStage, scoutCard } from './scout';
 import { bracket } from './bracket';
 import { starBoard, starCount, taskLines } from './star-board';
 import { starView } from './star-view';
@@ -161,7 +162,21 @@ function demoNav(): void {
   menus.render('home');
   menus.render('play');
   renderHead($('dsHead'), 'shop', () => {});
-  $('dsBracket').replaceChildren(bracket({ opp, league: lg, beaten: 1, retry: false }, DEFAULT_BUILD));
+  const next = { opp, league: lg, beaten: 1, retry: false };
+  $('dsBracket').replaceChildren(bracket(next, DEFAULT_BUILD));
+  const previewScout = (open: boolean) => {
+    const box = $('dsScout');
+    box.replaceChildren(leagueStage(next, DEFAULT_BUILD, open, () => previewScout(!open)));
+    if (open)
+      box.append(
+        scoutCard(next, {
+          close: () => previewScout(false),
+          tactics: () => $('dsTactics').scrollIntoView(),
+          practice: () => $('dsResult').scrollIntoView(),
+        }),
+      );
+  };
+  previewScout(true);
   // 人数が少ないリーグ: 回戦が減り、札が大きくなる（人数から大きさを計算、ADR-141）
   const small = { ...lg, npcs: lg.npcs.slice(0, 3) };
   $('dsBracketS').replaceChildren(bracket({ opp, league: small, beaten: 1, retry: false }, DEFAULT_BUILD));
