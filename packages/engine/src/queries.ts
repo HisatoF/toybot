@@ -54,9 +54,10 @@ export function aimPoint(
   reach: number,
   spd = 0,
   fly = 0,
+  distance?: number,
 ): { x: number; y: number } {
   for (const dc of ctx.decoys) if (sameTeam(dc.o, en.i) && Math.hypot(dc.x - me.x, dc.y - me.y) <= reach) return dc;
   if ((!spd && !fly) || !ctx.lead) return en;
-  const T = (fly || Math.hypot(en.x - me.x, en.y - me.y) / spd) * ctx.lead;
+  const T = (fly || (distance ?? Math.hypot(en.x - me.x, en.y - me.y)) / spd) * ctx.lead;
   return { x: en.x + en.vx * T, y: en.y + en.vy * T };
 }

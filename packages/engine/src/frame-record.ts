@@ -22,50 +22,48 @@ function aimLine(ctx: World, m: Machine): number[] {
 export function recordFrame(ctx: World, opening?: readonly Pick<Machine, 'x' | 'y'>[]): void {
   const { M, rec, F } = ctx;
   if (rec) {
-    const snap = (m: Machine): unknown[] => [
-      opening?.[m.i].x ?? m.x,
-      opening?.[m.i].y ?? m.y,
-      Math.max(0, m.hp),
-      m.act.mv,
-      m.launched
-        ? null
-        : m.airT > 0 || m.windAct === 'jump'
-          ? 'jump'
-          : m.lungeT > 0 || m.windAct === 'lunge'
-            ? 'lunge'
-            : m.windAct === 'place'
-              ? 'place'
-              : m.focusT > 0
-                ? 'focus'
-                : null,
-      // ほうきぼしロケット（ADR-282）の噴射は、当たらない時間（下の dodgeT）が終わったあとも「回避」の構えのまま
-      m.dodgeT > 0 || jetting(m) ? 'dodge' : m.guard ? 'guard' : null,
-      m.rule.mv,
-      m.rule.at,
-      m.rule.df,
-      m.guard,
-      m.dodgeT > 0,
-      m.windT > 0,
-      m.focusRec > 0,
-      m.lungeT > 0,
-      m.slowT > 0,
-      m.airT > 0 ? Math.sin(Math.PI * (1 - m.airT / (m.airMax || 1))) : 0,
-      m.pullT > 0 ? 1 : 0,
-      ctx.t - m.lastHit <= 1.5 && m.chainN >= 2 ? m.chainN : 0,
-      m.windAct === 'fire' && m.s.p.main.beam ? aimLine(ctx, m) : null,
-      // 砲の向き（向きと背後、ADR-169）と車体の向き（ADR-205）。規則がないときは入れない（今までの記録の形のまま）。
-      // 車体の向きだけがある記録は、砲の向きの所を null で埋める
-      ...(m.head !== undefined
-        ? [
-            m.face !== undefined ? round3(m.face) : null,
-            round3(m.head),
-            // 背負い物の回転台の向き（ADR-229）。回転台のない記録には入れない
-            ...(m.sface !== undefined ? [round3(m.sface)] : []),
-          ]
-        : m.face !== undefined
-          ? [round3(m.face)]
-          : []),
-    ];
+    const snap = (m: Machine): unknown[] => {
+      const row: unknown[] = [
+        opening?.[m.i].x ?? m.x,
+        opening?.[m.i].y ?? m.y,
+        Math.max(0, m.hp),
+        m.act.mv,
+        m.launched
+          ? null
+          : m.airT > 0 || m.windAct === 'jump'
+            ? 'jump'
+            : m.lungeT > 0 || m.windAct === 'lunge'
+              ? 'lunge'
+              : m.windAct === 'place'
+                ? 'place'
+                : m.focusT > 0
+                  ? 'focus'
+                  : null,
+        // ほうきぼしロケット（ADR-282）の噴射は、当たらない時間（下の dodgeT）が終わったあとも「回避」の構えのまま
+        m.dodgeT > 0 || jetting(m) ? 'dodge' : m.guard ? 'guard' : null,
+        m.rule.mv,
+        m.rule.at,
+        m.rule.df,
+        m.guard,
+        m.dodgeT > 0,
+        m.windT > 0,
+        m.focusRec > 0,
+        m.lungeT > 0,
+        m.slowT > 0,
+        m.airT > 0 ? Math.sin(Math.PI * (1 - m.airT / (m.airMax || 1))) : 0,
+        m.pullT > 0 ? 1 : 0,
+        ctx.t - m.lastHit <= 1.5 && m.chainN >= 2 ? m.chainN : 0,
+        m.windAct === 'fire' && m.s.p.main.beam ? aimLine(ctx, m) : null,
+      ];
+      // 砲（ADR-169）・車体（ADR-205）・背負い物（ADR-229）の順。規則のない末尾の列は足さない。
+      if (m.face !== undefined) row.push(round3(m.face));
+      if (m.head !== undefined) {
+        if (m.face === undefined) row.push(null);
+        row.push(round3(m.head));
+        if (m.sface !== undefined) row.push(round3(m.sface));
+      }
+      return row;
+    };
     const fr: FrameRecord = {
       a: snap(M[0]),
       b: snap(M[1]),
@@ -89,7 +87,8 @@ export function recordFrame(ctx: World, opening?: readonly Pick<Machine, 'x' | '
     };
     // 装備の再使用待ち（主武器・サブ武器・装置・防御の順に、マシンごと 4 つ。0.1 秒刻みで切り上げ）。名札のアイコンに出す（ADR-197）
     const wait = (v: number) => (v > 0 ? Math.ceil(v * 10) : 0);
-    fr.cd = M.flatMap((m) => [wait(m.cd), wait(m.scd), wait(m.placeCd), wait(m.guardCd)]);
+    fr.cd = [];
+    for (const m of M) fr.cd.push(wait(m.cd), wait(m.scd), wait(m.placeCd), wait(m.guardCd));
     // チーム戦の 3 台目から（A の相棒・B の相棒）。1 対 1 の記録の形は変えない
     if (M.length > 2) {
       fr.x = M.slice(2).map(snap);
@@ -102,10 +101,15 @@ export function recordFrame(ctx: World, opening?: readonly Pick<Machine, 'x' | '
     // 癖パーツの置き物は、あるときだけ足す（今までの記録の形を変えない）
     if (ctx.decoys.length) fr.dc = ctx.decoys.map((g) => [g.x, g.y, g.o, g.life]);
     // 衝撃で動く障害物の位置（動く物のあるステージだけ。0.1 刻み）
-    if (ctx.loose.length)
-      fr.ob = ctx.loose.flatMap((L) => [L.i, Math.round(L.o[0] * 10) / 10, Math.round(L.o[1] * 10) / 10]);
+    if (ctx.loose.length) {
+      fr.ob = [];
+      for (const L of ctx.loose) fr.ob.push(L.i, Math.round(L.o[0] * 10) / 10, Math.round(L.o[1] * 10) / 10);
+    }
     // 壊れる障害物の残りの耐久の割合（壊れる物のあるステージだけ。0.01 刻み、ADR-181）
-    if (ctx.brk.length) fr.hp = ctx.brk.flatMap((B) => [B.i, Math.round((B.hp / B.max) * 100) / 100]);
+    if (ctx.brk.length) {
+      fr.hp = [];
+      for (const B of ctx.brk) fr.hp.push(B.i, Math.round((B.hp / B.max) * 100) / 100);
+    }
     F.push(fr);
   }
 }

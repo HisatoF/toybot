@@ -181,6 +181,10 @@ export interface Machine {
   nav?: { f: number; x: number; y: number };
 }
 
+/** 最初の使用直前に決まる値だけは、組み立て時には未定義のままにする。 */
+type Late = 'windStart' | 'jx' | 'jy' | 'jv' | 'px' | 'py' | 'aimX' | 'aimY' | 'pendingShot' | 'burstT' | 'burstLeft';
+export type InitialMachine = Omit<Machine, Late> & Partial<Pick<Machine, Late>>;
+
 /** 場に置かれるものの共通部分。o は持ち主（0 = 先手、1 = 後手） */
 interface Placed {
   x: number;
