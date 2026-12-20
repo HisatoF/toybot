@@ -2,6 +2,25 @@ import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { bake, box, cyl, mat, turnedSurface } from './look';
 
+it('法線を省いた形も三角形の順・色・位置が変わらず、影を受ける部分は法線を残す', () => {
+  const group = new THREE.Group();
+  const a = box(2, 3, 4, mat('#336699'));
+  a.position.set(-0.2, 0.35, 0.1);
+  a.rotation.z = 0.32;
+  const b = cyl(0.4, 0.6, 2, 9, mat('#CB6B30'));
+  b.receiveShadow = true;
+  group.add(a, b);
+  const full = bake(group.clone());
+  const lean = bake(group, { lean: true });
+  for (const [i, child] of lean.children.entries()) {
+    const actual = (child as THREE.Mesh).geometry.toNonIndexed().attributes;
+    const prev = (full.children[i] as THREE.Mesh).geometry.toNonIndexed().attributes;
+    expect(actual.position.array).toEqual(prev.position.array);
+    expect(actual.color.array).toEqual(prev.color.array);
+    expect(!!actual.normal).toBe((child as THREE.Mesh).receiveShadow);
+  }
+});
+
 it('結合した頂点は位置・法線・色が同じ時だけ共有し、面を元の順で復元できる', () => {
   const red = mat('#ff0000'),
     blue = mat('#0000ff');
