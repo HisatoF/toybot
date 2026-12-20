@@ -61,7 +61,7 @@ cp env.example .env                  # 書き換える。.env はリポジトリ
 docker compose up --build -d         # http://localhost:8080/health が {"ok":true} なら動いている
 ```
 
-本体は `VITE_SERVER_URL=http://localhost:8080` を付けて作るとこのサーバーにつながる。
+本体は `VITE_SERVER_URL=http://localhost:8080` を付けて作るとこのサーバーにつながる。配る形（`npm run app:dist`）は `packages/app/.env.steam` の本番の宛先（`https://toybot-api.tokotoko.uk`）で作る。遊べるページ（`npm run app:build`）は宛先なしで、手元だけで遊ぶ。
 
 | 環境変数 | 役目 |
 | --- | --- |
