@@ -63,9 +63,9 @@ export const PLAY = {
   rvArmored: { ja: '装甲で防いだ', en: 'Blocked by your armor' },
   rvEnemyArmor: { ja: '相手の装甲に阻まれた', en: 'Blocked by enemy armor' },
   rvMainCut: { ja: 'うち主武器 {n}', en: '{n} from main' },
-  rvReadBonus: { ja: '読みクリティカルの上乗せ', en: 'Read crit bonus' },
+  rvReadBonus: { ja: 'ジャスト防御後の上乗せ', en: 'Perfect defense bonus' },
   rvReadCompare: { ja: '通常との差・与ダメージに含む', en: 'vs. normal, included in damage' },
-  rvEffects: { ja: '守りと読みの効果', en: 'Defense and reads' },
+  rvEffects: { ja: '盾・装甲・ジャスト防御', en: 'Guard, armor and perfect defense' },
   rvsDodge: { ja: '回避でかわされた', en: 'Dodged' },
   rvsRange: { ja: '届かずに消えた', en: 'Fell short' },
   rvsOut: { ja: '場の外へそれた', en: 'Flew off the field' },
@@ -203,8 +203,6 @@ export const PLAY = {
   scoutSpecial: { ja: '特殊チップ', en: 'Special chip' },
   // クリティカルと装甲
   critPop: { ja: 'クリティカル', en: 'Critical' },
-  readCritPop: { ja: '読みクリティカル', en: 'Read crit' },
-  counterPop: { ja: '撃ち返し！', en: 'Counter!' },
   chargedPop: { ja: 'ため撃ち', en: 'Charged' },
   armorS: { ja: '装甲', en: 'Armor' },
   armorHelp: {

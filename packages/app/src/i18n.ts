@@ -51,7 +51,8 @@ const UI = {
   draw: { ja: '引き分け', en: 'Draw' },
   ko: { ja: 'ノックアウト', en: 'Knockout' },
   timeUp: { ja: '時間切れ・残り体力で判定', en: 'Time up: decided on remaining HP' },
-  readWin: { ja: '読み勝ち！', en: 'Read!' },
+  justGuard: { ja: 'ジャストガード！', en: 'Perfect guard!' },
+  justDodge: { ja: 'ジャスト回避！', en: 'Perfect dodge!' },
   dodged: { ja: '回避', en: 'Dodged' },
   guardPop: { ja: 'ガード', en: 'Guard' },
   launched: { ja: '浮かせた！', en: 'Launched!' },
@@ -199,7 +200,7 @@ const UI = {
   resDealt: { ja: '与えたダメージ', en: 'Damage dealt' },
   resAcc: { ja: '命中率', en: 'Accuracy' },
   resChain: { ja: '最大連続HIT', en: 'Best combo' },
-  resReads: { ja: '読み勝ち', en: 'Reads won' },
+  resReads: { ja: 'ジャスト防御', en: 'Perfect defenses' },
   // タイトル画面
   startGame: { ja: 'はじめる', en: 'Start' },
   pressStart: { ja: 'Enter でもはじめられます', en: 'or press Enter' },

@@ -209,7 +209,7 @@ export class PartPicker {
           strain: s.valid && s.overO,
           patch,
           radar: () => armAxes(slot, k, b[slot]),
-          rows: () => (k === 'none' ? [] : armRows(part, s.p[slot])),
+          rows: () => (k === 'none' ? [] : armRows(part, s.p[slot], GAME_DATA.parts[slot][b[slot]])),
         }),
       );
     }
@@ -357,7 +357,7 @@ export class PartPicker {
       patch,
       loot: l,
       radar: () => armAxes(slot, l.part, on ? l.part : b[slot]),
-      rows: () => armRows(part, s.p[slot]),
+      rows: () => armRows(part, s.p[slot], GAME_DATA.parts[slot][b[slot]]),
       onRow: () => this.g.set(patch),
     };
   }

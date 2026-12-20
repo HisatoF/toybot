@@ -359,7 +359,7 @@ describe('頭上の実寸とダメージ表示', () => {
     const boxes = placeHeads(at, bands, 1280, 660);
     const labels = new DamageLabels();
     labels.begin(boxes, 660);
-    for (const hit of ['読みクリティカル -35', '-4', '-7']) labels.place(x, 145, hit, 20, 1280);
+    for (const hit of ['クリティカル -35', '-4', '-7']) labels.place(x, 145, hit, 20, 1280);
     expect(boxes).toHaveLength(bands.length + 4 + 4 + 3);
     for (let i = bands.length; i < boxes.length; i++) {
       const p = boxes[i];

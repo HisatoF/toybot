@@ -12,7 +12,7 @@ export const STARS = {
   stPick: { ja: '戦う相手を選ぶ', en: 'Pick your opponent' },
   stFirst: { ja: '初めて勝つ', en: 'Win once' },
   stHp50: { ja: '体力を半分以上残して勝つ', en: 'Win with half your HP or more' },
-  stRead: { ja: '読み勝ちして勝つ', en: 'Win with at least one read' },
+  stRead: { ja: 'ジャスト防御を決めて勝つ', en: 'Win with a perfect guard or dodge' },
   stQuick: { ja: '15 秒より前に勝つ', en: 'Win in under 15 seconds' },
   stKo: { ja: 'ノックアウトで勝つ', en: 'Win by knockout' },
   stLoot: { ja: '拾い物（オプションつき）を付けて勝つ', en: 'Win wearing a found part (with options)' },

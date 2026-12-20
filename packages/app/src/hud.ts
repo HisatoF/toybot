@@ -15,7 +15,7 @@ import { PopTrack } from './hud-pops';
 import { statIcon } from './stat-icons';
 import { momentAt, MomentTrack } from './moments';
 
-export { READ_POPS, specialPop } from './hud-pops';
+export { specialPop } from './hud-pops';
 
 export interface HudMatch {
   /** マシンの番号の順（1 対 1 は 2 台。チーム戦は 4 台で、2 = A の相棒、3 = B の相棒） */

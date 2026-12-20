@@ -132,7 +132,7 @@ function result(): void {
   );
 }
 
-/** 本番の記録と同じ形式で、命中と読みの合図を並べる。 */
+/** 本番の記録と同じ形式で、命中とジャスト防御の合図を並べる。 */
 function readPops(): void {
   const root = $('dsPops');
   root.replaceChildren();
@@ -143,10 +143,10 @@ function readPops(): void {
     { hit: true, dmg: 3, ar: true },
     { hit: true, dmg: 6, g: true },
     { hit: true, dmg: 0, g: true },
-    { f: 6, read: true },
-    { f: 6, counter: true },
+    { read: true, just: 'guard' },
+    { read: true, just: 'dodge' },
     { hit: true, crit: true, rd: true, dmg: 38 },
-  ];
+  ] as const;
   for (const v of popRows(examples.map((e, f) => ({ e: { f, from: 0, tx: 0, ty: 0, ...e } })))) {
     const p = h('span', `pop${v.size >= 20 ? ' big' : ''}`, v.text, root);
     if (v.shield) p.insertAdjacentHTML('afterbegin', statIcon('armor', v.size));

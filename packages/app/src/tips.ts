@@ -69,7 +69,6 @@ export interface Fmt {
   pct: (x: number) => string;
   deg: (x: number) => string;
   count: (x: number) => string;
-  often: (oneIn: number) => string;
 }
 export const FMT: Record<'ja' | 'en', Fmt> = {
   ja: {
@@ -78,7 +77,6 @@ export const FMT: Record<'ja' | 'en', Fmt> = {
     pct: (x) => `${Math.round(x * 100)}%`,
     deg: (x) => `${round(x)}°`,
     count: (x) => `${x} 枚`,
-    often: (n) => `${n} 回に 1 回`,
   },
   en: {
     mul: (x) => `×${round(x)}`,
@@ -86,7 +84,6 @@ export const FMT: Record<'ja' | 'en', Fmt> = {
     pct: (x) => `${Math.round(x * 100)}%`,
     deg: (x) => `${round(x)}°`,
     count: (x) => `${x} chips`,
-    often: (n) => `1 in ${n}`,
   },
 };
 const round = (x: number) => String(Math.round(x * 100) / 100);
@@ -146,8 +143,8 @@ export const TIPS_LIST: Tip[] = [
     cat: 'battle',
     title: 'tipReadT',
     body: 'tipReadB',
-    vals: (f) => ({ sec: f.sec(R().crit?.read ?? 0) }),
-    key: 'sec',
+    vals: (f) => ({ window: f.sec(R().readThreat.dodgeAt), sec: f.sec(R().crit?.read ?? 0) }),
+    key: 'window',
     on: () => !!R().crit?.read,
     see: ['crit', 'readChip'],
   },
@@ -179,9 +176,9 @@ export const TIPS_LIST: Tip[] = [
     cat: 'battle',
     title: 'tipCritT',
     body: 'tipCritB',
-    vals: (f) => ({ often: f.often(Math.round(1 / R().crit!.chance)), mul: f.mul(R().crit!.mul) }),
+    vals: (f) => ({ mul: f.mul(R().crit!.mul) }),
     key: 'mul',
-    on: () => !!R().crit?.chance,
+    on: () => !!R().crit,
     see: ['read', 'armor'],
   },
   {

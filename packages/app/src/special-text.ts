@@ -69,7 +69,7 @@ const WHEN: Partial<Record<Special['when'], [Say, Say]>> = {
   start: [(d) => `試合の始めから${d}秒、`, (d) => `For the first ${d}s, `],
   late: [() => `試合が${LATE_SEC}秒を過ぎたら、`, () => `After ${LATE_SEC}s, `],
   behind: [() => '耐久の割合で負けている間、', () => 'While behind on HP, '],
-  read: [(d) => `読み勝ちした時から${d}秒、`, (d) => `For ${d}s after winning a read, `],
+  read: [(d) => `ジャスト防御から${d}秒、`, (d) => `For ${d}s after a perfect defense, `],
   chain: [() => '3回続けて当てている間、', () => 'While landing 3 hits in a row, '],
   guarded: [(d) => `盾で受けた直後の${d}秒、`, (d) => `For ${d}s after a block, `],
   dodge: [(d) => `回避した直後の${d}秒、`, (d) => `For ${d}s after a dodge, `],
