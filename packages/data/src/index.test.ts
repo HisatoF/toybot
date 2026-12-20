@@ -7,7 +7,7 @@ describe('データの整合性', () => {
     expect(validateData()).toEqual([]);
   });
   it('武器の基礎クリティカル率を設定し忘れたり、割合とパーセントを取り違えたりしたら知らせる', () => {
-    const data = structuredClone(GAME_DATA);
+    const data: typeof GAME_DATA = JSON.parse(JSON.stringify(GAME_DATA));
     delete data.parts.main.peagun.critChance;
     data.parts.sub.missile.critChance = 10;
     expect(validateData(data)).toEqual([
