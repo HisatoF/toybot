@@ -76,6 +76,8 @@ docker compose up --build -d         # http://localhost:8080/health が {"ok":tr
 
 - `GET /health` は死活の見張り用（ログイン不要）。
 - 控えから戻す: `docker run --rm -v $PWD/backup:/backup -v $PWD/out:/out litestream/litestream:0.5.21 restore -o /out/toybot.db file:///backup/toybot`
+- 控えの先（`REPLICA_URL`）を変えたときは、Litestream が前の先へ送った記録（データの保存領域の `toybot.db-litestream`）を脇へ移してから入れ直す。残っていると新しい先へ最初の 1 回分しか送られない（2026-12-20 に R2 へ切り替えたときに起きた）。切り替えた後は、目印を書いて約 1 分後に新しい先から戻し、入っているかを確かめる。
+- 本番（2026-12-20〜）: `https://toybot-api.tokotoko.uk`、Oracle の VM の `/opt/toybot`、控えは R2 の `tokotoko-backup`。外の入口だけ止めるときは VM で `docker compose stop caddy`（データは残る）。
 - Steam の券の確かめは `src/steam-auth.ts`。用途の名前 `toybot-server` は本体の `electron/steam.cjs` と同じにしておく。
 - 一つ前の版の試合を 2 週間受け付ける仕組み（ADR-278）はまだ作っていない。
 
