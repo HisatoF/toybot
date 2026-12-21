@@ -261,7 +261,7 @@ export function bracket(next: NextMatch, me: Build, anim = false): HTMLElement {
             y: TOP - 18,
             'text-anchor': 'middle',
           },
-          r === R - 1 ? t('bkSemi') : `${r}${t('bkRound')}`,
+          r === R - 1 ? t('bkSemi') : t('bkRound').replace('{n}', String(r)),
         ),
       );
   cards.append(
