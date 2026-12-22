@@ -217,6 +217,19 @@ export function validateData(data: GameData = GAME_DATA): string[] {
       for (const n of Object.keys(l.stars.tasks))
         if (!regs.includes(n)) errs.push(`リーグ ${l.key}: 課題の ${n} は星の相手でない`);
       if (l.stars.need < 1 || l.stars.need > regs.length * 3) errs.push(`リーグ ${l.key}: 要る星 ${l.stars.need}`);
+      // 組（ADR-295）: 全員がどこかの組に入り、前の組までの星だけで次の組と昇格戦が開く
+      let n = 0;
+      for (const g of l.stars.groups ?? []) {
+        if (g.at > n * 3 || (n === 0 && g.at !== 0)) errs.push(`リーグ ${l.key}: 組を開く星 ${g.at} が集められない`);
+        n += g.n;
+      }
+      if (l.stars.groups && n !== regs.length) errs.push(`リーグ ${l.key}: 組の人数 ${n} が相手の数と違う`);
+      (l.stars.goals ?? []).forEach((g, i, all) => {
+        if (g.at < 1 || g.at > regs.length * 3 || g.at <= (all[i - 1]?.at ?? 0))
+          errs.push(`リーグ ${l.key}: 節目の星 ${g.at} がおかしい`);
+        if (g.item && SHOP.items[g.item]?.reward !== LEAGUES.indexOf(l))
+          errs.push(`リーグ ${l.key}: 節目の品 ${g.item} は、このリーグの勝ち抜きの品（reward）にする`);
+      });
     }
   }
   // 店: 車体と武装・装置はすべて店の品物になっている。品物は実在する

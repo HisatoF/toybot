@@ -6,7 +6,7 @@
  * 画面に依存しない純粋な計算だけを置く。本体とサーバーで同じものを使う（ADR-127）。
  */
 import type { League, StarTask, Winner } from '@toybot/types';
-import { STAR_FIRST, STAR_FULL, earnStars, leagueStars, promoOf, starOpps, type WinFacts } from './stars';
+import { STAR_FIRST, STAR_FULL, earnStars, leagueStars, oppOpen, promoOf, starOpps, type WinFacts } from './stars';
 
 export interface Progress {
   /** 今いるリーグの番号（0 から）。全リーグを抜けたら leagues.length */
@@ -15,6 +15,8 @@ export interface Progress {
   beaten: number;
   /** 直前に負けた相手（再挑戦の表示に使う） */
   lostTo: string | null;
+  /** lostTo の相手に続けて負けた数（連敗のときのヒントに使う、ADR-296）。古い保存にはない */
+  lostRun?: number;
   /** 星のリーグの、相手ごとの星の印（stars.ts の STAR_FIRST など）。古い保存にはない */
   stars?: Record<string, number>;
   /** 星のリーグの、相手ごとに勝ったときの主武器（課題「前と違う主武器」に使う）。古い保存にはない */
@@ -29,16 +31,16 @@ export const cleared = (p: Progress, leagues: readonly League[]) => p.league >= 
 /** 今いるリーグが星のリーグか */
 export const inStarLeague = (p: Progress, leagues: readonly League[]) => !!leagues[p.league]?.stars;
 
-/** 星のリーグで、その相手と戦えるか（昇格戦は星が need 個たまってから） */
+/** 星のリーグで、その相手と戦えるか（組は星が at 個、昇格戦は need 個たまってから） */
 export function canFight(p: Progress, leagues: readonly League[], name: string): boolean {
   const lg = leagues[p.league];
   if (!lg?.stars || !lg.npcs.includes(name)) return false;
-  return name !== promoOf(lg) || leagueStars(p.stars, lg) >= lg.stars.need;
+  return name === promoOf(lg) ? leagueStars(p.stars, lg) >= lg.stars.need : oppOpen(p.stars, lg, name);
 }
 
 /**
  * 次の相手の名前（制覇後は null = フリー対戦）。星のリーグでは pick（選んだ相手）が戦える相手ならそれ。
- * 選んでいなければ、昇格戦に挑めるなら昇格戦、まだなら星の残っている最初の相手
+ * 選んでいなければ、昇格戦に挑めるなら昇格戦、まだなら、開いている組でまだ勝っていない最初の相手、星の残っている最初の相手の順
  */
 export function nextOpponent(p: Progress, leagues: readonly League[], pick?: string | null): string | null {
   if (cleared(p, leagues)) return null;
@@ -47,7 +49,9 @@ export function nextOpponent(p: Progress, leagues: readonly League[], pick?: str
   if (pick && canFight(p, leagues, pick)) return pick;
   const promo = promoOf(lg);
   if (canFight(p, leagues, promo)) return promo;
-  return starOpps(lg).find((n) => (p.stars?.[n] ?? 0) !== STAR_FULL) ?? starOpps(lg)[0];
+  const open = starOpps(lg).filter((n) => canFight(p, leagues, n));
+  const bits = (n: string) => p.stars?.[n] ?? 0;
+  return open.find((n) => !(bits(n) & STAR_FIRST)) ?? open.find((n) => bits(n) !== STAR_FULL) ?? open[0];
 }
 
 export interface Outcome {
@@ -72,7 +76,12 @@ export function afterMatch(
 ): Outcome {
   const name = nextOpponent(p, leagues, opp);
   if (name === null) return { progress: p };
-  if (win !== 0) return { progress: { ...p, lostTo: name } };
+  if (win !== 0) {
+    const run = p.lostTo === name ? (p.lostRun ?? 1) : 0;
+    return { progress: { ...p, lostTo: name, lostRun: run + 1 } };
+  }
+  const { lostRun: _, ...rest } = p;
+  p = rest;
   const lg = leagues[p.league];
   if (lg.stars && name !== promoOf(lg)) {
     const had = p.stars?.[name] ?? 0;
@@ -122,9 +131,11 @@ export function sanitizeProgress(x: unknown, leagues: readonly League[]): Progre
   );
   const extra = { ...(stars ? { stars } : {}), ...(mains ? { mains } : {}) };
   if (p.league >= leagues.length) return { league: leagues.length, beaten: 0, lostTo: null, ...extra };
-  if (p.league < 0 || p.beaten < 0 || p.beaten >= leagues[p.league].npcs.length) return START;
-  const lostTo = typeof p.lostTo === 'string' ? p.lostTo : null;
   const lg = leagues[p.league];
+  // 星のリーグの beaten は勝ち抜きだった頃の人数で、今の人数より多いことがある
+  if (!lg || p.beaten < 0 || (!lg.stars && p.beaten >= lg.npcs.length)) return START;
+  const lostTo = typeof p.lostTo === 'string' ? p.lostTo : null;
+  if (lostTo && Number.isInteger(p.lostRun) && p.lostRun! > 0) Object.assign(extra, { lostRun: p.lostRun });
   if (lg.stars && p.beaten > 0) {
     const moved = { ...extra.stars };
     for (const n of starOpps(lg).slice(0, p.beaten)) moved[n] = (moved[n] ?? 0) | STAR_FIRST;

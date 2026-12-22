@@ -22,8 +22,8 @@ export type StageKey = string;
 export type PartKey = string;
 export type ConditionKey = string;
 export type { ShrinkRule } from './shrink';
-export type { StarRule, StarTask, StarBonus } from './stars';
-import type { StarRule, StarBonus } from './stars';
+export type { StarRule, StarTask, StarGoal } from './stars';
+import type { StarRule } from './stars';
 export type { CraftCost, CraftRule } from './craft';
 import type { CraftRule } from './craft';
 import type { FacingRule } from './facing';
@@ -324,7 +324,6 @@ export interface Shop {
   startMoney: number;
   /** star = 星のリーグで星 1 つのコイン（ADR-217） */
   prize: { league: number[]; free: number[]; star?: number[] };
-  starBonus?: StarBonus;
   /** ランクマッチで勝ってコインがもらえる、1 日の回数（ADR-221。額はフリー対戦と同じ）。なければ 0 */
   rankCoinsPerDay?: number;
   /** 勝敗予想の予想ポイント（ADR-222）: 当てたときの最低 base と最高 max */

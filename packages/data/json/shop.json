@@ -428,11 +428,6 @@
     "lockShards": 30
   },
   "specialRoll": 120,
-  "starBonus": {
-    "every": 5,
-    "shards": 2,
-    "fullLocks": 1
-  },
   "rankCoinsPerDay": 3,
   "predict": {
     "base": 10,

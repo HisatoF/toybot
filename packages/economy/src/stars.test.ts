@@ -52,6 +52,22 @@ describe('星のリーグ（ADR-217）', () => {
     const o = afterMatch(p, L, 0, 'boss', f());
     expect(o.champion).toBe(true);
   });
+  it('組は星が at 個たまると開く。前に勝った相手は組が閉じていても戦える（ADR-295）', () => {
+    const G: League[] = [L[0], { ...L[1], stars: { ...L[1].stars!, groups: [0, 2].map((at) => ({ at, n: 1 })) } }];
+    expect(canFight(inS, G, 'q')).toBe(false);
+    expect(nextOpponent(inS, G, 'q')).toBe('p');
+    expect(canFight({ ...inS, stars: { p: 3 } }, G, 'q')).toBe(true);
+    expect(canFight({ ...inS, stars: { q: 1 } }, G, 'q')).toBe(true);
+  });
+  it('同じ相手に続けて負けた数を数え、勝つか別の相手に負けると戻る（ADR-296）', () => {
+    let o = afterMatch(inS, L, 1, 'q', f());
+    expect(o.progress.lostRun).toBe(1);
+    o = afterMatch(o.progress, L, 1, 'q', f());
+    expect(o.progress.lostRun).toBe(2);
+    expect(sanitizeProgress(o.progress, L).lostRun).toBe(2);
+    expect(afterMatch(o.progress, L, 1, 'p', f()).progress.lostRun).toBe(1);
+    expect(afterMatch(o.progress, L, 0, 'q', f()).progress.lostRun).toBeUndefined();
+  });
   it('負けは進まず、再挑戦の印', () => {
     const o = afterMatch(inS, L, 1, 'q', f());
     expect(o.progress.lostTo).toBe('q');
@@ -94,8 +110,24 @@ describe('星のリーグの報酬（実データ）', () => {
     const st = { ...s0, progress: { ...s0.progress, stars, mains: { [opp]: ['blaster'] } } };
     const x = settleSolo(st, GAME_DATA, SHOP, LEAGUES, 0, 'league', () => 0.99, { opp, facts });
     expect(x.outcome!.stars).toEqual([tasks[1]]);
-    expect(x.bonus).toEqual({ shards: SHOP.starBonus!.shards, locks: SHOP.starBonus!.fullLocks });
-    expect(x.state.wallet.locks).toBe(SHOP.starBonus!.fullLocks);
+    const last = lg.stars!.goals!.at(-1)!;
+    expect(last.at).toBe((lg.npcs.length - 1) * 3);
+    expect(x.bonus).toEqual({ shards: last.shards ?? 0, locks: last.locks });
+    expect(x.state.wallet.locks).toBe(last.locks);
+  });
+  it('節目の品物は、またいだときに渡し、2 度は渡さない。過ぎた節目の品も持っていなければ渡す（ADR-295）', () => {
+    const lg = LEAGUES[rc];
+    const g = lg.stars!.goals!.find((x) => x.item)!;
+    const third = lg.npcs[2];
+    const stars = { [lg.npcs[0]]: 7, [lg.npcs[1]]: 7 }; // 6 個。次の勝ちで 7 個以上
+    const st = { ...s0, progress: { ...s0.progress, stars } };
+    const x = settleSolo(st, GAME_DATA, SHOP, LEAGUES, 0, 'league', () => 0.99, { opp: third, facts: f() });
+    expect(g.at).toBe(7);
+    expect(x.rewards).toEqual([g.item]);
+    const next = { opp: lg.npcs[3], facts: f() };
+    expect(settleSolo(x.state, GAME_DATA, SHOP, LEAGUES, 0, 'league', () => 0.99, next).rewards).toEqual([]);
+    const late = { ...x.state, wallet: s0.wallet };
+    expect(settleSolo(late, GAME_DATA, SHOP, LEAGUES, 0, 'league', () => 0.99, next).rewards).toEqual([g.item]);
   });
 });
 

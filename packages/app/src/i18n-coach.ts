@@ -1,6 +1,7 @@
 /**
  * リーグ前半の案内（チュートリアル、ADR-178）の文言。i18n.ts の表に混ぜて使う。
  * ブリキリーグは直し方まで言い、ゼンマイリーグは向きだけ（自分で考えさせる）。
+ * ラジコン・チャンピオンも向きだけで、同じ相手に続けて負けたときだけ出す（回数は coach.ts の COACH_RUN、ADR-296）。改リーグにはない。
  */
 export const COACH_UI = {
   coachTitle: { ja: 'ヒント', en: 'Hint' },
@@ -40,7 +41,7 @@ export const COACH_UI = {
   coachOwnedFix: { ja: '持ち替えて再戦', en: 'Swap & rematch' },
 } as const;
 
-/** 相手ごとの一言（負けたときに結果の札に出す） */
+/** 相手ごとの一言（負けたときに結果の札に出す。改リーグの相手はなし） */
 export const COACH_HINTS: Record<string, { ja: string; en: string }> = {
   バラバラ: {
     ja: 'まずは「詳しい内訳」で、よく選ばれた作戦を見てみよう。今のマシンのままでも再挑戦できます。',
@@ -81,5 +82,85 @@ export const COACH_HINTS: Record<string, { ja: string; en: string }> = {
   カタメ: {
     ja: '寄れば地雷、撃てば盾。こちらから近づかずに誘い出そう。',
     en: 'Close in and hit mines; shoot and they shield. Draw them out instead.',
+  },
+  アチチ: {
+    ja: '燃える床で足場が狭まる。離れて待たず、近づいて早めに決めよう。',
+    en: 'Burning floor shrinks your space. Don’t wait at range; close in and finish early.',
+  },
+  ヨミスケ: {
+    ja: '溜めの大きい一発は読まれて避けられる。手数の多い攻撃で、避けた後の隙を突こう。',
+    en: 'They read big wind-ups and dodge. Use rapid attacks and hit them right after a dodge.',
+  },
+  マメデッポウ: {
+    ja: '離れていると豆の雨を浴び続ける。自分から近づこう。',
+    en: 'At range you just soak up peas. Take the fight to them.',
+  },
+  イレカエ: {
+    ja: '地雷を置いてから、位置を入れ替えてくる。近くで強い武器で早めに決めるか、身軽な車体でかわそう。',
+    en: 'They lay mines, then swap places with you. Win fast up close, or dodge with a light chassis.',
+  },
+  オトリン: {
+    ja: '追いかけるほど、おとりや網に邪魔される。距離をとって、相手から来させよう。',
+    en: 'The more you chase, the more decoys and nets get in the way. Back off and let them come.',
+  },
+  マガリ: {
+    ja: '曲がる弾は、物陰に隠れたまま届く。隠れる暇を与えずに詰めよう。',
+    en: 'Curving shots reach you from behind cover. Close in before they can hide.',
+  },
+  カベウチ: {
+    ja: '壁で跳ねる弾を、物陰から撃ってくる。離れて付き合わず、近づいて戦おう。',
+    en: 'They bank shots off walls from cover. Don’t trade at range; get close.',
+  },
+  バネバネ: {
+    ja: '近づくと、ばね床で浮かされる。浮かされる前に押し切れる、近くで強い武器を試そう。',
+    en: 'Their spring pad launches you up close. Try a strong close-range weapon to overwhelm them first.',
+  },
+  クイウチ: {
+    ja: '盾を構えても打ち抜かれる。守りに頼らず、先に攻めるか、溜めを見て跳ぼう。',
+    en: 'Their stake goes through shields. Strike first, or jump when they wind up.',
+  },
+  モクモク: {
+    ja: '近づいて大きく振りかぶってくる。溜めを見て跳ぶか、距離をとって空振りさせよう。',
+    en: 'They rush in for a big swing. Jump on the wind-up, or back off so it misses.',
+  },
+  ヤマナリ: {
+    ja: '山なりの砲撃は、落ちるまでに時間がかかる。速い車体で動くか、懐へ飛び込もう。',
+    en: 'Lobbed shells take time to land. Keep moving with a fast chassis, or dive in close.',
+  },
+  シメクク: {
+    ja: '当て続けられると、締めの一発が来る。離れて、連続で当てさせないようにしよう。',
+    en: 'Take hits in a row and the finisher comes. Keep away and break their streak.',
+  },
+  ハッカー: {
+    ja: '作戦の一番上を止めてくる。1枚が止まっても困らない並びにして、自分から詰めよう。',
+    en: 'They jam your top tactic. Build a list that works without it, and close in.',
+  },
+  ゴロンゴ: {
+    ja: '砲台を置いて陣取る。厚い装甲に通る重い一発か、跳んで押しのける動きを試そう。',
+    en: 'They dig in with a turret. Try one heavy shot through the armor, or jump to shove them.',
+  },
+  テレポン: {
+    ja: '背後へ跳んで、近くで削ってくる。離れ続けるか、近い距離で競り勝てる武器に替えよう。',
+    en: 'They blink behind you and grind up close. Keep away, or bring a weapon that wins at close range.',
+  },
+  テッペキ: {
+    ja: '正面の鉄板に弾を止められる。撃ち合いにこだわらず、近くで跳んで崩そう。',
+    en: 'The front plate stops your shots. Don’t just trade fire; jump up close to break them.',
+  },
+  ジシャクヤ: {
+    ja: '磁石に引き寄せられ、近くで散弾を浴びる。跳び回る作戦や、身軽な車体で抜け出そう。',
+    en: 'The magnet drags you into scattershot. Hop around or use a light chassis to slip away.',
+  },
+  ドスコイ: {
+    ja: '正面からの殴り合いは分が悪い。身軽な車体で、振りかぶりをかわそう。',
+    en: 'A head-on brawl favors them. Use a light chassis and slip their swings.',
+  },
+  ツリアゲ: {
+    ja: '引き寄せてから殴ってくる。身軽な車体で離れ続け、届かせないようにしよう。',
+    en: 'They reel you in, then swing. Stay out of reach with a light chassis.',
+  },
+  ボウソウ: {
+    ja: '止まらずに突っ込んでくる。離れながら、手数の多い武器で迎え撃とう。',
+    en: 'They never stop charging. Back off while firing a rapid weapon.',
   },
 };

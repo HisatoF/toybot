@@ -24,15 +24,23 @@ export function leagueCoach(
   wallet: Wallet,
   go: CoachActions,
   lesson?: Lesson,
+  lostRun = 1,
 ): CoachView | undefined {
   const { a, b } = rec.input;
   const npc = b.name;
   const won = run.win === 0;
   const now = Math.round(run.M[0].dealt);
-  const hint = coachView(npc, won, a, wallet.owned, {
-    shop: go.shop,
-    retry: (next) => go.retry(next, { npc, original: structuredClone(a), dealt: now }),
-  });
+  const hint = coachView(
+    npc,
+    won,
+    a,
+    wallet.owned,
+    {
+      shop: go.shop,
+      retry: (next) => go.retry(next, { npc, original: structuredClone(a), dealt: now }),
+    },
+    lostRun,
+  );
   if (!lesson || lesson.npc !== npc || lesson.original.name !== a.name) return hint;
   const previous = lesson.original;
   const changes = trialChanges(previous, a);

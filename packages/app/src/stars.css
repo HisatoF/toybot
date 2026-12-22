@@ -6,11 +6,6 @@
 .starboard {
   gap: var(--sp-2);
 }
-.starboard > .group {
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  font-weight: 800;
-}
 .stwrap {
   flex: 1;
   min-height: 0;
@@ -21,9 +16,126 @@
 .stgrid {
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  flex: 1;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   gap: var(--sp-3);
+}
+
+.stlist {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* 星の道: 集めた数・棒・節目の品。次の節目だけ金の縁で目立たせる */
+.stroad {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+}
+.stroad > .star {
+  width: 32px;
+  height: 32px;
+}
+.sthave {
+  min-width: 1.2em;
+  font-size: var(--fs-xl);
+  font-weight: 900;
+}
+.stroad .stmeter {
+  flex: 1;
+  min-width: 24px;
+}
+.ststep {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--muted);
+}
+.stgoal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 3px solid var(--fill-4);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+}
+.stgtext {
+  display: grid;
+  line-height: 1.2;
+}
+.stgtext small {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+.stgtext b {
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.ststep.next {
+  color: var(--fg);
+}
+.ststep.next .stgoal {
+  border-color: var(--star);
+}
+.ststep.got .stgoal {
+  border-color: var(--star-edge);
+  background: var(--star);
+}
+
+/* 組の札: 点は相手 1 人ずつ（輪だけ = まだ、塗り = 勝った、金 = 星がそろった） */
+.sttabs {
+  display: flex;
+  gap: var(--sp-2);
+}
+.sttab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-4);
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.sttab.on {
+  border-color: var(--a-fg);
+}
+.sttab:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.stdots {
+  display: inline-flex;
+  gap: 4px;
+}
+.stdots i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.stdots .won {
+  background: currentColor;
+}
+.stdots .full {
+  border-color: var(--star-edge);
+  background: var(--star);
+}
+.stprize {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
 }
 
 /* 相手の札: 絵・名前・星 3 つ。選んでいる札は青緑の縁 */
@@ -65,7 +177,7 @@
 }
 .stpic {
   width: 100%;
-  height: 124px;
+  height: 230px;
   min-height: 0;
   display: flex;
   justify-content: center;
@@ -218,7 +330,8 @@
   width: 20px;
   height: 20px;
 }
-.stline.got {
+.stline.got,
+.stline.more {
   color: var(--muted);
 }
 

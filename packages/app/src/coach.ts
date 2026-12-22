@@ -3,7 +3,7 @@
  * ブリキリーグの相手は直し方（coach.json の fix）があり、ボタン1つで付けて再戦できる。パーツが要るときは持っていれば持ち替え、なければ店へ。
  * 対戦の計算はしない。狙いと答えの正しさは tools の npm run lessons と data のテストで確かめる（ADR-177）。
  */
-import { COACH, GAME_DATA, PRESETS, presetChips, validateBuild, type CoachFix } from '@toybot/data';
+import { COACH, GAME_DATA, LEAGUES, PRESETS, presetChips, validateBuild, type CoachFix } from '@toybot/data';
 import type { Build, Chip, Role } from '@toybot/types';
 import { stats, actUsable } from '@toybot/engine';
 import { equipPlain } from '@toybot/economy';
@@ -19,6 +19,10 @@ export interface CoachView {
   retry?: { won: boolean; before: number; now: number; restore?: () => void };
   btn?: { label: string; run: () => void };
 }
+
+/** ヒントを出すまでの、同じ相手への連敗の数（ADR-296）。ここにないリーグは 1 回目から */
+export const COACH_RUN: Record<string, number> = { rc: 2, champ: 4 };
+const runNeeded = (npc: string) => COACH_RUN[LEAGUES.find((l) => l.npcs.includes(npc))?.key ?? ''] ?? 1;
 
 /** 直し方を構成に当てる（見本は作戦ごと替える。足すチップは役割の一番上、下にある同じ札は重ねずに先頭へ移す） */
 export function applyFix(b: Build, fix: CoachFix): Build {
@@ -58,7 +62,7 @@ export function missingFor(fix: CoachFix, owned: readonly string[]): string | un
 }
 
 /**
- * 負けた相手の案内。勝ったとき・案内のない相手は undefined。
+ * 負けた相手の案内。勝ったとき・案内のない相手・連敗がまだ足りないときは undefined。lostRun = その相手に続けて負けた数。
  * retry: 直した構成で同じ相手ともう一度、shop: 持っていない品を店で見る
  */
 export function coachView(
@@ -67,9 +71,10 @@ export function coachView(
   me: Build,
   owned: readonly string[],
   go: { retry: (b: Build) => void; shop: (item: string) => void },
+  lostRun = 1,
 ): CoachView | undefined {
   const hint = COACH_HINTS[npc];
-  if (win || !hint) return undefined;
+  if (win || !hint || lostRun < runNeeded(npc)) return undefined;
   const text = hint[getLang()];
   const fix = COACH[npc]?.fix;
   if (!fix) return { text, preferRetry: npc === 'バラバラ' };
