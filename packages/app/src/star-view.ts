@@ -25,8 +25,12 @@ export interface StarView {
   opps: { name: string; bits: number; tasks: [StarTask, StarTask] }[];
   /** 相手の組（ADR-295）。1 画面に出すのは 1 組だけ */
   groups: { at: number; opps: string[]; open: boolean }[];
-  /** 今見せる組（次の試合の相手がいる組。昇格戦なら、星の残る最後の組） */
+  /** 今見せる組（次の試合の相手がいる組。昇格戦なら -1） */
   shown: number;
+  /** 直前に負けた相手と、続けて負けた数 */
+  lost?: { name: string; run: number };
+  /** 新しい星 1 つのコイン */
+  coins: number;
   /** 昇格戦に勝つともらえる品（店の鍵） */
   prize: string[];
   /** 次の試合の相手（選んだ相手、なければ既定） */
@@ -43,13 +47,14 @@ export function starView(p: Progress, pick: string | null, fresh?: StarView['fre
   const pickName = nextOpponent(p, LEAGUES, pick) ?? promoOf(lg);
   const groups = starGroups(lg).map((g) => ({ ...g, open: have >= g.at }));
   const mine = groups.findIndex((g) => g.opps.includes(pickName));
-  const left = groups.map((g) => g.open && g.opps.some((n) => (p.stars?.[n] ?? 0) !== STAR_FULL)).lastIndexOf(true);
   const inGoal = new Set(lg.stars.goals?.map((g) => g.item));
   return {
     league: lg,
     have,
     groups,
-    shown: Math.max(0, mine >= 0 ? mine : left),
+    shown: mine,
+    ...(p.lostTo ? { lost: { name: p.lostTo, run: p.lostRun ?? 1 } } : {}),
+    coins: SHOP.prize.star?.[p.league] ?? 0,
     prize: Object.entries(SHOP.items)
       .filter(([k, it]) => it.reward === p.league && !inGoal.has(k))
       .map(([k]) => k),

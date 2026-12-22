@@ -1,17 +1,10 @@
 /*
  * 星のリーグの表（ADR-217、star-board.ts）。ラジコン以降の対戦の画面で、トーナメント表の代わりに出す。
- * 相手の札は紙の札（tokens.css の紙の面）。左に相手の札の格子、右に昇格戦の大きな札。
+ * 相手の札は紙の札（tokens.css の紙の面）。上から、星の道（右端が昇格戦）・組の札・相手の札。
  * 星は金（--star）。取った星は面のある立体、まだの星はくぼんだ型。横の文が取り方。
  */
 .starboard {
   gap: var(--sp-2);
-}
-.stwrap {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: var(--sp-4);
 }
 .stgrid {
   min-height: 0;
@@ -20,13 +13,6 @@
   grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   gap: var(--sp-3);
-}
-
-.stlist {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
 }
 
 /* 星の道: 集めた数・棒・節目の品。次の節目だけ金の縁で目立たせる */
@@ -139,15 +125,15 @@
 }
 
 /* 相手の札: 絵・名前・星 3 つ。選んでいる札は青緑の縁 */
-.stc,
-.stpromo {
+.stc {
   position: relative;
   min-height: 0;
   display: grid;
   justify-items: center;
-  align-content: center;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--sp-1);
-  padding: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+  overflow: hidden;
   border: 3px solid transparent;
   border-radius: var(--r-lg);
   background: var(--surface);
@@ -159,26 +145,23 @@
     transform var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast);
 }
-.stc:hover:not(:disabled),
-.stpromo:hover:not(:disabled) {
+.stc:hover {
   transform: translateY(-2px);
 }
-.stc.on,
-.stpromo.on {
+.stc.on {
   border-color: var(--a-fg);
 }
 .stc.full {
   border-color: var(--star);
   background: var(--glow-soft);
 }
-.stc b,
-.stpromo b {
+.stc b {
   font-size: var(--fs-lg);
   line-height: 1.2;
 }
 .stpic {
   width: 100%;
-  height: 190px;
+  height: 100%;
   min-height: 0;
   display: flex;
   justify-content: center;
@@ -232,13 +215,12 @@
   display: grid;
   gap: var(--sp-1);
   width: 100%;
-  max-width: 270px;
   padding-top: var(--sp-2);
   border-top: 2px solid var(--fill-2);
 }
 .stline {
   display: grid;
-  grid-template-columns: 32px 20px minmax(0, 1fr);
+  grid-template-columns: 32px 20px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--sp-2);
   min-height: 34px;
@@ -285,34 +267,7 @@
   }
 }
 
-/* 昇格戦の札: 大きな絵、星の数と棒。鍵のうちは薄く押せない */
-.stpromo {
-  gap: var(--sp-2);
-}
-.stpromo .stpic {
-  height: 180px;
-}
-.stptag {
-  padding: 2px var(--sp-3);
-  border-radius: var(--r-pill);
-  background: var(--ink);
-  color: var(--paper);
-  font-size: var(--fs-xs);
-  font-weight: 900;
-}
-.stpromo.open .stptag {
-  background: var(--star);
-  color: var(--ink);
-}
-.stpromo:disabled {
-  cursor: default;
-}
-.stpromo:disabled .stpic {
-  opacity: 0.45;
-  filter: grayscale(0.7);
-}
 .stmeter {
-  width: 100%;
   height: 10px;
   border-radius: var(--r-pill);
   background: var(--fill-3);
@@ -323,14 +278,6 @@
   height: 100%;
   border-radius: var(--r-pill);
   background: var(--star);
-}
-.stwhy {
-  color: var(--muted);
-  font-size: var(--fs-xs);
-  font-weight: 800;
-}
-.stpromo.open .stwhy {
-  color: var(--glow-fg);
 }
 
 /* 星の数の札（★ 7 / 12）: 見出し・ガレージの帯・対戦の札で同じ形 */
@@ -353,6 +300,131 @@
 }
 .stcount.open b {
   color: var(--glow-fg);
+}
+
+/* 札の中: 絵の下に、名前・主武器と得意な距離・星の条件 */
+.stinfo {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 330px;
+}
+.stgear {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.stgear svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.stprize svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.stprize.big svg {
+  width: 44px;
+  height: 44px;
+}
+.stgear small {
+  margin-left: auto;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  font-size: var(--fs-xs);
+}
+.stcoin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.stcoin .coin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--star-edge);
+  border-radius: 50%;
+  background: var(--star);
+}
+.stlost {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  padding: 2px var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--b-fg);
+  color: var(--paper);
+  font-size: var(--fs-xs);
+  font-weight: 900;
+}
+.stprize.big {
+  gap: var(--sp-3);
+}
+/* 昇格戦は 1 枚だけ。絵を左、名前と品を右に */
+.stgrid.solo .stc {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+}
+.stgrid.solo .stname b {
+  font-size: var(--fs-3xl);
+}
+.stgrid.solo .stinfo {
+  gap: var(--sp-4);
+}
+/* 見出し: リーグ名・8 つのうちの何番目・ステージ */
+.sthead {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.sthead b {
+  font-size: var(--fs-3xl);
+}
+.sthead small {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.stlgs {
+  display: inline-flex;
+  gap: 5px;
+}
+.stlgs i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--fill-4);
+}
+.stlgs .done {
+  background: var(--a-fg);
+}
+.stlgs .now {
+  width: 26px;
+  border-radius: var(--r-pill);
+  background: var(--star);
+}
+/* 昇格戦の節目は相手の絵を大きく */
+.ststep.boss .stgoal {
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+}
+.ststep.boss .stgoal img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scaleX(-1);
+}
+.ststep.fresh .stgoal {
+  animation: stpop 0.6s var(--ease-spring) both;
+  animation-delay: 1.1s;
 }
 
 /* 見本（design.html） */

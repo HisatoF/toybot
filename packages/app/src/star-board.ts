@@ -7,13 +7,13 @@
  * 星の計算は economy（stars.ts）、見せる様子は star-view.ts。ここは描くだけ。
  */
 import type { Build, StarTask } from '@toybot/types';
-import { GAME_DATA, NPCS } from '@toybot/data';
-import { STAR_FIRST, STAR_FULL } from '@toybot/economy';
+import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
+import { STAR_FIRST, STAR_FULL, countStars } from '@toybot/economy';
 import { promoOpen, roadOf, type RoadStep, type StarView } from './star-view';
 import { portrait } from './menu-panels';
-import { itemName, npcName, t, type UiKey } from './i18n';
+import { itemName, leagueName, npcName, partName, stageName, t, type UiKey } from './i18n';
 import { h } from './dom';
-import { navIcon } from './nav';
+import { rangeOf } from './range-word';
 import { chassisKind, partIcon, partKind } from './part-icons';
 import { sizeTag } from './size-tag';
 
@@ -68,7 +68,7 @@ export function starIcon(got: boolean, fresh = false, i = 0): HTMLElement {
 }
 
 /** 相手 1 人の星 3 つと、その条件（fresh = いま付いた印）。1 行に 1 つ、星・取り方の絵・短い文（ADR-295） */
-export function starRows(bits: number, tasks: readonly [StarTask, StarTask], fresh = 0): HTMLElement {
+export function starRows(bits: number, tasks: readonly [StarTask, StarTask], fresh = 0, coins = 0): HTMLElement {
   const box = h('span', 'stars');
   let n = 0;
   (['first', ...tasks] as const).forEach((k, i) => {
@@ -78,6 +78,11 @@ export function starRows(bits: number, tasks: readonly [StarTask, StarTask], fre
     const icon = h('i', 'sticon');
     icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TASK_ICON[k]}</svg>`;
     line.append(starIcon(got, !!(fresh & bit), fresh & bit ? n++ : 0), icon, h('span', '', t(TASK_TEXT[k])));
+    if (!got && coins) {
+      const c = h('span', 'stcoin');
+      c.append(h('i', 'coin'), String(coins));
+      line.append(c);
+    }
     box.append(line);
   });
   return box;
@@ -117,12 +122,13 @@ function goods(s: RoadStep, items: readonly string[]): { icon: string; label: st
   };
 }
 
-/** 星の道: 集めた数と、節目ごとにもらえる品。次の節目だけ目立たせる */
-function starRoad(v: StarView): HTMLElement {
+/** 星の道: 集めた数と、節目ごとにもらえる品。右端は昇格戦の相手と、勝つともらえる品 */
+function starRoad(v: StarView, anim: boolean): HTMLElement {
   const road = h('div', 'stroad');
   road.setAttribute('role', 'list');
   road.setAttribute('aria-label', t('stGoalAll'));
   road.append(starIcon(true), h('b', 'sthave', String(v.have)));
+  const before = v.have - (anim && v.fresh ? countStars(v.fresh.bits) : 0);
   let from = 0;
   let next = true;
   for (const s of roadOf(v)) {
@@ -131,14 +137,26 @@ function starRoad(v: StarView): HTMLElement {
     const fill = h('i');
     fill.style.width = `${Math.max(0, Math.min(1, (v.have - from) / (s.at - from))) * 100}%`;
     bar.append(fill);
-    const step = h('span', 'ststep' + (got ? ' got' : next ? ' next' : ''));
+    const step = h('span', 'ststep' + (got ? ' got' : next ? ' next' : '') + (got && before < s.at ? ' fresh' : ''));
     step.setAttribute('role', 'listitem');
-    const g = s.promo ? null : goods(s, s.item ? [s.item] : []);
-    const pic = h('i', 'stgoal');
-    pic.innerHTML = g ? g.icon : navIcon('versus', 24);
     const text = h('span', 'stgtext');
-    text.append(h('small', '', `★ ${s.at}`), h('b', '', g ? g.label : t('stPromo')));
-    step.append(pic, text);
+    if (s.promo) {
+      step.classList.add('boss');
+      const prize = h('span', 'stprize');
+      if (v.prize.length) {
+        const g = goods(s, v.prize);
+        prize.innerHTML = g.icon;
+        prize.append(h('span', '', g.label));
+      }
+      text.append(h('small', '', `★ ${s.at} ${t('stPromo')}`), prize);
+      step.append(portrait(npcOf(v.promo), 1, 'stgoal', 160), text);
+    } else {
+      const g = goods(s, s.item ? [s.item] : []);
+      const pic = h('i', 'stgoal');
+      pic.innerHTML = g.icon;
+      text.append(h('small', '', `★ ${s.at}`), h('b', '', g.label));
+      step.append(pic, text);
+    }
     road.append(bar, step);
     if (!got) next = false;
     from = s.at;
@@ -164,7 +182,48 @@ function groupTabs(v: StarView, onPick: (name: string) => void): HTMLElement {
     b.onclick = () => onPick(g.opps.find((n) => !bits(n)) ?? g.opps.find((n) => bits(n) !== STAR_FULL) ?? g.opps[0]);
     tabs.append(b);
   });
+  const open = promoOpen(v);
+  const p = h('button', 'sttab promo' + (v.shown < 0 ? ' on' : ''));
+  p.type = 'button';
+  p.disabled = !open;
+  p.setAttribute('aria-pressed', String(v.shown < 0));
+  p.append(h('b', '', t('stPromo')), h('small', '', open ? t('stPromoOpen') : `★ ${v.need}`));
+  p.onclick = () => onPick(v.promo);
+  tabs.append(p);
   return tabs;
+}
+
+/** 相手の札: 絵・名前・主武器と得意な距離・星 3 つの条件。昇格戦の相手は星の代わりに、勝つともらえる品 */
+function rivalCard(v: StarView, name: string, onPick: (name: string) => void, fresh: number): HTMLElement {
+  const o = v.opps.find((x) => x.name === name);
+  const nb = npcOf(name);
+  const c = h('button', 'stc' + (name === v.pick ? ' on' : '') + (o?.bits === STAR_FULL ? ' full' : ''));
+  c.type = 'button';
+  const title = h('span', 'stname');
+  title.append(h('b', '', npcName(name)), ...(nb ? [sizeTag(nb.frame)] : []));
+  const info = h('span', 'stinfo');
+  info.append(title);
+  if (nb) {
+    const gear = h('span', 'stgear');
+    const main = GAME_DATA.parts.main[nb.main];
+    gear.innerHTML = partIcon(partKind('main', main), 22);
+    gear.append(h('span', '', partName(nb.main, main.name)), h('small', '', rangeOf(nb)));
+    info.append(gear);
+  }
+  if (o) info.append(starRows(o.bits, o.tasks, fresh, v.coins));
+  else if (v.prize.length) {
+    const pr = h('span', 'stprize big');
+    const g = goods({ at: v.need }, v.prize);
+    pr.innerHTML = g.icon;
+    pr.prepend(h('small', '', t('stWin')));
+    pr.append(h('b', '', g.label));
+    info.append(pr);
+  }
+  c.append(portrait(nb, 1, 'stpic', 240), info);
+  if (v.lost?.name === name)
+    c.append(h('span', 'stlost', v.lost.run > 1 ? t('stLostRun').replace('{0}', String(v.lost.run)) : t('stLost')));
+  c.onclick = () => onPick(name);
+  return c;
 }
 
 /**
@@ -172,48 +231,24 @@ function groupTabs(v: StarView, onPick: (name: string) => void): HTMLElement {
  */
 export function starBoard(v: StarView, onPick: (name: string) => void, anim = false): HTMLElement {
   const box = h('div', 'bracket starboard');
-  const grid = h('div', 'stgrid');
-  const group = v.groups[v.shown].opps;
-  grid.style.setProperty('--n', String(Math.max(3, group.length)));
-  for (const o of v.opps.filter((x) => group.includes(x.name))) {
-    const c = h(
-      'button',
-      'stc' + (o.name === v.pick ? ' on' : '') + (o.bits === 7 ? ' full' : ''),
-    ) as HTMLButtonElement;
-    const fresh = anim && v.fresh?.name === o.name ? v.fresh.bits : 0;
-    const nb = npcOf(o.name);
-    const name = h('span', 'stname');
-    name.append(h('b', '', npcName(o.name)), ...(nb ? [sizeTag(nb.frame)] : []));
-    c.append(portrait(nb, 1, 'stpic', 240), name, starRows(o.bits, o.tasks, fresh));
-    c.onclick = () => onPick(o.name);
-    grid.append(c);
-  }
-  // 昇格戦の札: 星がたまるまで鍵。勝つともらえる品を添える
-  const open = promoOpen(v);
-  const p = h('button', 'stpromo' + (open ? ' open' : '') + (v.pick === v.promo ? ' on' : '')) as HTMLButtonElement;
-  p.disabled = !open;
-  const left = v.need - v.have;
-  p.append(
-    h('span', 'stptag', t('stPromo')),
-    portrait(npcOf(v.promo), 1, 'stpic', 240),
-    h('b', '', npcName(v.promo)),
-    ...(npcOf(v.promo) ? [sizeTag(npcOf(v.promo)!.frame)] : []),
-    h('small', 'stwhy', open ? t('stPromoOpen') : `${t('stPromoLocked')}${left}${t('stPromoLocked2')}`),
+  const names = v.shown < 0 ? [v.promo] : v.groups[v.shown].opps;
+  const grid = h('div', 'stgrid' + (v.shown < 0 ? ' solo' : ''));
+  grid.style.setProperty('--n', String(v.shown < 0 ? 1 : Math.max(3, names.length)));
+  for (const n of names) grid.append(rivalCard(v, n, onPick, anim && v.fresh?.name === n ? v.fresh.bits : 0));
+  box.append(starRoad(v, anim), groupTabs(v, onPick), grid);
+  return box;
+}
+
+/** 星のリーグの見出し: リーグの名前・全体の何番目か・ステージ。選べない 8 リーグの札は並べない */
+export function starHead(v: StarView): HTMLElement {
+  const at = LEAGUES.indexOf(v.league);
+  const box = h('div', 'sthead');
+  const dots = h('span', 'stlgs');
+  LEAGUES.forEach((_, i) => dots.append(h('i', i < at ? 'done' : i === at ? 'now' : '')));
+  box.append(
+    h('b', '', leagueName(v.league.key, v.league.name)),
+    dots,
+    h('small', '', stageName(v.league.stage, GAME_DATA.stages[v.league.stage]?.name ?? v.league.stage)),
   );
-  if (v.prize.length) {
-    const g = goods({ at: v.need }, v.prize);
-    const pr = h('span', 'stprize');
-    pr.innerHTML = g.icon;
-    pr.prepend(h('small', '', t('stWin')));
-    pr.append(h('b', '', g.label));
-    p.append(pr);
-  }
-  if (open) p.onclick = () => onPick(v.promo);
-  const list = h('div', 'stlist');
-  if (v.groups.length > 1) list.append(groupTabs(v, onPick));
-  list.append(grid);
-  const wrap = h('div', 'stwrap');
-  wrap.append(list, p);
-  box.append(starRoad(v), wrap);
   return box;
 }

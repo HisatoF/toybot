@@ -10,6 +10,8 @@ export const STARS = {
   stPromoLocked2: { ja: '個で挑める', en: '' },
   stPromoOpen: { ja: '挑める！', en: 'Ready!' },
   stGroup: { ja: '{0}組', en: 'Group {0}' },
+  stLost: { ja: '前回負け', en: 'Lost last time' },
+  stLostRun: { ja: '{0}連敗中', en: '{0} losses in a row' },
   stWin: { ja: '勝つと', en: 'Win' },
   stLock: { ja: '固定シール', en: 'Lock seal' },
   stShard: { ja: 'かけら', en: 'Shards' },
