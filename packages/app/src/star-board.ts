@@ -3,19 +3,21 @@
  * - 上に星の道: 節目ごとにもらえる品と、そこまでの棒（ADR-295）
  * - 相手は組に分け、1 画面には 1 組だけ出す。札を押すとその相手を次の試合に選ぶ（開いた組の中では好きな順に戦える）
  * - 札には絵・名前と、星 3 つの条件を 1 行ずつ書く（組に分けて札が大きいので、選ぶ前に読み比べられる）
- * - 右端に昇格戦の札。星が need 個たまるまで鍵がかかり、勝つともらえる品を見せる
+ * - 昇格戦は組の札の右端。星が need 個たまると開き、1 人だけの大きな札（star-promo.ts）に替わる
  * 星の計算は economy（stars.ts）、見せる様子は star-view.ts。ここは描くだけ。
  */
-import type { Build, StarTask } from '@toybot/types';
-import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
+import type { StarTask } from '@toybot/types';
+import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { STAR_FIRST, STAR_FULL, countStars } from '@toybot/economy';
 import { promoOpen, roadOf, type RoadStep, type StarView } from './star-view';
 import { portrait } from './menu-panels';
-import { itemName, leagueName, npcName, partName, stageName, t, type UiKey } from './i18n';
+import { leagueName, npcName, partName, stageName, t, type UiKey } from './i18n';
 import { h } from './dom';
 import { rangeOf } from './range-word';
-import { chassisKind, partIcon, partKind } from './part-icons';
+import { partIcon, partKind } from './part-icons';
 import { sizeTag } from './size-tag';
+import { goods, lostTag, npcOf } from './star-goods';
+import { promoCard } from './star-promo';
 
 /** 課題ごとの一言（i18n-stars.ts） */
 export const TASK_TEXT: Record<'first' | StarTask, UiKey> = {
@@ -26,24 +28,6 @@ export const TASK_TEXT: Record<'first' | StarTask, UiKey> = {
   ko: 'stKo',
   loot: 'stLoot',
   newMain: 'stNewMain',
-};
-
-/** 条件の文の前に置く取り方の絵（24 の枠、線の絵） */
-const TASK_ICON: Record<'first' | StarTask, string> = {
-  // 旗: 初めて勝つ
-  first: '<path d="M8 19V5"/><path d="M8 5h8l-2 3 2 3H8"/>',
-  // ハート: 体力を残す
-  hp50: '<path d="M12 18s-6-3.6-6-8a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4.4-6 8-6 8z"/>',
-  // 目: 読み勝ち
-  read: '<path d="M4 12s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="12" cy="12" r="2"/>',
-  // 時計: 早く勝つ
-  quick: '<circle cx="12" cy="13" r="6"/><path d="M12 10v3l2 1M10 4h4"/>',
-  // ひび: ノックアウト
-  ko: '<path d="M12 4l-2 5 4 2-3 5"/><path d="M6 8l3 2M18 8l-3 2M7 17l3-2M17 17l-3-2"/>',
-  // 宝石: 拾い物
-  loot: '<path d="M7 6h10l3 4-8 9-8-9z"/><path d="M4 10h16M10 6l2 13 2-13"/>',
-  // 入れ替え: 前と違う主武器
-  newMain: '<path d="M6 9h11l-3-3M18 15H7l3 3"/>',
 };
 
 /** 星の頂点（外・内を交互に 10 個、中心 12,12.6） */
@@ -67,7 +51,7 @@ export function starIcon(got: boolean, fresh = false, i = 0): HTMLElement {
   return s;
 }
 
-/** 相手 1 人の星 3 つと、その条件（fresh = いま付いた印）。1 行に 1 つ、星・取り方の絵・短い文（ADR-295） */
+/** 相手 1 人の星 3 つと、その条件（fresh = いま付いた印）。1 行に 1 つ、星と短い文（ADR-295） */
 export function starRows(bits: number, tasks: readonly [StarTask, StarTask], fresh = 0, coins = 0): HTMLElement {
   const box = h('span', 'stars');
   let n = 0;
@@ -75,9 +59,7 @@ export function starRows(bits: number, tasks: readonly [StarTask, StarTask], fre
     const bit = i === 0 ? STAR_FIRST : 2 << (i - 1);
     const got = !!(bits & bit);
     const line = h('span', 'stline' + (got ? ' got' : ''));
-    const icon = h('i', 'sticon');
-    icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TASK_ICON[k]}</svg>`;
-    line.append(starIcon(got, !!(fresh & bit), fresh & bit ? n++ : 0), icon, h('span', '', t(TASK_TEXT[k])));
+    line.append(starIcon(got, !!(fresh & bit), fresh & bit ? n++ : 0), h('span', '', t(TASK_TEXT[k])));
     if (!got && coins) {
       const c = h('span', 'stcoin');
       c.append(h('i', 'coin'), String(coins));
@@ -94,32 +76,6 @@ export function starCount(v: StarView): HTMLElement {
   c.append(starIcon(true), h('b', '', String(v.have)), h('small', '', `/ ${v.need}`));
   c.title = `${t('stHave')} ${v.have} / ${v.need}（${t('stPromo')}）`;
   return c;
-}
-
-const npcOf = (name: string): Build | undefined => NPCS.find((x) => x.name === name);
-
-/** かけら（宝石）と固定シール（錠）の絵 */
-const GOODS = {
-  shards: '<path d="M12 3l6 7-6 11-6-11z"/><path d="M6 10h12M12 3l-2 7 2 11 2-11z"/>',
-  locks: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-};
-
-/** 節目の品の絵と名前。items は店の鍵 */
-function goods(s: RoadStep, items: readonly string[]): { icon: string; label: string } {
-  const [key] = items;
-  if (key) {
-    const [slot, k] = key.split('.') as ['main' | 'sub' | 'device' | 'chassis', string];
-    const c = slot === 'chassis' ? GAME_DATA.chassis[k] : undefined;
-    const icon = c
-      ? partIcon(chassisKind(c, GAME_DATA.parts), 24)
-      : partIcon(partKind(slot, GAME_DATA.parts[slot as 'main'][k]), 24);
-    return { icon, label: items.map(itemName).join('・') };
-  }
-  const kind = s.shards ? 'shards' : 'locks';
-  return {
-    icon: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${GOODS[kind]}</svg>`,
-    label: `${t(kind === 'shards' ? 'stShard' : 'stLock')} ×${s[kind] ?? 0}`,
-  };
 }
 
 /** 星の道: 集めた数と、節目ごとにもらえる品。右端は昇格戦の相手と、勝つともらえる品 */
@@ -193,7 +149,7 @@ function groupTabs(v: StarView, onPick: (name: string) => void): HTMLElement {
   return tabs;
 }
 
-/** 相手の札: 絵・名前・主武器と得意な距離・星 3 つの条件。昇格戦の相手は星の代わりに、勝つともらえる品 */
+/** 相手の札: 絵・名前・主武器と得意な距離・星 3 つの条件 */
 function rivalCard(v: StarView, name: string, onPick: (name: string) => void, fresh: number): HTMLElement {
   const o = v.opps.find((x) => x.name === name);
   const nb = npcOf(name);
@@ -211,17 +167,8 @@ function rivalCard(v: StarView, name: string, onPick: (name: string) => void, fr
     info.append(gear);
   }
   if (o) info.append(starRows(o.bits, o.tasks, fresh, v.coins));
-  else if (v.prize.length) {
-    const pr = h('span', 'stprize big');
-    const g = goods({ at: v.need }, v.prize);
-    pr.innerHTML = g.icon;
-    pr.prepend(h('small', '', t('stWin')));
-    pr.append(h('b', '', g.label));
-    info.append(pr);
-  }
   c.append(portrait(nb, 1, 'stpic', 240), info);
-  if (v.lost?.name === name)
-    c.append(h('span', 'stlost', v.lost.run > 1 ? t('stLostRun').replace('{0}', String(v.lost.run)) : t('stLost')));
+  c.append(...lostTag(v, name));
   c.onclick = () => onPick(name);
   return c;
 }
@@ -231,11 +178,16 @@ function rivalCard(v: StarView, name: string, onPick: (name: string) => void, fr
  */
 export function starBoard(v: StarView, onPick: (name: string) => void, anim = false): HTMLElement {
   const box = h('div', 'bracket starboard');
-  const names = v.shown < 0 ? [v.promo] : v.groups[v.shown].opps;
-  const grid = h('div', 'stgrid' + (v.shown < 0 ? ' solo' : ''));
-  grid.style.setProperty('--n', String(v.shown < 0 ? 1 : Math.max(3, names.length)));
+  box.append(starRoad(v, anim), groupTabs(v, onPick));
+  if (v.shown < 0) {
+    box.append(promoCard(v));
+    return box;
+  }
+  const names = v.groups[v.shown].opps;
+  const grid = h('div', 'stgrid');
+  grid.style.setProperty('--n', String(Math.max(3, names.length)));
   for (const n of names) grid.append(rivalCard(v, n, onPick, anim && v.fresh?.name === n ? v.fresh.bits : 0));
-  box.append(starRoad(v, anim), groupTabs(v, onPick), grid);
+  box.append(grid);
   return box;
 }
 

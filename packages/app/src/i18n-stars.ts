@@ -13,6 +13,8 @@ export const STARS = {
   stLost: { ja: '前回負け', en: 'Lost last time' },
   stLostRun: { ja: '{0}連敗中', en: '{0} losses in a row' },
   stWin: { ja: '勝つと', en: 'Win' },
+  stNextLeague: { ja: '次のリーグへ進む', en: 'Move up to' },
+  stAllLeagues: { ja: '全リーグ制覇', en: 'All leagues cleared' },
   stLock: { ja: '固定シール', en: 'Lock seal' },
   stShard: { ja: 'かけら', en: 'Shards' },
   stGoalAll: { ja: '星の節目でもらえる品', en: 'Star goals' },

@@ -118,6 +118,7 @@
   background: var(--star);
 }
 .stprize {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
@@ -210,7 +211,7 @@
 .star.got svg {
   filter: drop-shadow(0 2px 0 var(--fill-5));
 }
-/* 相手の札の星 3 行: 星・取り方の絵・条件 */
+/* 相手の札の星 3 行: 星・条件・コイン */
 .stars {
   display: grid;
   gap: var(--sp-1);
@@ -220,7 +221,7 @@
 }
 .stline {
   display: grid;
-  grid-template-columns: 32px 20px minmax(0, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--sp-2);
   min-height: 34px;
@@ -236,13 +237,6 @@
 }
 .stline.got {
   color: var(--glow-fg);
-}
-.sticon {
-  display: grid;
-  color: var(--muted);
-}
-.stline.got .sticon {
-  color: inherit;
 }
 .stname {
   display: inline-flex;
@@ -326,10 +320,6 @@
   width: 24px;
   height: 24px;
 }
-.stprize.big svg {
-  width: 44px;
-  height: 44px;
-}
 .stgear small {
   margin-left: auto;
   padding: 2px var(--sp-2);
@@ -361,21 +351,6 @@
   color: var(--paper);
   font-size: var(--fs-xs);
   font-weight: 900;
-}
-.stprize.big {
-  gap: var(--sp-3);
-}
-/* 昇格戦は 1 枚だけ。絵を左、名前と品を右に */
-.stgrid.solo .stc {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: minmax(0, 1fr);
-  align-items: center;
-}
-.stgrid.solo .stname b {
-  font-size: var(--fs-3xl);
-}
-.stgrid.solo .stinfo {
-  gap: var(--sp-4);
 }
 /* 見出し: リーグ名・8 つのうちの何番目・ステージ */
 .sthead {
