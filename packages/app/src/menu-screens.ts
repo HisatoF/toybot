@@ -18,7 +18,7 @@ import { leagueStage, scoutCard } from './scout';
 import type { Kind } from './solo-match';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
-import { starBoard, starCount, taskLines } from './star-board';
+import { starBoard, starCount } from './star-board';
 import { completedTournament, renderTournamentEnd } from './tournament-end';
 import { modeShown } from './modes';
 import { leagueName, npcName, stageName, t } from './i18n';
@@ -431,8 +431,6 @@ export class MenuScreens {
     const bar = h('div', 'vsbar');
     const info = h('div', 'vsinfo');
     info.append(head, stage);
-    const tasks = n.stars && taskLines(n.stars);
-    if (tasks) info.append(tasks);
     const right = h('div', 'vsright');
     right.append(act);
     if (!ok) right.append(h('span', 'why', t('overW')));

@@ -2,7 +2,7 @@
  * 星のリーグの表（ADR-217）。ラジコン以降は、トーナメント表（bracket.ts）の代わりにこれを出す。
  * - 上に星の道: 節目ごとにもらえる品と、そこまでの棒（ADR-295）
  * - 相手は組に分け、1 画面には 1 組だけ出す。札を押すとその相手を次の試合に選ぶ（開いた組の中では好きな順に戦える）
- * - 札には絵・名前と星。まだ勝っていない相手は星 1 つ、勝つと課題の星が 2 つ増える。文字は選んだ相手の分だけ下の帯に出す（ADR-102）
+ * - 札には絵・名前と、星 3 つの条件を 1 行ずつ書く（組に分けて札が大きいので、選ぶ前に読み比べられる）
  * - 右端に昇格戦の札。星が need 個たまるまで鍵がかかり、勝つともらえる品を見せる
  * 星の計算は economy（stars.ts）、見せる様子は star-view.ts。ここは描くだけ。
  */
@@ -28,7 +28,7 @@ export const TASK_TEXT: Record<'first' | StarTask, UiKey> = {
   newMain: 'stNewMain',
 };
 
-/** 星の中に描く取り方の絵（24 の枠、線の絵） */
+/** 条件の文の前に置く取り方の絵（24 の枠、線の絵） */
 const TASK_ICON: Record<'first' | StarTask, string> = {
   // 旗: 初めて勝つ
   first: '<path d="M8 19V5"/><path d="M8 5h8l-2 3 2 3H8"/>',
@@ -46,57 +46,49 @@ const TASK_ICON: Record<'first' | StarTask, string> = {
   newMain: '<path d="M6 9h11l-3-3M18 15H7l3 3"/>',
 };
 
-const STAR_PATH = 'M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5-4.8-4.5 6.5-.8z';
+/** 星の頂点（外・内を交互に 10 個、中心 12,12.6） */
+const STAR_PTS = Array.from({ length: 10 }, (_, i) => {
+  const r = i % 2 ? 4.9 : 10;
+  const a = (i * Math.PI) / 5 - Math.PI / 2;
+  return `${(12 + r * Math.cos(a)).toFixed(2)} ${(12.6 + r * Math.sin(a)).toFixed(2)}`;
+});
+const STAR_PATH = `M${STAR_PTS.join('L')}z`;
+/** 折り紙のような面: 頂点の片側だけを暗くして、マシンの面取りに合わせた立体に見せる */
+const STAR_SHADE = [0, 2, 4, 6, 8].map((i) => `M12 12.6L${STAR_PTS[i]}L${STAR_PTS[i + 1]}z`).join('');
 
-/** 星 1 つ（取った星は金、まだの星は線だけ。中に取り方の絵） */
-export function starIcon(kind: 'first' | StarTask | null, got: boolean, fresh = false, i = 0): HTMLElement {
+/** 星 1 つ（取った星は面のある金、まだの星はくぼんだ型） */
+export function starIcon(got: boolean, fresh = false, i = 0): HTMLElement {
   const s = h('span', 'star' + (got ? ' got' : '') + (fresh ? ' fresh' : ''));
   if (fresh) s.style.setProperty('--i', String(i));
-  if (kind) s.title = t(TASK_TEXT[kind]);
   s.innerHTML =
-    `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="sb" d="${STAR_PATH}"/></svg>` +
-    (kind
-      ? `<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TASK_ICON[kind]}</svg>`
-      : '');
+    `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="sb" d="${STAR_PATH}"/>` +
+    (got ? `<path class="sd" d="${STAR_SHADE}"/>` : '') +
+    '</svg>';
   return s;
 }
 
-/** 相手 1 人の星（fresh = いま付いた印）。まだ勝っていない相手は「初めて勝つ」の 1 つだけ見せる（ADR-295） */
-export function starRow(bits: number, tasks: readonly [StarTask, StarTask], fresh = 0): HTMLElement {
-  const row = h('span', 'stars');
+/** 相手 1 人の星 3 つと、その条件（fresh = いま付いた印）。1 行に 1 つ、星・取り方の絵・短い文（ADR-295） */
+export function starRows(bits: number, tasks: readonly [StarTask, StarTask], fresh = 0): HTMLElement {
+  const box = h('span', 'stars');
   let n = 0;
-  kindsOf(bits, tasks).forEach((k, i) => {
+  (['first', ...tasks] as const).forEach((k, i) => {
     const bit = i === 0 ? STAR_FIRST : 2 << (i - 1);
-    row.append(starIcon(k, !!(bits & bit), !!(fresh & bit), fresh & bit ? n++ : 0));
+    const got = !!(bits & bit);
+    const line = h('span', 'stline' + (got ? ' got' : ''));
+    const icon = h('i', 'sticon');
+    icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TASK_ICON[k]}</svg>`;
+    line.append(starIcon(got, !!(fresh & bit), fresh & bit ? n++ : 0), icon, h('span', '', t(TASK_TEXT[k])));
+    box.append(line);
   });
-  return row;
+  return box;
 }
-
-/** 今見せる星の取り方 */
-const kindsOf = (bits: number, tasks: readonly [StarTask, StarTask]): readonly ('first' | StarTask)[] =>
-  bits & STAR_FIRST ? ['first', ...tasks] : ['first'];
 
 /** 星の数の札（★ 7 / 12）。昇格戦に挑めるなら金 */
 export function starCount(v: StarView): HTMLElement {
   const c = h('span', 'stcount' + (promoOpen(v) ? ' open' : ''));
-  c.append(starIcon(null, true), h('b', '', String(v.have)), h('small', '', `/ ${v.need}`));
+  c.append(starIcon(true), h('b', '', String(v.have)), h('small', '', `/ ${v.need}`));
   c.title = `${t('stHave')} ${v.have} / ${v.need}（${t('stPromo')}）`;
   return c;
-}
-
-/** 次の試合の相手の課題を短い文で（下の帯に出す。選んだ相手だけ、ADR-102） */
-export function taskLines(v: StarView): HTMLElement | null {
-  const o = v.opps.find((x) => x.name === v.pick);
-  if (!o) return null;
-  const box = h('div', 'sttasks');
-  kindsOf(o.bits, o.tasks).forEach((k, i) => {
-    const got = !!(o.bits & (i === 0 ? STAR_FIRST : 2 << (i - 1)));
-    const line = h('span', 'stline' + (got ? ' got' : ''));
-    line.append(starIcon(k, got), h('span', '', t(TASK_TEXT[k])));
-    box.append(line);
-  });
-  if (!(o.bits & STAR_FIRST)) box.append(h('span', 'stline more', t('stMore')));
-  return box;
 }
 
 const npcOf = (name: string): Build | undefined => NPCS.find((x) => x.name === name);
@@ -130,7 +122,7 @@ function starRoad(v: StarView): HTMLElement {
   const road = h('div', 'stroad');
   road.setAttribute('role', 'list');
   road.setAttribute('aria-label', t('stGoalAll'));
-  road.append(starIcon(null, true), h('b', 'sthave', String(v.have)));
+  road.append(starIcon(true), h('b', 'sthave', String(v.have)));
   let from = 0;
   let next = true;
   for (const s of roadOf(v)) {
@@ -190,12 +182,9 @@ export function starBoard(v: StarView, onPick: (name: string) => void, anim = fa
     ) as HTMLButtonElement;
     const fresh = anim && v.fresh?.name === o.name ? v.fresh.bits : 0;
     const nb = npcOf(o.name);
-    c.append(
-      portrait(nb, 1, 'stpic', 160),
-      h('b', '', npcName(o.name)),
-      ...(nb ? [sizeTag(nb.frame)] : []),
-      starRow(o.bits, o.tasks, fresh),
-    );
+    const name = h('span', 'stname');
+    name.append(h('b', '', npcName(o.name)), ...(nb ? [sizeTag(nb.frame)] : []));
+    c.append(portrait(nb, 1, 'stpic', 240), name, starRows(o.bits, o.tasks, fresh));
     c.onclick = () => onPick(o.name);
     grid.append(c);
   }
