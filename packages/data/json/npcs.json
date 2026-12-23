@@ -94,6 +94,10 @@
     "chips": {
       "mv": [
         {
+          "if": "hp30",
+          "do": "approach"
+        },
+        {
           "if": "nolos",
           "do": "strafe"
         },
@@ -138,11 +142,15 @@
     "chips": {
       "mv": [
         {
+          "if": "ejustguard",
+          "do": "retreat"
+        },
+        {
           "if": "near",
           "do": "approach"
         },
         {
-          "if": "always",
+          "if": "wall",
           "do": "strafe"
         }
       ],
@@ -359,7 +367,7 @@
     "chips": {
       "mv": [
         {
-          "if": "hp30",
+          "if": "far",
           "do": "retreat"
         },
         {
@@ -389,15 +397,11 @@
     "chips": {
       "mv": [
         {
-          "if": "eguard",
-          "do": "keep"
-        },
-        {
           "if": "ejustatk",
           "do": "hide"
         },
         {
-          "if": "ewind",
+          "if": "eslow",
           "do": "approach"
         },
         {
@@ -575,6 +579,10 @@
         }
       ],
       "at": [
+        {
+          "if": "eair",
+          "do": "jump"
+        },
         {
           "if": "hp50",
           "do": "jump"
