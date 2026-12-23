@@ -292,8 +292,7 @@ export class Online {
   private async login(): Promise<void> {
     try {
       // Steam で動いているときは券でログイン（ADR-092）。Steam がない手元では仮ログイン
-      const host = (globalThis as { toybotHost?: { webTicket?: () => Promise<string | null> } }).toybotHost;
-      const ticket = (await host?.webTicket?.()) ?? null;
+      const ticket = await steamTicket();
       const r = ticket
         ? await this.api.call('POST', '/login/steam', { ticket })
         : await this.api.call('POST', '/login', { name: 'player' });
@@ -317,5 +316,17 @@ export class Online {
     } catch {
       // 保存できなくても遊べる
     }
+  }
+}
+
+/** Electron の preload が出す Steam の券（window.toybotHost.steam.webTicket）。Steam がないときや取れないときは null */
+export async function steamTicket(
+  host: unknown = (globalThis as { toybotHost?: unknown }).toybotHost,
+): Promise<string | null> {
+  const steam = (host as { steam?: { webTicket?: () => Promise<string | null> } } | undefined)?.steam;
+  try {
+    return (await steam?.webTicket?.()) ?? null;
+  } catch {
+    return null;
   }
 }
