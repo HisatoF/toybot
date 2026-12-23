@@ -74,6 +74,26 @@ export const promoOf = (lg: League) => lg.npcs[lg.npcs.length - 1];
 /** 星をもらえる相手（昇格戦の相手のほか） */
 export const starOpps = (lg: League) => lg.npcs.slice(0, -1);
 
+/** 相手がいる組の番号（組のないリーグ・昇格戦の相手は 0） */
+export function groupOf(lg: League, name: string): number {
+  const i = lg.npcs.indexOf(name);
+  let end = 0;
+  const k = (lg.stars?.groups ?? []).findIndex((g) => i < (end += g.n));
+  return Math.max(0, k);
+}
+
+/** 組ごとの相手（組のないリーグは全員で 1 組） */
+export function starGroups(lg: League): { at: number; opps: string[] }[] {
+  const opps = starOpps(lg);
+  if (!lg.stars?.groups) return [{ at: 0, opps }];
+  let from = 0;
+  return lg.stars.groups.map((g) => ({ at: g.at, opps: opps.slice(from, (from += g.n)) }));
+}
+
+/** 相手の組が開いているか。前に勝った相手は、組の分け方が変わっても戦える */
+export const oppOpen = (stars: Readonly<Record<string, number>> | undefined, lg: League, name: string): boolean =>
+  !!stars?.[name] || leagueStars(stars, lg) >= (lg.stars?.groups?.[groupOf(lg, name)]?.at ?? 0);
+
 /** そのリーグで集めた星の数 */
 export function leagueStars(stars: Readonly<Record<string, number>> | undefined, lg: League): number {
   return starOpps(lg).reduce((n, nm) => n + countStars(stars?.[nm] ?? 0), 0);

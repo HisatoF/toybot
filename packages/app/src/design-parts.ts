@@ -13,7 +13,7 @@ import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
 import { leagueStage, scoutCard } from './scout';
 import { bracket } from './bracket';
-import { starBoard, starCount, taskLines } from './star-board';
+import { starBoard, starCount, starHead } from './star-board';
 import { starView } from './star-view';
 import { renderTournamentEnd } from './tournament-end';
 import { TipsPanel } from './tips-panel';
@@ -201,7 +201,7 @@ function demoNav(): void {
   const open = { ...stars, [names[4]]: 7, [names[5]]: 3 };
   const v2 = starView({ league: rc, beaten: 0, lostTo: null, stars: open }, null)!;
   $('dsStarsOpen').replaceChildren(starBoard(v2, () => {}));
-  $('dsStarBits').replaceChildren(starCount(v), starCount(v2), taskLines(v)!);
+  $('dsStarBits').replaceChildren(starHead(v), starCount(v), starCount(v2));
 }
 
 demo('dsList', 'dsSheetQuirk', 'loot:1');

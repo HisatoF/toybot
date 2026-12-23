@@ -18,7 +18,7 @@ import { leagueStage, scoutCard } from './scout';
 import type { Kind } from './solo-match';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
-import { starBoard, starCount, taskLines } from './star-board';
+import { starBoard, starCount, starHead } from './star-board';
 import { completedTournament, renderTournamentEnd } from './tournament-end';
 import { modeShown } from './modes';
 import { leagueName, npcName, stageName, t } from './i18n';
@@ -399,14 +399,14 @@ export class MenuScreens {
     const head = h('div', 'vshead');
     head.append(h('b', '', t(lg ? 'nextOpp' : 'freeFight')));
     // 星のリーグは倒した数の点の代わりに星の数（ADR-217）
-    if (n.stars) head.append(starCount(n.stars));
-    else if (lg) head.append(dots(n));
+    if (lg && !n.stars) head.append(dots(n));
     // リーグ戦のステージはリーグごとに決まっている
-    if (lg)
+    if (lg && !n.stars)
       head.append(
         h('span', 'vsstg', `${t('vsStage')} ${stageName(lg.stage, GAME_DATA.stages[lg.stage]?.name ?? lg.stage)}`),
       );
-    if (n.retry) head.append(h('span', 'retry', t('lostLast')));
+    // 星のリーグは相手の札に負けの印が付く
+    if (n.retry && !n.stars) head.append(h('span', 'retry', t('lostLast')));
 
     const act = h('div', 'vsact');
     const btn = (cls: string, label: string, go: () => void, small?: string) => {
@@ -431,8 +431,6 @@ export class MenuScreens {
     const bar = h('div', 'vsbar');
     const info = h('div', 'vsinfo');
     info.append(head, stage);
-    const tasks = n.stars && taskLines(n.stars);
-    if (tasks) info.append(tasks);
     const right = h('div', 'vsright');
     right.append(act);
     if (!ok) right.append(h('span', 'why', t('overW')));
@@ -451,7 +449,7 @@ export class MenuScreens {
       );
     }
     const top = h('div', 'vstop');
-    top.append(...leagueRow(n));
+    top.append(...(n.stars ? [starHead(n.stars)] : leagueRow(n)));
     // 今いるリーグを、帯の見える所へ寄せる（後半のリーグでは、右へ送った位置から始まる）
     const lg0 = top.querySelector<HTMLElement>('.lgrow');
     requestAnimationFrame(() =>

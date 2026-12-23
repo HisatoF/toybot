@@ -4,7 +4,7 @@
  */
 import type { Build, GameData, League, Shop, Winner } from '@toybot/types';
 import { afterMatch, nextOpponent, type Outcome, type Progress } from './league';
-import { leagueStars, maxStars, type WinFacts } from './stars';
+import { leagueStars, type WinFacts } from './stars';
 import { missingLook } from './looks';
 import { LOOT_MAX, rollDrop, wearing, type Loot } from './loot';
 import { grantRewards, itemsOf, prize, type Wallet } from './wallet';
@@ -22,9 +22,9 @@ export interface SoloResult {
   drop: Loot | null;
   /** リーグ戦のときの進み（フリー対戦では undefined） */
   outcome?: Outcome;
-  /** 勝ち抜きでもらった品物 */
+  /** 勝ち抜きと星の節目でもらった品物 */
   rewards: string[];
-  /** 星の節目でもらったかけらと固定シール（ADR-217・219） */
+  /** 星の節目でもらったかけらと固定シール（ADR-219・295） */
   bonus?: { shards: number; locks: number };
 }
 
@@ -41,15 +41,30 @@ function coinsOf(shop: Shop, p: Progress, win: Winner, kind: MatchKind, o: Outco
   return o.stars.length && star ? o.stars.length * star : prize(shop, p.league, win, 'free');
 }
 
-/** 星の節目の品: every 個ごとにかけら、リーグの星を全部そろえたら固定シール */
-function starBonus(shop: Shop, lg: League, before: Progress, after: Progress): { shards: number; locks: number } {
-  const b = shop.starBonus;
-  if (!b) return { shards: 0, locks: 0 };
+/**
+ * 星の節目の品（ADR-295）: 星の数が節目をまたいだら渡す。
+ * 品物は、節目を過ぎていて持っていなければ渡す（節目を足す前からの保存でも、次の星で受け取れる）
+ */
+function starGoals(w: Wallet, lg: League, before: Progress, after: Progress) {
   const n0 = leagueStars(before.stars, lg),
     n1 = leagueStars(after.stars, lg);
-  const shards = (Math.floor(n1 / b.every) - Math.floor(n0 / b.every)) * b.shards;
-  const locks = n1 >= maxStars(lg) && n0 < maxStars(lg) ? b.fullLocks : 0;
-  return { shards, locks };
+  let shards = 0,
+    locks = 0;
+  const items: string[] = [];
+  for (const g of lg.stars?.goals ?? []) {
+    if (g.at > n1) continue;
+    if (g.item && !w.owned.includes(g.item)) items.push(g.item);
+    if (g.at <= n0) continue;
+    shards += g.shards ?? 0;
+    locks += g.locks ?? 0;
+  }
+  const wallet: Wallet = {
+    ...w,
+    owned: [...w.owned, ...items],
+    ...(shards ? { shards: (w.shards ?? 0) + shards } : {}),
+    ...(locks ? { locks: (w.locks ?? 0) + locks } : {}),
+  };
+  return { wallet, items, bonus: shards || locks ? { shards, locks } : undefined };
 }
 
 /** 構成の足回り・防御・車体の組から、店の「車体」の名前を探す */
@@ -116,14 +131,10 @@ export function settleSolo(
   if (outcome) {
     const cleared = progress.league;
     if (outcome.stars?.length) {
-      bonus = starBonus(shop, leagues[cleared], progress, outcome.progress);
-      if (bonus.shards || bonus.locks)
-        wallet = {
-          ...wallet,
-          ...(bonus.shards ? { shards: (wallet.shards ?? 0) + bonus.shards } : {}),
-          ...(bonus.locks ? { locks: (wallet.locks ?? 0) + bonus.locks } : {}),
-        };
-      else bonus = undefined;
+      const g = starGoals(wallet, leagues[cleared], progress, outcome.progress);
+      wallet = g.wallet;
+      bonus = g.bonus;
+      rewards = g.items;
     }
     progress = outcome.progress;
     if (outcome.champion || outcome.promotedTo) {

@@ -36,6 +36,7 @@ export function leagueNote(
       : t('stNone');
     const b = x.bonus;
     const extra = [b?.shards ? `${t('stShards')}${b.shards}` : '', b?.locks ? `${t('stLocks')}${b.locks}` : ''];
+    if (rewards.length) extra.unshift(t('gotReward') + rewards.map(itemName).join('・'));
     const sum = `★ ${leagueStars(now.stars, lg)} / ${lg.stars?.need ?? 0}`;
     return [got, ...extra.filter(Boolean), sum].join(' · ');
   }

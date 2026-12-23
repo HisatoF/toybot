@@ -27,10 +27,13 @@ describe('チャンピオンリーグ・改の星を実戦で取れる', () => {
     const league = LEAGUES.findIndex((l) => l.key === 'champ2');
     const opponent = NPCS.find((n) => n.name === name)!;
     expect(stats(GAME_DATA, player).valid).toBe(true);
+    // 全部の組が開いている進み（ADR-295）
+    const [p, q, r3] = LEAGUES[league].npcs;
+    const progress = { ...START, league, stars: { [p]: 7, [q]: 7, [r3]: 7 } };
     const earned = new Set<string>();
     for (let seed = 1; seed <= 12 && !earned.has(task); seed++) {
       const r = sim(GAME_DATA, player, opponent, LEAGUES[league].stage, seed, false);
-      const outcome = afterMatch({ ...START, league }, LEAGUES, r.win, name, factsOf(r, player));
+      const outcome = afterMatch(progress, LEAGUES, r.win, name, factsOf(r, player));
       for (const star of outcome.stars ?? []) earned.add(star);
     }
     expect(earned).toContain(task);

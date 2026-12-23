@@ -8,6 +8,7 @@ import { stats } from '@toybot/engine';
 import type { Build } from '@toybot/types';
 import { actionName, leagueName, npcName, partName, t, type UiKey } from './i18n';
 import { keyLabel } from './stat-icons';
+import { rangeOf } from './range-word';
 import { portrait, type NextMatch } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
 import { h } from './dom';
@@ -58,14 +59,6 @@ export function garageScout(n: NextMatch, open: boolean, toggle: () => void): HT
   scout.setAttribute('aria-expanded', String(open));
   scout.onclick = toggle;
   return scout;
-}
-
-/** 得意な距離: 主武器の射程から（近接は密着） */
-function rangeOf(b: Build): string {
-  const m = GAME_DATA.parts.main[b.main];
-  if (m?.melee) return t('scoutMelee');
-  const r = m?.range ?? 0;
-  return t(r <= 230 ? 'scoutNear' : r <= 340 ? 'scoutMid' : 'scoutFar');
 }
 
 interface ScoutActions {

@@ -1,11 +1,15 @@
 /**
  * まだ手に入らない品の札: 錠前の絵と「入手先: 〔達成条件〕」（ADR-176）。
  * 店・ガレージの一覧・特殊チップの棚で同じ物を使う（言い方と見た目を 1 か所で決める）。
- * 条件は 3 つ: そのリーグに上がると店に並ぶ（locked）／そのリーグを勝ち抜くともらえる（reward）／予想ポイントで交換（ADR-222）。
+ * 条件は 4 つ: そのリーグに上がると店に並ぶ（locked）／そのリーグを勝ち抜くともらえる（reward）／星の節目でもらえる（ADR-295）／予想ポイントで交換（ADR-222）。
  */
 import { LEAGUES, SHOP } from '@toybot/data';
 import { leagueName, t } from './i18n';
 import type { ShopAccess } from './shop-access';
+
+/** 星の節目でもらえる品なら、その星の数（ADR-295） */
+const goalAt = (key: string): number | undefined =>
+  LEAGUES.flatMap((l) => l.stars?.goals ?? []).find((g) => g.item === key)?.at;
 
 /** 錠前の絵（文字の色に合わせる） */
 export const LOCK_SVG =
@@ -18,6 +22,8 @@ export function unlockText(shop: ShopAccess, key: string): string {
   if (pts != null) return t('getPoints').replace('{0}', String(pts));
   const lg = LEAGUES[shop.league(key)];
   const name = lg ? leagueName(lg.key, lg.name) : '';
+  const at = goalAt(key);
+  if (at != null) return t('getStars').replace('{0}', name).replace('{1}', String(at));
   return shop.state(key) === 'reward' ? t('getClear').replace('{0}', name) : t('getReach').replace('{0}', name);
 }
 

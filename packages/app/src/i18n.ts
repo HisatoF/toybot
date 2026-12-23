@@ -92,6 +92,7 @@ const UI = {
   coins: { ja: 'コイン', en: 'coins' },
   getFrom: { ja: '入手先: ', en: 'Get: ' },
   getReach: { ja: '{0}に上がる', en: 'reach {0}' },
+  getStars: { ja: '{0}で星を {1} 個集める', en: 'earn {1} stars in {0}' },
   getClear: { ja: '{0}を勝ち抜く', en: 'clear {0}' },
   gotReward: { ja: 'もらった: ', en: 'Got: ' },
   gotLoot: { ja: '拾った: ', en: 'Found: ' },

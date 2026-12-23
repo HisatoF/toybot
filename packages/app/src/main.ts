@@ -245,7 +245,7 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson): v
       saveWallet((wallet = out.state.wallet));
       if (out.state.progress !== before) saveProgress((progress = out.state.progress));
       if (k === 'league' && win === 0) menus.won(LEAGUES[before.league], out.outcome);
-      const coach = k === 'league' ? leagueCoach(rec, run, wallet, coachGo, lesson) : undefined;
+      const coach = k === 'league' ? leagueCoach(rec, run, wallet, coachGo, lesson, progress.lostRun) : undefined;
       return { note: out.note, promo: out.promo, coach };
     },
   });

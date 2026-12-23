@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COACH, DEFAULT_BUILD, GAME_DATA, PRESETS, presetChips } from '@toybot/data';
-import { applyFix, coachView, missingFor } from './coach';
+import { COACH, DEFAULT_BUILD, GAME_DATA, LEAGUES, PRESETS, presetChips } from '@toybot/data';
+import { COACH_RUN, applyFix, coachView, missingFor } from './coach';
 import { COACH_HINTS } from './i18n-coach';
 
 describe('リーグ前半の案内（ADR-178）', () => {
@@ -46,5 +46,21 @@ describe('リーグ前半の案内（ADR-178）', () => {
     expect(coachView('ネライ', true, DEFAULT_BUILD, [], go)).toBeUndefined();
     expect(coachView('ドスコイ', false, DEFAULT_BUILD, [], go)).toBeUndefined();
     expect(coachView('ハネカエシ', false, DEFAULT_BUILD, [], go)?.btn).toBeUndefined();
+  });
+
+  it('ラジコンは2連敗、チャンピオンは4連敗から一言だけ。1周目の相手には全員あり、改リーグにはない（ADR-296）', () => {
+    const go = { retry: () => {}, shop: () => {} };
+    const see = (npc: string, run: number) => coachView(npc, false, DEFAULT_BUILD, [], go, run);
+    for (const lg of LEAGUES)
+      for (const npc of lg.npcs) {
+        if (lg.lap === 2) {
+          expect(see(npc, 9), npc).toBeUndefined();
+          continue;
+        }
+        const need = COACH_RUN[lg.key] ?? 1;
+        expect(see(npc, need)?.text, npc).toBeTruthy();
+        expect(see(npc, need - 1), npc).toBeUndefined();
+      }
+    expect(see('オトリン', 2)?.btn).toBeUndefined();
   });
 });
