@@ -106,7 +106,11 @@ export function frameGroup(index: PlaybackIndex, i: number, radii: readonly numb
   const spread = Math.hypot(width, depth);
   // 近くで並んだときは側面が見える高さに下り、縦に重なるときは上から見分けやすくする。
   const close = team ? 0 : (1 - ease((spread - 90) / 190)) * (1 - ease(depth / 120));
-  const pitch = calm ? 1.07 : 0.88 + (team ? 0.08 : 0) + ease((spread - 90) / 420) * 0.15 - close * 0.12;
+  // 接近して前後に並ぶほど、手前の車体が奥の車体を隠すので真上に近づける。
+  const stacked = (1 - ease((spread - 90) / 190)) * ease(depth / 45);
+  const pitch = calm
+    ? 1.07 + stacked * 0.2
+    : 0.88 + (team ? 0.08 : 0) + ease((spread - 90) / 420) * 0.15 - close * 0.12 + stacked * (team ? 0.2 : 0.4);
   const d = Math.hypot(team ? 460 : 397 - close * 28, width * 0.98, depth * 1.26);
   return {
     x: (left + right) * 0.5,

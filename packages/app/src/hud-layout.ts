@@ -66,6 +66,8 @@ export interface Head {
   tagWidth: number;
   tagHeight: number;
   tag?: Area;
+  /** 札を足もとに置いている（行動名は車体のある上ではなく、札の横へ） */
+  low?: boolean;
 }
 
 const GAP = 5;
@@ -150,7 +152,7 @@ export function placeHeads(
   for (const k of at.map((_, k) => k).sort((a, b) => at[a].y - at[b].y)) {
     const p = at[k];
     const next = belowBand(p.x, p.y, p.hw * 2, p.h + GAP, bands);
-    under[k] ||= next > p.y;
+    under[k] ||= next > p.y || !!p.low;
     p.y = fitRow(p.x, next, p.hw, p.h, height, occupied);
     if (at.length > 2) p.x = besideBody(p, k, width, bodies, occupied);
     occupied.push({ l: p.x - p.hw, r: p.x + p.hw, t: p.y - p.h, b: p.y });
