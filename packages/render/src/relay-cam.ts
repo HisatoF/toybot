@@ -1,7 +1,7 @@
 /** 試合の導入・中継・決着。通常の方位は変えず、画面上の移動方向と手動操作を揃える。 */
 import type { PerspectiveCamera } from 'three';
 import type { MachineSnapshot } from '@toybot/record';
-import { CameraTrack, blend, ease, fitDistance, frameGroup } from './camera-track';
+import { CameraTrack, blend, ease, fitDistance, frameGroup, leanInside } from './camera-track';
 import { fallPose } from './fall';
 import { fxMotion } from './motion';
 import type { PlaybackIndex } from './playback-index';
@@ -59,7 +59,7 @@ export class RelayCam {
         pitch: 0.8,
         d: 322 + r * 2,
       };
-      const wide = frameGroup(index, i, radii, false);
+      const wide = leanInside(camera, index, radii, i, frameGroup(index, i, radii, false), false);
       wide.d = Math.max(500, wide.d, fitDistance(camera, index, radii, pos, wide, orbit, post, k) * 1.06);
       shot = blend(shot, close, ease(post / 0.14));
       shot = blend(shot, wide, ease((post - 0.34) / 0.68));

@@ -5,6 +5,7 @@
 import type { PerspectiveCamera } from 'three';
 import { fallPose } from './fall';
 import { impactOf } from './impact';
+import { ARENA } from './look';
 import type { PlaybackIndex, ViewEvent } from './playback-index';
 
 export interface Shot {
@@ -13,6 +14,8 @@ export interface Shot {
   d: number;
   pitch: number;
 }
+
+const MID = ARENA / 2;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export function blend(a: Shot, b: Shot, t: number): Shot {
@@ -113,6 +116,65 @@ export function frameGroup(index: PlaybackIndex, i: number, radii: readonly numb
   };
 }
 
+/** 場の中心からマットの縁までに、柵と最前列の観客が入る余白を足した長さ。 */
+const INNER = ARENA / 2 + 40;
+/** 見切れない距離に対する余裕。追従で普段空けておく分。 */
+const ROOMY = 1.145;
+/** 内側へずらすときに残す余裕。戦いが画面の端へ寄りすぎない所で止める。 */
+const CENTERED = 1.35;
+/** 壁や隅で寄る割合の上限。 */
+const TIGHT = 0.2;
+
+/** 視野の片端が場の外へ出る分だけ内側へ寄せる。両端とも出るときは場を中央に置く。 */
+function inward(c: number, before: number, after: number): number {
+  const low = before - INNER,
+    high = INNER - after;
+  return low > high ? (low + high) / 2 : Math.min(high, Math.max(low, c));
+}
+
+/**
+ * 壁や隅で戦うとき、場の外の机が画面を占めないよう注視点を場の内側へ戻し、その分だけ寄る（ADR-294）。
+ * 「動きを減らす」では寄らない。全機が余裕を持って収まる所で止める。広がって余裕がない向きは、今より引かずに済む範囲だけ動かす。
+ */
+export function leanInside(
+  camera: PerspectiveCamera,
+  index: PlaybackIndex,
+  radii: readonly number[],
+  i: number,
+  shot: Shot,
+  calm: boolean,
+): Shot {
+  const need = (s: Shot) => fitDistance(camera, index, radii, i, s);
+  const focal = camera.projectionMatrix.elements[5];
+  const half = Math.atan(1 / focal);
+  const d = Math.max(shot.d, need(shot) * ROOMY);
+  const h = Math.sin(shot.pitch) * d,
+    ground = Math.cos(shot.pitch) * d;
+  const side = (d * camera.aspect) / focal;
+  const x = MID + inward(shot.x - MID, side, side);
+  const z =
+    MID + inward(shot.z - MID, h / Math.tan(shot.pitch - half) - ground, ground - h / Math.tan(shot.pitch + half));
+  const near = d * (1 - (calm ? 0 : TIGHT) * ease(Math.hypot(x - shot.x, z - shot.z) / 220));
+  // 縦に戻す方が効くので先に決め、残った余裕で横に戻す。
+  const deep = furthest((t) => ({ ...shot, z: lerp(shot.z, z, t) }), Math.max(near / CENTERED, need(shot)), need);
+  const lean = furthest((t) => ({ ...deep, x: lerp(shot.x, x, t) }), Math.max(near / CENTERED, need(deep)), need);
+  return { ...lean, d: Math.max(near, need(lean) * ROOMY) };
+}
+
+/** 収まる範囲は一続きなので、二分して一番遠くまで動かす。 */
+function furthest(at: (t: number) => Shot, limit: number, need: (shot: Shot) => number): Shot {
+  const fits = (s: Shot) => need(s) <= limit + 1e-6;
+  if (fits(at(1))) return at(1);
+  let low = 0,
+    high = 1;
+  for (let n = 0; n < 8; n++) {
+    const mid = (low + high) / 2;
+    if (fits(at(mid))) low = mid;
+    else high = mid;
+  }
+  return at(low);
+}
+
 function weight(e: ViewEvent): number {
   if (e.finish) return 1;
   if (e.read || e.counter || e.launch) return 0.85;
@@ -141,7 +203,7 @@ export class CameraTrack {
     }
     const end = Math.ceil(pos);
     for (let i = this.shots.length; i <= end; i++) {
-      const target = frameGroup(index, i, radii, calm);
+      const target = leanInside(camera, index, radii, i, frameGroup(index, i, radii, calm), calm);
       const prev = this.follow ?? target;
       // 脱落した直後に中心が大きく変わっても、一息にそちらを向かない。
       const offset = Math.hypot(target.x - prev.x, target.z - prev.z);
@@ -157,7 +219,7 @@ export class CameraTrack {
         shot.z += (target.z - shot.z) * shift;
         fit = fitDistance(camera, index, radii, i, shot);
       }
-      const d = Math.max(target.d, fit * 1.145);
+      const d = Math.max(target.d, fit * ROOMY);
       shot.d = this.follow ? lerp(prev.d, d, d > prev.d ? 0.16 : 0.066) : d;
       this.follow = shot;
       const view = calm ? shot : this.highlight(index, i, shot);

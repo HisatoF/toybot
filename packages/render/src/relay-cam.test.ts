@@ -43,6 +43,55 @@ it.each([21 / 9, 4 / 3, 9 / 16])('縦横比 %f で四隅の全機とジャンプ
   });
 });
 
+/** 画面のうち、場（柵まで）の外が映る割合 */
+function outside(c: THREE.PerspectiveCamera): number {
+  const ray = new THREE.Raycaster(),
+    floor = new THREE.Plane(new THREE.Vector3(0, 1, 0)),
+    p = new THREE.Vector3();
+  let out = 0;
+  for (let x = -9; x <= 9; x += 2)
+    for (let y = -9; y <= 9; y += 2) {
+      ray.setFromCamera(new THREE.Vector2(x / 10, y / 10), c);
+      const at = ray.ray.intersectPlane(floor, p);
+      if (!at || Math.max(Math.abs(at.x), Math.abs(at.z)) > 318) out++;
+    }
+  return out / 100;
+}
+
+it.each([
+  ['左奥', [40, 40], [95, 60]],
+  ['右奥', [560, 40], [505, 60]],
+  ['左手前', [40, 560], [95, 540]],
+  ['右手前', [560, 560], [505, 540]],
+])('%s の戦いでは場の内側へ構図を戻し、机を画面の 4 割までに抑える', (_, a, b) => {
+  const index = replay([frame(machine(a[0], a[1]), machine(b[0], b[1]))]);
+  const c = lens(1280 / 660);
+  new RelayCam().aim(c, index, [17, 17], 0);
+  c.updateMatrixWorld();
+  expect(outside(c)).toBeLessThan(0.4);
+  for (const { x, y } of index.frames[0]) {
+    const p = new THREE.Vector3(x - 300, 17, y - 300).project(c);
+    expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(0.85);
+  }
+});
+
+it('壁の両端に離れて引いたときも、壁と直角の向きには場の中央へ戻す', () => {
+  const c = lens();
+  new RelayCam().aim(c, replay([frame(machine(560, 40), machine(560, 560))]), [17, 17], 0);
+  expect(c.position.x).toBeLessThan(130);
+});
+
+it('隅の接近戦は中央より寄り、動きを減らす設定では寄らない', () => {
+  const near = (x: number, y: number) => {
+    const c = lens();
+    new RelayCam().aim(c, replay([frame(machine(x, y), machine(x + 60, y))]), [17, 17], 0);
+    return c.position.y;
+  };
+  expect(near(40, 40)).toBeLessThan(near(270, 300) * 0.9);
+  fxMotion.calm = true;
+  expect(near(40, 40)).toBeCloseTo(near(270, 300));
+});
+
 it('チーム戦で倒れた機体を追い続けず、生存者に寄り直す', () => {
   const frames = Array.from({ length: 100 }, (_, i) =>
     frame(machine(245), machine(355), machine(25, 25, i < 5 ? 90 : 0), machine(575, 575, i < 5 ? 90 : 0)),
