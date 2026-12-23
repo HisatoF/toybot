@@ -3,6 +3,7 @@
  * （足したパーツを試合で見るための、開発用の書き方。例: ?a=カタメ~main.mortar~sub.firebomb）
  */
 import { GAME_DATA, NPCS } from '@toybot/data';
+import { PLAY_NPCS } from './demo';
 import type { Build, StageKey } from '@toybot/types';
 
 export function npc(spec: string | null): Build | undefined {
@@ -23,9 +24,9 @@ export const randomSeed = () => Math.floor(Math.random() * 1e9);
 
 /** URL 指定は初戦だけ使い、次は別の組み合わせで観戦する。 */
 export function watchSetup(q: URLSearchParams, first: boolean, league: number) {
-  const a = (first && npc(q.get('a'))) || pick(NPCS);
-  let b = (first && npc(q.get('b'))) || pick(NPCS);
-  while (b.name === a.name && !(first && q.get('b'))) b = pick(NPCS);
+  const a = (first && npc(q.get('a'))) || pick(PLAY_NPCS);
+  let b = (first && npc(q.get('b'))) || pick(PLAY_NPCS);
+  while (b.name === a.name && !(first && q.get('b'))) b = pick(PLAY_NPCS);
   const stage = (first && q.get('stage')) || randomStage();
   const seed = (first && Number(q.get('seed'))) || randomSeed();
   // ?a2= と ?b2= を付けると、NPC どうしのチーム戦（2 対 2）の観戦

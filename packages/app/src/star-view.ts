@@ -2,7 +2,8 @@
  * 星のリーグ（ADR-217）の今の様子（画面に依存しない。star-board.ts が描き、menu-panels の NextMatch が持つ）。
  */
 import type { League, StarGoal, StarTask } from '@toybot/types';
-import { LEAGUES, SHOP } from '@toybot/data';
+import { SHOP } from '@toybot/data';
+import { PLAY_LEAGUES } from './demo';
 import {
   STAR_FULL,
   leagueStars,
@@ -41,10 +42,10 @@ export interface StarView {
 
 /** 今のリーグが星のリーグなら、その様子 */
 export function starView(p: Progress, pick: string | null, fresh?: StarView['fresh']): StarView | undefined {
-  const lg = LEAGUES[p.league];
+  const lg = PLAY_LEAGUES[p.league];
   if (!lg?.stars) return undefined;
   const have = leagueStars(p.stars, lg);
-  const pickName = nextOpponent(p, LEAGUES, pick) ?? promoOf(lg);
+  const pickName = nextOpponent(p, PLAY_LEAGUES, pick) ?? promoOf(lg);
   const groups = starGroups(lg).map((g) => ({ ...g, open: have >= g.at }));
   const mine = groups.findIndex((g) => g.opps.includes(pickName));
   const inGoal = new Set(lg.stars.goals?.map((g) => g.item));

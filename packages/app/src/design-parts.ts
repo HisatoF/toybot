@@ -15,6 +15,7 @@ import { leagueStage, scoutCard } from './scout';
 import { bracket } from './bracket';
 import { starBoard, starCount, starHead } from './star-board';
 import { starView } from './star-view';
+import { demoEnd } from './demo-end';
 import { renderTournamentEnd } from './tournament-end';
 import { TipsPanel } from './tips-panel';
 import { GEAR_SVG } from './settings-ui';
@@ -195,6 +196,7 @@ function demoNav(): void {
       ),
     );
   preview();
+  $('dsDemoEnd').replaceChildren(demoEnd({ store: () => {}, garage: () => {}, free: () => {}, ok: true }));
   const stars = { [names[0]]: 7, [names[1]]: 3, [names[2]]: 1, [names[3]]: 5 };
   const v = starView({ league: rc, beaten: 0, lostTo: null, stars }, names[1], { name: names[1], bits: 2 })!;
   $('dsStars').replaceChildren(starBoard(v, () => {}, true));

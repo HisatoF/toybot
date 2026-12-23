@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:demo": "vite build --mode demo",
     "electron": "vite build && electron .",
-    "dist": "vite build && node ../../scripts/third-party-licenses.mjs && electron-builder --config electron-builder.yml"
+    "dist": "vite build && node ../../scripts/third-party-licenses.mjs && electron-builder --config electron-builder.yml",
+    "dist:demo": "vite build --mode demo && node ../../scripts/third-party-licenses.mjs && electron-builder --config electron-builder.demo.yml"
   },
   "devDependencies": {
     "electron": "45.4.1",

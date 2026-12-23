@@ -4,6 +4,7 @@
  * 条件は 4 つ: そのリーグに上がると店に並ぶ（locked）／そのリーグを勝ち抜くともらえる（reward）／星の節目でもらえる（ADR-295）／予想ポイントで交換（ADR-222）。
  */
 import { LEAGUES, SHOP } from '@toybot/data';
+import { fullOnly } from './demo';
 import { leagueName, t } from './i18n';
 import type { ShopAccess } from './shop-access';
 
@@ -17,6 +18,7 @@ export const LOCK_SVG =
 
 /** 達成条件の言葉（「ゼンマイリーグに上がる」「ゼンマイリーグを勝ち抜く」） */
 export function unlockText(shop: ShopAccess, key: string): string {
+  if (fullOnly(key)) return t('demoFull');
   // 予想専用の品（ADR-222）: 勝敗予想の予想ポイントで交換
   const pts = SHOP.items[key]?.points;
   if (pts != null) return t('getPoints').replace('{0}', String(pts));

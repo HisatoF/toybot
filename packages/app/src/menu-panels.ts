@@ -6,7 +6,8 @@
 import type { Build, League } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { PortraitMaker, SIDE } from '@toybot/render';
-import { frameName, leagueName, npcName, t } from './i18n';
+import { frameName, leagueName, npcName, t, type UiKey } from './i18n';
+import { DEMO, PLAY_LEAGUES } from './demo';
 import type { StarView } from './star-view';
 import { h } from './dom';
 import { navIcon } from './nav';
@@ -59,7 +60,7 @@ export function rivals(next: NextMatch): [Build, Build] {
 
 /** 今いるリーグの番号（全制覇の後は全部の数） */
 function leagueIndex(lg: League | null): number {
-  return lg ? LEAGUES.findIndex((l) => l.key === lg.key) : LEAGUES.length;
+  return lg ? LEAGUES.findIndex((l) => l.key === lg.key) : PLAY_LEAGUES.length;
 }
 
 /** 対戦の右下: リーグの並び（制覇・挑戦中・まだ、2周目は印） */
@@ -67,19 +68,39 @@ export function leagueRow(next: NextMatch): HTMLElement[] {
   const cur = leagueIndex(next.league);
   const row = h('div', 'lgrow');
   LEAGUES.forEach((l, i) => {
-    const st = i < cur ? 'done' : i === cur ? 'now' : 'locked';
+    const st = i < cur ? 'done' : i === cur && i < PLAY_LEAGUES.length ? 'now' : 'locked';
     const c = h('span', 'lgchip ' + st);
     c.append(h('b', '', leagueName(l.key, l.name)));
     c.append(
       h(
         'small',
         '',
-        (l.lap === 2 ? `${t('lapTwo')} · ` : '') + t(st === 'done' ? 'lgDone' : st === 'now' ? 'lgNow' : 'lgLocked'),
+        (l.lap === 2 ? `${t('lapTwo')} · ` : '') +
+          t(st === 'done' ? 'lgDone' : st === 'now' ? 'lgNow' : i < PLAY_LEAGUES.length ? 'lgLocked' : 'demoFull'),
       ),
     );
     row.append(c);
   });
   return [h('div', 'group', t('leagues')), row];
+}
+
+/**
+ * ランクマッチ（常設のレート戦）と世界大会（週1の勝ち抜き戦）の入口（ADR-183）。オフラインのときは押せず、理由を出す。
+ * 体験版はサーバーにつながないので出さない（ADR-300）
+ */
+export function onlineEntries(hk: { ranked: (() => void) | null; cup: (() => void) | null }): HTMLElement[] {
+  if (DEMO) return [];
+  const btn = (cls: string, label: UiKey, sub: UiKey, go: (() => void) | null) => {
+    const b = h('button', cls);
+    b.append(h('b', '', t(label)), h('small', '', t(go ? sub : 'predictOff')));
+    b.disabled = !go;
+    b.onclick = () => go?.();
+    return b;
+  };
+  return [
+    btn('secondary vsrank', 'rkBtn', 'rkBtnSub', hk.ranked),
+    btn('secondary vsrank vscup', 'cpBtn', 'cpBtnSub', hk.cup),
+  ];
 }
 
 export interface WatchHooks {
@@ -115,8 +136,11 @@ export function watchPanel(hooks: WatchHooks): HTMLElement[] {
   };
   const coin = h('span', 'mmark coinmark');
   coin.innerHTML = navIcon('predict', 40);
+  const watch = card(pairArt(h('span', 'mmark', 'VS')), t('watchNpc'), t('watchNpcNote'), t('watchGo'), hooks.watch);
+  // 体験版はサーバーにつながないので、予想の札は出さない（ADR-300）
+  if (DEMO) return [watch];
   return [
     card(pairArt(coin), t('predictCard'), t('predictNote'), t('predictOpen'), hooks.predict, t('predictOff')),
-    card(pairArt(h('span', 'mmark', 'VS')), t('watchNpc'), t('watchNpcNote'), t('watchGo'), hooks.watch),
+    watch,
   ];
 }

@@ -1,0 +1,10 @@
+# 体験版の包み（ADR-300）。中身の決まりは製品版と同じで、名前と置き場所だけ変える。`npm run demo:dist` で release-demo/ に作る。
+extends: ./electron-builder.yml
+appId: com.hisatof.toybot.demo
+productName: Toybot Gambit Demo
+executableName: ToybotGambitDemo
+directories:
+  output: release-demo
+# electron/main.cjs が見る印（セーブのフォルダーを分ける）
+extraMetadata:
+  toybotDemo: true

@@ -1,6 +1,7 @@
 /** 通常の対戦と練習で、どの相手・ステージを使うかを決める。 */
 import type { Build, StageKey } from '@toybot/types';
 import { LEAGUES, NPCS } from '@toybot/data';
+import { reach } from './demo';
 import type { NextMatch } from './menu-panels';
 import { npc, pick, randomSeed, randomStage } from './watch-build';
 import type { Trial } from './trial';
@@ -27,7 +28,7 @@ export function soloMatch(kind: Kind, league: number, next: NextMatch, previous?
   if (kind === 'practice' && previous)
     return { kind, b: previous.b, stage: previous.stage, rematch: 'always' as const };
   if (kind === 'free' || (kind === 'league' && !next.league)) {
-    const lg = LEAGUES[league];
+    const lg = LEAGUES[reach(league)];
     return {
       kind: 'free' as const,
       b: (lg && npc(pick(lg.npcs))) || pick(NPCS),

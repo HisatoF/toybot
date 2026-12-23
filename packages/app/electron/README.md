@@ -49,3 +49,13 @@
 - 同梱物の権利表記: `scripts/third-party-licenses.mjs` が製品に入る依存と Electron の表記を `resources/THIRD_PARTY_LICENSES.txt` に書く。音は `dist/sounds/LICENSES.md`、Chromium は実行ファイルの横の `LICENSES.chromium.html`
 - Steamworks の SDK（`packages/app/steamworks_sdk/`）が手元にあれば `resources/steamworks_sdk/` に入る。配る形では `steam.cjs` がそこを読む。App ID は実行ファイルの横の `steam_appid.txt`（テスト用）か、Steam から起動したときの値
 - GPU のない所で起動を確かめるときは `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist` を付ける（付けないと WebGL が作れず画面が出ない）。`TOYBOT_SMOKE=8000` で画面が出るまでの時間と描画の数字を出して閉じる
+
+## 体験版（ADR-300）
+
+`npm run demo:dist` で `packages/app/release-demo/` に作る。中身は製品版と同じで、`vite build --mode demo`（`.env.demo`）が遊べる範囲を絞る。範囲は `src/demo.ts`。
+
+- 包みの設定は `electron-builder.demo.yml`（製品版の設定を引き継ぎ、名前と置き場所だけ変える）。実行ファイルは `ToybotGambitDemo`
+- セーブは別のフォルダー `<appData>/ToybotGambitDemo`。製品版は、自分のセーブがまだないときに一度だけ、同じ PC の体験版のセーブを写して始める（`save.cjs` の `carryOver`）
+- 製品版の App ID を取ったら `.env.demo` の `VITE_STORE_APPID` に入れる。入れると、終わりの画面にウィッシュリストのボタンが出る
+- 画面だけ作って製品版の殻で試すときは、`TOYBOT_DEMO=1` で体験版のセーブの置き場所になる
+- `dist/` は製品版と同じ場所なので、体験版を作った後に製品版を試すときは `npm run app:build` で作り直す

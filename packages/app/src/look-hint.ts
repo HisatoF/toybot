@@ -3,13 +3,15 @@
  * ガレージの塗りのタブで使う。条件の判定は economy（looks.ts の lookState）。ここは見せ方だけ。
  */
 import { LEAGUES, SHOP } from '@toybot/data';
+import { fullOnly } from './demo';
 import { colorName, leagueName, t, titleName } from './i18n';
 
 /** 限定の品の「入手先: 〔達成条件〕」（限定でなければ空） */
 export function lookHint(key: string): string {
   const it = SHOP.looks?.[key];
   let cond = '';
-  if (it?.rank !== undefined) cond = t('lookEarnRank').replace('{0}', String(it.rank));
+  if (fullOnly(key)) cond = t('demoFull');
+  else if (it?.rank !== undefined) cond = t('lookEarnRank').replace('{0}', String(it.rank));
   else if (it?.title !== undefined) cond = t('lookEarnTitle').replace('{0}', titleName(it.title));
   else if (it?.reward !== undefined) {
     const lg = LEAGUES[it.reward];
