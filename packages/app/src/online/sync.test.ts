@@ -1,6 +1,7 @@
 // 手元の送り待ちと、本物のサーバーの窓口（handle）をつないで確かめる
 import { DEFAULT_BUILD, GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
 import { ENGINE_VERSION, sim } from '@toybot/engine';
+import { DEMO_CAP, DEMO_LEAGUES, inDemo, type SoloState } from '@toybot/economy';
 import { createRecord } from '@toybot/record';
 import { handle, MemoryStore, type ApiEnv } from '@toybot/server';
 import { describe, expect, it } from 'vitest';
@@ -51,6 +52,58 @@ function play(t: TicketView): Queued {
   const r = sim(GAME_DATA, MINE, opp, 'open', t.seed, false);
   return { type: 'match', ticket: t, kind: 'league', record: createRecord(input, r) };
 }
+
+describe('体験版のセーブの引き継ぎ（ADR-300）', () => {
+  const none: OnlineState = { confirmed: null, queue: [], tickets: [] };
+  const local = {
+    wallet: {
+      money: 500,
+      owned: ['main.rifle', 'device.spring'],
+      loot: [{ id: 1, slot: 'main', part: 'rifle', opts: ['renda'] }],
+    },
+    progress: { league: 2, beaten: 0, lostTo: null },
+  } as SoloState;
+
+  it('初めてつながったときに受け取り、2 台目の PC からの分では上書きしない', async () => {
+    const { api } = server();
+    const a = (await sync(api, none, local)).state.confirmed!;
+    expect(a.progress.league).toBe(2);
+    expect(a.wallet.money).toBe(500);
+    expect(a.wallet.owned).toEqual(expect.arrayContaining(['main.rifle', 'device.spring']));
+    expect(a.wallet.loot).toHaveLength(1);
+    const b = (await sync(api, none, { ...local, wallet: { ...local.wallet, money: 900 } })).state.confirmed!;
+    expect(b).toEqual(a);
+  });
+
+  it('体験版で手に入らない物と、上限を超えた分は受け取らない', async () => {
+    const { api } = server();
+    const all = [...Object.keys(SHOP.items), ...Object.keys(SHOP.looks ?? {})];
+    const got = (
+      await sync(api, none, {
+        wallet: { money: 1e9, owned: all, shards: 999, locks: 99, points: 999 },
+        progress: { league: 7, beaten: 0, lostTo: null, stars: { ヨミスケ: 7 } },
+      })
+    ).state.confirmed!;
+    expect(got.progress).toEqual({ league: DEMO_LEAGUES, beaten: 0, lostTo: null });
+    expect(got.wallet).toMatchObject(DEMO_CAP);
+    expect(got.wallet.points).toBeUndefined();
+    expect(got.wallet.owned.filter((k) => !inDemo(SHOP, k))).toEqual([]);
+    expect(got.wallet.owned).not.toContain('main.laser');
+    expect(got.wallet.owned).toContain('main.hammer');
+  });
+
+  it('まだ進んでいないリーグの品は受け取らず、試合を始めた人からは受け取らない', async () => {
+    const { api, env } = server();
+    const start = { league: 0, beaten: 1, lostTo: null };
+    const got = (
+      await sync(api, none, { wallet: { money: 1, owned: ['main.hammer', 'device.decoy'] }, progress: start })
+    ).state.confirmed!;
+    expect(got.wallet.owned).not.toContain('main.hammer');
+    expect(got.wallet.owned).toContain('main.blaster');
+    const again = handle(env, { method: 'POST', path: '/demo-save', token: 'k1', body: { save: local } });
+    expect(again.status).toBe(409);
+  });
+});
 
 describe('オンラインの送り待ち（ADR-126）', () => {
   it('オフラインで遊んだ分は確認待ちになり、つながると確定と一致する', async () => {

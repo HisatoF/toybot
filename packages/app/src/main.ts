@@ -87,7 +87,14 @@ let wallet = loadWallet(itemsOf(saved, chassisOf(saved)));
 // 拾い物の癖は、持っている物と合うときだけ付けたままにする（ADR-119）
 // オンライン（ADR-125・126）: サーバーの URL があるときだけ。財布と進みの正はサーバー、手元は確定＋確認待ち
 const SERVER = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_SERVER_URL;
-const online = SERVER && !DEMO ? new Online(SERVER, () => fromOnline(true)) : null;
+const online =
+  SERVER && !DEMO
+    ? new Online(
+        SERVER,
+        () => fromOnline(true),
+        () => ({ wallet, progress }),
+      )
+    : null;
 /** オンラインの今の財布と進みを手元に写す */
 function fromOnline(redraw: boolean): void {
   const now = online?.now();

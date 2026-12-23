@@ -1,7 +1,7 @@
 // 窓口の振り分け。HTTP から切り離してあるので、テストでは直接呼べる
 import { decodeRecord, lagOf, RecordFormatError, type BattleRecord } from '@toybot/record';
 import type { Build } from '@toybot/types';
-import { devLogin, ServerError } from './accounts';
+import { devLogin, ServerError, takeDemoSave } from './accounts';
 import {
   buyItem,
   enchantLoot,
@@ -110,6 +110,7 @@ function route(env: ApiEnv, req: Req): unknown {
     const g = store.ghost(a.id);
     return { account: a, ghost: g ? ghostCard(g) : null };
   }
+  if (key === 'POST /demo-save') return takeDemoSave(store, me().id, body.save);
   if (key === 'POST /tickets')
     return issueTickets(store, me().id, env.rand, env.makeToken).map(({ id, seed, dropSeed }) => ({
       id,

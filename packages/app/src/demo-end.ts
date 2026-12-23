@@ -3,7 +3,7 @@
  * 次のリーグの相手の絵と、製品版の量（体験版 → 製品版の数字、データから数える）、次の一手のボタンだけ。
  */
 import { LEAGUES, NPCS, SHOP } from '@toybot/data';
-import { DEMO_LEAGUES } from './demo';
+import { DEMO_LEAGUES, inDemo } from '@toybot/economy';
 import { h } from './dom';
 import { leagueName, t, type UiKey } from './i18n';
 import { portrait } from './menu-panels';
@@ -14,7 +14,7 @@ export function demoCounts(): { label: UiKey; demo: number; full: number }[] {
   const gear = Object.entries(SHOP.items).filter(
     ([k]) => /^(chassis|main|sub|device)\./.test(k) && !k.endsWith('.none'),
   );
-  const got = gear.filter(([, it]) => it.points == null && (it.reward ?? it.league) < DEMO_LEAGUES);
+  const got = gear.filter(([k]) => inDemo(SHOP, k));
   return [
     { label: 'demoLeagues', demo: mine.length, full: LEAGUES.length },
     { label: 'demoRivals', demo: mine.flatMap((l) => l.npcs).length, full: NPCS.length },
