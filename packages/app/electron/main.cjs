@@ -1,16 +1,20 @@
 'use strict';
 // Electron の殻（ADR-086）。画面は vite で作った dist/index.html をそのまま読む。
 // Steam とのつなぎは steam.cjs、セーブのファイルは save.cjs、画面への窓口は preload.cjs（ADR-233）
-const { app, BrowserWindow, ipcMain, net, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, net, protocol, shell } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { saveStore } = require('./save.cjs');
+const { carryOver, saveStore } = require('./save.cjs');
 const { startSteam } = require('./steam.cjs');
 
 // 置き場所の名前を固定する（パッケージ名 @toybot/app のままだと分かりにくい）。
 // Steam のクラウドセーブ（Auto-Cloud）はこのフォルダーの save/toybot-save.json を指す
-app.setPath('userData', path.join(app.getPath('appData'), 'ToybotGambit'));
+// 体験版（ADR-307）は製品版のセーブに触らないよう、別のフォルダーにする。包むときに package.json へ印が付く（electron-builder.demo.yml）
+const DEMO = !!require('../package.json').toybotDemo || process.env.TOYBOT_DEMO === '1';
+const dirOf = (name) => path.join(app.getPath('appData'), name);
+app.setPath('userData', dirOf(DEMO ? 'ToybotGambitDemo' : 'ToybotGambit'));
 const save = saveStore(path.join(app.getPath('userData'), 'save'));
+const demoSave = DEMO ? null : saveStore(path.join(dirOf('ToybotGambitDemo'), 'save'));
 
 // Steam は窓を作る前に（オーバーレイのため）。つながらなければ何もしない
 const steam = startSteam(path.join(__dirname, '..'));
@@ -25,7 +29,11 @@ ipcMain.on('host:lang', (e) => {
 ipcMain.on('steam:available', (e) => (e.returnValue = !!steam));
 ipcMain.handle('steam:unlock', (_e, name) => (steam ? steam.unlock(name) : false));
 ipcMain.handle('steam:ticket', () => (steam ? steam.webTicket() : null));
-ipcMain.on('save:load', (e) => (e.returnValue = save.load()));
+ipcMain.on('save:load', (e) => (e.returnValue = carryOver(save, demoSave)));
+// 製品版のストアページ（体験版の終わりの画面）。番号だけを受け取り、開く先はここで決める
+ipcMain.on('host:store', (_e, id) => {
+  if (Number.isInteger(id) && id > 0) void shell.openExternal(`https://store.steampowered.com/app/${id}/`);
+});
 ipcMain.on('save:write', (_e, items) => {
   try {
     save.write(items);

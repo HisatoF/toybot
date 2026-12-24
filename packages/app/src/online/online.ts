@@ -46,6 +46,8 @@ export class Online {
     base: string,
     /** 確定や確認待ちが変わったら呼ぶ（画面を描き直す） */
     private onChange: () => void,
+    /** 手元の財布と進み（初めてつながったときに、体験版の分を引き継ぐ。ADR-307） */
+    private local: () => SoloState,
   ) {
     this.api = httpApi(base, () => this.saved.token);
   }
@@ -156,7 +158,7 @@ export class Online {
       try {
         if (!this.saved.token) await this.login();
         if (!this.saved.token) return;
-        const r = await sync(this.api, this.saved.state);
+        const r = await sync(this.api, this.saved.state, this.local());
         this.connected = r.online;
         this.saved.state = r.state;
         if (r.rejected) console.warn(`サーバーに断られた試合・買い物: ${r.rejected}`);

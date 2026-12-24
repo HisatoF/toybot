@@ -4,7 +4,7 @@
  * ?lang=en で英語、?dev=1 で fps・起動時間・描画回数と、場外のあるステージの「ふち」の帯・主武器の向きのガイドを表示
  */
 import type { Build } from '@toybot/types';
-import { GAME_DATA, LEAGUES, NPCS, SHOP } from '@toybot/data';
+import { GAME_DATA, LEAGUES, SHOP } from '@toybot/data';
 import { BattleScreen } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
@@ -40,6 +40,7 @@ import { renderPadHints, routePad, type PadContext } from './padnav';
 import { loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
 import { labelSettingsButtons, SettingsPanel } from './settings-ui';
 import { applyZoom } from './fit-zoom';
+import { DEMO, PLAY_NPCS, reach } from './demo';
 import { devStats } from './dev-stats';
 import { extraModes } from './extra-modes';
 import { TipsPanel } from './tips-panel';
@@ -83,7 +84,14 @@ let wallet = loadWallet(itemsOf(saved, chassisOf(saved)));
 // 拾い物の癖は、持っている物と合うときだけ付けたままにする（ADR-119）
 // オンライン（ADR-125・126）: サーバーの URL があるときだけ。財布と進みの正はサーバー、手元は確定＋確認待ち
 const SERVER = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_SERVER_URL;
-const online = SERVER ? new Online(SERVER, () => fromOnline(true)) : null;
+const online =
+  SERVER && !DEMO
+    ? new Online(
+        SERVER,
+        () => fromOnline(true),
+        () => ({ wallet, progress }),
+      )
+    : null;
 /** オンラインの今の財布と進みを手元に写す */
 function fromOnline(redraw: boolean): void {
   const now = online?.now();
@@ -115,14 +123,14 @@ function applyWallet(w: typeof wallet | null, send: () => void): boolean {
 }
 const shop: ShopAccess = {
   money: () => wallet.money,
-  state: (k) => itemState(wallet, SHOP, k, progress.league),
+  state: (k) => itemState(wallet, SHOP, k, reach(progress.league)),
   price: (k) => SHOP.items[k]?.price ?? 0,
   league: (k) => SHOP.items[k]?.league ?? 0,
-  freePrize: () => prize(SHOP, progress.league, 0, 'free'),
+  freePrize: () => prize(SHOP, reach(progress.league), 0, 'free'),
   loot: () => wallet.loot ?? [],
   pending: () => online?.pending() ?? 0,
   buy: (k) => {
-    const w = buy(wallet, SHOP, k, progress.league);
+    const w = buy(wallet, SHOP, k, reach(progress.league));
     if (!w) return false;
     wallet = w;
     saveWallet(wallet);
@@ -132,7 +140,7 @@ const shop: ShopAccess = {
   },
   shards: () => shardsOf(wallet),
   locks: () => locksOf(wallet),
-  enchSlots: () => slotsAt(SHOP, progress.league),
+  enchSlots: () => slotsAt(SHOP, reach(progress.league)),
   scrap: (id) => applyWallet(scrap(wallet, SHOP, id), () => online?.addScrap(id)),
   ...rewardAccess(() => wallet, applyWallet, online),
   specialSub: (k) => specialSubOf(wallet, k),
@@ -157,7 +165,7 @@ const shop: ShopAccess = {
       if (ench) sound.play('buy');
       return ench;
     }
-    const x = enchant(wallet, SHOP, GAME_DATA, id, lock, progress.league, Math.random);
+    const x = enchant(wallet, SHOP, GAME_DATA, id, lock, reach(progress.league), Math.random);
     if (!x) return null;
     saveWallet((wallet = x.wallet));
     sound.play('buy');
@@ -165,7 +173,7 @@ const shop: ShopAccess = {
   },
 };
 // 次の試合（星のリーグでは選んだ相手、ADR-217。league-pick.ts）。全制覇の後はフリー対戦
-const nextMatch = (): NextMatch => matchOf(progress, () => pick(NPCS));
+const nextMatch = (): NextMatch => matchOf(progress, () => pick(PLAY_NPCS));
 /** 最後に自分で戦った試合の種類（結果カードの「次の試合」で同じ種類をもう一度） */
 let lastKind: Kind = 'league';
 /** 試合の「戻る」の行き先（自分の試合は組み直すのでガレージ、予想の窓から見た試合は予想・観戦） */
@@ -356,7 +364,7 @@ function show(s: Screen): void {
 function labels(): void {
   document.title = t('title');
   labelSettingsButtons();
-  $('homeBtn').textContent = t('toWatch');
+  $('homeBtn').textContent = t(DEMO ? 'demoToWatch' : 'toWatch');
   $('homeBtn').onclick = () => show('watch');
   battle.labels();
   if (screen === 'garage') garage.render();

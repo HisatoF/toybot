@@ -11,6 +11,7 @@
  * 行き先の画面の見出しは「戻る＋画面の名前」、右端にコインと⚙。画面の中の切り替え（タブ）は見出しの下の段に置く。
  */
 import { t, type UiKey } from './i18n';
+import { DEMO } from './demo';
 import { h } from './dom';
 import { CUP, FLAG, iconSvg } from './ui-icons';
 
@@ -23,7 +24,7 @@ export const DEST_LABEL: Record<Dest, UiKey> = {
   garage: 'navGarage',
   shop: 'navShop',
   versus: 'navVersus',
-  watch: 'navWatch',
+  watch: DEMO ? 'demoWatch' : 'navWatch',
   run: 'navRun',
   team: 'navTeam',
 };

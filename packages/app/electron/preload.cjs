@@ -5,6 +5,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('toybotHost', {
   /** Steam のゲームの言語（Steam なしなら空） */
   lang: () => ipcRenderer.sendSync('host:lang') || '',
+  /** Steam のストアページを開く（体験版から製品版へ、ADR-307） */
+  openStore: (id) => ipcRenderer.send('host:store', id),
   /** セーブのファイル（ADR-233）。load は起動時に1回、write は変わるたび */
   save: {
     load: () => ipcRenderer.sendSync('save:load'),

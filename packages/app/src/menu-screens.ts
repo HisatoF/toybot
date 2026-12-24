@@ -12,7 +12,7 @@ import type { Outcome } from '@toybot/economy';
 import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
-import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
+import { leagueRow, onlineEntries, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
 import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
 import { leagueStage, scoutCard } from './scout';
 import type { Kind } from './solo-match';
@@ -21,6 +21,8 @@ import { bracket } from './bracket';
 import { starBoard, starCount, starHead } from './star-board';
 import { completedTournament, renderTournamentEnd } from './tournament-end';
 import { modeShown } from './modes';
+import { DEMO, openStore, STORE_APP } from './demo';
+import { demoEnd } from './demo-end';
 import { leagueName, npcName, stageName, t } from './i18n';
 import { $, h } from './dom';
 import { iconSvg } from './ui-icons';
@@ -214,7 +216,7 @@ export class MenuScreens {
           n.stars ? starCount(n.stars) : dots(n),
           h('span', '', `${t('ladderNext')} ${npcName(n.opp.name)}`),
         ]
-      : [h('b', '', t('allClear'))];
+      : [h('b', '', t(DEMO ? 'demoCleared' : 'allClear'))];
   }
 
   private home(): void {
@@ -272,7 +274,7 @@ export class MenuScreens {
     // 行き先は 3 つ（ADR-204）: 左に主役の対戦（中で戦い方を選ぶ）、右にガレージと店
     $('homeBody').replaceChildren(
       ...guide,
-      this.tile('play', duel(me, n.opp), [h('span', '', t('playSub'))]),
+      this.tile('play', duel(me, n.opp), [h('span', '', t(DEMO ? 'demoPlaySub' : 'playSub'))]),
       this.tile('garage', art('', portrait(me, 0, 'hpic', 320)), [h('span', '', me.name)]),
       this.tile('shop', shelf, [h('span', '', newN ? t('shopNewSub') : t('shopSub'))], newN),
     );
@@ -305,15 +307,16 @@ export class MenuScreens {
     // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）。今はメニューに出さない（ADR-215、modes.ts）
     const showRun = modeShown('run');
     $('playBody').classList.toggle('no-run', !showRun);
+    $('playBody').classList.toggle('demo', DEMO);
     $('playBody').replaceChildren(
       this.tile('versus', duel(me, n.opp), this.progress(n)),
       this.freeTile(),
       ...(showRun ? [runTile] : []),
-      teamTile,
+      ...(DEMO ? [] : [teamTile]),
       this.tile(
         'watch',
         art('', portrait(pair[0], 0, 'hpic', 320), h('span', 'mmark', 'VS'), portrait(pair[1], 1, 'hpic', 320)),
-        [h('span', '', t('watchSub'))],
+        [h('span', '', t(DEMO ? 'demoWatchSub' : 'watchSub'))],
       ),
     );
   }
@@ -369,7 +372,7 @@ export class MenuScreens {
     if (this.completedView) {
       const end = renderTournamentEnd(this.completedView, n, me, () => {
         this.completedView = undefined;
-        if (!lg) return this.hk.go('play');
+        if (!lg && !DEMO) return this.hk.go('play');
         this.versus();
         this.first('versus')?.focus({ preventScroll: true });
       });
@@ -377,6 +380,15 @@ export class MenuScreens {
       return;
     }
     const ok = stats(GAME_DATA, me).valid;
+    if (DEMO && !lg) {
+      const end = {
+        store: STORE_APP ? openStore : null,
+        garage: () => this.hk.go('garage'),
+        free: () => this.hk.fight('free'),
+        ok,
+      };
+      return $('versusBody').replaceChildren(demoEnd(end));
+    }
 
     const stage = leagueStage(n, me, this.scout, () => {
       if (this.closeScout()) return;
@@ -400,10 +412,9 @@ export class MenuScreens {
     if (n.retry && !n.stars) head.append(h('span', 'retry', t('lostLast')));
 
     const act = h('div', 'vsact');
-    const btn = (cls: string, label: string, go: () => void, small?: string) => {
+    const btn = (cls: string, label: string, go: () => void) => {
       const b = h('button', cls) as HTMLButtonElement;
-      if (small) b.append(h('b', '', label), h('small', '', small));
-      else b.textContent = label;
+      b.textContent = label;
       b.onclick = go;
       return b;
     };
@@ -446,22 +457,7 @@ export class MenuScreens {
     requestAnimationFrame(() =>
       lg0?.querySelector<HTMLElement>('.lgchip.now')?.scrollIntoView({ inline: 'center', block: 'nearest' }),
     );
-    // ランクマッチ（常設のレート戦）と世界大会（週1の勝ち抜き戦）の入口（ADR-183）。オフラインのときは押せず、理由を出す
-    const rk = btn(
-      'secondary vsrank',
-      t('rkBtn'),
-      () => this.hk.ranked?.(),
-      t(this.hk.ranked ? 'rkBtnSub' : 'predictOff'),
-    );
-    rk.disabled = !this.hk.ranked;
-    const cp = btn(
-      'secondary vsrank vscup',
-      t('cpBtn'),
-      () => this.hk.cup?.(),
-      t(this.hk.cup ? 'cpBtnSub' : 'predictOff'),
-    );
-    cp.disabled = !this.hk.cup;
-    top.append(rk, cp);
+    top.append(...onlineEntries(this.hk));
     // 画面を出すときは続けて 2 回描くことがあるので（描く・文言の書き直し）、印を消すのは少し後にする
     const anim = this.fresh;
     if (anim) setTimeout(() => (this.fresh = false));

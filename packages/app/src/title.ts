@@ -10,8 +10,9 @@ import { GAME_DATA, NPCS } from '@toybot/data';
 import { ENGINE_VERSION, sim } from '@toybot/engine';
 import { BattleView, FPS } from '@toybot/render';
 import { t } from './i18n';
+import { DEMO } from './demo';
 import { logoSvg } from './logo';
-import { $ } from './dom';
+import { $, h } from './dom';
 
 export class TitleScreen {
   readonly view: BattleView;
@@ -65,8 +66,9 @@ export class TitleScreen {
   labels(): void {
     this.startBtn.textContent = t('startGame');
     $('tpress').textContent = t('pressStart');
-    $('tfoot').textContent = `${t('devBuild')} · engine ${ENGINE_VERSION}`;
+    $('tfoot').textContent = `${t(DEMO ? 'demoTag' : 'devBuild')} · engine ${ENGINE_VERSION}`;
     $('tlogo').innerHTML = logoSvg();
+    if (DEMO) h('span', 'demotag', t('demoTag'), $('tlogo'));
   }
 
   /** Enter・スペースで始める */

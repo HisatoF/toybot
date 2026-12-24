@@ -33,4 +33,22 @@ function saveStore(dir) {
   };
 }
 
-module.exports = { saveStore, FILE };
+/**
+ * 起動時のセーブ。まだなければ、同じ PC の体験版のセーブを写して続きから始める（ADR-307）。
+ * 写すのは最初の1回だけ（自分のファイルができた後は見ない）。体験版のファイルは変えない
+ */
+function carryOver(save, demoSave) {
+  const mine = save.load();
+  if (mine || !demoSave) return mine;
+  const demo = demoSave.load();
+  if (demo) {
+    try {
+      save.write(demo);
+    } catch (err) {
+      console.error('[toybot] 体験版のセーブを写せなかった', err);
+    }
+  }
+  return demo;
+}
+
+module.exports = { saveStore, carryOver, FILE };

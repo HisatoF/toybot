@@ -2,6 +2,7 @@
 import type { Winner } from '@toybot/types';
 import { leagueStars, type Outcome, type SoloResult } from '@toybot/economy';
 import { LEAGUES } from '@toybot/data';
+import { DEMO } from './demo';
 import { leagueName, t } from './i18n';
 import { TASK_TEXT } from './star-board';
 
@@ -17,7 +18,7 @@ export function leagueNote(
 ): string | undefined {
   const o = x.outcome!;
   if (o.champion || o.promotedTo) {
-    if (o.champion) return t('champion');
+    if (o.champion) return t(DEMO ? 'demoCleared' : 'champion');
     // 1周目を抜けたら2周目（改）の始まりとして知らせる（ADR-118）
     const lap2 = o.promotedTo!.lap === 2 && LEAGUES[cleared].lap !== 2 ? t('lap2') : '';
     return lap2 + leagueName(o.promotedTo!.key, o.promotedTo!.name) + t('promoted');
@@ -40,6 +41,6 @@ export function leagueNote(
 
 /** 結果の札の上に大きく出す昇格・制覇の見出し（なければ undefined） */
 export function promoLabel(o: Outcome | undefined): string | undefined {
-  if (o?.champion) return t('champion');
+  if (o?.champion) return t(DEMO ? 'demoCleared' : 'champion');
   return o?.promotedTo ? leagueName(o.promotedTo.key, o.promotedTo.name) + t('promoted') : undefined;
 }

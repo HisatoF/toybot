@@ -1,10 +1,12 @@
 /**
  * メニュー（上の段の行き先・対戦・予想と観戦・結果の次の一手）の文言（ADR-137）。i18n.ts の表に混ぜて使う。
  */
+import { DEMO_UI } from './i18n-demo';
 import { STARS } from './i18n-stars';
 
 export const MENU = {
   ...STARS,
+  ...DEMO_UI,
   navHome: { ja: 'ホーム', en: 'Home' },
   // 対戦（戦い方を選ぶ画面、ADR-204）
   navPlay: { ja: '対戦', en: 'Battle' },

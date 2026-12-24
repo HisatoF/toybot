@@ -10,6 +10,7 @@ import { canPay, enchantCost, equipLoot, maxSlots, scrapGain, wearing, type Loot
 import { heldByOthers, machines } from './machines';
 import type { Build, Ench } from '@toybot/types';
 import type { ShopAccess } from './shop-access';
+import { DEMO } from './demo';
 import { leagueName, quirkText, t, type UiKey } from './i18n';
 import { h } from './dom';
 
@@ -181,7 +182,7 @@ function panel(g: EnchantHost, l: Loot): HTMLElement {
     const c = h('div', 'eslot closed');
     c.append(
       h('span', 'icon', LOCK),
-      h('b', 'lg', at ? leagueName(at.key, at.name) : ''),
+      h('b', 'lg', DEMO ? t('demoFull') : at ? leagueName(at.key, at.name) : ''),
       h('small', '', t('slotOpens')),
     );
     slots.append(c);

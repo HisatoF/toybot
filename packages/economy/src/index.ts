@@ -17,3 +17,4 @@ export * from './predict';
 export * from './looks';
 export * from './predict-week';
 export * from './rank-season';
+export * from './demo';

@@ -3,10 +3,11 @@
  * サーバーへの保存は段階4（ADR-092・093）。
  */
 import type { Build } from '@toybot/types';
-import { DEFAULT_BUILD, GAME_DATA, LEAGUES, SHOP, validateBuild } from '@toybot/data';
+import { DEFAULT_BUILD, GAME_DATA, SHOP, validateBuild } from '@toybot/data';
 import { sanitizeLoot } from '@toybot/economy';
 import { sanitizeProgress, START, type Progress } from '@toybot/economy';
 import { sanitizeWallet, startWallet, type Wallet } from '@toybot/economy';
+import { PLAY_LEAGUES } from './demo';
 
 const KEY = 'toybot.build.v1';
 
@@ -52,7 +53,7 @@ const PROGRESS = 'toybot.progress.v1';
 export function loadProgress(): Progress {
   try {
     const raw = localStorage.getItem(PROGRESS);
-    return raw ? sanitizeProgress(JSON.parse(raw), LEAGUES) : START;
+    return raw ? sanitizeProgress(JSON.parse(raw), PLAY_LEAGUES) : START;
   } catch {
     return START;
   }

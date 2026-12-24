@@ -11,6 +11,7 @@ import { keyLabel } from './stat-icons';
 import { rangeOf } from './range-word';
 import { portrait, type NextMatch } from './menu-panels';
 import { partIcon, partKind } from './part-icons';
+import { DEMO } from './demo';
 import { h } from './dom';
 import { sizeTag } from './size-tag';
 import { starCount } from './star-board';
@@ -48,7 +49,7 @@ export function garageScout(n: NextMatch, open: boolean, toggle: () => void): HT
     const dots = h('span', 'dots');
     lg.npcs.forEach((_, i) => dots.append(h('i', i < beaten ? 'done' : i === beaten ? 'now' : '')));
     head.append(n.stars ? starCount(n.stars) : dots);
-  } else head.textContent = t('allClear');
+  } else head.textContent = t(DEMO ? 'demoCleared' : 'allClear');
   const scout = h('button', 'gscout' + (open ? ' on' : ''));
   const label = h('span', 'gbrief');
   const rival = h('b', 'grival', npcName(o.name));

@@ -9,6 +9,8 @@ on:
     paths:
       - 'packages/app/electron/**'
       - 'packages/app/electron-builder.yml'
+      - 'packages/app/electron-builder.demo.yml'
+      - 'packages/app/.env.demo'
       - 'packages/app/package.json'
       - 'scripts/third-party-licenses.mjs'
       - '.github/workflows/package.yml'
@@ -16,6 +18,8 @@ on:
     paths:
       - 'packages/app/electron/**'
       - 'packages/app/electron-builder.yml'
+      - 'packages/app/electron-builder.demo.yml'
+      - 'packages/app/.env.demo'
       - 'packages/app/package.json'
       - 'scripts/third-party-licenses.mjs'
       - '.github/workflows/package.yml'
@@ -49,8 +53,23 @@ jobs:
             --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist | tee smoke.log
           grep -q 'ready-to-show' smoke.log
           ! grep -q '\[page\] error' smoke.log
+      # 体験版（ADR-307）。製品版の後に作る（dist/ を作り直すため）
+      - run: npm run dist:demo -w @toybot/app
+      - name: 体験版が起動して画面が出るか（Linux、仮の画面で）
+        if: runner.os == 'Linux'
+        working-directory: packages/app
+        run: |
+          TOYBOT_SMOKE=8000 timeout 90 xvfb-run -a release-demo/linux-unpacked/ToybotGambitDemo --no-sandbox \
+            --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist | tee smoke-demo.log
+          grep -q 'ready-to-show' smoke-demo.log
+          ! grep -q '\[page\] error' smoke-demo.log
       - uses: actions/upload-artifact@v4
         with:
           name: toybot-${{ runner.os }}
           path: packages/app/release/*-unpacked/
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toybot-demo-${{ runner.os }}
+          path: packages/app/release-demo/*-unpacked/
           retention-days: 3

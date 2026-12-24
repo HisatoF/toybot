@@ -3,10 +3,10 @@
  * （オンラインでも進みの正はサーバーだが、誰を選んでいるかは手元だけの物。サーバーは記録の相手から戦った相手を見る）。
  */
 import type { Build } from '@toybot/types';
-import { LEAGUES } from '@toybot/data';
 import { factsOf, inStarLeague, nextOpponent, type Progress, type StarMatch } from '@toybot/economy';
 import type { BattleResult } from '@toybot/engine';
 import type { BattleRecord } from '@toybot/record';
+import { PLAY_LEAGUES as LEAGUES } from './demo';
 import { starView, type StarView } from './star-view';
 import { npc } from './watch-build';
 import type { NextMatch } from './menu-panels';

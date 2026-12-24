@@ -4,6 +4,7 @@
  */
 import type { Build, League } from '@toybot/types';
 import { NPCS } from '@toybot/data';
+import { DEMO } from './demo';
 import { leagueName, t } from './i18n';
 import { victoryMedal } from './result-medal';
 import { goodsCard, type Wearer } from './gain-box';
@@ -55,7 +56,12 @@ export function renderLeagueWin(
   for (const key of w.rewards) row.append(goodsCard(key, t('gainPrize'), wearer));
 
   const foot = h('div', 'lwfoot', '', scene);
-  h('p', '', w.next ? t('lwNext').replace('{0}', leagueName(w.next.key, w.next.name)) : t('champion'), foot);
+  h(
+    'p',
+    '',
+    w.next ? t('lwNext').replace('{0}', leagueName(w.next.key, w.next.name)) : t(DEMO ? 'demoCleared' : 'champion'),
+    foot,
+  );
   const go = h('button', 'primary', t('lwGo'), foot);
   go.type = 'button';
   go.onclick = onDone;
