@@ -1,5 +1,5 @@
 /* ガレージのドラッグ＆ドロップ（garage-drag.ts、ADR-300） */
-.pcard:not(.on) {
+.prow.movable .pcard {
   touch-action: pan-y;
 }
 .prow.held {
@@ -11,7 +11,7 @@ html.part-drag * {
   user-select: none;
 }
 @media (hover: hover) {
-  #garageScr:not(.shopping) .pcard:not(.on) {
+  #garageScr:not(.shopping) .prow.movable .pcard {
     cursor: grab;
   }
 }
@@ -109,27 +109,25 @@ html.part-drag * {
   }
 }
 
-/* 指に付いてくるパーツ */
+/* 指に付いてくるパーツ。付いたときと同じ大きさの立体（車体は大きいので、一覧の上では縮める） */
 .gghost {
   position: fixed;
   z-index: var(--z-hints);
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-3);
-  border: 3px solid var(--a);
-  border-radius: var(--r-md);
-  background: var(--card);
-  color: var(--ink);
-  font-size: var(--fs-sm);
-  font-weight: 900;
   pointer-events: none;
-  transform: translate(-50%, -50%) rotate(-4deg);
-  box-shadow: var(--shadow-lift);
+  transform: translate(-50%, -50%);
 }
-.gghost.on-machine {
-  border-color: var(--glow);
-  transform: translate(-50%, -50%) scale(1.08);
+.gghost canvas {
+  display: block;
+  filter: drop-shadow(0 12px 9px var(--shade-ink));
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.gghost.chassis:not(.on-machine) canvas {
+  transform: scale(0.5);
+}
+.gghost.dock {
+  transition:
+    left 0.12s var(--ease-out),
+    top 0.12s var(--ease-out);
 }
 .gghost.back {
   opacity: 0;

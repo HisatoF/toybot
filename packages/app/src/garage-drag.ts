@@ -1,15 +1,17 @@
 /**
  * ガレージの装着をドラッグ＆ドロップでもできるようにする（ADR-300）。押して付ける操作はそのまま残す（パッド・キーボードも同じ）。
  * - 行に触れると、マシンの付く場所が光る（主武器・サブ・装置・車体）
- * - 行をつかむと、パーツの絵が指に付いてくる。付く場所に受け皿を出し、点線でつなぐ
- * - マシンの面のどこで離しても付く（小さな的を狙わせない）。外で離すと、元の行へ戻る
+ * - 行をつかむと、パーツの立体が、付いたときと同じ大きさ・向きで指に付いてくる（札やアイコンにはしない）
+ * - マシンの面のどこで離しても付く（小さな的を狙わせない）。付く場所へ滑り込んで本物と入れ替わる。外で離すと元の行へ戻る
+ * - 取り違えを防ぐ: 指はマシンの方（左）へはっきり動いたときだけつかみ、先に縦へ動いたら一覧の送りに任せる。
+ *   押したままの小さなずれはクリックのまま。面の端では付けない
  * - 選んでいる行のすぐ横（マシンの側）に案内を出し、行を移ると付いてくる。初めて運べるまでは、何も選んでいなくても
  *   いちばん上の運べる行に出し、手がパーツを運ぶ動きを見せる
  */
 import type { Build } from '@toybot/types';
 import type { Mount, ShowroomView } from '@toybot/render';
 import type { Entry } from './part-detail';
-import { goodsPicture } from './gain-box';
+import { GAME_DATA } from '@toybot/data';
 import { sound } from './audio/player';
 import { t, type UiKey } from './i18n';
 import { h } from './dom';
@@ -21,15 +23,23 @@ const LABEL: Record<Mount, UiKey> = {
   chassis: 'tabChassis',
 };
 const LEARNED = 'toybot.drag.v1';
-/** つかんだと見なす動き（px）。指は縦の送りと分けるので、横へ動いたときだけ */
-const GRIP = 6;
-const TOUCH_GRIP = 12;
+/** つかんだと見なす動き（px）。指は縦の送りと分けるので、左へ、縦の 1.5 倍より大きく動いたときだけ */
+const GRIP = 8;
+const TOUCH_GRIP = 14;
+const TOUCH_SLANT = 1.5;
+/** マウスで、押した所からこの近さで離したら、手がずれただけのクリックと見る */
+const SLIP = 24;
+/** 行の左端はマシンの面のすぐ隣なので、面へこれだけ入るまでは付けない */
+const INSIDE = 40;
+/** 離したパーツが、付く場所へ滑り込む時間（ミリ秒） */
+const DOCK = 130;
 
 const HAND =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5.5a1.8 1.8 0 0 1 3.6 0V10l5.6 1.2c1.5.3 2.4 1.6 2.2 3.1l-.6 4c-.3 1.9-1.6 3.2-3.5 3.2H11c-1.1 0-2-.5-2.7-1.4L4.6 15c-.7-1 .1-2.4 1.4-2.2z" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 
 const mountOf = (e: Entry): Mount => (e.loot?.slot ?? e.id.split('.')[0]) as Mount;
-const pictureKey = (e: Entry): string => (e.loot ? `${e.loot.slot}.${e.loot.part}` : e.id);
+/** 運べる行か。「なし」は運ぶ物がないので、押して外すだけ */
+export const movable = (e: Entry): boolean => !e.on && e.state === 'owned' && !e.id.endsWith('.none');
 const learned = (): boolean => {
   try {
     return localStorage.getItem(LEARNED) === '1';
@@ -42,6 +52,8 @@ interface Held {
   entry: Entry;
   row: HTMLElement;
   ghost: HTMLElement;
+  /** 付いたときの絵の中心（マシンの面の中の割合） */
+  dock: [number, number];
   over: boolean;
 }
 
@@ -76,7 +88,7 @@ export class GarageDrag {
 
   /** 行の横の案内を作り直す。案内を出さない画面では null */
   guide(list: HTMLElement | null): void {
-    this.first = learned() ? null : (list?.querySelector<HTMLElement>('.prow:has(.pcard:not(.on))') ?? null);
+    this.first = learned() ? null : (list?.querySelector<HTMLElement>('.prow.movable') ?? null);
     this.row = null;
     this.seam.className = 'gseam' + (learned() ? '' : ' teach');
     const card = h('span', 'gscard');
@@ -88,7 +100,7 @@ export class GarageDrag {
   /** 触れている行のパーツが付く場所を光らせる（null で消す） */
   point(e: Entry | null, row: HTMLElement | null = null): void {
     if (this.held) return;
-    this.row = e && !e.on && e.state === 'owned' ? row : null;
+    this.row = e && movable(e) ? row : null;
     this.mount = e && !e.on ? mountOf(e) : null;
     this.label(this.mount ? t(LABEL[this.mount]) : '');
     this.place();
@@ -115,21 +127,24 @@ export class GarageDrag {
 
   /** 行を押し始めた。動いたらつかむ。動かさずに離せば、いつものクリックになる */
   press(entry: Entry, row: HTMLElement, ev: PointerEvent): void {
-    if (entry.on || entry.state !== 'owned' || ev.button !== 0 || !ev.isPrimary || this.held) return;
+    if (!movable(entry) || ev.button !== 0 || !ev.isPrimary || this.held) return;
     const { clientX: x0, clientY: y0, pointerId } = ev;
-    const touch = ev.pointerType === 'touch';
+    const touch = ev.pointerType !== 'mouse';
     const stop = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('keydown', esc, true);
+      window.removeEventListener('blur', lost);
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== pointerId) return;
-      const dx = Math.abs(e.clientX - x0),
+      const left = x0 - e.clientX,
         dy = Math.abs(e.clientY - y0);
       if (!this.held) {
-        if (touch ? dx < TOUCH_GRIP || dx < dy : Math.hypot(dx, dy) < GRIP) return;
+        if (Math.hypot(left, dy) < (touch ? TOUCH_GRIP : GRIP)) return;
+        // 縦や右へ動いた指は、つかむつもりではない。この指が離れるまで、もうつかまない
+        if (touch && left < dy * TOUCH_SLANT) return stop();
         this.grab(entry, row);
       }
       this.move(e.clientX, e.clientY);
@@ -138,14 +153,20 @@ export class GarageDrag {
       if (e.pointerId !== pointerId) return;
       stop();
       if (!this.held) return;
+      const slip = !touch && !this.held.over && Math.hypot(e.clientX - x0, e.clientY - y0) < SLIP;
       // 運んだ後の click で、行を押したことにしない
       const eat = (c: Event) => {
         c.stopPropagation();
         c.preventDefault();
       };
       window.addEventListener('click', eat, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', eat, true));
-      this.drop();
+      setTimeout(() => {
+        window.removeEventListener('click', eat, true);
+        // 押した所から少しずれただけなら、行を押したのと同じにする
+        if (slip) row.querySelector<HTMLElement>('.pcard')?.click();
+      });
+      if (slip) this.release(false);
+      else this.drop();
     };
     const cancel = (e: PointerEvent) => {
       if (e.pointerId !== pointerId) return;
@@ -159,6 +180,11 @@ export class GarageDrag {
       stop();
       this.release(false);
     };
+    const lost = () => {
+      stop();
+      this.release(false);
+    };
+    window.addEventListener('blur', lost);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
@@ -167,39 +193,61 @@ export class GarageDrag {
 
   private grab(entry: Entry, row: HTMLElement): void {
     this.point(entry);
-    const ghost = h('div', 'gghost');
-    ghost.append(goodsPicture(pictureKey(entry), this.host.build), h('b', '', entry.title));
+    const next = { ...this.host.build, ...entry.patch };
+    const mount = mountOf(entry);
+    const shot = this.view.lift(next, GAME_DATA.frames[next.frame].r, mount);
+    const ghost = h('div', `gghost ${mount}`);
+    const [x, y, w, hgt] = shot?.box ?? [0.5, 0.5, 0, 0];
+    if (shot) {
+      const r = this.stage.getBoundingClientRect();
+      const zoom = Number(document.documentElement.style.zoom) || 1;
+      shot.image.style.width = `${(w * r.width) / zoom}px`;
+      shot.image.style.height = `${(hgt * r.height) / zoom}px`;
+      ghost.append(shot.image);
+    }
     document.body.append(ghost);
-    this.held = { entry, row, ghost, over: false };
+    this.held = { entry, row, ghost, dock: [x + w / 2, y + hgt / 2], over: false };
     row.classList.add('held');
     document.documentElement.classList.add('part-drag');
     this.stage.classList.add('accept');
-    // 運ぶ間は台を止め、受け皿が逃げないようにする
-    this.view.drag(0);
     this.host.preview(entry.patch, entry.title);
     sound.play('tap');
   }
 
   private move(x: number, y: number): void {
     const held = this.held!;
-    // 狭い窓では画面全体を縮めている（fit-zoom.ts）ので、置く位置も同じ割合で直す
-    const zoom = Number(document.documentElement.style.zoom) || 1;
     this.pointer = { x, y };
-    held.ghost.style.left = `${x / zoom}px`;
-    held.ghost.style.top = `${y / zoom}px`;
+    this.carry(held.ghost, x, y);
     const r = this.stage.getBoundingClientRect();
-    held.over = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    held.over = x >= r.left && x <= r.right - INSIDE && y >= r.top && y <= r.bottom;
     this.stage.classList.toggle('on-machine', held.over);
     held.ghost.classList.toggle('on-machine', held.over);
+    this.view.vacate(held.over ? this.mount : null);
     this.label(held.over ? t('dragDrop') : t(LABEL[this.mount!]));
     this.host.preview(held.entry.patch, held.entry.title);
     this.place();
   }
 
+  /** 運ぶ絵を置く。狭い窓では画面全体を縮めている（fit-zoom.ts）ので、位置も同じ割合で直す */
+  private carry(ghost: HTMLElement, x: number, y: number): void {
+    const zoom = Number(document.documentElement.style.zoom) || 1;
+    ghost.style.left = `${x / zoom}px`;
+    ghost.style.top = `${y / zoom}px`;
+  }
+
   private drop(): void {
-    const { entry, over } = this.held!;
-    this.release(over);
-    if (!over) return;
+    const { entry, over, ghost, dock } = this.held!;
+    if (!over) return this.release(false);
+    const r = this.stage.getBoundingClientRect();
+    ghost.classList.add('dock');
+    this.carry(ghost, r.left + dock[0] * r.width, r.top + dock[1] * r.height);
+    // 滑り込む間に別の行をつかませない（held を残しておく）
+    setTimeout(() => this.fix(entry), DOCK);
+  }
+
+  private fix(entry: Entry): void {
+    if (this.held?.entry !== entry) return;
+    this.release(true);
     try {
       localStorage.setItem(LEARNED, '1');
     } catch {
@@ -223,15 +271,13 @@ export class GarageDrag {
     held.row.classList.remove('held');
     document.documentElement.classList.remove('part-drag');
     this.stage.classList.remove('accept', 'on-machine');
-    this.view.release();
+    this.view.settle();
     this.host.preview(null);
     if (took) return held.ghost.remove();
     // 付けずに離したら、元の行へ戻る
     const r = held.row.getBoundingClientRect();
-    const zoom = Number(document.documentElement.style.zoom) || 1;
     held.ghost.classList.add('back');
-    held.ghost.style.left = `${(r.left + 60) / zoom}px`;
-    held.ghost.style.top = `${(r.top + r.height / 2) / zoom}px`;
+    this.carry(held.ghost, r.left + 60, r.top + r.height / 2);
     setTimeout(() => held.ghost.remove(), 220);
     this.point(null);
   }

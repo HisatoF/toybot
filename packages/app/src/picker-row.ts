@@ -4,6 +4,7 @@ import { partIcon } from './part-icons';
 import { cell, costCell } from './picker-num';
 import { isFav } from './list-prefs';
 import { h } from './dom';
+import { movable } from './garage-drag';
 import { t, type UiKey } from './i18n';
 
 export interface RowHost {
@@ -28,7 +29,7 @@ export function partRow(
   open: boolean,
   inspect: () => void,
 ): HTMLElement {
-  const wrap = h('div', 'prow' + (open ? ' open' : ''));
+  const wrap = h('div', 'prow' + (open ? ' open' : '') + (movable(e) ? ' movable' : ''));
   wrap.dataset.id = e.id;
   const c = h(
     'button',
