@@ -3,6 +3,9 @@
  * 手前にロゴと大きなボタン1つ（ADR-102 の 5）。下は設定だけ（観戦はガレージの「予想・観戦」、言語は設定の中、ADR-137）。
  * 言語は聞かない。配信先（Steam のゲームの言語・OS）から取り、変えるのは設定の中（ADR-179）。
  *
+ * 始めるときは、すぐには切り替えない（ADR-310）: ロゴの積み木が崩れて落ち、明かりが消えながら机へ寄っていき、
+ * 暗がりの中で次の画面へ渡す。初めての人の始まりの場面は、同じ見下ろしの構図からそのまま降りていく。
+ *
  * 後ろの試合も本番と同じ流れ（エンジンで計算 → 記録 → 描画）。演出は描画の側だけで、勝敗は変えない。
  */
 import type { Build, StageKey } from '@toybot/types';
@@ -12,6 +15,11 @@ import { BattleView, FPS } from '@toybot/render';
 import { t } from './i18n';
 import { logoSvg } from './logo';
 import { $ } from './dom';
+import { sound } from './audio/player';
+import { motionReduced } from './settings';
+
+/** 出ていく動きの長さ（秒）。始まりの場面へ・ホームへ・動きを減らす設定 */
+const OUT = { opening: 1.05, home: 0.6, calm: 0.05 } as const;
 
 export class TitleScreen {
   readonly view: BattleView;
@@ -22,15 +30,18 @@ export class TitleScreen {
   private post = 0;
   private t = 0;
   private n = 0;
+  /** 出ていく動きの残り（秒）。動いていなければ null */
+  private out: number | null = null;
 
-  /** onStart: 大きなボタン（ガレージへ） */
+  /** onStart: 出ていく動きの後に呼ぶ（始まりの場面か、ホームへ）。opening: 次が始まりの場面か */
   constructor(
     pixelRatio: number,
     private onStart: () => void,
+    private opening: () => boolean,
   ) {
     // 後ろの試合は細かさを抑えて軽くする（ぼかして見せるので十分）
     this.view = new BattleView(this.canvas, { pixelRatio: Math.min(pixelRatio, 1), shadows: false });
-    this.startBtn.onclick = () => this.onStart();
+    this.startBtn.onclick = () => this.leave();
     $('tlogo').innerHTML = logoSvg();
     this.nextDemo();
   }
@@ -74,8 +85,17 @@ export class TitleScreen {
     if (e.code === 'Enter' || e.code === 'Space') {
       if (e.target instanceof HTMLButtonElement && e.target !== this.startBtn) return;
       e.preventDefault();
-      this.onStart();
+      this.leave();
     }
+  }
+
+  /** 始める（ボタン・キー・パッドの START）。積み木を崩して明かりを落とし、終わったら onStart を呼ぶ */
+  leave(): void {
+    if (this.out !== null) return;
+    const next = this.opening() ? 'opening' : 'home';
+    this.out = OUT[motionReduced() ? 'calm' : next];
+    $('titleScr').classList.add('leave', next);
+    sound.play('scatter', 0, 0.8, 1.15);
   }
 
   resize(): void {
@@ -84,6 +104,8 @@ export class TitleScreen {
   }
 
   focus(): void {
+    this.out = null;
+    $('titleScr').classList.remove('leave', 'opening', 'home');
     this.startBtn.focus({ preventScroll: true });
   }
 
@@ -94,5 +116,8 @@ export class TitleScreen {
     // カメラはゆっくり左右に回り込む（中継より低く、少し横から）
     const drift = 0.3 + 0.12 * Math.sin(this.t * 0.15);
     this.view.draw(this.pos, this.pos >= this.end ? Math.max(this.post, 1e-3) : 0, drift);
+    if (this.out === null || (this.out -= dt) > 0) return;
+    this.out = null;
+    this.onStart();
   }
 }

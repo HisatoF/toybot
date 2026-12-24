@@ -24,6 +24,7 @@
 | `packages/app/src/chip-cards.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/chips.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/coach-lesson.ts` | [画面とデザインの型](画面とデザインの型.md)、[遊びの決まり](遊びの決まり.md) |
+| `packages/app/src/first-win.ts` | [遊びの決まり](遊びの決まり.md) |
 | `packages/app/src/fit-zoom.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/hud-pops.ts` | [画面とデザインの型](画面とデザインの型.md) |
 | `packages/app/src/hud.ts` | [画面とデザインの型](画面とデザインの型.md) |

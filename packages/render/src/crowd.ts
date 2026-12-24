@@ -9,8 +9,8 @@ import { seats } from './room';
 import { TOY_COLORS as COLORS } from './stationery';
 import { hash01 } from './tex';
 
-/** 机と客席で共有する木彫りの人形。顔の面を少し上へ向けて、中継カメラからも目が見えるようにする。 */
-function figure(): THREE.Mesh[] {
+/** 机と客席で共有する木彫りの人形。look = 顔を上へ向ける角度（観客は中継カメラからも目が見えるように、少し上を向く） */
+function figure(look: number): THREE.Mesh[] {
   const paint = new THREE.Group(),
     wood = new THREE.Group();
   const white = mat('#FFFFFF'),
@@ -47,7 +47,7 @@ function figure(): THREE.Mesh[] {
     cap = new THREE.Group();
   for (const part of [head, cap]) {
     part.position.y = 19;
-    part.rotation.x = -0.48;
+    part.rotation.x = -look;
   }
   wood.add(head);
   paint.add(cap);
@@ -111,7 +111,22 @@ function figure(): THREE.Mesh[] {
   });
 }
 
-let pattern: THREE.Mesh[] | undefined;
+const patterns = new Map<number, THREE.Mesh[]>();
+/** 観客の顔の角度 */
+const UPWARD = 0.48;
+
+/** 人形 count 体ぶんの層（帽子と上着・顔と台座）。色は 1 つめの層に付ける。観客と、始まりの応援の人形（fans.ts）が使う */
+export function dollLayers(count: number, look = UPWARD): THREE.InstancedMesh[] {
+  const pattern = patterns.get(look) ?? figure(look);
+  patterns.set(look, pattern);
+  return pattern.map(({ geometry, material }) => {
+    const inst = new THREE.InstancedMesh(geometry, material, count);
+    inst.castShadow = true;
+    inst.frustumCulled = false;
+    inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    return inst;
+  });
+}
 
 export class Crowd {
   readonly group = new THREE.Group();
@@ -129,15 +144,8 @@ export class Crowd {
       phase: hash01(i * 3.1),
       mix: hash01(i * 9.7),
     }));
-    pattern ??= figure();
-    this.layers = pattern.map(({ geometry, material }) => {
-      const inst = new THREE.InstancedMesh(geometry, material, this.people.length);
-      inst.castShadow = true;
-      inst.frustumCulled = false;
-      inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      this.group.add(inst);
-      return inst;
-    });
+    this.layers = dollLayers(this.people.length);
+    this.group.add(...this.layers);
     for (let i = 0; i < this.people.length; i++)
       this.layers[0].setColorAt(i, hue(COLORS[(i * 3 + Math.floor(i / 4)) % COLORS.length]));
     this.update(0, 0);

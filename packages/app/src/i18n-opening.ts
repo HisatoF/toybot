@@ -1,10 +1,13 @@
-/** 始まりの場面と、続く初戦の文言（ADR-306）。場面の文字は短い 5 行だけ。i18n.ts の表に混ぜて使う。 */
+/** 始まりの場面・続く初戦・初勝利の後の場面の文言（ADR-306・310）。場面の文字は短い 6 行と、人形のせりふ 2 つだけ。i18n.ts の表に混ぜて使う。 */
 export const OPENING_UI = {
-  opLine1: { ja: '机の上は、おもちゃたちの闘技場。', en: 'On this desk, toys come to battle.' },
-  opLine2: { ja: 'きみの 1 台を、組み立てよう。', en: 'This one is yours. Put it together.' },
-  opLine3: { ja: 'ぜんまいを巻こう。', en: 'Now wind it up.' },
-  opLine4: { ja: '近づいて戦う？ 離れて戦う？', en: 'Fight up close, or keep your distance?' },
-  opLine5: { ja: 'あとは、見守るだけ。', en: 'Now, just watch.' },
+  opLine1: { ja: 'おもちゃの闘技場を、荒らしまわるやつがいる。', en: 'Someone is running wild in the toy arena.' },
+  opLine2: { ja: '止められるのは、きみの 1 台だけ。', en: 'Only your machine can stop it.' },
+  opLine3: { ja: '組み立てて、止めに行こう。', en: 'Put it together and take it on.' },
+  opLine4: { ja: 'ぜんまいを巻こう。', en: 'Now wind it up.' },
+  opLine5: { ja: '近づいて戦う？ 離れて戦う？', en: 'Fight up close, or keep your distance?' },
+  opLine6: { ja: 'あとは、見守るだけ。', en: 'Now, just watch.' },
+  fwThanks: { ja: 'ありがとう！ きみ、強いね！', en: 'Thank you! You’re strong!' },
+  fwInvite: { ja: 'いっしょに、ナンバーワンを目指そうぜ！', en: 'Let’s go for number one, together!' },
   opWing: { ja: 'ウィング', en: 'Tail wing' },
   opKey: { ja: 'ぜんまいの鍵', en: 'Wind-up key' },
   opFit: { ja: 'つかんで車体へ', en: 'Drag onto the body' },

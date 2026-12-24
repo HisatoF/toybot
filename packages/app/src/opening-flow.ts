@@ -1,7 +1,7 @@
 /**
- * 始まりの場面（ADR-306）の進み方。絵（render の OpeningView）と画面（opening.ts）を知らない、秒と操作だけの決まり。
+ * 始まりの場面（ADR-306・310）の進み方。絵（render の OpeningView）と画面（opening.ts）を知らない、秒と操作だけの決まり。
  *
- * 流れ: 暗い部屋 → スタンドがつく → 箱が開く → パーツを付ける → ぜんまいを巻く → 目を覚ます → 作戦を 1 つ渡す
+ * 流れ: 相手が夜の闘技場を荒らしまわる → スタンドがつき、人形が箱を叩いて助けを呼ぶ → 箱が開く → パーツを付ける → ぜんまいを巻く → 目を覚ます → 作戦を 1 つ渡す
  *       → 走り出す → 相手が来る → 初戦へ
  * 手を待つのは「付ける」「巻く」「選ぶ」の 3 か所だけ（組む → 渡す → 見守る、という遊びの形をそのまま通る）。ほかは待たずに進み、押せば次の区切りへ飛ぶ。
  */
@@ -9,8 +9,10 @@ import { PRESETS, presetChips } from '@toybot/data';
 import type { Build } from '@toybot/types';
 import {
   FIT_TIME,
+  KNOCKS,
   OPENING_NOTCHES as NOTCHES,
   OPENING_TIME as T,
+  RAID,
   type OpeningPose,
   type OpeningShot,
 } from '@toybot/render';
@@ -30,10 +32,15 @@ export function firstBuildFor(me: Build, plan: Plan): Build {
   return chips ? { ...me, chips } : me;
 }
 
-export type OpeningPhase = 'dark' | 'lamp' | 'open' | 'build' | 'wind' | 'wake' | 'plan' | 'go' | 'foe' | 'done';
+export type OpeningPhase = 'raid' | 'lamp' | 'open' | 'build' | 'wind' | 'wake' | 'plan' | 'go' | 'foe' | 'done';
 /** 音と文字のきっかけ */
 export type OpeningCue =
+  | 'raidIn'
+  | 'crash'
+  | 'raidHit'
+  | 'raidOff'
   | 'lamp'
+  | 'knock'
   | 'shake'
   | 'lid'
   | 'walls'
@@ -55,8 +62,8 @@ export type OpeningCue =
 
 /** それぞれの区切りの長さ（秒）。手を待つ所は無限 */
 export const PHASE_TIME: Record<OpeningPhase, number> = {
-  dark: 1.3,
-  lamp: 4.3,
+  raid: RAID.end,
+  lamp: 3.35,
   open: 1.1 + T.open,
   build: Infinity,
   wind: Infinity,
@@ -66,9 +73,9 @@ export const PHASE_TIME: Record<OpeningPhase, number> = {
   foe: T.foe + 0.75,
   done: Infinity,
 };
-const ORDER: OpeningPhase[] = ['dark', 'lamp', 'open', 'build', 'wind', 'wake', 'plan', 'go', 'foe', 'done'];
+const ORDER: OpeningPhase[] = ['raid', 'lamp', 'open', 'build', 'wind', 'wake', 'plan', 'go', 'foe', 'done'];
 const SHOTS: Record<OpeningPhase, OpeningShot> = {
-  dark: 'room',
+  raid: 'raid',
   lamp: 'room',
   open: 'box',
   build: 'build',
@@ -81,7 +88,12 @@ const SHOTS: Record<OpeningPhase, OpeningShot> = {
 };
 /** 区切りに入ってから鳴らす物 [区切り, 秒, きっかけ] */
 const BEATS: [OpeningPhase, number, OpeningCue][] = [
+  ['raid', RAID.from, 'raidIn'],
+  ['raid', RAID.crash, 'crash'],
+  ['raid', RAID.lead, 'raidHit'],
+  ['raid', RAID.off, 'raidOff'],
   ['lamp', 0, 'lamp'],
+  ...KNOCKS.map((at): [OpeningPhase, number, OpeningCue] => ['lamp', at, 'knock']),
   ['open', 0.05, 'shake'],
   ['open', 1.1, 'lid'],
   ['open', 1.1 + 0.78, 'walls'],
@@ -98,8 +110,8 @@ const BEATS: [OpeningPhase, number, OpeningCue][] = [
   ['foe', T.foe * 0.72, 'foeLand'],
   ['done', 0, 'done'],
 ];
-/** 箱へ寄り始めるのは、文字を読む間を置いてから */
-const BOX_SHOT = 1.9;
+/** 箱へ寄り始めるのは、明かりがついて、人形が跳ねていくのが見えてから */
+const BOX_SHOT = 0.95;
 /** 箱の壁が倒れ始めたら、台紙ぜんたいが見える所へ */
 const BUILD_SHOT = 1.1 + 0.3;
 /** 全部のパーツを付けてから、巻く所へ移るまで */
@@ -108,7 +120,7 @@ const FITTED = FIT_TIME + 0.5;
 export const NOTCH_EVERY = 0.17;
 
 export class OpeningFlow {
-  phase: OpeningPhase = 'dark';
+  phase: OpeningPhase = 'raid';
   plan: Plan | null = null;
   /** 札を見比べている間のそぶり（1 = 近づく、-1 = 離れる） */
   private want = 0;
@@ -162,7 +174,7 @@ export class OpeningFlow {
   private advance(dt: number): void {
     const before = this.at;
     this.at += dt;
-    if (this.phase !== 'dark') this.sinceLamp = Math.max(0, this.sinceLamp) + dt;
+    if (this.phase !== 'raid') this.sinceLamp = Math.max(0, this.sinceLamp) + dt;
     if (this.phase === 'open') this.sinceOpen = this.at - 1.1;
     else if (this.sinceOpen > -9) this.sinceOpen += dt;
     if (this.sinceWake >= 0) this.sinceWake += dt;
@@ -217,7 +229,7 @@ export class OpeningFlow {
 
   /** 待たずに次の区切りへ。手を待つ所と、作戦を渡した後（初戦の入り）は飛ばさない */
   private hurry(): void {
-    if (this.phase === 'dark' || this.phase === 'lamp') this.enter(ORDER[ORDER.indexOf(this.phase) + 1]);
+    if (this.phase === 'raid' || this.phase === 'lamp') this.enter(ORDER[ORDER.indexOf(this.phase) + 1]);
   }
 
   /** 札に触れている間のそぶり。null で戻す */
@@ -231,15 +243,16 @@ export class OpeningFlow {
     this.enter('go');
   }
 
-  /** 今出す文字（1〜5）。ないときは 0 */
-  get line(): 0 | 1 | 2 | 3 | 4 | 5 {
-    if (this.phase === 'lamp') return this.at > 0.7 && this.at < 4 ? 1 : 0;
-    if (this.phase === 'open') return this.at > 1.1 + 0.9 ? 2 : 0;
-    if (this.phase === 'build') return this.loose.length ? 2 : 0;
-    if (this.phase === 'wind') return 3;
-    if (this.phase === 'plan') return 4;
-    if (this.phase === 'foe') return this.at > T.foe * 0.8 ? 5 : 0;
-    return this.phase === 'done' ? 5 : 0;
+  /** 今出す文字（1〜6）。ないときは 0 */
+  get line(): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
+    if (this.phase === 'raid') return this.at > RAID.crash + 0.25 && this.at < RAID.end - 0.2 ? 1 : 0;
+    if (this.phase === 'lamp') return this.at > 0.75 ? 2 : 0;
+    if (this.phase === 'open') return this.at < 0.5 ? 2 : this.at > 1.1 + 0.9 ? 3 : 0;
+    if (this.phase === 'build') return this.loose.length ? 3 : 0;
+    if (this.phase === 'wind') return 4;
+    if (this.phase === 'plan') return 5;
+    if (this.phase === 'foe') return this.at > T.foe * 0.8 ? 6 : 0;
+    return this.phase === 'done' ? 6 : 0;
   }
 
   get shot(): OpeningShot {

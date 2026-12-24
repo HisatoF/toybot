@@ -9,6 +9,7 @@ import type { MatchInput } from './match-record';
 import type { Trial } from './trial';
 import type { CoachView } from './coach';
 import type { Gain, Wearer } from './gain-box';
+import type { AfterScene } from './first-win';
 import type { LeagueWin } from './league-win';
 import type { MusicKey } from './audio/sounds';
 
@@ -21,6 +22,8 @@ export interface MatchOutcome {
   gain?: Gain;
   wearer?: Wearer;
   leagueWin?: LeagueWin;
+  /** 結果の札の前に挟む場面（初めて勝った後だけ、ADR-310） */
+  after?: AfterScene;
 }
 
 /** 試合の頼み。構成・ステージ・シードと、チーム戦の相棒（mates）は MatchInput */

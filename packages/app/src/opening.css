@@ -17,7 +17,21 @@
   height: 60px;
   background: var(--ink-deep);
 }
-#battleScr.opening {
+/* 題名の暗がりから続けて明ける（title.css の出ていく動きの続き） */
+#opening::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink-deep);
+  pointer-events: none;
+  animation: opDawn 0.9s ease-out both;
+}
+@keyframes opDawn {
+  to {
+    opacity: 0;
+  }
+}
+#battleScr:is(.opening, .epilogue) {
   background: var(--ink-deep);
 }
 #battleScr.opening #bar {
@@ -25,6 +39,12 @@
 }
 #battleScr.opening :is(#hud, #pops, #intro, #banner) {
   display: none;
+}
+/* 決着の後の場面へは、試合の表示を溶かして入る */
+#battleScr.epilogue :is(#bar, #hud, #pops) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-slow);
 }
 .opfoot {
   position: absolute;
@@ -284,6 +304,67 @@
     opacity: 0;
   }
 }
+/* 初めて勝った後の場面（ADR-310）: 人形のせりふは、頭の上の紙の札に書く */
+.firstwin {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+}
+.firstwin::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 60px;
+  background: var(--ink-deep);
+  animation: fwBand 0.6s var(--ease-out) both;
+}
+@keyframes fwBand {
+  from {
+    translate: 0 -100%;
+  }
+}
+.fwsay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow:
+    0 4px 0 var(--card-edge),
+    var(--shadow);
+  font-size: var(--fs-3xl);
+  font-weight: 800;
+  line-height: var(--line-tight);
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.6;
+  transform-origin: 50% 100%;
+  transition:
+    opacity var(--dur-fast),
+    scale var(--dur-slow) var(--ease-spring);
+}
+.fwsay::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--tail, 0px));
+  top: calc(100% - 1px);
+  width: 26px;
+  height: 16px;
+  translate: -50% 0;
+  background: var(--card);
+  clip-path: polygon(0 0, 100% 0, 40% 100%);
+}
+.fwsay.on {
+  opacity: 1;
+  scale: 1;
+}
+
 /* デザインの見本: 場面の外なので、置き場所を並びに任せる */
 .ds-panel.ds-opening {
   display: flex;
@@ -294,4 +375,7 @@
 .ds-opening .optag {
   position: static;
   opacity: 1;
+}
+.ds-opening .fwsay {
+  position: relative;
 }

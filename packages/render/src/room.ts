@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { INK, blobTex, box, chrome, cyl, mat, rbox, turned } from './look';
 import { craft, star } from './room-craft';
+import { CUP_AT, GOLD, buildPodium } from './room-cup';
 import { hash01 } from './tex';
 import { TOY_COLORS as TOY } from './stationery';
 
@@ -19,7 +20,6 @@ import { TOY_COLORS as TOY } from './stationery';
 export const DESK_Y = -6;
 const WOOD = '#EBCB95';
 const PAPER = '#F6F1E4';
-const GOLD = '#E9B949';
 
 /** 場外のある机では、箱から滑り落ちたマシンが着地する場所を空ける。 */
 const CLEAR = 76;
@@ -241,6 +241,10 @@ export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
   put(g, book(222, 22, 158, '#B4534A'), -168, 37, -476, -0.1);
   put(g, book(196, 20, 142, cover), -180, 58, -482, 0.16);
   sh.push([-172, -466, 193, 143]);
+
+  // 奥のまん中。表彰台と金のカップ（どの試合でも見える「てっぺん」、ADR-310）
+  put(g, buildPodium(cover), CUP_AT.x, 0, CUP_AT.z);
+  sh.push([CUP_AT.x, CUP_AT.z + 6, 100, 48]);
 
   // 奥の右。上から見たときに筒の中が見えるように、内壁まで断面を回す。
   put(

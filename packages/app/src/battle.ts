@@ -124,6 +124,11 @@ export class BattleScreen {
     return trialOf(this.setup, this.rec, this.stats, this.review);
   }
 
+  /** 決着の後の短い場面の途中か（結果の札はまだ出さない） */
+  private get telling(): boolean {
+    return !!this.outcome.after && this.ended && this.playing && !this.resultShown;
+  }
+
   private get ended(): boolean {
     return this.pos >= this.view.frameCount - 1;
   }
@@ -182,6 +187,7 @@ export class BattleScreen {
 
   /** キーボード: スペース=再生/一時停止、←→=1秒戻す/進める、Enter=次へ（結果が出ているとき） */
   key(e: KeyboardEvent): void {
+    if (this.telling) return this.outcome.after!.key(e);
     if (
       this.resultShown &&
       e.target instanceof HTMLElement &&
@@ -395,6 +401,7 @@ export class BattleScreen {
   }
 
   private hideResult(): void {
+    this.outcome.after?.close();
     sound.duck(1);
     this.banner.hidden = true;
     this.resultShown = false;
@@ -453,12 +460,13 @@ export class BattleScreen {
       return;
     }
     const wasPlaying = this.playing;
+    const held = this.telling && this.post > 0 && this.outcome.after!.step(dt);
     if (this.playing) {
       if (!this.ended) this.pos = this.pace.advance(this.pos, dt, this.speed, motionReduced());
       else {
         this.reveal();
         this.post += dt;
-        if (this.post > RESULT_AT + 2.4) {
+        if (this.post > RESULT_AT + 2.4 && !held) {
           this.playing = false;
           this.labels();
         }
@@ -474,7 +482,7 @@ export class BattleScreen {
       this.audio.finish(this.ko, this.ringOut, rec.result.win, this.heardPost, post);
       this.heardPost = post;
     }
-    if (post > RESULT_AT && !this.resultShown) {
+    if (post > RESULT_AT && !this.resultShown && !held) {
       this.showResult();
       this.labels();
     }

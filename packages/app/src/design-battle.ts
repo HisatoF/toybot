@@ -199,13 +199,13 @@ function aimGuide(): void {
 }
 
 band();
-// 始まりの場面の部品: 名札・手がかりの札・作戦の札（opening.css）
+// 始まりと初勝利の場面の部品: 名札・手がかりの札・作戦の札・人形のせりふ（opening.css）
 $('dsOpening').append(
   nameTag(t('slotMain'), 'ポップブラスター'),
   nameTag('', t('opKey')),
   h('div', 'optag ophint', t('opFit')),
 );
-$('dsOpening').append(planCard('near'), planCard('far'));
+$('dsOpening').append(planCard('near'), planCard('far'), h('p', 'fwsay on', t('fwThanks')));
 result();
 readPops();
 aimGuide();

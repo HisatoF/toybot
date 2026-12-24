@@ -1,6 +1,6 @@
 /**
- * 始まりの場面（ADR-306）。初めて遊ぶ 1 回だけ、題名のあとに出す。
- * 夜の子ども部屋で机のスタンドがつき、箱から自分のマシンが出てくる。パーツを付けて（opening-build.ts）ぜんまいを巻くと
+ * 始まりの場面（ADR-306・310）。初めて遊ぶ 1 回だけ、題名のあとに出す。
+ * 夜の闘技場を最初の相手が荒らしまわり（opening-raid.ts）、机のスタンドがつき、箱から自分のマシンが出てくる。パーツを付けて（opening-build.ts）ぜんまいを巻くと
  * 目を覚まし、机の上の場へ走り出す。
  *
  * 作り:
@@ -14,12 +14,13 @@ import type { Build, Stage } from '@toybot/types';
 import { MOODS, applyMood, buildArena, buildLights, type Arena } from './arena';
 import { ease } from './camera-track';
 import { Crowd } from './crowd';
-import { LAMP, blobTex, disposeTree, SIDE } from './look';
+import { Headlights } from './headlights';
+import { blobTex, disposeTree, SIDE } from './look';
 import { fxMotion } from './motion';
 import { FIT_TIME, LooseParts, PIECE_SIZE, type OpeningPiece } from './opening-build';
 import { BOX_AT, BULB, LightShaft, ToyPackage, buildLamp, buildWalls } from './opening-props';
+import { Raid, track } from './opening-raid';
 import { DESK_Y } from './room';
-import { glowTex } from './tex';
 import { RING_OPACITY, buildVehicle, lightUp, type VehicleRig } from './vehicle';
 import type { BattleView } from './view';
 
@@ -30,7 +31,7 @@ export const OPENING_NOTCHES = 8;
 /** それぞれの動きにかかる秒数。音と文字もこれに合わせる */
 export const OPENING_TIME = { open: 1.5, wake: 2.1, go: 2.5, foe: 1.9 } as const;
 
-export type OpeningShot = 'room' | 'box' | 'build' | 'key' | 'face' | 'plan' | 'chase' | 'foe';
+export type OpeningShot = 'raid' | 'room' | 'box' | 'build' | 'key' | 'face' | 'plan' | 'chase' | 'foe';
 
 /** 場面の今の姿。どれも「それが起きてからの秒」で、起きる前は負 */
 export interface OpeningPose {
@@ -54,8 +55,9 @@ export interface OpeningPose {
 
 /** カメラの寄りにかける秒 */
 const GLIDE: Record<OpeningShot, number> = {
-  room: 0,
-  box: 4.4,
+  raid: 1.7,
+  room: 1.5,
+  box: 2.5,
   build: 1.1,
   key: 1.25,
   face: 0.95,
@@ -68,13 +70,6 @@ const START = { a: -190, b: 190 } as const;
 const BOX_HEAD = 0.12;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
-/** 床を走る道筋。最後は相手のほうを向いて止まる */
-const track = (points: [number, number][]) =>
-  new THREE.CatmullRomCurve3(
-    points.map(([x, z]) => new THREE.Vector3(x, 0, z)),
-    false,
-    'centripetal',
-  );
 const ROAD_A = track([
   [BOX_AT.x, BOX_AT.z],
   [BOX_AT.x + 36, BOX_AT.z + 1],
@@ -95,6 +90,10 @@ const ROAD_B = track([
 /** 道筋の u の間だけ跳ぶ。柵（A）と、観客と柵（B）を越える */
 const HOP_A = { from: 0.17, to: 0.36, high: 30 };
 const HOP_B = { from: 0.3, to: 0.79, high: 74 };
+/** 荒らしまわる間は跳ばない */
+const FLAT = { from: -1, to: -0.5, high: 0 };
+/** いちばんはじめのカメラ。題名の後ろの試合と同じ見下ろしから、場へ降りていく */
+const ABOVE = { at: [-20, 470, 430], look: [0, 0, -20] } as const;
 
 const hop = (u: number, h: typeof HOP_A) => {
   const v = (u - h.from) / (h.to - h.from);
@@ -122,8 +121,9 @@ export class OpeningView {
   private readonly me: Actor;
   private readonly parts: LooseParts;
   private readonly foe: Actor;
-  private readonly eyes: THREE.Sprite[] = [];
-  private readonly beam: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly raid = new Raid();
+  private readonly raider: Actor;
+  private readonly heads: [Headlights, Headlights];
   private readonly exposure: number;
   private readonly at = new THREE.Vector3();
   private readonly look = new THREE.Vector3();
@@ -153,7 +153,6 @@ export class OpeningView {
     this.exposure = applyMood(this.lights, s, OPENING_MOOD);
     this.sun.target = new THREE.Object3D();
     s.add(this.sun.target);
-    this.glow.position.set(BULB.x, BULB.y - 24, BULB.z);
     this.arena = buildArena(stage, stageKey);
     s.add(this.arena.group, this.crowd.group);
     this.box.group.position.set(BOX_AT.x, DESK_Y, BOX_AT.z);
@@ -163,38 +162,9 @@ export class OpeningView {
     this.me = this.actor(me, radii[0], SIDE[0], ROAD_A);
     this.foe = this.actor(foe, radii[1], SIDE[1], ROAD_B);
     this.parts = new LooseParts(this.me.rig, new THREE.Vector3(BOX_AT.x, DESK_Y + 1.6, BOX_AT.z));
-    // 前の明かり: 目を覚ますと点く。2 つのライトと、床に落ちる光
-    const R = this.me.rig.R;
-    for (const side of [-1, 1]) {
-      const eye = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: glowTex(),
-          color: LAMP,
-          transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-      eye.position.set(1.22 * R, 0.56 * R, side * 0.52 * R);
-      eye.scale.setScalar(R * 1.15);
-      this.me.rig.body.add(eye);
-      this.eyes.push(eye);
-    }
-    this.beam = new THREE.Mesh(
-      new THREE.PlaneGeometry(R * 5, R * 3.4),
-      new THREE.MeshBasicMaterial({
-        map: glowTex(),
-        color: LAMP,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    this.beam.rotation.x = -Math.PI / 2;
-    this.beam.position.set(R * 3.1, 1.4, 0);
-    this.me.rig.root.add(this.beam);
+    this.raider = { ...this.foe, road: this.raid.road, length: this.raid.length };
+    s.add(this.raid.group);
+    this.heads = [new Headlights(this.me.rig), new Headlights(this.foe.rig)];
   }
 
   private get sun(): THREE.DirectionalLight {
@@ -265,7 +235,9 @@ export class OpeningView {
     const calm = fxMotion.calm;
     this.light(p, calm);
     // 箱: 開く少し前から身震いする
-    const shake = calm || p.open < -1.1 || p.open > 0.1 ? 0 : Math.sin(p.t * 46) * clamp((p.open + 1.1) * 1.3);
+    const knock = calm || p.open > -1.1 ? 0 : this.raid.knock(p.lamp);
+    const shake = calm || p.open > 0.1 ? 0 : p.open < -1.1 ? -knock : Math.sin(p.t * 46) * clamp((p.open + 1.1) * 1.3);
+    this.raid.pose(p.t, p.lamp, p.open, clamp(p.wake * 2), calm);
     const lid = calm ? Number(p.open >= 0) : clamp(p.open / 0.85),
       walls = calm ? Number(p.open >= 0) : clamp((p.open - 0.32) / 0.8);
     this.box.pose(shake, lid, walls);
@@ -293,13 +265,19 @@ export class OpeningView {
     };
     const flicker = calm || p.lamp > 0.42 ? 1 : p.lamp < 0.08 || (p.lamp > 0.17 && p.lamp < 0.3) ? 0.9 : 0.12;
     const on = p.lamp < 0 ? 0 : flicker;
+    // 荒らされている間だけ、何が起きたか分かるだけの月明かり
+    const moon = p.lamp < 0 ? 1 : 0;
     const full = ease(p.go / 1.9);
     sun.intensity = m.sun[1] * lerp(0, lerp(0.5, 1, full), on);
-    hemi.intensity = m.hemi[2] * lerp(0.13, lerp(0.34, 1, full), on);
-    fill.intensity = m.fill[1] * lerp(0.95, 1, on);
+    hemi.intensity = m.hemi[2] * lerp(0.13 + moon * 0.72, lerp(0.34, 1, full), on);
+    fill.intensity = m.fill[1] * lerp(0.95 + moon * 1.5, 1, on);
     this.scene.environmentIntensity = m.env * lerp(0.2, lerp(0.75, 1, full), on);
     const lamp = on * (1 - full);
-    this.glow.intensity = 7600 * lamp;
+    // スタンドの光。ついていない間は、窓からの月の光として場の手前を照らす
+    this.glow.intensity = moon ? 5200 : 7600 * lamp;
+    this.glow.color.set(moon ? '#A9BEFF' : '#FFDCA6');
+    if (moon) this.glow.position.set(-170, 190, 210);
+    else this.glow.position.set(BULB.x, BULB.y - 24, BULB.z);
     this.lamp.bulb.color.set('#59606E').lerp(this.tint.set('#FFF3D2'), on);
     this.shaft.update(calm ? lamp * 0.8 : lamp, calm ? 0 : p.t);
     // 影は、はじめは箱のまわりだけを細かく、走り出したら場ぜんたいへ広げる
@@ -392,18 +370,28 @@ export class OpeningView {
     lightUp(rig, 0, w < 0 ? clamp(p.wind / OPENING_NOTCHES) * 0.22 + jolt * 0.2 : Math.max(0, 0.5 - w));
     const eye = clamp((w - 0.05) / 0.12) * (w > 0.12 && w < 0.2 && !calm ? 0.2 : 1);
     const dim = 1 - ease((p.go - 0.4) / 1.6);
-    for (const e of this.eyes) e.material.opacity = 0.95 * eye * dim;
-    this.beam.material.opacity = 0.34 * eye * dim;
-    this.beam.rotation.z = -head;
-    this.beam.position.set(Math.cos(head) * R * 3.1, 1.4, Math.sin(head) * R * 3.1);
+    this.heads[0].set(eye * dim, head);
     this.ring(rig, clamp((p.go - T.go * 0.8) / 0.5));
   }
 
-  /** 最初の相手: 机の向こうから、観客を跳び越えて走ってくる */
+  /** 最初の相手: はじめに場を荒らしまわり、自分のマシンが場に着くと、机の向こうから観客を跳び越えて戻ってくる */
   private rival(p: OpeningPose, calm: boolean): void {
     const { rig } = this.foe,
       T = OPENING_TIME.foe;
-    rig.root.visible = p.foe > 0;
+    const wild = p.foe > 0 ? -1 : calm ? (p.lamp < 0 ? 0.36 : -1) : this.raid.drive(p.t);
+    rig.root.visible = p.foe > 0 || wild >= 0;
+    if (wild >= 0) {
+      this.drive(this.raider, wild, FLAT, 1, calm);
+      const head = -rig.body.rotation.y;
+      // 曲がるときは外へ傾き、車体を小刻みに揺らして暴れる
+      const next = this.raid.road.getTangentAt(clamp(wild + 0.02));
+      const bend = Math.sin(Math.atan2(next.z, next.x) - head);
+      if (!calm) rig.body.rotation.x = -clamp(bend * 0.9, -0.3, 0.3) + Math.sin(p.t * 31) * 0.03;
+      rig.key.rotation.x = p.t * 14;
+      this.heads[1].set(calm ? 1 : clamp((p.t - 0.7) / 0.2), head);
+      return this.ring(rig, 0);
+    }
+    this.heads[1].set(0, 0);
     const u = calm ? 1 : clamp(p.foe / T) ** 0.82;
     const v = u * (2 - u) * 0.35 + u * 0.65;
     this.drive(this.foe, clamp(v), HOP_B, 1, calm);
@@ -428,7 +416,13 @@ export class OpeningView {
     const me = this.me.rig.root.position;
     // 縦長・横に細い画面では、少し引いて両脇を切らない
     const far = Math.max(1, 1.5 / this.view.camera.aspect);
-    if (shot === 'room') {
+    if (shot === 'raid') {
+      // 床すれすれから、荒らされる塔のほうを見る。走る相手を少しだけ目で追う
+      const u = this.raid.drive(p.t);
+      const run = u < 0 ? 0 : (this.raid.road.getPointAt(u, this.spot).x - 0) * 0.12;
+      at.set(-34, 50 * far, 226 * far);
+      look.set(4 + clamp(run, -16, 16), 20, -60);
+    } else if (shot === 'room') {
       at.set(-150, 190, 860);
       look.set(-262, 104, 200);
     } else if (shot === 'box') {
@@ -461,7 +455,11 @@ export class OpeningView {
       // 動いている途中でも、今の場所から次へ寄り始める
       this.from.at.copy(this.at);
       this.from.look.copy(this.look);
-      this.since = this.shot === null ? Infinity : 0;
+      if (this.shot === null) {
+        this.from.at.set(...ABOVE.at);
+        this.from.look.set(...ABOVE.look);
+      }
+      this.since = 0;
       this.shot = p.shot;
     } else this.since += dt;
     this.place(p.shot, p, this.at, this.look);
@@ -475,6 +473,8 @@ export class OpeningView {
     // 手で持って見ているくらいの、ごく小さな揺らぎ
     if (!calm) cam.position.add(this.spot.set(Math.sin(p.t * 0.7) * 1.1, Math.sin(p.t * 0.9 + 1) * 0.8, 0));
     cam.lookAt(this.look);
+    const jolt = calm || p.lamp >= 0 ? 0 : this.raid.jolt(p.t);
+    if (jolt > 0.02) cam.translateY(Math.sin(p.t * 70) * jolt * 1.6);
     cam.updateMatrixWorld();
   }
 
@@ -485,7 +485,8 @@ export class OpeningView {
   }
 
   dispose(): void {
-    const drop = this.handed ? [this.shaft.group, this.me.rig.root, this.foe.rig.root, this.crowd.group] : [this.scene];
+    const { shaft, raid, me, foe, crowd } = this;
+    const drop = this.handed ? [shaft.group, raid.group, me.rig.root, foe.rig.root, crowd.group] : [this.scene];
     for (const o of drop) for (const m of disposeTree(o)) m.dispose();
     this.arena.dispose();
     this.sun.dispose();

@@ -18,6 +18,7 @@ import { soloMatch, soloSettings, type Kind, type Rival } from './solo-match';
 import { keepMachine, MachineMenu } from './machine-menu';
 import { chassisOf as chassisOfData, grantRewards, itemsOf, keepOwnedOpts, startWallet } from '@toybot/economy';
 import { walletShop } from './wallet-shop';
+import { FirstWinScene } from './first-win';
 import { firstNote, OpeningScreen } from './opening';
 import { FIRST_SEED, firstBuildFor, type Plan } from './opening-flow';
 import { guideOpened, isFirstTime } from './guide';
@@ -187,7 +188,9 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson, fi
       if (k === 'league' && win === 0) menus.won(LEAGUES[before.league], out.outcome);
       const coach = k === 'league' ? leagueCoach(rec, run, wallet, coachGo, lesson, progress.lostRun) : undefined;
       if (first) out.note = firstNote(first.plan, win === 0);
-      return { ...out, coach, wearer: { build: () => garage.build, equip: (patch) => garage.set(patch) } };
+      // 初めて勝った後だけ、結果の札の前に短い場面を挟む（ADR-310）
+      const after = first && win === 0 ? new FirstWinScene(battle.view) : undefined;
+      return { ...out, coach, after, wearer: { build: () => garage.build, equip: (patch) => garage.set(patch) } };
     },
   });
   show('battle');
@@ -255,7 +258,7 @@ function garageNext(): NextMatch {
 }
 
 // タイトル画面（起動して最初）。?a= の観戦や ?skip で直接入るときは出さない
-const title = new TitleScreen(pixelRatio, enterGame);
+const title = new TitleScreen(pixelRatio, enterGame, () => startsOpening());
 // 始まりの場面（ADR-306）: 初めて遊ぶ人だけ、題名の次に出してそのまま初戦へ。?opening でいつでも見られる
 const opening = new OpeningScreen({
   view: battle.view,
@@ -272,8 +275,10 @@ const opening = new OpeningScreen({
   },
   skip: () => (guideOpened(), show('home')),
 });
+const startsOpening = (): boolean => q.has('opening') || isFirstTime(progress);
+/** 題名を出る動きが終わった後に呼ばれる（title.ts） */
 function enterGame(): void {
-  if (!q.has('opening') && !isFirstTime(progress)) return show('home');
+  if (!startsOpening()) return show('home');
   show('battle');
   opening.start();
 }
@@ -412,7 +417,7 @@ const padCtx: PadContext = {
   settingsEl: () => modal().el,
   openSettings: () => panel.open(),
   closeSettings: () => modal().close(),
-  start: enterGame,
+  start: () => title.leave(),
   back,
   cycleTab: (d) => garage.cycleTab(d),
   cycleSlot: (d) => garage.cycleSlot(d),

@@ -5,11 +5,14 @@
 export { BattleView, BIG_HIT, FPS } from './view';
 export { cheerOf, impactOf, sameHit, type Impact } from './impact';
 export { AIM_GUIDE_COLORS, type AimGuideSpec } from './aim-guide';
-export type { Match, ViewOptions } from './view';
+export type { Match } from './match';
+export type { ViewOptions } from './view';
 export { ShowroomView, type Mount, type PartShot } from './showroom';
 export { OPENING_MOOD, OPENING_NOTCHES, OPENING_TIME, OpeningView } from './opening';
 export type { OpeningPose, OpeningShot } from './opening';
 export { FIT_TIME, type OpeningPiece } from './opening-build';
+export { KNOCKS, RAID } from './opening-raid';
+export { FIRST_WIN, FirstWinView } from './first-win';
 export { PortraitMaker } from './portrait';
 export { buildVehicle } from './vehicle';
 export { armTrack } from './melee-track';

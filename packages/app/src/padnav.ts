@@ -133,6 +133,8 @@ function hintsFor(c: PadContext): Hint[] {
   if (s === 'home' || s === 'play' || s === 'versus')
     return [A, ['start', s === 'versus' ? 'padFight' : 'navVersus'], ['b', 'padBack'], ['y', 'padSettings']];
   if (s === 'watch' || s === 'run' || s === 'team') return [A, ['b', 'padBack'], ['y', 'padSettings']];
+  // 初めて勝った後の短い場面（ADR-310）: 押せば結果の札へ進む
+  if ($('battleScr').classList.contains('epilogue')) return [['a', 'opSkip']];
   return battlePadHints(!$('banner').hidden, c.watching);
 }
 

@@ -1,6 +1,6 @@
 /**
- * 始まりの画面（ADR-306）。初めて遊ぶ 1 回だけ、題名の次に出す。
- * 机の上 → パーツを付ける → ぜんまいを巻く → 作戦を 1 つ渡す → そのまま初戦、まで。進み方は opening-flow.ts、絵は render の OpeningView。
+ * 始まりの画面（ADR-306・310）。初めて遊ぶ 1 回だけ、題名の次に出す。
+ * 荒らされる闘技場 → パーツを付ける → ぜんまいを巻く → 作戦を 1 つ渡す → そのまま初戦、まで。進み方は opening-flow.ts、絵は render の OpeningView。
  *
  * 試合の画面（#battleScr）に重ねて出し、同じ canvas のまま初戦の再生へ入る（画面が切り替わらない）。
  * 操作は「押す」だけ: マウス・タッチはどこでも、キーは Space / Enter、パッドは A。
@@ -34,6 +34,18 @@ const REACH = 84;
 const DRAG = 8;
 /** 続けて押しても音が重ならないようにした、きっかけごとの音 [鍵, 左右, 大きさ, 速さ] */
 const CUE_SOUND: Partial<Record<OpeningCue, Parameters<typeof sound.play>[]>> = {
+  raidIn: [['charge', 0.6, 1.2, 0.72]],
+  crash: [
+    ['scatter', 0.1, 1.2, 0.9],
+    ['bump', 0, 1.2, 0.8],
+    ['stampWood', 0, 1, 1],
+  ],
+  raidHit: [
+    ['bump', -0.3, 1, 1.1],
+    ['stampWood', -0.3, 0.8, 1.3],
+  ],
+  raidOff: [['dash', 0.5, 1, 0.8]],
+  knock: [['tap', -0.2, 1.4, 0.75]],
   lamp: [['swap', -0.3, 0.8, 1.5]],
   shake: [['wheels', -0.1, 1.2, 0.8]],
   lid: [['boing', 0, 0.8, 0.85]],
@@ -313,7 +325,7 @@ export class OpeningScreen {
     if (line !== this.shownLine) {
       this.shownLine = line;
       this.line.classList.toggle('on', line > 0);
-      if (line) this.line.textContent = t((['opLine1', 'opLine2', 'opLine3', 'opLine4', 'opLine5'] as const)[line - 1]);
+      if (line) this.line.textContent = t(`opLine${line}`);
     }
     if (this.root.dataset.phase !== phase) this.root.dataset.phase = phase;
     this.plans.inert = phase !== 'plan';

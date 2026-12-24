@@ -17,7 +17,8 @@ describe('始まりの場面の進み方', () => {
     const f = new OpeningFlow(3);
     const first = run(f, 30);
     expect(f.phase).toBe('build');
-    expect(first).toEqual(['lamp', 'shake', 'lid', 'walls']);
+    const raid = ['raidIn', 'crash', 'raidHit', 'raidOff'];
+    expect(first).toEqual([...raid, 'lamp', 'knock', 'knock', 'knock', 'shake', 'lid', 'walls']);
     for (const i of [2, 0, 1]) {
       f.fit(i);
       expect(run(f, 1)).toEqual(['fit', 'snap']);
