@@ -184,9 +184,7 @@ export class GarageScreen {
     this.foot.hidden = this.dest === 'shop' || !this.detailEl.hidden;
     this.renderLast(s.valid);
     this.wealth.render(this.dest === 'garage');
-    this.drag.guide(
-      this.dest === 'garage' && this.detailEl.hidden ? this.list.querySelector('.prow:has(.pcard:not(.on))') : null,
-    );
+    this.drag.guide(this.dest === 'garage' && this.detailEl.hidden ? this.list : null);
     this.fightBtn.disabled = !s.valid;
     this.freeBtn.disabled = !s.valid;
     this.tryBtn.disabled = !s.valid;

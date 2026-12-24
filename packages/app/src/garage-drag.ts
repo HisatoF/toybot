@@ -74,9 +74,9 @@ export class GarageDrag {
     this.stage.append(this.layer, this.seam);
   }
 
-  /** 行の横の案内を作り直す。first はいちばん上の運べる行（案内を出さない画面では null） */
-  guide(first: HTMLElement | null): void {
-    this.first = learned() ? null : first;
+  /** 行の横の案内を作り直す。案内を出さない画面では null */
+  guide(list: HTMLElement | null): void {
+    this.first = learned() ? null : (list?.querySelector<HTMLElement>('.prow:has(.pcard:not(.on))') ?? null);
     this.row = null;
     this.seam.className = 'gseam' + (learned() ? '' : ' teach');
     const card = h('span', 'gscard');
