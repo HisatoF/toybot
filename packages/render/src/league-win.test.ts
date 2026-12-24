@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { DEFAULT_BUILD, GAME_DATA, NPCS } from '@toybot/data';
 import { LEAGUE_WIN, LeagueWinView, type Guest, type LeagueShow } from './league-win';
+import { FAN_TALL } from './fans';
 import { fxMotion } from './motion';
 import { CUP_AT, STEPS } from './room-cup';
 import { buildVehicle } from './vehicle';
@@ -29,6 +30,8 @@ const SHOWS: Record<string, LeagueShow> = {
   受け取る: { step: 1, crown: true, guests: [] },
   みんなで: { step: 1, crown: true, guests: BOSSES },
 };
+/** 場面の間は、上下に黒い帯が入る（高さ 740 のうち 60 ずつ）。見えるのはこの内側 */
+const BAND = 0.835;
 /** 机の試合場は、表彰台のある面が低い */
 const DESKS = { ふつう: 0, 場外のある机: -44 };
 
@@ -94,17 +97,22 @@ describe('リーグの優勝の場面（ADR-311）', () => {
   );
   it.each(cases)('%s・%s: 話している間と最後の構図で、マシン・カップ・話す人形が画面に入る', (_, frame, show) => {
     for (const drop of Object.values(DESKS))
-      for (const aspect of [1.9, 1.6]) {
+      for (const aspect of [1.73, 1.42]) {
         const s = stage(show, frame, drop, aspect);
-        for (const t of [LEAGUE_WIN.say + 1.2, LEAGUE_WIN.frame - 0.2, LEAGUE_WIN.end]) {
+        for (const t of [LEAGUE_WIN.say + 0.8, LEAGUE_WIN.say + 1.2, LEAGUE_WIN.frame - 0.2, LEAGUE_WIN.end]) {
           s.at(t);
           const tall = s.cup.position.clone();
-          tall.y += CUP_AT.tall * s.cup.scale.y;
+          // ふちは手前にも張り出すので、その分も入れる
+          tall.add(new THREE.Vector3(0, CUP_AT.tall, 16).multiplyScalar(s.cup.scale.y));
+          // 話している人形は、顔まで見える（札だけが浮かない）
+          const face = s.v.head.clone();
+          face.y -= FAN_TALL * 0.4 + 5;
+          if (t < LEAGUE_WIN.end) expect(s.see(face).y, `face ${t}`).toBeGreaterThan(-BAND);
           const spots = { me: s.rig.root.position.clone(), head: s.v.head, cup: s.cup.position, tall };
           for (const [k, p] of Object.entries(spots)) {
             const q = s.see(p);
             expect(Math.abs(q.x), `${k} ${t}`).toBeLessThan(0.98);
-            expect(q.y, `${k} ${t}`).toBeLessThan(1);
+            expect(q.y, `${k} ${t}`).toBeLessThan(t < LEAGUE_WIN.end ? BAND : 0.99);
             // 最後は、下半分に札が重なる
             expect(q.y, `${k} ${t}`).toBeGreaterThan(t === LEAGUE_WIN.end && k !== 'head' ? -0.2 : -1.02);
           }

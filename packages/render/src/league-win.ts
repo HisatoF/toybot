@@ -345,13 +345,14 @@ export class LeagueWinView implements AfterView {
     aim(x * 0.3, 118, 290, x * 0.3, 66);
     at.copy(shot.at);
     look.copy(shot.look);
-    if (show.crown) aim(12, h + 48, 262, 12, h + 44);
-    else aim(x * 0.5, h + 42, 204, x * 0.5, h + 30);
+    if (show.guests.length) aim(8, 92, 286, 4, 60);
+    else if (show.crown) aim(12, h + 48, 262, 12, h + 44);
+    else aim(x * 0.5, h + 44, 250, x * 0.5, h + 28);
     step(go(LEAGUE_WIN.land + 0.1, 1.3));
-    if (show.guests.length) aim(0, 104, 318, 0, 70);
+    if (show.guests.length) aim(0, 104, 318, 0, 52);
     else if (show.crown) aim(6, 70, 250, 8, 92);
-    else if (show.guard) aim(-30, 46, 226, -8, 86);
-    else aim(-10, 74, 226, 4, 70);
+    else if (show.guard) aim(-30, 60, 256, -8, 78);
+    else aim(-10, 76, 238, 4, 66);
     step(go(LEAGUE_WIN.turn, 1.5));
     // 札が下半分に重なるので、台を上へ寄せて止める。手前の試合場が台を隠さないように、少し見下ろす
     if (show.crown || show.guard) aim(0, 132, 440, 0, 14);
