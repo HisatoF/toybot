@@ -12,6 +12,8 @@ const KEY = 'toybot.guide.v1';
 interface Saved {
   played?: number;
   scouted?: boolean;
+  /** 始まりの場面を見た・飛ばした（ADR-306） */
+  opened?: boolean;
   off?: boolean;
 }
 function load(): Saved {
@@ -31,6 +33,18 @@ function save(x: Saved): void {
 
 /** 自分の試合を1つ終えた */
 export const guidePlayed = (): void => save({ ...load(), played: (load().played ?? 0) + 1 });
+/** 始まりの場面（ADR-306）を出すか: まだ見ていなくて、試合・リーグの進み・組んだマシンの保存がどれもない人だけ */
+export function isFirstTime(progress: { league: number; beaten: number }): boolean {
+  const s = load();
+  if (s.opened || s.played || s.off || progress.league || progress.beaten) return false;
+  try {
+    return localStorage.getItem('toybot.build.v1') === null;
+  } catch {
+    return false;
+  }
+}
+/** 始まりの場面を見終えた・飛ばした（もう出さない） */
+export const guideOpened = (): void => save({ ...load(), opened: true });
 /** 自分の試合を終えた数 */
 export const guidePlayedCount = (): number => load().played ?? 0;
 /** 相手の下見の札を開いた */

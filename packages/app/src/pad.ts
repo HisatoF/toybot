@@ -49,6 +49,11 @@ export class Pad {
     this.onActive(on);
   }
 
+  /** 今も押されたままか（poll の後に読む） */
+  holds(b: PadButton): boolean {
+    return this.held.has(b);
+  }
+
   /** 今のフレームで押されたボタン（押し続けた向きは繰り返しも含む） */
   poll(dt: number): PadButton[] {
     const pads = navigator.getGamepads?.() ?? [];

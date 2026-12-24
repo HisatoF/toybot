@@ -1,5 +1,5 @@
 /** 試合の導入・中継・決着。通常の方位は変えず、画面上の移動方向と手動操作を揃える。 */
-import type { PerspectiveCamera } from 'three';
+import type { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import type { MachineSnapshot } from '@toybot/record';
 import { CameraTrack, blend, ease, fitDistance, frameGroup, leanInside } from './camera-track';
 import { fallPose } from './fall';
@@ -27,6 +27,12 @@ export function koTarget(snaps: readonly MachineSnapshot[], down: readonly numbe
 export class RelayCam {
   private track = new CameraTrack();
   private distance = 0;
+  private from: { at: Vector3; turn: Quaternion } | null = null;
+
+  /** 始まりの場面から続けて入る試合だけ: 今のカメラの場所から寄り始める（opening.ts）。null でふだんの導入に戻す */
+  enter(camera: PerspectiveCamera | null): void {
+    this.from = camera && { at: camera.position.clone(), turn: camera.quaternion.clone() };
+  }
 
   aim(
     camera: PerspectiveCamera,
@@ -38,7 +44,7 @@ export class RelayCam {
   ): void {
     const calm = fxMotion.calm;
     let shot = this.track.sample(camera, index, radii, pos, calm);
-    const start = calm ? 0 : ease(intro);
+    const start = calm || this.from ? 0 : ease(intro);
     const orbit = start * 0.78;
     shot.pitch -= 0.39 * start;
     shot.d *= 1 + 0.12 * start;
@@ -71,6 +77,10 @@ export class RelayCam {
       ground = Math.cos(shot.pitch) * shot.d;
     camera.position.set(x + Math.sin(orbit) * ground, Math.sin(shot.pitch) * shot.d, z + Math.cos(orbit) * ground);
     camera.lookAt(x, 0, z);
+    if (this.from && !calm && intro > 0) {
+      camera.position.lerp(this.from.at, ease(intro));
+      camera.quaternion.slerp(this.from.turn, ease(intro));
+    }
   }
 
   /** 画面に平行な短い揺れだけを足す。奥行き方向には揺らさず、見かけの大きさを保つ。 */

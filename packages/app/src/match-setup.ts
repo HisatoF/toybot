@@ -46,6 +46,8 @@ export interface MatchSetup extends MatchInput {
   backLabel?: string;
   /** 練習はもう一度練習、リーグは負けたときに再挑戦と示す。 */
   rematch?: 'always' | 'loss';
+  /** 始まりの場面から続けて入る初戦（ADR-306）: 記録を読み込んだ直後に呼び、机とカメラを引き継ぐ。VS の札は出さない */
+  opening?: () => void;
   /** 流す BGM（ADR-173、audio/scene-music.ts）。なければ 1周目の対戦の曲 */
   music?: MusicKey;
 }

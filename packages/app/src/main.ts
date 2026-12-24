@@ -9,32 +9,18 @@ import { BattleScreen } from './battle';
 import { TitleScreen } from './title';
 import { GarageScreen, type NextMatch } from './garage';
 import { MenuScreens, type MenuPlace } from './menu-screens';
-import { ScreenFlow, MenuFocus } from './screen-flow';
+import { ScreenFlow, MenuFocus, type Screen } from './screen-flow';
 import { newCount, showcase } from './shop-screen';
 import { getLang, platformLang, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
 import { pick, watchSetup } from './watch-build';
 import { soloMatch, soloSettings, type Kind, type Rival } from './solo-match';
 import { keepMachine, MachineMenu } from './machine-menu';
-import {
-  buy,
-  enchant,
-  scrap,
-  locksOf,
-  slotsAt,
-  chassisOf as chassisOfData,
-  grantRewards,
-  itemState,
-  itemsOf,
-  keepOwnedOpts,
-  prize,
-  rollSpecialSub,
-  specialRollCost,
-  specialSubOf,
-  shardsOf,
-  startWallet,
-} from '@toybot/economy';
-import type { ShopAccess } from './shop-access';
+import { chassisOf as chassisOfData, grantRewards, itemsOf, keepOwnedOpts, startWallet } from '@toybot/economy';
+import { walletShop } from './wallet-shop';
+import { firstNote, OpeningScreen } from './opening';
+import { FIRST_SEED, firstBuildFor, type Plan } from './opening-flow';
+import { guideOpened, isFirstTime } from './guide';
 import { Pad } from './pad';
 import { renderPadHints, routePad, type PadContext } from './padnav';
 import { loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
@@ -47,10 +33,9 @@ import { sound } from './audio/player';
 import { leagueMusic, menuMusic } from './audio/scene-music';
 import { soloResult } from './solo-result';
 import { choose, matchOf } from './league-pick';
-import { rewardAccess } from './reward-access';
 import { leagueCoach, type Lesson } from './coach-lesson';
 import { restoreTrial } from './trial-changes';
-import { debugView, fxMotion } from '@toybot/render';
+import { debugView, fxMotion, OPENING_MOOD } from '@toybot/render';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
 import { onlinePanels } from './online-panels';
@@ -66,7 +51,6 @@ const pixelRatio = pixelRatioFor(loadSettings());
 // 言語: ?lang= → 設定で選んだ言語 → 配信先の言語（Steam のゲームの言語・OS、ADR-179）
 setLang((q.get('lang') || loadLang() || platformLang()) as Lang);
 
-type Screen = 'title' | MenuPlace | 'run' | 'team' | 'garage' | 'battle';
 const isMenu = (s: Screen): s is MenuPlace => s === 'home' || s === 'play' || s === 'versus' || s === 'watch';
 let screen: Screen = 'title';
 const flow = new ScreenFlow(),
@@ -106,64 +90,12 @@ const firstBuild = keepOwnedOpts(saved, wallet.loot ?? []);
   const g = grantRewards(wallet, SHOP, [...Array(progress.league).keys()]);
   if (g.got.length) saveWallet((wallet = g.wallet));
 }
-/** 手元で決まる財布の操作（分解・固定シールの交換）を当てて保存し、オンラインなら送り待ちに足す */
-function applyWallet(w: typeof wallet | null, send: () => void): boolean {
-  if (!w) return false;
-  saveWallet((wallet = w));
-  if (online?.ready) send();
-  return true;
-}
-const shop: ShopAccess = {
-  money: () => wallet.money,
-  state: (k) => itemState(wallet, SHOP, k, progress.league),
-  price: (k) => SHOP.items[k]?.price ?? 0,
-  league: (k) => SHOP.items[k]?.league ?? 0,
-  freePrize: () => prize(SHOP, progress.league, 0, 'free'),
-  loot: () => wallet.loot ?? [],
-  pending: () => online?.pending() ?? 0,
-  buy: (k) => {
-    const w = buy(wallet, SHOP, k, progress.league);
-    if (!w) return false;
-    wallet = w;
-    saveWallet(wallet);
-    if (online?.ready) online.addBuy(k);
-    sound.play('buy');
-    return true;
-  },
-  shards: () => shardsOf(wallet),
-  locks: () => locksOf(wallet),
-  enchSlots: () => slotsAt(SHOP, progress.league),
-  scrap: (id) => applyWallet(scrap(wallet, SHOP, id), () => online?.addScrap(id)),
-  ...rewardAccess(() => wallet, applyWallet, online),
-  specialSub: (k) => specialSubOf(wallet, k),
-  specialRollCost: () => specialRollCost(SHOP),
-  // 特殊チップの副の抽選も、オンラインならサーバーが決める
-  rollSpecial: async (k) => {
-    if (online) {
-      const got = await online.rollSpecial(k);
-      if (got) sound.play('buy');
-      return got;
-    }
-    const x = rollSpecialSub(wallet, SHOP, GAME_DATA, k, Math.random);
-    if (!x) return null;
-    saveWallet((wallet = x.wallet));
-    sound.play('buy');
-    return x.sub;
-  },
-  // 抽選はオンラインならサーバーが決める（ADR-131）。サーバーがない版だけ手元で引く
-  enchant: async (id, lock) => {
-    if (online) {
-      const ench = await online.enchant(id, lock);
-      if (ench) sound.play('buy');
-      return ench;
-    }
-    const x = enchant(wallet, SHOP, GAME_DATA, id, lock, progress.league, Math.random);
-    if (!x) return null;
-    saveWallet((wallet = x.wallet));
-    sound.play('buy');
-    return x.ench;
-  },
-};
+const shop = walletShop(
+  () => wallet,
+  (w) => saveWallet((wallet = w)),
+  () => progress.league,
+  online,
+);
 // 次の試合（星のリーグでは選んだ相手、ADR-217。league-pick.ts）。全制覇の後はフリー対戦
 const nextMatch = (): NextMatch => matchOf(progress, () => pick(NPCS));
 /** 最後に自分で戦った試合の種類（結果カードの「次の試合」で同じ種類をもう一度） */
@@ -213,13 +145,15 @@ const coachGo = {
   },
   shop: (item: string) => (garage.shopItem(item), show('garage'), garage.focusEditor()),
 };
+/** 始まりの場面から続けて入る初戦（ADR-306）。渡した作戦と、机とカメラを引き継ぐ手続き */
+type FirstFight = { plan: Plan; opening: () => void };
 /** 自分の試合を始める。制覇後は大きいボタンもフリー対戦 */
-function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson): void {
+function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson, first?: FirstFight): void {
   const { kind: k, b, stage, rematch } = soloMatch(kind, progress.league, garageNext(), previous);
   if (k === 'league') menus.beginLeagueMatch();
   lastKind = k;
   if (screen !== 'garage') garage.go('garage');
-  backTo = 'garage';
+  backTo = first ? 'home' : 'garage';
   // 練習は試合券を使わない。比較試運転は案内の試合数にも含めない。
   const ticket = k !== 'practice' && online?.ready ? online.take() : null;
   const options = soloSettings(k, previous, ticket, !!online?.ready);
@@ -237,6 +171,13 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson): v
     mood: progress.league,
     // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
     music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], garageNext().beaten),
+    // 初戦は 1 回だけ。見どころのある試合を選んでおき、夜の机のまま、終わったら初めてホームへ
+    ...(first && {
+      opening: first.opening,
+      seed: ticket?.seed ?? FIRST_SEED[first.plan],
+      mood: OPENING_MOOD,
+      backLabel: t('opHome'),
+    }),
     onResult: (win, rec, run) => {
       if (options.compare) return t('practiceNote');
       const out = soloResult({ wallet, progress }, k, ticket, online, rec, run);
@@ -247,6 +188,7 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson): v
       if (out.state.progress !== before) saveProgress((progress = out.state.progress));
       if (k === 'league' && win === 0) menus.won(LEAGUES[before.league], out.outcome);
       const coach = k === 'league' ? leagueCoach(rec, run, wallet, coachGo, lesson, progress.lostRun) : undefined;
+      if (first) out.note = firstNote(first.plan, win === 0);
       return { ...out, coach, wearer: { build: () => garage.build, equip: (patch) => garage.set(patch) } };
     },
   });
@@ -315,7 +257,28 @@ function garageNext(): NextMatch {
 }
 
 // タイトル画面（起動して最初）。?a= の観戦や ?skip で直接入るときは出さない
-const title = new TitleScreen(pixelRatio, () => show('home'));
+const title = new TitleScreen(pixelRatio, enterGame);
+// 始まりの場面（ADR-306）: 初めて遊ぶ人だけ、題名の次に出してそのまま初戦へ。?opening でいつでも見られる
+const opening = new OpeningScreen({
+  view: battle.view,
+  scene: () => ({
+    me: garage.build,
+    foe: garageNext().opp,
+    stage: garageNext().league?.stage ?? 'open',
+    music: 'battle',
+  }),
+  fight: (plan, handOver) => {
+    guideOpened();
+    garage.replaceBuild(firstBuildFor(garage.build, plan));
+    startFight(garage.build, 'league', undefined, undefined, { plan, opening: handOver });
+  },
+  skip: () => (guideOpened(), show('home')),
+});
+function enterGame(): void {
+  if (!q.has('opening') && !isFirstTime(progress)) return show('home');
+  show('battle');
+  opening.start();
+}
 /** 「予想・観戦」から NPC どうしの観戦に入った（次へで別の試合、Esc・「予想・観戦へ」で戻る） */
 let watchFromMenu = false;
 
@@ -359,6 +322,7 @@ function labels(): void {
   $('homeBtn').textContent = t('toWatch');
   $('homeBtn').onclick = () => show('watch');
   battle.labels();
+  opening.labels();
   if (screen === 'garage') garage.render();
   if (isMenu(screen)) menus.render(screen);
   else sideScr()?.render();
@@ -433,7 +397,8 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
   if (screen === 'battle') {
     // 予想・観戦からの観戦は Esc で予想・観戦へ戻る
-    if (watchFromMenu && e.code === 'Escape') show('watch');
+    if (opening.on) opening.key(e);
+    else if (watchFromMenu && e.code === 'Escape') show('watch');
     else battle.key(e);
   } else if (screen === 'title') title.key(e);
   else if (e.code === 'Escape' && !(e.target instanceof HTMLInputElement)) back();
@@ -444,17 +409,17 @@ window.addEventListener('keydown', (e) => {
 // ゲームパッド: 毎フレーム読んで画面ごとの操作に振り分ける（padnav.ts）
 const padCtx: PadContext = {
   watching,
-  screen: () => screen,
+  screen: () => (opening.on ? 'opening' : screen),
   settingsOpen: () => modal().isOpen,
   settingsEl: () => modal().el,
   openSettings: () => panel.open(),
   closeSettings: () => modal().close(),
-  start: () => show('home'),
+  start: enterGame,
   back,
   cycleTab: (d) => garage.cycleTab(d),
   cycleSlot: (d) => garage.cycleSlot(d),
   fight: () => (isMenu(screen) ? menus.start(screen) : sideScr() ? sideScr()!.first()?.click() : garage.fight()),
-  first: () => (isMenu(screen) ? menus.first(screen) : (sideScr()?.first() ?? null)),
+  first: () => (isMenu(screen) ? menus.first(screen) : ((opening.on ? opening : sideScr())?.first() ?? null)),
 };
 const pad = new Pad((on) => document.documentElement.classList.toggle('pad-mode', on));
 applySettings(settings());
@@ -481,6 +446,7 @@ function tick(now: number): void {
   renderPadHints(pad.active, padCtx);
   if (screen === 'garage') garage.tick(dt);
   else if (screen === 'title') title.tick(dt);
+  else if (opening.on) opening.tick(dt, pad.holds('a'));
   else if (screen === 'battle') battle.tick(dt, frameStats.profile);
   frameStats.end(screen);
   requestAnimationFrame(tick);

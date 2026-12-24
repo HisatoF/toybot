@@ -35,6 +35,8 @@ import type { FrameProfile } from './frame-profile';
 const INTRO = 2.6;
 /** 初めての自分の試合の寄り。見守るゲームだという一言を読む時間 */
 const FIRST_INTRO = 9;
+/** 始まりの場面から続けて入るときの寄り（VS の札なし、ADR-306） */
+const OPENING_INTRO = 1.6;
 /** 決着から結果カードを出すまで（秒） */
 const RESULT_AT = 1.1;
 
@@ -50,6 +52,8 @@ export class BattleScreen {
   private pos = 0;
   private post = 0;
   private intro = 0;
+  /** 試合前の寄りの途中か */
+  private entering = false;
   private playing = true;
   private still = false;
   private run = 0;
@@ -167,7 +171,8 @@ export class BattleScreen {
   }
 
   private skipIntro(): void {
-    if (this.introEl.hidden) return;
+    if (!this.entering) return;
+    this.entering = false;
     sound.play('go');
     this.intro = 0;
     this.introEl.hidden = true;
@@ -264,6 +269,8 @@ export class BattleScreen {
     this.stats = stats;
     this.shown = viewMatch(rec, this.mood);
     this.view.load(this.shown);
+    const from = this.setup?.opening;
+    from?.();
     const { builds: all, frames: F } = this.shown;
     this.hud.load({ builds: all, maxHp, actions: GAME_DATA.actions, mine: this.mine, mateMine: this.mateMine });
     const stage = rec.input.stage;
@@ -277,11 +284,11 @@ export class BattleScreen {
     this.playing = true;
     this.hideResult();
     // 初めての自分の試合だけは、見守るゲームだと読める長さにする
-    this.first = !!this.setup?.mine && guidePlayedCount() === 0;
-    this.intro = this.first ? FIRST_INTRO : motionReduced() ? 0 : INTRO;
+    this.first = !!this.setup?.mine && !from && guidePlayedCount() === 0;
+    this.intro = from ? OPENING_INTRO : this.first ? FIRST_INTRO : motionReduced() ? 0 : INTRO;
     // ランクマッチ（自分の試合の再生）は大一番の曲
     sound.music(this.setup?.music ?? (this.replaying && this.mine ? 'final' : 'battle'));
-    sound.play(this.intro > 0 ? 'intro' : 'go');
+    if (!from) sound.play(this.intro > 0 ? 'intro' : 'go');
     this.renderIntro();
     this.labels();
   }
@@ -289,8 +296,9 @@ export class BattleScreen {
   /** 試合前の VS の札（battle-intro.ts）。寄りを飛ばす設定のときは出さない */
   private renderIntro(): void {
     fillIntro(this.introEl, this.rec!, namesOf(this.rec!, this.mine, this.mateMine), this.mood, this.first);
-    this.introEl.hidden = this.intro <= 0;
-    this.hud.setVisible(this.intro <= 0);
+    this.introEl.hidden = this.intro <= 0 || !!this.setup?.opening;
+    this.entering = this.intro > 0;
+    this.hud.setVisible(!this.entering);
   }
 
   /** 観戦リプレイの戻り先は直前の画面。結果と下の操作帯で呼び方をそろえる。 */
@@ -428,7 +436,7 @@ export class BattleScreen {
       this.introEl.classList.toggle('go', this.intro < 0.75);
       if (this.intro === 0) this.skipIntro();
       profile?.draw(0);
-      this.view.draw(0, 0, Math.min(1, this.intro / (INTRO - 0.75)));
+      this.view.draw(0, 0, Math.min(1, this.intro / (this.setup?.opening ? OPENING_INTRO : INTRO - 0.75)));
       profile?.drawn();
       profile?.hud();
       this.hud.update(this.view, rec.frames!, 0, 0);

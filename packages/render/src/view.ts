@@ -119,6 +119,7 @@ export class BattleView {
     disposeTree(this.world, this.trash);
     this.arena?.dispose();
     this.world.clear();
+    this.cam.enter(null);
     // 記録の最初のフレームにある「動く障害物」の番号を渡す（その物だけ、毎フレーム置き直す）
     // 壊れる障害物（記録の hp）も、試合ごとに作って削れ方を毎フレーム映す（ADR-181）
     const ob = match.frames[0]?.ob ?? [],
@@ -158,6 +159,12 @@ export class BattleView {
       return g;
     });
     this.reindex();
+  }
+
+  /** 始まりの場面を引き継ぐ（load の後に呼ぶ）。guest = この試合の間だけ机に残す物。カメラは今の場所から寄る */
+  receive(guest: THREE.Object3D): void {
+    this.world.add(guest);
+    this.cam.enter(this.camera);
   }
 
   /** 記録を丸ごと差し替えた時は、台数・状態も含めて作り直す。 */

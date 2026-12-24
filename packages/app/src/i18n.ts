@@ -14,6 +14,7 @@ import { MACHINES_UI } from './i18n-machines';
 import { CHIPS_UI } from './i18n-chips';
 import { TIPS } from './i18n-tips';
 import { COACH_UI } from './i18n-coach';
+import { OPENING_UI } from './i18n-opening';
 import { ACT_HELP, SPEC } from './i18n-spec';
 import {
   ACTIONS_EN,
@@ -36,6 +37,7 @@ const UI = {
   ...CHIPS_UI,
   ...TIPS,
   ...COACH_UI,
+  ...OPENING_UI,
   ...SPEC,
   ...PLAY,
   ...ONLINE,
