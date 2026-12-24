@@ -41,6 +41,14 @@ export const COACH_UI = {
   coachOwnedFix: { ja: '持ち替えて再戦', en: 'Swap & rematch' },
 } as const;
 
+/** 近い射程の主武器で負けたときの一言。すばやい相手には、重さより先に「届いていない」ことを伝える */
+export const COACH_NEAR: Record<string, { ja: string; en: string }> = {
+  ピョンタ: {
+    ja: 'すばやく離れる相手に、近い射程の武器は届かない。射程の長い連射の武器に替えるか、ネットで足を止めよう。',
+    en: 'Short-range weapons cannot reach this nimble foe. Use a rapid weapon with longer range, or stop it with a net.',
+  },
+};
+
 /** 相手ごとの一言（負けたときに結果の札に出す。改リーグの相手はなし） */
 export const COACH_HINTS: Record<string, { ja: string; en: string }> = {
   バラバラ: {

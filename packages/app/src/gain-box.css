@@ -1,0 +1,273 @@
+/* 勝って手に入れた物（gain-box.ts）と、リーグ優勝の場面（league-win.ts）。ADR-299 */
+.rgain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.gacoins,
+.gacard {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--glow-soft);
+  color: var(--ink);
+  text-align: left;
+  animation: gainIn var(--dur-slow) 0.55s var(--ease-spring) both;
+}
+.gacard {
+  flex: 1 1 340px;
+  animation-delay: 0.75s;
+}
+@keyframes gainIn {
+  from {
+    transform: translateY(var(--sp-3)) scale(0.9);
+    opacity: 0;
+  }
+}
+.gacoins {
+  gap: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+.gacoins b {
+  font-size: var(--fs-3xl);
+  font-weight: 900;
+}
+.gapic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 92px;
+  height: 68px;
+  border-radius: var(--r-sm);
+  background: var(--paper);
+}
+.gapic img {
+  width: 100%;
+  height: 68px;
+  object-fit: contain;
+}
+.gatext {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.gatext b {
+  font-size: var(--fs-lg);
+  font-weight: 900;
+}
+.gatext small,
+.gaact small,
+.gacoins small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.gatags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.gaact {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 2px;
+  max-width: 15em;
+  text-align: center;
+}
+.gaequip {
+  min-width: 96px;
+  min-height: var(--control-h);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--button-face), var(--a);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 900;
+  box-shadow: 0 2px 0 var(--block);
+  cursor: pointer;
+}
+.gaequip:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.gaequip:disabled {
+  background: var(--fill-2);
+  box-shadow: none;
+  cursor: default;
+}
+
+/* コインの絵と、オプションの札（一覧の札と同じ色） */
+.gacard small {
+  color: var(--ink);
+}
+.gacoins .coin {
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--coin-deep);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--glow-hi), var(--glow) 60%);
+}
+.gatags .ptag {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+/* ---------- 優勝の場面 ---------- */
+#banner.result.champ {
+  padding: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 36%, var(--poster-a), var(--ink-deep) 72%);
+}
+.lwin {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-4) var(--sp-6);
+  color: var(--paper);
+}
+.lwstage {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  align-items: end;
+  width: min(620px, 100%);
+  min-height: 180px;
+  max-height: 340px;
+}
+.lwrays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1500px;
+  height: 1500px;
+  margin: -750px;
+  background: repeating-conic-gradient(var(--foil) 0 9deg, transparent 9deg 18deg);
+  mask: radial-gradient(circle, var(--ink) 12%, transparent 62%);
+  animation: lwTurn 60s linear infinite;
+}
+@keyframes lwTurn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.lwme {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  animation: lwDrop 0.7s 0.1s var(--ease-spring) both;
+}
+.lwme img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: var(--shadow-figure);
+}
+@keyframes lwDrop {
+  from {
+    transform: translateY(-120px) scale(0.8);
+    opacity: 0;
+  }
+}
+.lwstand {
+  position: absolute;
+  bottom: 13%;
+  width: 300px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 14px 0 var(--glow-deep);
+}
+.lwstage .rmedal {
+  left: 12%;
+  top: 34%;
+  z-index: 2;
+  width: 150px;
+}
+.lwtitle {
+  position: relative;
+  margin: var(--sp-6) 0 0;
+  padding: var(--sp-2) var(--sp-8);
+  border-radius: var(--r-md);
+  background: var(--button-face), var(--glow);
+  color: var(--ink);
+  font-size: var(--fs-6xl);
+  font-weight: 900;
+  line-height: var(--line-tight);
+  box-shadow: 0 5px 0 var(--glow-deep);
+  animation: versusIn var(--dur-slow) 0.45s var(--ease-spring) both;
+}
+.lwname {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-xl);
+  font-weight: 900;
+}
+.lwrow {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-3);
+  width: min(960px, 100%);
+  margin-top: var(--sp-4);
+}
+.lwrow .gacard {
+  flex: 1 1 0;
+}
+.lwbeaten {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--foil);
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+.lwfaces {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-1);
+}
+.lwface {
+  flex: 0 1 72px;
+  min-width: 0;
+}
+.lwface img {
+  width: 100%;
+  height: 52px;
+  object-fit: contain;
+}
+.lwfoot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  margin-top: var(--sp-4);
+}
+.lwfoot p {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+html.reduce-motion .lwrays {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.full-motion) .lwrays {
+    animation: none;
+  }
+}

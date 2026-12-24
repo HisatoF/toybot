@@ -50,6 +50,36 @@
   min-height: var(--control-h);
   min-width: var(--control-h);
 }
+.gshop {
+  gap: var(--sp-2);
+}
+.gshop[hidden] {
+  display: none;
+}
+.gshop .n {
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+}
+/* 付けられる物が残っている合図 */
+.tabdot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--b);
+}
+.spidle {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  white-space: nowrap;
+}
 .stitle {
   margin: 0;
   display: inline-flex;

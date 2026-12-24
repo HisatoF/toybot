@@ -6,7 +6,7 @@ export { BattleView, BIG_HIT, FPS } from './view';
 export { cheerOf, impactOf, sameHit, type Impact } from './impact';
 export { AIM_GUIDE_COLORS, type AimGuideSpec } from './aim-guide';
 export type { Match, ViewOptions } from './view';
-export { ShowroomView } from './showroom';
+export { ShowroomView, type Mount } from './showroom';
 export { PortraitMaker } from './portrait';
 export { buildVehicle } from './vehicle';
 export { armTrack } from './melee-track';

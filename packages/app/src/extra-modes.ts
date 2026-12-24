@@ -40,7 +40,6 @@ export function extraModes(hk: ModeHooks): { runScr: RunScreen; teamScr: TeamScr
         mine: true,
         mood: r.step,
         music: runMusic(r.step, r.foes.length),
-        manual: true,
         backLabel: t('runNext'),
         onResult: (win) => runScr.result(win),
       });
@@ -63,7 +62,6 @@ export function extraModes(hk: ModeHooks): { runScr: RunScreen; teamScr: TeamScr
         seed: Math.floor(Math.random() * 1e9),
         mine: true,
         mood: hk.league(),
-        manual: true,
         backLabel: t('teamBack'),
         onResult: () => (teamScr.played(), t('teamNote')),
       });

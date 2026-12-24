@@ -7,24 +7,20 @@ import { TASK_TEXT } from './star-board';
 
 /**
  * cleared は試合の前にいたリーグ、x は試合の決着（勝ち抜いて受け取った品 rewards（ADR-109）・星・節目の品）、now は試合の後の進み。
- * itemName は品の名前（店の一覧から引く）
+ * 手に入れた品は絵の札（gain-box.ts）で見せるので、ここには書かない
  */
 export function leagueNote(
   win: Winner,
   cleared: number,
   x: SoloResult,
   now: SoloResult['state']['progress'],
-  itemName: (key: string) => string,
 ): string | undefined {
-  const o = x.outcome!,
-    rewards = x.rewards;
+  const o = x.outcome!;
   if (o.champion || o.promotedTo) {
-    // 勝ち抜いたリーグの癖パーツ（ADR-109）
-    const gift = rewards.length ? ` · ${t('gotReward')}${rewards.map(itemName).join('・')}` : '';
-    if (o.champion) return t('champion') + gift;
+    if (o.champion) return t('champion');
     // 1周目を抜けたら2周目（改）の始まりとして知らせる（ADR-118）
     const lap2 = o.promotedTo!.lap === 2 && LEAGUES[cleared].lap !== 2 ? t('lap2') : '';
-    return lap2 + leagueName(o.promotedTo!.key, o.promotedTo!.name) + t('promoted') + gift;
+    return lap2 + leagueName(o.promotedTo!.key, o.promotedTo!.name) + t('promoted');
   }
   const lg = LEAGUES[now.league];
   if (!lg) return undefined;
@@ -36,7 +32,6 @@ export function leagueNote(
       : t('stNone');
     const b = x.bonus;
     const extra = [b?.shards ? `${t('stShards')}${b.shards}` : '', b?.locks ? `${t('stLocks')}${b.locks}` : ''];
-    if (rewards.length) extra.unshift(t('gotReward') + rewards.map(itemName).join('・'));
     const sum = `★ ${leagueStars(now.stars, lg)} / ${lg.stars?.need ?? 0}`;
     return [got, ...extra.filter(Boolean), sum].join(' · ');
   }

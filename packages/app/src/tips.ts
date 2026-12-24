@@ -32,7 +32,7 @@ export const TIP_ORDER: Record<TipCat, TipId[]> = {
   stage: ['shrink', 'ring', 'cover'],
   tactics: ['order', 'stall', 'readChip', 'charge'],
   parts: ['fit', 'combo', 'special'],
-  play: ['scout', 'hand', 'free'],
+  play: ['scout', 'watch', 'free'],
 };
 
 export type TipId =
@@ -59,7 +59,7 @@ export type TipId =
   | 'combo'
   | 'special'
   | 'scout'
-  | 'hand'
+  | 'watch'
   | 'free';
 
 /** 数字の並べ方（言語ごと）。en は倍率を「×1.3」、日本語は「1.3 倍」 */
@@ -302,7 +302,7 @@ export const TIPS_LIST: Tip[] = [
     on: () => !!Object.keys(GAME_DATA.specials ?? {}).length,
   },
   { id: 'scout', cat: 'play', title: 'tipScoutT', body: 'tipScoutB', see: ['size'] },
-  { id: 'hand', cat: 'play', title: 'tipHandT', body: 'tipHandB', see: ['order'] },
+  { id: 'watch', cat: 'play', title: 'tipWatchT', body: 'tipWatchB', see: ['order'] },
   { id: 'free', cat: 'play', title: 'tipFreeT', body: 'tipFreeB' },
 ];
 

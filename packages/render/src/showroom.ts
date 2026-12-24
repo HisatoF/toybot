@@ -9,6 +9,9 @@ import { setupStudio } from './studio';
 import { spotTex, standTex } from './tex';
 import { buildVehicle, vehicleKeys, type VehicleRig } from './vehicle';
 
+/** パーツの付く場所 */
+export type Mount = 'main' | 'sub' | 'device' | 'chassis';
+
 export class ShowroomView {
   readonly renderer: THREE.WebGLRenderer;
   private readonly cleanup: () => void;
@@ -119,6 +122,28 @@ export class ShowroomView {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.frameCamera();
+  }
+
+  /** 背負い物の載る場所（車体から見た位置）。専用の形の車体は、高さから見当をつける */
+  private seat(rig: VehicleRig, mount: 'sub' | 'device'): THREE.Vector3 {
+    if (rig.mounts) return rig.mounts[mount].clone();
+    const high = (this.modelHeight / this.baseScale) * 0.45;
+    if (mount === 'sub' && rig.port) return rig.port.clone();
+    return new THREE.Vector3(-high * 0.6, high, mount === 'sub' ? -high * 0.4 : high * 0.4);
+  }
+
+  /** パーツの付く場所を、画面の左上から見た割合（0〜1）で返す。受け皿を重ねるのに使う */
+  anchor(mount: Mount): [number, number] {
+    const rig = this.rig;
+    if (!rig) return [0.5, 0.5];
+    const at =
+      mount === 'main'
+        ? rig.barrel.getWorldPosition(new THREE.Vector3())
+        : mount === 'chassis'
+          ? rig.body.localToWorld(new THREE.Vector3(0, (this.modelHeight / this.baseScale) * 0.3, 0))
+          : rig.body.localToWorld(this.seat(rig, mount));
+    at.project(this.camera);
+    return [(at.x + 1) / 2, (1 - at.y) / 2];
   }
 
   private frameCamera(): void {

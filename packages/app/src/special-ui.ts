@@ -259,6 +259,11 @@ export function specialPanel(
 }
 
 /** 作戦タブの上の札（特殊チップ）に出す中身: チップの絵・名前・副の小さい絵 */
+/** 特殊チップを持っているのに、枠が空いているか */
+export const specialIdle = (b: Build, shop: ShopAccess): boolean =>
+  !(b.special !== undefined && GAME_DATA.specials?.[b.special]) &&
+  all().some((k) => shop.state(`special.${k}`) === 'owned');
+
 export function specialSlot(
   b: Build,
   shop: ShopAccess,
@@ -267,7 +272,11 @@ export function specialSlot(
   if (key === undefined) {
     const blank = h('span', 'picon spicon blank', '＋');
     blank.setAttribute('aria-hidden', 'true');
-    return { icon: blank, value: t('spSlotNone'), mark: null };
+    return {
+      icon: blank,
+      value: t('spSlotNone'),
+      mark: specialIdle(b, shop) ? h('span', 'spidle', t('spIdle')) : null,
+    };
   }
   const sub = subOK(key) ? shop.specialSub(key) : undefined;
   return {

@@ -94,8 +94,6 @@ const UI = {
   getReach: { ja: '{0}に上がる', en: 'reach {0}' },
   getStars: { ja: '{0}で星を {1} 個集める', en: 'earn {1} stars in {0}' },
   getClear: { ja: '{0}を勝ち抜く', en: 'clear {0}' },
-  gotReward: { ja: 'もらった: ', en: 'Got: ' },
-  gotLoot: { ja: '拾った: ', en: 'Found: ' },
   noTicket: {
     ja: '試合券がないので賞金なし（つながると補充）',
     en: 'No match tickets: no prize (refilled when online)',
@@ -176,7 +174,6 @@ const UI = {
     ja: '形は車体と武装で決まり、全員共通です。黄色は溜めの光り用なので塗れません。',
     en: 'Shape comes from chassis and weapons. Yellow is reserved for the wind-up glow.',
   },
-  resTitle: { ja: '戦闘結果', en: 'Battle results' },
   resVictory: { ja: '勝利', en: 'WIN' },
   youWin: { ja: 'あなたの勝ち！', en: 'You win!' },
   youLose: { ja: 'あなたの負け', en: 'You lose' },
@@ -265,24 +262,12 @@ const UI = {
   setMotion: { ja: '動きを減らす', en: 'Reduce motion' },
   setMotionNote: { ja: 'スロー・止め・光る演出を控える', en: 'Tones down slow-mo, hit-stop and flashes' },
   setShake: { ja: '画面の揺れ', en: 'Screen shake' },
-  setManual: { ja: '自分で動かす（補助）', en: 'Drive it yourself (assist)' },
-  setManualNote: {
-    ja: '補助操作。動かしている間だけ移動を自分で動かす。手を離すと作戦どおり。攻撃・防御は常に作戦',
-    en: 'Assist only: steer movement while you hold; let go and tactics drive. Attacks and defense always follow tactics.',
+  toResult: { ja: '結果へ', en: 'To result' },
+  watchLead: { ja: '試合が始まったら、見守るだけ', en: 'Once it starts, just watch' },
+  watchBody: {
+    ja: 'マシンは、組んだ作戦どおりに自分で戦います。',
+    en: 'Your machine fights on its own, following the tactics you built.',
   },
-  setManualLocked: {
-    ja: '1試合終えると開きます。まずは作戦で戦ってみましょう',
-    en: 'Complete your first match using tactics to unlock.',
-  },
-  liveHint: {
-    ja: '作戦で戦っています（補助: WASD・矢印 / 左スティック / 画面をなぞると移動だけ自分で）',
-    en: 'Fighting on tactics (assist: WASD / arrows · left stick · drag to steer movement only)',
-  },
-  autoHint: {
-    ja: '作戦どおりに戦っています。足元の矢印と、結果の振り返りで作戦の働きが見えます',
-    en: 'Fighting on your tactics. Watch the arrows at its feet and the post-match review to see the plan work.',
-  },
-  liveOn: { ja: '自分で動かしています（手を離すと作戦どおり）', en: 'You are driving (let go for tactics)' },
   setIntent: { ja: '足元の移動マーク', en: 'Movement markers' },
   setIntentNote: {
     ja: '二重の矢印は接近・離脱、一重は回り込み、線付きは隠れる、平行線は射程維持',
@@ -489,10 +474,3 @@ export const quirkText = (key: string): [string, string] => {
 };
 /** 化ける組の名前 */
 export const comboName = (ja: string): string => (lang === 'en' ? (COMBOS_EN[ja] ?? ja) : ja);
-/** 拾い物の表示名「ガトリング［逆上・連打］」 */
-export const lootLabel = (l: { slot: 'main' | 'sub' | 'device'; part: string; opts: string[] }): string => {
-  const p = GAME_DATA.parts[l.slot][l.part];
-  const combo = comboOf(GAME_DATA, l.opts);
-  const name = `${partName(l.part, p?.name ?? l.part)}［${l.opts.map((q) => quirkText(q)[0]).join('・')}］`;
-  return combo ? `${name} ${t('comboTag')}${comboName(combo.name)}` : name;
-};

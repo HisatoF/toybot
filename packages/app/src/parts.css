@@ -150,6 +150,16 @@ details.later > .prow {
   padding: 7px 9px;
   cursor: pointer;
 }
+.popt .potx {
+  display: grid;
+  gap: 2px;
+}
+.popt small {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  opacity: 0.8;
+}
 .popt:hover {
   background: var(--fill-3);
 }

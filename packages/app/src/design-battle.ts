@@ -3,7 +3,7 @@
  * 結果カードは本番の renderResult をそのまま呼ぶ。上の帯は本番と同じ部品の形（.plate・.timer・.over）を並べ、
  * 頭上ゲージの置き場所は本番と同じ belowBand で決める（時間の真下に来た台のゲージが帯の下に下がる様子）。
  */
-import { DEFAULT_BUILD, NPCS } from '@toybot/data';
+import { DEFAULT_BUILD, LEAGUES, NPCS } from '@toybot/data';
 import { popRows } from './hud-pops';
 import { statIcon } from './stat-icons';
 import { gearRow } from './hud-gear';
@@ -11,6 +11,7 @@ import { belowBand, topBand } from './hud-layout';
 import { t } from './i18n';
 import { COACH_HINTS } from './i18n-coach';
 import { renderResult, type SideStats } from './result';
+import { renderLeagueWin } from './league-win';
 import { contributionView } from './contribution';
 import { AIM_GUIDE_COLORS } from '@toybot/render';
 import { $, h } from './dom';
@@ -69,10 +70,20 @@ function result(): void {
       seconds: 23.4,
       rematch: 'loss',
       stats: [s(411, 27, 50, 26, 0), s(468, 38, 48, 2, 3)],
-      note: '+60 コイン · 昇格まで 4人',
+      note: '昇格まで 4人',
+      gain: { coins: 60, drop: { id: 0, slot: 'sub', part: 'net', opts: ['saki', 'kaeshi'] }, rewards: [] },
+      wearer: { build: () => DEFAULT_BUILD, equip: () => {} },
     },
     () => {},
     () => {},
+    () => {},
+  );
+  // リーグ優勝の場面（ADR-299）
+  renderLeagueWin(
+    $('dsLeagueWin'),
+    { cleared: LEAGUES[0], next: LEAGUES[1], rewards: ['device.decoy'] },
+    DEFAULT_BUILD,
+    { build: () => DEFAULT_BUILD, equip: () => {} },
     () => {},
   );
   // 負け＋案内（ADR-178）: 黄の札の一言と、大きなボタン「付けて再戦」

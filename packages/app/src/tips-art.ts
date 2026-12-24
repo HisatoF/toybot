@@ -331,18 +331,10 @@ const ART: Record<TipId, Art> = {
   scout: () =>
     mach(140, 70, 180, 24, 'b') + `<circle class="tlens" cx="124" cy="62" r="40"/>` + line(96, 92, 62, 128, 'tl lensh'),
   // 方向のキーと、自分でなぞった道
-  hand: () => {
-    const k = (x: number, y: number, d: string) =>
-      chipRect(x, y, 26, 26, 'tkb') + `<path class="tkeyar" d="M${x + 13} ${y + 13}${d}"/>`;
-    return (
-      k(42, 38, 'm0 -7l-6 8h12z') +
-      k(14, 68, 'm-7 0l8 -6v12z') +
-      k(42, 68, 'm0 7l-6 -8h12z') +
-      k(70, 68, 'm7 0l-8 -6v12z') +
-      `<path class="tpath" d="M120 120 C140 60 170 120 190 66"/>` +
-      mach(196, 56, -60, 14, 'a')
-    );
-  },
+  watch: () =>
+    [0, 1, 2].map((k) => chipRect(18, 32 + k * 32, 62, 24, 'tkb')).join('') +
+    `<path class="tpath" d="M92 76 C120 40 150 110 184 70"/>` +
+    mach(196, 66, -20, 14, 'a'),
   // コインの山
   free: () =>
     [0, 1, 2, 3].map((k) => `<ellipse class="tcoin" cx="96" cy="${110 - k * 16}" rx="34" ry="12"/>`).join('') +

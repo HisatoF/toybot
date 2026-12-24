@@ -37,6 +37,12 @@ export const SPEC = {
  * 作戦で選ぶとどう動くかを1〜2文で。パーツが足す行動は、どのパーツで使えるかを別に添える
  */
 export const ACT_HELP: Record<string, [string, string]> = {
+  hold: ['動かずに、その場から撃つ。', 'Stays put and fires from the spot.'],
+  approach: ['相手へまっすぐ詰める。', 'Heads straight for the enemy.'],
+  retreat: ['相手から離れる。', 'Backs away from the enemy.'],
+  strafe: ['相手のまわりを横へ動く。まっすぐ来る弾を外しやすい。', 'Circles the enemy, making straight shots miss.'],
+  keep: ['主武器が届くぎりぎりの距離を保つ。', 'Stays at the edge of your main weapon range.'],
+  hide: ['相手との間に障害物が入る所へ動く。', 'Moves so that cover sits between you and the enemy.'],
   lunge: [
     '少し溜めてから相手へ突進して、近接武器を当てる。溜めの間は読まれやすい。',
     'Winds up briefly, then charges in to land a melee hit. The wind-up can be read.',

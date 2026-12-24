@@ -135,7 +135,17 @@ it('結果から試合全体を見直すと先頭から再生し、決着後も�
   expect(onResult).toHaveBeenCalledOnce();
 });
 
-it('再生の半速から1回で1/4速、手動中は通常の3段階に限る', () => {
+it('再生の半速から1回で1/4速で、また等速に戻る', () => {
   expect([1, 2, 4, 0.5, 0.25].map((n) => nextRate(n))).toEqual([2, 4, 0.5, 0.25, 1]);
-  expect([1, 2, 4].map((n) => nextRate(n, true))).toEqual([2, 4, 1]);
+});
+
+it('自分の試合を途中で出ようとすると、先に結果を見せる。帯は決着を見るまで時間切れまでの長さ', () => {
+  const { screen, key, tick } = trial();
+  vi.mocked(renderResult).mockClear();
+  screen.start({ a: NPCS[0], b: NPCS[1], stage: 'open', seed: 7, mine: true });
+  key('Space');
+  tick();
+  key('Escape');
+  tick();
+  expect(renderResult).toHaveBeenCalledOnce();
 });

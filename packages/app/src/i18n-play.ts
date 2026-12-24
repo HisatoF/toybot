@@ -106,11 +106,6 @@ export const PLAY = {
     ja: 'まずはリーグ戦へ。マシンが作戦どおりに戦う様子を見てみよう。',
     en: 'Start with a League match. Watch your machine carry out its tactics automatically.',
   },
-  gdManual: {
-    ja: '手動移動が使えるようになりました。設定でオンにすると、自分で移動できます。',
-    en: 'Driving unlocked. Turn it on in Settings to steer while your tactics handle the rest.',
-  },
-  gdToSettings: { ja: '設定へ', en: 'To Settings' },
   gdScout: {
     ja: '次の相手を下見して、得意な距離と装備を確かめよう。',
     en: 'Scout your next rival to see their range and equipment.',

@@ -6,7 +6,7 @@ import type { Build } from '@toybot/types';
 import { applyFix, coachView } from './coach';
 import { leagueCoach, type Lesson } from './coach-lesson';
 import { t } from './i18n';
-import { recordOf } from './live-battle';
+import { recordOf } from './match-record';
 import { resultActions, resultRows } from './result';
 import { restoreTrial, trialChanges } from './trial-changes';
 

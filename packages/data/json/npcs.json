@@ -294,6 +294,10 @@
       ],
       "at": [
         {
+          "if": "near",
+          "do": "jump"
+        },
+        {
           "if": "ejustguard",
           "do": "jump"
         }
@@ -375,7 +379,16 @@
           "do": "keep"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "near",
+          "do": "jump"
+        },
+        {
+          "if": "behind",
+          "do": "focus"
+        }
+      ],
       "df": []
     },
     "tip": "大砲型（溜めが長い）",
@@ -731,7 +744,7 @@
     "name": "バラバラ",
     "frame": "S",
     "main": "scatter",
-    "sub": "net",
+    "sub": "none",
     "device": "none",
     "legs": "dash",
     "defense": "none",
@@ -2512,7 +2525,12 @@
           "do": "keep"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "near",
+          "do": "jump"
+        }
+      ],
       "df": [
         {
           "if": "ewind",

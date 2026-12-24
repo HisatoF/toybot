@@ -16,6 +16,8 @@ import { navIcon } from './nav';
 import { functionIcon, type FunctionIcon } from './function-icons';
 import type { TrialPair } from './trial';
 import { trialView } from './trial-view';
+import { gainBox, type Gain, type Wearer } from './gain-box';
+import { confetti } from './league-win';
 import { contributionPanel } from './contribution-panel';
 
 /** 1台ぶんの成績（エンジンの結果から作る） */
@@ -51,6 +53,9 @@ export interface ResultInfo {
   stats: [SideStats, SideStats];
   /** 賞金・昇格などの一言（なければ出さない） */
   note?: string;
+  /** 増えたコインと品。wearer があれば、その場で付けられる */
+  gain?: Gain;
+  wearer?: Wearer;
   /** 昇格・制覇の見出し（札の上に大きく出して、紙吹雪を降らせる）。なければ出さない */
   promo?: string;
   /** 戻るボタンの文言（ランクマッチなど、戻り先がガレージでないとき） */
@@ -135,14 +140,13 @@ export function renderResult(
         : // 観戦: チーム戦は「（先頭の名前）チーム」で短く言う（2 台の名前を並べると見出しが 2 行に割れる）
           `${r.team ? t('teamOf').replace('{0}', r.names[r.win].split(' ＆ ')[0]) : r.names[r.win]}${t('win')}`;
   const stamp = outcome === 'win' && !r.team;
-  const heading = stamp ? t('resTitle') : big;
   const card = h('div', 'rcard');
   card.dataset.winner = String(r.win);
   card.setAttribute('role', 'region');
-  card.setAttribute('aria-label', stamp ? heading + ' · ' + big : big);
+  card.setAttribute('aria-label', big);
   const header = h('div', 'rtitle', '', card);
   const how = r.out ? t('ringOut') : r.ko ? t('ko') : t('timeUp');
-  const title = h('h2', 'rbig', heading);
+  const title = h('h2', 'rbig', big);
   const finish = h('span', 'rhow', how);
   if (r.seconds !== undefined) h('b', '', r.seconds.toFixed(1) + t('sec'), finish);
   header.append(mark(outcome === 'draw' ? 'draw' : outcome === 'win' && !stamp ? 'win' : 'finish'), title, finish);
@@ -150,16 +154,12 @@ export function renderResult(
   const body = h('div', 'rbody', '', card);
   if (r.promo) {
     // 昇格・制覇: リボンの見出しと紙吹雪（ふつうの1勝と見分けが付く節目のごほうび）
-    const bits = h('div', 'rconf');
-    for (let k = 0; k < 18; k++) {
-      const bit = h('i');
-      bit.style.setProperty('--k', String(k));
-      bits.append(bit);
-    }
-    card.append(bits);
+    card.append(confetti());
     header.prepend(h('div', 'rpromo', r.promo));
   }
   body.append(scoreTable(r, stamp));
+  const gain = r.gain && gainBox(r.gain, r.wearer);
+  if (gain) body.append(gain);
   if (r.note) h('div', 'rnote', r.note, body);
   const edit = r.mine && !r.back && !r.team ? r.edit : undefined;
   if (r.comparison) body.append(trialView(r.comparison, edit, r.restore));

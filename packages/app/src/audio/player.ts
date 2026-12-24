@@ -66,6 +66,8 @@ export class SoundPlayer {
   private duckBy = 1;
 
   constructor() {
+    // 画面のない場（テスト）では、読み込んでも何もしない
+    if (typeof window === 'undefined') return;
     const unlock = () => this.unlock();
     for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, unlock, { capture: true });
     document.addEventListener('visibilitychange', () => {

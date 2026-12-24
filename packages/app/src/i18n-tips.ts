@@ -133,10 +133,10 @@ export const TIPS = {
     ja: 'リーグ戦の画面の「相手を見る」で、相手の装備・得意な距離・使う行動が分かる。|苦手な距離に合わせて組み直そう。',
     en: 'Press “Scout” on the League screen to see the rival’s gear, favourite range and moves.|Rebuild to fight at the range they hate.',
   },
-  tipHandT: { ja: '移動は自分でも動かせる', en: 'You can steer' },
-  tipHandB: {
-    ja: '自分の試合では、移動を自分で動かせる（WASD・スティック・なぞる）。手を離すと作戦どおり。|攻撃と防御はいつも作戦が決める。',
-    en: 'In your own matches you can steer (WASD, stick or drag). Let go and your tactics drive.|Attacks and defense always follow your tactics.',
+  tipWatchT: { ja: '試合中は見守る', en: 'Just watch the match' },
+  tipWatchB: {
+    ja: '試合が始まると、マシンは組んだ作戦どおりに自分で戦う。|勝ち方を考えるのは、試合の前と後。',
+    en: 'Once a match starts, your machine fights on its own with the tactics you built.|You win by planning before and after.',
   },
   tipFreeT: { ja: 'コインはフリー対戦で稼ぐ', en: 'Earn coins in free matches' },
   tipFreeB: {
