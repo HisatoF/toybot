@@ -184,7 +184,9 @@ export class GarageScreen {
     this.foot.hidden = this.dest === 'shop' || !this.detailEl.hidden;
     this.renderLast(s.valid);
     this.wealth.render(this.dest === 'garage');
-    this.drag.guide(this.dest === 'garage' && this.detailEl.hidden && !!this.list.querySelector('.pcard:not(.on)'));
+    this.drag.guide(
+      this.dest === 'garage' && this.detailEl.hidden ? this.list.querySelector('.prow:has(.pcard:not(.on))') : null,
+    );
     this.fightBtn.disabled = !s.valid;
     this.freeBtn.disabled = !s.valid;
     this.tryBtn.disabled = !s.valid;
@@ -479,8 +481,8 @@ export class GarageScreen {
   }
 
   /** 触れている行のパーツが付く場所を示す・行をつかんで運ぶ（garage-drag.ts） */
-  point(e: Entry | null): void {
-    if (this.dest === 'garage') this.drag.point(this.detailEl.hidden ? e : null);
+  point(e: Entry | null, row?: HTMLElement): void {
+    if (this.dest === 'garage') this.drag.point(this.detailEl.hidden ? e : null, row);
   }
   press(e: Entry, row: HTMLElement, ev: PointerEvent): void {
     if (this.dest === 'garage') this.drag.press(e, row, ev);

@@ -9,7 +9,7 @@ import { t, type UiKey } from './i18n';
 export interface RowHost {
   preview(patch: Entry['patch'] | null, label?: string): void;
   /** 触れている行のパーツが付く場所を示す（garage-drag.ts。ガレージだけ） */
-  point?(e: Entry | null): void;
+  point?(e: Entry | null, row?: HTMLElement): void;
   /** 行を押し始めた。そのまま運べば、マシンへ付けられる */
   press?(e: Entry, row: HTMLElement, ev: PointerEvent): void;
 }
@@ -65,7 +65,7 @@ export function partRow(
   // 詳しくに移る直前にも同じ候補のまま比較できる。付けている行には比較の札を出さない。
   const show = () => {
     g.preview(e.on ? null : e.patch, e.title);
-    g.point?.(e);
+    g.point?.(e, wrap);
   };
   const clear = () => {
     g.preview(null);

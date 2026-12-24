@@ -3,7 +3,8 @@
  * - 行に触れると、マシンの付く場所が光る（主武器・サブ・装置・車体）
  * - 行をつかむと、パーツの絵が指に付いてくる。付く場所に受け皿を出し、点線でつなぐ
  * - マシンの面のどこで離しても付く（小さな的を狙わせない）。外で離すと、元の行へ戻る
- * - 一覧とマシンの境目に案内を置く。初めて運べるまでは、手がパーツを運ぶ動きを見せる
+ * - 選んでいる行のすぐ横（マシンの側）に案内を出し、行を移ると付いてくる。初めて運べるまでは、何も選んでいなくても
+ *   いちばん上の運べる行に出し、手がパーツを運ぶ動きを見せる
  */
 import type { Build } from '@toybot/types';
 import type { Mount, ShowroomView } from '@toybot/render';
@@ -55,6 +56,10 @@ export class GarageDrag {
   private readonly line = h('div', 'gline');
   private readonly seam = h('div', 'gseam');
   private mount: Mount | null = null;
+  /** 選んでいる行（運べる行だけ） */
+  private row: HTMLElement | null = null;
+  /** 何も選んでいないときに案内を出す行（初めて運べるまで） */
+  private first: HTMLElement | null = null;
   private held: Held | null = null;
   private pointer = { x: 0, y: 0 };
 
@@ -69,21 +74,39 @@ export class GarageDrag {
     this.stage.append(this.layer, this.seam);
   }
 
-  /** 境目の案内。運べる行があるときだけ出す */
-  guide(show: boolean): void {
-    this.seam.hidden = !show;
+  /** 行の横の案内を作り直す。first はいちばん上の運べる行（案内を出さない画面では null） */
+  guide(first: HTMLElement | null): void {
+    this.first = learned() ? null : first;
+    this.row = null;
     this.seam.className = 'gseam' + (learned() ? '' : ' teach');
     const card = h('span', 'gscard');
     card.innerHTML = HAND;
     this.seam.replaceChildren(h('i'), h('i'), h('i'), h('b', '', t('dragHint')), card);
+    this.follow();
   }
 
   /** 触れている行のパーツが付く場所を光らせる（null で消す） */
-  point(e: Entry | null): void {
+  point(e: Entry | null, row: HTMLElement | null = null): void {
     if (this.held) return;
+    this.row = e && !e.on && e.state === 'owned' ? row : null;
     this.mount = e && !e.on ? mountOf(e) : null;
     this.label(this.mount ? t(LABEL[this.mount]) : '');
     this.place();
+  }
+
+  /** 案内を、選んでいる行の高さへ合わせる。一覧を送って行が見えなくなったら隠す */
+  private follow(): void {
+    const row = this.row?.isConnected ? this.row : this.first;
+    const box = !this.held && row?.isConnected ? row.getBoundingClientRect() : null;
+    const list = box && row!.closest('#glist')?.getBoundingClientRect();
+    const mid = box ? box.top + box.height / 2 : 0;
+    this.seam.hidden = !box?.height || (!!list && (mid < list.top || mid > list.bottom));
+    if (this.seam.hidden) return;
+    const r = this.stage.getBoundingClientRect();
+    // 数値の札にかかる高さでは、矢じりだけの細い形にする（比べる数字を隠さない）
+    const nums = document.getElementById('gstats')?.getBoundingClientRect();
+    this.seam.classList.toggle('slim', !!nums && mid > nums.top - this.seam.offsetHeight);
+    this.seam.style.top = `${((mid - r.top) / r.height) * 100}%`;
   }
 
   private label(text: string): void {
@@ -215,6 +238,7 @@ export class GarageDrag {
 
   /** 受け皿と点線を、今のマシンの付く場所へ合わせる（毎フレーム呼ぶ） */
   place(): void {
+    this.follow();
     this.layer.classList.toggle('on', !!this.mount);
     if (!this.mount) return;
     const [fx, fy] = this.view.anchor(this.mount);

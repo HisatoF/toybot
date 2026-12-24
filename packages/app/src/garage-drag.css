@@ -139,11 +139,11 @@ html.part-drag * {
     opacity 0.2s;
 }
 
-/* 一覧とマシンの境目の案内。矢じりはマシンの方へ流れる */
+/* 選んでいる行の横の案内（高さは garage-drag.ts の follow）。矢じりはマシンの方へ流れる */
 .gseam {
   position: absolute;
-  right: 0;
-  top: 40%;
+  right: calc(-1 * var(--sp-3));
+  transform: translateY(-50%);
   display: grid;
   grid-template-columns: repeat(3, 9px) auto;
   align-items: center;
@@ -175,8 +175,7 @@ html.part-drag * {
 .gscard {
   display: none;
 }
-.gseam.teach i,
-.gview.accept .gseam i {
+.gseam.teach i {
   animation: gseamFlow 1.2s linear infinite;
 }
 .gseam i:nth-child(2) {
@@ -242,6 +241,11 @@ html.part-drag * {
     opacity: 0;
   }
 }
-.gview.accept .gscard {
+/* 数値の札の横では、札の外の余白に収まる矢じり 1 つにする */
+.gseam.slim {
+  grid-template-columns: 9px;
+  padding: var(--sp-3) var(--sp-2);
+}
+.gseam.slim > :not(i:first-child) {
   display: none;
 }
