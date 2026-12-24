@@ -815,6 +815,18 @@ input.name {
   margin: var(--sp-1) 0 0;
   font-size: var(--fs-sm);
 }
+.gtrial-note {
+  margin-top: calc(-1 * var(--sp-2));
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.gtry hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px dashed var(--fill-5);
+}
 .gten-bar {
   display: flex;
   gap: 2px;

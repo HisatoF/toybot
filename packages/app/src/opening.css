@@ -284,3 +284,14 @@
     opacity: 0;
   }
 }
+/* デザインの見本: 場面の外なので、置き場所を並びに任せる */
+.ds-panel.ds-opening {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.ds-opening .optag {
+  position: static;
+  opacity: 1;
+}

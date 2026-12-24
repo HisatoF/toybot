@@ -230,16 +230,26 @@ export class BattleScreen {
 
   /** 直し方を、再生の間に裏で探しておく。先に結果まで飛ばされたら、見つかったところで札を描き直す */
   private seek(now: MatchOutcome): void {
-    const tip = now.coach;
-    if (!tip?.find) return;
-    void tip.find().then((found) => {
-      if (this.outcome !== now) return;
-      now.coach = { ...found, find: undefined };
+    const find = (now.coach?.answer ?? now.coach)?.find;
+    if (!find) return;
+    void find().then((found) => {
+      if (this.outcome !== now || !now.coach) return;
+      const done = { ...found, find: undefined };
+      // まだ伏せてある答えなら、札は描き直さずに差し替えておく
+      if (now.coach.answer) return void (now.coach.answer = done);
+      now.coach = done;
       if (!this.resultShown) return;
       const focused = this.banner.contains(document.activeElement);
       this.showResult(false);
       if (focused) this.banner.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
     });
+  }
+
+  /** 伏せてある直し方を開く（ADR-307） */
+  private openAnswer(): void {
+    this.outcome.coach = this.outcome.coach?.answer;
+    this.showResult(false);
+    this.banner.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
   }
 
   /**
@@ -372,7 +382,7 @@ export class BattleScreen {
         gain: this.outcome.gain,
         wearer: this.outcome.wearer,
         promo: this.outcome.promo,
-        coach: this.outcome.coach,
+        coach: this.outcome.coach && { ...this.outcome.coach, open: () => this.openAnswer() },
         back: this.backLabel,
         league: this.setup?.toLeague,
         rematch: this.setup?.rematch,

@@ -28,7 +28,7 @@ export const OPENING_MOOD = 2;
 /** ぜんまいを巻く回数（1 回でひと刻み） */
 export const OPENING_NOTCHES = 8;
 /** それぞれの動きにかかる秒数。音と文字もこれに合わせる */
-export const OPENING_TIME = { open: 1.5, wake: 2.1, go: 2.5, foe: 1.9, pull: 1.5 } as const;
+export const OPENING_TIME = { open: 1.5, wake: 2.1, go: 2.5, foe: 1.9 } as const;
 
 export type OpeningShot = 'room' | 'box' | 'build' | 'key' | 'face' | 'plan' | 'chase' | 'foe';
 
@@ -259,12 +259,6 @@ export class OpeningView {
   keySpot(): { x: number; y: number; r: number } {
     const key = this.me.rig.key.getWorldPosition(this.spot);
     return { r: this.pixels(key, this.me.rig.R * 0.62), ...this.toScreen(key) };
-  }
-
-  /** 相手の頭の上の、画面での場所（名札を付ける） */
-  foeSpot(): { x: number; y: number } {
-    const { x, y, z } = this.foe.rig.root.position;
-    return this.view.project(x + 300, z + 300, y + this.foe.rig.R * 2.7);
   }
 
   draw(p: OpeningPose, dt: number): void {

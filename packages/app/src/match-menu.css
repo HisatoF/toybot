@@ -77,9 +77,6 @@
 .bracket {
   --bk-anim: 1;
 }
-.bracket.auto {
-  cursor: pointer;
-}
 .bkl.fresh {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -280,6 +277,7 @@ html.reduce-motion .fresh-now {
 /* 下の帯: 次の試合（自分 VS 相手）と、組み直す・フリー対戦・挑戦する */
 .vsbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-3) var(--sp-4);
@@ -287,6 +285,25 @@ html.reduce-motion .fresh-now {
   border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: var(--shadow-card);
+}
+/* 次の相手の主武器と問いかけ（帯の一番上の 1 行。挑むか組み直すかの手がかり） */
+.vsask {
+  order: -1;
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px dashed var(--fill-5);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+.vsgun {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--b-fg);
+  white-space: nowrap;
 }
 .vsinfo {
   flex: 1;

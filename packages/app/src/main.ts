@@ -120,13 +120,11 @@ const battle = new BattleScreen(
   () => {
     shownNext = null;
     garage.setNext(garageNext());
-    // リーグ戦は、トーナメントの表で勝ち上がりを見せてから次の試合へ（ADR-189）。星のリーグは星の表で次の相手を選ぶ（ADR-217）
+    // リーグ戦で勝ったら、表で勝ち上がりと次の相手を見せる。挑むか組み直すかは、そこで選ぶ（ADR-189・308）
     if (lastKind === 'league' && menus.pending) {
-      const completed = menus.openCompletedTournament();
+      menus.openCompletedTournament();
       show('versus');
-      if (completed || garageNext().stars) return;
-    }
-    menus.advance(() => startFight(garage.build, lastKind, battle.rec?.input));
+    } else startFight(garage.build, lastKind, battle.rec?.input);
   },
 );
 /** 結果の札の案内（ADR-178）: 直して同じ相手と再戦、または店へ */

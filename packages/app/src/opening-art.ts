@@ -1,6 +1,8 @@
 /** 始まりの場面の線の絵（ADR-306）: 作戦の札の図と、ぜんまいを巻く輪。色は tokens.css の名前だけ。 */
 import { OPENING_NOTCHES } from '@toybot/render';
-import type { Plan } from './opening-flow';
+import { h } from './dom';
+import { presetText, t } from './i18n';
+import { PLAN_PRESET, type Plan } from './opening-flow';
 
 /** 横から見たおもちゃの戦車（ぜんまいの鍵つき）。x = 左端、右向き。flip で左向き */
 const toy = (x: number, color: string, flip = false): string => `
@@ -15,7 +17,7 @@ const toy = (x: number, color: string, flip = false): string => `
 const FLOOR = '<path d="M8 70h204" stroke="var(--card-edge)"/>';
 
 /** 作戦の図: 近づく = 相手の目の前まで詰めて撃つ、離れる = 下がりながら遠くから撃つ */
-export function planArt(plan: Plan): string {
+function planArt(plan: Plan): string {
   const near = `
     <path d="M10 40h22M4 50h24M14 60h16" stroke="var(--a)" stroke-width="4"/>
     ${toy(46, 'var(--a)')}${toy(134, 'var(--b)', true)}
@@ -44,4 +46,22 @@ export function windRing(): string {
     .join('');
   const tip = 10 + 300 + 6;
   return `<svg viewBox="0 0 128 128" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${arcs}<path class="optip" d="M${at(tip, R + 9)}L${at(tip + 25)}L${at(tip, R - 9)}z"/></svg>`;
+}
+
+/** 作戦の札（始まりの場面とデザインの見本で同じ物） */
+export function planCard(plan: Plan): HTMLButtonElement {
+  const b = h('button', `opplan ${plan}`);
+  b.type = 'button';
+  b.innerHTML = planArt(plan);
+  h('b', '', t(plan === 'near' ? 'opNear' : 'opFar'), b);
+  h('small', '', t('opPlan').replace('{0}', presetText(PLAN_PRESET[plan], '')[0]), b);
+  return b;
+}
+
+/** パーツの名札。kind = ガレージの差し込み口の呼び名（ない物は空） */
+export function nameTag(kind: string, name: string): HTMLElement {
+  const tag = h('div', 'optag');
+  if (kind) h('small', '', kind, tag);
+  h('b', '', name, tag);
+  return tag;
 }

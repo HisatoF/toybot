@@ -14,7 +14,7 @@ import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
 import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
-import { leagueStage, scoutCard } from './scout';
+import { leagueStage, rivalBrief, scoutCard } from './scout';
 import type { Kind } from './solo-match';
 import { shopShelf } from './shop-tiles';
 import { bracket } from './bracket';
@@ -102,10 +102,11 @@ export class MenuScreens {
   private fresh = false;
   private completed?: League;
   private completedView?: League;
-  private timer = 0;
+  /** 勝って「次の試合」から来た（挑むか組み直すかを聞く言い方にする、ADR-308） */
+  private onward = false;
   /** 勝った後に表を経ず整備して次の試合をした場合も、前の勝利を持ち越さない。 */
   beginLeagueMatch(): void {
-    this.fresh = false;
+    this.fresh = this.onward = false;
     this.completed = this.completedView = undefined;
   }
   won(league: League | undefined, outcome: Outcome | undefined): void {
@@ -123,29 +124,9 @@ export class MenuScreens {
   get pending(): boolean {
     return this.fresh;
   }
-  /**
-   * 対戦の画面で勝ち上がりを見せてから then を呼ぶ（表を押せばすぐ）。見せる動きがなければ、すぐ呼ぶ。
-   * 待っている間にほかの画面へ移ったら、呼ばない
-   */
-  advance(then: () => void): void {
-    const scr = $('versusScr'),
-      box = scr.querySelector<HTMLElement>('.bracket');
-    clearTimeout(this.timer);
-    if (scr.hidden || !box?.querySelector('.fresh, .fresh-out')) return then();
-    const reduced = getComputedStyle(box).getPropertyValue('--bk-anim').trim() === '0';
-    const go = () => {
-      clearTimeout(this.timer);
-      box.onclick = null;
-      if (!scr.hidden && box.isConnected) then();
-    };
-    box.classList.add('auto');
-    box.onclick = go;
-    this.timer = window.setTimeout(go, reduced ? 700 : 2600);
-  }
-
   render(p: MenuPlace): void {
-    clearTimeout(this.timer);
     if (p !== 'versus') {
+      this.onward = false;
       this.scout = false;
       this.completedView = undefined;
     }
@@ -377,10 +358,11 @@ export class MenuScreens {
       return;
     }
     const ok = stats(GAME_DATA, me).valid;
+    const anim = this.fresh;
+    if (anim) this.onward = true;
 
     const stage = leagueStage(n, me, this.scout, () => {
       if (this.closeScout()) return;
-      clearTimeout(this.timer); // 勝ち上がりの途中で下見したら、自動では次戦に進まない。
       this.scout = true;
       guideScouted();
       this.versus();
@@ -408,10 +390,10 @@ export class MenuScreens {
       return b;
     };
     // フリー対戦は「対戦」の札へ移した（ADR-147・204）。ここはリーグの試合だけ（全制覇の後は大きいボタンがフリー対戦）
-    const prepare = btn('secondary', t('prepGarage'), () => this.hk.go('garage'));
+    const prepare = btn('secondary', t(this.onward ? 'vsTune' : 'prepGarage'), () => this.hk.go('garage'));
     prepare.dataset.route = 'garage';
     act.append(prepare);
-    const go = btn('primary', t(n.retry ? 'retry' : lg ? 'fight' : 'freeFight'), () => {
+    const go = btn('primary', t(n.retry ? 'retry' : lg ? (this.onward ? 'vsGo' : 'fight') : 'freeFight'), () => {
       this.scout = false;
       this.hk.fight(lg ? 'league' : 'free');
     });
@@ -422,6 +404,8 @@ export class MenuScreens {
     const bar = h('div', 'vsbar');
     const info = h('div', 'vsinfo');
     info.append(head, stage);
+    const brief = rivalBrief(n);
+    if (brief) bar.append(brief);
     const right = h('div', 'vsright');
     right.append(act);
     if (!ok) right.append(h('span', 'why', t('overW')));
@@ -463,7 +447,6 @@ export class MenuScreens {
     cp.disabled = !this.hk.cup;
     top.append(rk, cp);
     // 画面を出すときは続けて 2 回描くことがあるので（描く・文言の書き直し）、印を消すのは少し後にする
-    const anim = this.fresh;
     if (anim) setTimeout(() => (this.fresh = false));
     const board = n.stars
       ? starBoard(

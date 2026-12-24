@@ -14,7 +14,7 @@ import { sound } from './audio/player';
 import type { MusicKey } from './audio/sounds';
 import { $, h } from './dom';
 import { partName, presetText, t } from './i18n';
-import { planArt, windRing } from './opening-art';
+import { nameTag, planCard, windRing } from './opening-art';
 import { OpeningFlow, PLAN_PRESET, type OpeningCue, type Plan } from './opening-flow';
 
 export interface OpeningHooks {
@@ -138,12 +138,7 @@ export class OpeningScreen {
       tail: ['', t('opWing')],
       key: ['', t('opKey')],
     };
-    const tags = (this.view3d?.pieces ?? []).map((k) => {
-      const tag = h('div', 'optag');
-      if (text[k][0]) h('small', '', text[k][0], tag);
-      h('b', '', text[k][1], tag);
-      return tag;
-    });
+    const tags = (this.view3d?.pieces ?? []).map((k) => nameTag(...text[k]));
     const guide = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     guide.setAttribute('class', 'opguide');
     guide.setAttribute('aria-hidden', 'true');
@@ -204,11 +199,7 @@ export class OpeningScreen {
 
   /** 作戦の札。触れている間は、奥の自分のマシンが前のめり・引き気味になる */
   private card(plan: Plan): HTMLElement {
-    const b = h('button', `opplan ${plan}`);
-    b.type = 'button';
-    b.innerHTML = planArt(plan);
-    h('b', '', t(plan === 'near' ? 'opNear' : 'opFar'), b);
-    h('small', '', t('opPlan').replace('{0}', presetText(PLAN_PRESET[plan], '')[0]), b);
+    const b = planCard(plan);
     const look = () => this.flow.consider(plan),
       away = () => this.flow.consider(null);
     b.addEventListener('pointerenter', look);

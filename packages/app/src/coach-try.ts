@@ -4,7 +4,7 @@
  */
 import { GAME_DATA, PRESETS, type CoachFix } from '@toybot/data';
 import { actUsable, stats } from '@toybot/engine';
-import type { Build, StageKey } from '@toybot/types';
+import type { Build, Chip, StageKey } from '@toybot/types';
 import { applyFix } from './coach';
 import { TRIES, winsOf } from './try-many';
 
@@ -38,6 +38,15 @@ function works(b: Build): boolean {
   return Object.values(b.chips).every((list) => list.every((c) => actUsable(GAME_DATA, c.do, acts)));
 }
 
+/** 車体を替える（足回りと盾も一組で替わる）。盾が外れて動かなくなる札は外す */
+function withChassis(b: Build, key: string): Build {
+  const { frame, legs, defense } = GAME_DATA.chassis[key];
+  const out = { ...b, frame, legs, defense };
+  const { acts } = stats(GAME_DATA, out);
+  const usable = (list: Chip[]) => list.filter((c) => actUsable(GAME_DATA, c.do, acts));
+  return { ...out, chips: { mv: usable(b.chips.mv), at: usable(b.chips.at), df: usable(b.chips.df) } };
+}
+
 /** can = 手持ちの物だけで組めて、重さも守れるか */
 export async function findFix(
   me: Build,
@@ -65,11 +74,12 @@ export async function findFix(
     const [plan] = await rank(fresh([applyFix(me, fix)]), TRIES);
     if (plan && plan.wins >= GOOD) return { ...plan, planned: true };
   }
-  // 1 か所だけ替える: 作戦・主武器・サブ
+  // 1 か所だけ替える: 作戦・主武器・サブ・車体
   const { main, sub } = GAME_DATA.parts;
   const mains = Object.keys(main).map((k) => applyFix(me, { parts: { main: k } }));
   const subs = Object.keys(sub).map((k) => applyFix(me, { parts: { sub: k } }));
-  const one = await rank(fresh([...TACTICS.map((x) => applyFix(me, x)), ...mains, ...subs]), QUICK);
+  const bodies = Object.keys(GAME_DATA.chassis).map((k) => withChassis(me, k));
+  const one = await rank(fresh([...TACTICS.map((x) => applyFix(me, x)), ...mains, ...subs, ...bodies]), QUICK);
   // 選ぶのに使った試合とは別の試合で確かめる
   const best = async (list: { build: Build }[]) =>
     (
@@ -81,9 +91,13 @@ export async function findFix(
     )[0];
   const first = await best(one);
   if (first && first.wins >= FOUND) return { ...first, planned: false };
-  // 主武器と作戦を一緒に替える
+  // 主武器か車体を、作戦と一緒に替える
   const two = await rank(
-    fresh(mains.filter((b) => b.main !== me.main && can(b)).flatMap((b) => TACTICS.map((x) => applyFix(b, x)))),
+    fresh(
+      [...mains.filter((b) => b.main !== me.main), ...bodies]
+        .filter(can)
+        .flatMap((b) => TACTICS.map((x) => applyFix(b, x))),
+    ),
     QUICK,
   );
   const second = await best(two);

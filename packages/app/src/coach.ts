@@ -20,10 +20,15 @@ export interface CoachView {
   btn?: { label: string; run: () => void };
   /** 今の組みで直し方を試している（coach-try.ts）。終わると、出し直す案内を返す */
   find?: () => Promise<CoachView>;
+  /** まだ伏せてある答え（直し方）。open で開く（ADR-307） */
+  answer?: CoachView;
+  open?: () => void;
 }
 
 /** ヒントを出すまでの、同じ相手への連敗の数（ADR-296）。ここにないリーグは 1 回目から */
 export const COACH_RUN: Record<string, number> = { rc: 2, champ: 4 };
+/** 同じ相手にこれだけ続けて負けたら、答え（直し方）を伏せずに出す（ADR-307） */
+export const ANSWER_RUN = 3;
 /** これより短い射程の主武器を「近い射程」と見る */
 const NEAR_REACH = 130;
 export const runNeeded = (npc: string) => COACH_RUN[LEAGUES.find((l) => l.npcs.includes(npc))?.key ?? ''] ?? 1;
@@ -58,6 +63,16 @@ export function applyFix(b: Build, fix: CoachFix): Build {
   return out;
 }
 
+/** 手がかり: 一言の最初の文（なぜ負けたか）だけ。続きの「どう直すか」は答えなので伏せる（ADR-307） */
+export function clueOf(npc: string, me: Build): string {
+  const lang = getLang();
+  const text = hintFor(npc, me)?.[lang] ?? '';
+  return COACH[npc]?.fix ? text.replace(lang === 'ja' ? /(?<=。).*$/su : /(?<=\.)\s.*$/su, '') : text;
+}
+
+const hintFor = (npc: string, me: Build) =>
+  ((stats(GAME_DATA, me).p.main.range ?? Infinity) < NEAR_REACH && COACH_NEAR[npc]) || COACH_HINTS[npc];
+
 /** 直し方で要る品のうち、持っていない物（店の鍵。なければ undefined） */
 export function missingFor(fix: CoachFix, owned: readonly string[]): string | undefined {
   for (const [slot, key] of Object.entries(fix.parts ?? {}))
@@ -77,8 +92,7 @@ export function coachView(
   go: { retry: (b: Build) => void; shop: (item: string) => void },
   lostRun = 1,
 ): CoachView | undefined {
-  const reach = stats(GAME_DATA, me).p.main.range ?? Infinity;
-  const hint = (reach < NEAR_REACH && COACH_NEAR[npc]) || COACH_HINTS[npc];
+  const hint = hintFor(npc, me);
   if (win || !hint || lostRun < runNeeded(npc)) return undefined;
   const text = hint[getLang()];
   const fix = COACH[npc]?.fix;

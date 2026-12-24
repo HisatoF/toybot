@@ -11,7 +11,7 @@ import { shopTabs, showcase } from './shop-screen';
 import { condShelf, renderChips } from './chips';
 import { renderHead } from './nav';
 import { MenuScreens } from './menu-screens';
-import { leagueStage, scoutCard } from './scout';
+import { leagueStage, rivalBrief, scoutCard } from './scout';
 import { bracket } from './bracket';
 import { starBoard, starCount, starHead } from './star-board';
 import { starView } from './star-view';
@@ -166,7 +166,10 @@ function demoNav(): void {
   $('dsBracket').replaceChildren(bracket(next, DEFAULT_BUILD));
   const previewScout = (open: boolean) => {
     const box = $('dsScout');
-    box.replaceChildren(leagueStage(next, DEFAULT_BUILD, open, () => previewScout(!open)));
+    box.replaceChildren(
+      rivalBrief(next)!,
+      leagueStage(next, DEFAULT_BUILD, open, () => previewScout(!open)),
+    );
     if (open)
       box.append(
         scoutCard(next, {

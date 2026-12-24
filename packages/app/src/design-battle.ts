@@ -10,10 +10,12 @@ import { gearRow } from './hud-gear';
 import { belowBand, topBand } from './hud-layout';
 import { t } from './i18n';
 import { COACH_HINTS } from './i18n-coach';
+import { clueOf, type CoachView } from './coach';
 import { renderResult, type SideStats } from './result';
 import { renderLeagueWin } from './league-win';
 import { contributionView } from './contribution';
 import { AIM_GUIDE_COLORS } from '@toybot/render';
+import { nameTag, planCard } from './opening-art';
 import { $, h } from './dom';
 
 /** 上の帯（名札2つと時間）と、時間の真下に来た台の頭上ゲージ */
@@ -50,7 +52,12 @@ function band(): void {
 }
 
 /** 結果カード（自分の試合で勝ち: ボタン3つ。英語の長い言葉でもはみ出さない） */
-function result(): void {
+function result(opened = false): void {
+  // 負けた直後は手がかりだけ。押すと、この見本でも直し方に替わる（ADR-307）
+  const answer = { text: COACH_HINTS['モチモチ号']!.ja, btn: { label: '付けて再戦', run: () => {} } };
+  const coach: CoachView = opened
+    ? answer
+    : { text: clueOf('モチモチ号', DEFAULT_BUILD), answer, open: () => result(true) };
   const s = (dealt: number, hits: number, shots: number, chain: number, reads: number): SideStats => ({
     dealt,
     hits,
@@ -101,7 +108,7 @@ function result(): void {
       edit: () => {},
       stats: [s(212, 18, 44, 6, 0), s(400, 21, 30, 4, 1)],
       note: '昇格まで 3人',
-      coach: { text: COACH_HINTS['モチモチ号']!.ja, btn: { label: '付けて再戦', run: () => {} } },
+      coach,
       // 振り返り: 何に削られたか・攻撃が止められた所（ADR-237）・作戦の働き
       review: {
         contribution: contributionView(
@@ -192,6 +199,13 @@ function aimGuide(): void {
 }
 
 band();
+// 始まりの場面の部品: 名札・手がかりの札・作戦の札（opening.css）
+$('dsOpening').append(
+  nameTag(t('slotMain'), 'ポップブラスター'),
+  nameTag('', t('opKey')),
+  h('div', 'optag ophint', t('opFit')),
+);
+$('dsOpening').append(planCard('near'), planCard('far'));
 result();
 readPops();
 aimGuide();

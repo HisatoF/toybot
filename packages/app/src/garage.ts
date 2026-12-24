@@ -416,7 +416,7 @@ export class GarageScreen {
     this.tryBtn.hidden = !!last && last.b.name === this.next.opp.name && last.stage === this.next.league?.stage;
     if (!last || this.lastMatch.hidden) return;
     const session = this.trial;
-    const [summary, panel] = tryBody(last, this.rehearse, valid, this.build, session?.baseline);
+    const [summary, panel] = tryBody(last, this.rehearse, valid, this.build, this.next, session?.baseline);
     this.lastMatch.replaceChildren(summary, panel);
     if (!session) return;
     panel.append(

@@ -3,9 +3,10 @@ import { COACH, DEFAULT_BUILD, GAME_DATA, NPCS, SHOP } from '@toybot/data';
 import { chassisOf, itemsOf, startWallet } from '@toybot/economy';
 import { simWithChipReview } from '@toybot/engine';
 import type { Build } from '@toybot/types';
-import { applyFix, coachView } from './coach';
+import { ANSWER_RUN, applyFix, clueOf, coachView } from './coach';
 import { leagueCoach, type Lesson } from './coach-lesson';
-import { t } from './i18n';
+import { setLang, t } from './i18n';
+import { COACH_HINTS, COACH_NEAR } from './i18n-coach';
 import { recordOf } from './match-record';
 import { resultActions, resultRows } from './result';
 import { restoreTrial, trialChanges } from './trial-changes';
@@ -31,7 +32,13 @@ describe('ブリキリーグの再戦案内', () => {
     const go = actions();
     const first = play(me, 6);
     expect(first.result.win).toBe(1);
-    const tip = leagueCoach(first.rec, first.result, wallet, go)!;
+    // 最初は手がかりだけ。直し方と再戦ボタンは伏せてあり、開くか 3 回続けて負けると出る（ADR-307）
+    const clue = leagueCoach(first.rec, first.result, wallet, go)!;
+    expect(clue).toEqual({ text: '遠くにいると狙い撃ちされます。', answer: expect.anything() });
+    const tip = clue.answer!;
+    const third = leagueCoach(first.rec, first.result, wallet, go, undefined, ANSWER_RUN)!;
+    expect(third).toMatchObject({ text: tip.text, changes: tip.changes, btn: { label: tip.btn!.label } });
+    expect(third.answer).toBeUndefined();
     expect(tip.changes).toEqual(trialChanges(before, applyFix(me, COACH['ネライ'].fix!)));
     expect(go.retry).not.toHaveBeenCalled();
     tip.btn!.run();
@@ -56,6 +63,25 @@ describe('ブリキリーグの再戦案内', () => {
     expect(restoreTrial(go.restore.mock.calls[0][0], next, wallet)).toEqual(before);
     expect(me).toEqual(before);
     expect(wallet).toEqual(owned);
+  });
+  it('直し方がある相手の手がかりは「なぜ負けたか」の 1 文だけで、直し方の言葉を含まない（ADR-307）', () => {
+    const near: Build = { ...me, main: 'hammer' };
+    vi.stubGlobal('document', { documentElement: { lang: 'ja' } });
+    for (const lang of ['ja', 'en'] as const) {
+      setLang(lang);
+      for (const [npc, { fix }] of Object.entries(COACH))
+        for (const b of [me, near]) {
+          const clue = clueOf(npc, b);
+          const full = ((b === near && COACH_NEAR[npc]) || COACH_HINTS[npc])![lang];
+          if (!fix) expect(clue, npc).toBe(full);
+          else {
+            expect(full.startsWith(clue) && clue.length < full.length, npc).toBe(true);
+            expect(clue, npc).toMatch(/^[^。.]+[。.]$/);
+          }
+        }
+    }
+    setLang('ja');
+    vi.unstubAllGlobals();
   });
   it('バラバラでつまずいたら今の構成のまま再挑戦を主ボタンにする', () => {
     const go = { retry: vi.fn<(next: Build) => void>(), shop: vi.fn() };
