@@ -18,7 +18,8 @@ import { soloMatch, soloSettings, type Kind, type Rival } from './solo-match';
 import { keepMachine, MachineMenu } from './machine-menu';
 import { chassisOf as chassisOfData, grantRewards, itemsOf, keepOwnedOpts, startWallet } from '@toybot/economy';
 import { walletShop } from './wallet-shop';
-import { FirstWinScene } from './first-win';
+import { firstWinScene } from './first-win';
+import { leagueScene } from './league-show';
 import { firstNote, OpeningScreen } from './opening';
 import { FIRST_SEED, firstBuildFor, type Plan } from './opening-flow';
 import { guideOpened, isFirstTime } from './guide';
@@ -188,8 +189,9 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson, fi
       if (k === 'league' && win === 0) menus.won(LEAGUES[before.league], out.outcome);
       const coach = k === 'league' ? leagueCoach(rec, run, wallet, coachGo, lesson, progress.lostRun) : undefined;
       if (first) out.note = firstNote(first.plan, win === 0);
-      // 初めて勝った後だけ、結果の札の前に短い場面を挟む（ADR-310）
-      const after = first && win === 0 ? new FirstWinScene(battle.view) : undefined;
+      // 初めて勝った後（ADR-310）と、リーグの優勝（ADR-311）には、結果の札の前に短い場面を挟む
+      const won = out.leagueWin?.cleared;
+      const after = won ? leagueScene(battle.view, won) : first && win === 0 ? firstWinScene(battle.view) : undefined;
       return { ...out, coach, after, wearer: { build: () => garage.build, equip: (patch) => garage.set(patch) } };
     },
   });

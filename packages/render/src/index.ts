@@ -12,7 +12,8 @@ export { OPENING_MOOD, OPENING_NOTCHES, OPENING_TIME, OpeningView } from './open
 export type { OpeningPose, OpeningShot } from './opening';
 export { FIT_TIME, type OpeningPiece } from './opening-build';
 export { KNOCKS, RAID } from './opening-raid';
-export { FIRST_WIN, FirstWinView } from './first-win';
+export { FIRST_WIN, FirstWinView, type AfterView } from './first-win';
+export { LEAGUE_WIN, LeagueWinView, type Guest, type LeagueShow } from './league-win';
 export { PortraitMaker } from './portrait';
 export { buildVehicle } from './vehicle';
 export { armTrack } from './melee-track';

@@ -9,7 +9,7 @@ import type { MatchInput } from './match-record';
 import type { Trial } from './trial';
 import type { CoachView } from './coach';
 import type { Gain, Wearer } from './gain-box';
-import type { AfterScene } from './first-win';
+import type { AfterScene } from './after-scene';
 import type { LeagueWin } from './league-win';
 import type { MusicKey } from './audio/sounds';
 
@@ -22,7 +22,7 @@ export interface MatchOutcome {
   gain?: Gain;
   wearer?: Wearer;
   leagueWin?: LeagueWin;
-  /** 結果の札の前に挟む場面（初めて勝った後だけ、ADR-310） */
+  /** 結果の札の前に挟む場面（初めて勝った後 = ADR-310、リーグの優勝 = ADR-311） */
   after?: AfterScene;
 }
 

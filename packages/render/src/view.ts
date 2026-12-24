@@ -149,11 +149,13 @@ export class BattleView {
     this.cam.enter(this.camera);
   }
 
-  /** 決着の後に挟む場面（first-win.ts）。null で片付ける */
+  /** 決着の後に挟む場面（first-win.ts・league-win.ts）。null で片付ける */
   act(scene: AfterView | null): void {
     this.after?.dispose(this.trash);
     this.after = scene;
-    if (scene) this.world.add(scene.group);
+    if (!scene) return;
+    this.world.add(scene.group);
+    if (this.arena) scene.enter?.(this.arena.cup);
   }
 
   /** 記録を丸ごと差し替えた時は、台数・状態も含めて作り直す。 */
@@ -382,7 +384,8 @@ export class BattleView {
       const tgt = nearFoe(snaps, tu[2], tu[0], tu[1]);
       P.turret(tu, tu[3] ?? Math.atan2(tgt.y - tu[1], tgt.x - tu[0]));
     }
-    for (const q of f.bo) P.bomb(q as unknown[], i);
+    // 決着の後の場面では、投げたまま宙で止まっている爆弾を片付ける（カメラの前をふさぐ）
+    if (!this.after) for (const q of f.bo) P.bomb(q as unknown[], i);
     for (const q of f.cf) P.chaff(q as unknown[], i);
     for (const q of f.md ?? []) P.mud(q as unknown[], i);
     P.fire(f.fr, t);

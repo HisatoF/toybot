@@ -460,7 +460,9 @@ export class BattleScreen {
       return;
     }
     const wasPlaying = this.playing;
-    const held = this.telling && this.post > 0 && this.outcome.after!.step(dt);
+    // 優勝の札の後ろでは、紙ふぶきと光を動かし続ける
+    const party = this.champ && this.resultShown;
+    const held = (this.telling || party) && this.post > 0 && !!this.outcome.after?.step(dt, party);
     if (this.playing) {
       if (!this.ended) this.pos = this.pace.advance(this.pos, dt, this.speed, motionReduced());
       else {
@@ -490,6 +492,6 @@ export class BattleScreen {
     this.hud.update(this.view, rec.frames!, this.pos, post);
     this.light.update(this.view, this.pos, this.ko, post);
     this.bar.update(this.pos);
-    this.still = !this.playing;
+    this.still = !this.playing && !party;
   }
 }

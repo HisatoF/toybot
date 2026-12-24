@@ -8,11 +8,10 @@
 import * as THREE from 'three';
 import { ease } from './camera-track';
 import { FAN_TALL, Fans, hopping } from './fans';
-import { LAMP, disposeTree } from './look';
+import { disposeTree } from './look';
 import { fxMotion } from './motion';
 import { DESK_Y } from './room';
-import { CUP_AT } from './room-cup';
-import { glowTex, paint } from './tex';
+import { CUP_AT, CupLight } from './room-cup';
 import type { VehicleRig } from './vehicle';
 
 /** 場面の区切り（秒）: 人形が着いて話す・カップのほうを向いて誘う・カップへ寄る・結果の札へ */
@@ -21,6 +20,14 @@ export const FIRST_WIN = { say: 1.45, goal: 3.9, cup: 5.9, end: 8.1 } as const;
 /** 決着の後に挟む場面。BattleView が毎フレーム、いつものカメラを決めた後に呼ぶ */
 export interface AfterView {
   readonly group: THREE.Group;
+  /** 始まってからの秒。app が進める */
+  t: number;
+  /** 話す人形の頭の上（世界の座標。せりふの札を出す所） */
+  readonly head: THREE.Vector3;
+  /** せりふの札を寄せる向き（1 で右いっぱい、-1 で左）。話す人形のとなりのマシンに重ねない */
+  readonly lean?: number;
+  /** 机に置いたときに 1 回呼ぶ。cup = 表彰台のカップ（動かしたら、片付けで元の場所へ戻す） */
+  enter?(cup: THREE.Object3D): void;
   /** flare = 画面の照り返しに使う点の光。場面の明かりに借りる（光の数は増やさない） */
   frame(camera: THREE.PerspectiveCamera, rigs: readonly VehicleRig[], flare: THREE.PointLight): void;
   /** 机から外して片付ける。材質は later に入れて、次の描画のあとで捨てる */
@@ -45,12 +52,9 @@ const turnTo = (a: number, b: number, u: number) => a + Math.atan2(Math.sin(b - 
 
 export class FirstWinView implements AfterView {
   readonly group = new THREE.Group();
-  /** 今の秒。app が進める */
   t = 0;
   private readonly fans = new Fans(SPOTS.length);
-  private readonly halo: THREE.Sprite;
-  private readonly cone: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>;
-  private readonly fade: THREE.Texture;
+  private readonly light = new CupLight();
   private readonly spots: THREE.Vector3[] = [];
   private side = 1;
   private readonly to = new THREE.Vector3();
@@ -61,27 +65,10 @@ export class FirstWinView implements AfterView {
   /** はじめの寄りの場所。勝ったマシンの場所が分かったときに決める */
   private readonly meet = { at: new THREE.Vector3(), look: new THREE.Vector3() };
   private readonly base = { at: new THREE.Vector3(), turn: new THREE.Quaternion() };
-  /** 旗の人形の頭の上（世界の座標。せりふの札を出す所） */
   readonly head = new THREE.Vector3();
 
   constructor() {
-    this.fade = paint(4, 64, (c) => {
-      const g = c.createLinearGradient(0, 0, 0, 64);
-      g.addColorStop(0, 'rgba(255,255,255,0.9)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = g;
-      c.fillRect(0, 0, 4, 64);
-    });
-    const soft = { transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false };
-    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ ...soft, map: glowTex(), color: LAMP }));
-    this.halo.position.copy(CUP).z -= 24;
-    this.halo.scale.setScalar(190);
-    this.cone = new THREE.Mesh(
-      new THREE.CylinderGeometry(16, 84, 300, 28, 1, true),
-      new THREE.MeshBasicMaterial({ ...soft, map: this.fade, color: LAMP, side: THREE.DoubleSide }),
-    );
-    this.cone.position.set(CUP.x, DESK_Y + 150, CUP.z);
-    this.group.add(this.fans.group, this.halo, this.cone);
+    this.group.add(this.fans.group, this.light.group);
   }
 
   /** 人形の立つ所を決める。負けたマシンと場の外を避ける */
@@ -129,13 +116,7 @@ export class FirstWinView implements AfterView {
     this.cheer(t, calm);
     this.winner(rigs[0], t, calm);
     const lit = calm ? Number(t > FIRST_WIN.goal) : ease((t - FIRST_WIN.goal - 0.5) / 0.9);
-    this.halo.material.opacity = lit * (calm ? 0.6 : 0.6 + Math.sin(t * 3.1) * 0.08);
-    this.cone.material.opacity = lit * 0.2;
-    if (lit > 0) {
-      flare.color.set(LAMP);
-      flare.position.set(CUP.x - 46, CUP.y + 40, CUP.z + 74);
-      flare.intensity = 4200 * lit;
-    }
+    this.light.set(CUP, lit, flare, calm ? 0 : Math.sin(t * 3.1));
     this.film(camera, me, t, wide, calm);
   }
 
@@ -216,6 +197,6 @@ export class FirstWinView implements AfterView {
   dispose(later: THREE.Material[]): void {
     this.group.removeFromParent();
     disposeTree(this.group, later);
-    this.fade.dispose();
+    this.light.dispose();
   }
 }

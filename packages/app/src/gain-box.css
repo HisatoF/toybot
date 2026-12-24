@@ -1,4 +1,4 @@
-/* 勝って手に入れた物（gain-box.ts）と、リーグ優勝の場面（league-win.ts）。ADR-299 */
+/* 勝って手に入れた物（gain-box.ts）と、リーグ優勝の札（league-win.ts）。ADR-299 */
 .rgain {
   display: flex;
   flex-wrap: wrap;
@@ -124,86 +124,27 @@
   font-weight: 800;
 }
 
-/* ---------- 優勝の場面 ---------- */
+/* ---------- 優勝の札: 上半分は、表彰台に立ったマシンの場面を見せる（ADR-311） ---------- */
 #banner.result.champ {
   padding: 0;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 36%, var(--poster-a), var(--ink-deep) 72%);
+  background: linear-gradient(transparent 42%, var(--ink-deep) 66%);
 }
 .lwin {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   width: 100%;
   height: 100%;
-  padding: var(--sp-4) var(--sp-6);
+  padding: var(--sp-3) var(--sp-6);
   color: var(--paper);
-}
-.lwstage {
-  position: relative;
-  display: grid;
-  flex: 1 1 0;
-  justify-items: center;
-  align-items: end;
-  width: min(620px, 100%);
-  min-height: 180px;
-  max-height: 340px;
-}
-.lwrays {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 1500px;
-  height: 1500px;
-  margin: -750px;
-  background: repeating-conic-gradient(var(--foil) 0 9deg, transparent 9deg 18deg);
-  mask: radial-gradient(circle, var(--ink) 12%, transparent 62%);
-  animation: lwTurn 60s linear infinite;
-}
-@keyframes lwTurn {
-  to {
-    transform: rotate(1turn);
-  }
-}
-.lwme {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  animation: lwDrop 0.7s 0.1s var(--ease-spring) both;
-}
-.lwme img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: var(--shadow-figure);
-}
-@keyframes lwDrop {
-  from {
-    transform: translateY(-120px) scale(0.8);
-    opacity: 0;
-  }
-}
-.lwstand {
-  position: absolute;
-  bottom: 13%;
-  width: 300px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--glow);
-  box-shadow: 0 14px 0 var(--glow-deep);
-}
-.lwstage .rmedal {
-  left: 12%;
-  top: 34%;
-  z-index: 2;
-  width: 150px;
 }
 .lwtitle {
   position: relative;
-  margin: var(--sp-6) 0 0;
-  padding: var(--sp-2) var(--sp-8);
+  margin: 0;
+  padding: var(--sp-1) var(--sp-8);
   border-radius: var(--r-md);
   background: var(--button-face), var(--glow);
   color: var(--ink);
@@ -214,7 +155,7 @@
   animation: versusIn var(--dur-slow) 0.45s var(--ease-spring) both;
 }
 .lwname {
-  margin: var(--sp-3) 0 0;
+  margin: var(--sp-2) 0 0;
   font-size: var(--fs-xl);
   font-weight: 900;
 }
@@ -223,11 +164,36 @@
   display: flex;
   justify-content: center;
   gap: var(--sp-3);
-  width: min(960px, 100%);
-  margin-top: var(--sp-4);
+  width: min(1040px, 100%);
+  margin-top: var(--sp-2);
 }
 .lwrow .gacard {
   flex: 1 1 0;
+}
+/* 品が 2 つ以上のときは、名前を絵の横、「付ける」を下の段に置く（札が縦に伸びて場面を隠さないように） */
+.lwrow:has(.gacard + .gacard) .gacard {
+  display: grid;
+  flex: 1.15 1 0;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+.lwrow:has(.gacard + .gacard) .gapic,
+.lwrow:has(.gacard + .gacard) .gapic img {
+  width: 64px;
+  height: 48px;
+}
+.lwrow:has(.gacard + .gacard) .gatext b {
+  font-size: var(--fs-md);
+  line-height: var(--line-tight);
+}
+.lwrow:has(.gacard + .gacard) .gaact {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: none;
+  text-align: left;
 }
 .lwbeaten {
   flex: 1 1 0;
@@ -240,35 +206,34 @@
 }
 .lwfaces {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: var(--sp-1);
 }
 .lwface {
-  flex: 0 1 72px;
+  flex: 0 1 60px;
   min-width: 0;
 }
 .lwface img {
   width: 100%;
-  height: 52px;
+  height: 44px;
   object-fit: contain;
+}
+.lwrow:has(.gacard + .gacard) .lwface {
+  flex-basis: 38px;
+}
+.lwrow:has(.gacard + .gacard) .lwface img {
+  height: 32px;
 }
 .lwfoot {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-5);
-  margin-top: var(--sp-4);
+  margin-top: var(--sp-3);
 }
 .lwfoot p {
   margin: 0;
   font-size: var(--fs-lg);
   font-weight: 800;
-}
-html.reduce-motion .lwrays {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  html:not(.full-motion) .lwrays {
-    animation: none;
-  }
 }

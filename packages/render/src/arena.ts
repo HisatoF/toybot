@@ -21,7 +21,8 @@ import { openingMarks } from './opening-marks';
 import { obstacleShadows, placeShadows } from './obstacle-shadow';
 import { PRINT_SIZE, THEMES, matTex } from './mat-print';
 import { obstacle } from './stationery';
-import { DESK_Y, buildRoom } from './room';
+import { DESK_Y, buildRoom, cupOnDesk } from './room';
+import { buildCup } from './room-cup';
 import { FALL_DROP, debugView } from './fall';
 import { shadeTex, woodTex } from './tex';
 
@@ -36,6 +37,8 @@ export const ROOM = '#E8DCC6';
 export interface Arena {
   group: THREE.Group;
   tick: (t: number, a?: readonly number[], b?: readonly number[], u?: number, hp?: readonly number[]) => void;
+  /** 表彰台の上の金のカップ。優勝の場面が持ち上げる（ADR-311） */
+  cup: THREE.Object3D;
   /** 画面固有の物を disposeTree で片付けた後に、ひな形を返す。 */
   dispose: () => void;
 }
@@ -85,7 +88,9 @@ export function buildArena(
     }
     if (shadows && movers.size) placeShadows(shadows, stage, movers);
   };
-  return { group, tick, dispose };
+  const cup = group.getObjectByName('cup')!;
+  cup.matrixAutoUpdate = true;
+  return { group, tick, cup, dispose };
 }
 
 /** 壊れる障害物の見た目を、残りの耐久の割合 v に合わせる: 段のある物は上の段から消し、0 で全部消す */
@@ -161,6 +166,10 @@ function assemble(stage: Stage, key: string, own: readonly number[], team: boole
   g.add(room);
   const group = bake(g, { lean: true });
   for (const m of movers) group.add(m);
+  const cup = bake(buildCup(), { preserveMaterial: true });
+  cup.name = 'cup';
+  cup.position.copy(cupOnDesk(!!stage.fall));
+  group.add(cup);
   return { group, textures: [wood, printTex] };
 }
 

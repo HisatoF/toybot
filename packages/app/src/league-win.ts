@@ -1,11 +1,11 @@
 /**
- * リーグを勝ち抜いたときの場面（ADR-299）。結果の札より先に、舞台いっぱいに出す。
- * 台の上に自分のマシン、下に倒した相手の並びと勝ち抜きの品。押すと、いつもの結果の札へ進む。
+ * リーグを勝ち抜いたときの札（ADR-299）。結果の札より先に出す。
+ * 上半分は空けて、表彰台に立ったマシンの場面（ADR-311、league-show.ts）を見せる。
+ * 下に、リーグの名前・倒した相手の並び・勝ち抜きの品。押すと、いつもの結果の札へ進む。
  */
 import type { Build, League } from '@toybot/types';
 import { NPCS } from '@toybot/data';
 import { leagueName, t } from './i18n';
-import { victoryMedal } from './result-medal';
 import { goodsCard, type Wearer } from './gain-box';
 import { portrait } from './menu-panels';
 import { h } from './dom';
@@ -23,7 +23,7 @@ export function confetti(count = 18): HTMLElement {
   return bits;
 }
 
-/** root に場面を描き、進むボタンを返す */
+/** root に札を描き、進むボタンを返す */
 export function renderLeagueWin(
   root: HTMLElement,
   w: LeagueWin,
@@ -35,8 +35,6 @@ export function renderLeagueWin(
   const scene = h('section', 'lwin');
   const title = t('bkLeagueWon').replace('{0}', leagueName(w.cleared.key, w.cleared.name));
   scene.setAttribute('aria-label', title);
-  const stage = h('div', 'lwstage', '', scene);
-  stage.append(h('i', 'lwrays'), portrait(me, 0, 'lwme', 480), h('i', 'lwstand'), victoryMedal());
   h('h2', 'lwtitle', title, scene);
   h('p', 'lwname', me.name, scene);
 

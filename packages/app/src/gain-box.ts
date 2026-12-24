@@ -2,8 +2,8 @@
  * 勝って手に入れた物の段（結果の札の中、ADR-299）: コイン・拾ったパーツ・リーグの品を、文字の一行でなく絵の札で見せる。
  * パーツと車体は、その場で付けられる。リーグ優勝の場面（league-win.ts）も同じ札を使う。
  */
-import type { Build } from '@toybot/types';
-import { GAME_DATA } from '@toybot/data';
+import type { Build, Paint } from '@toybot/types';
+import { GAME_DATA, SHOP } from '@toybot/data';
 import { equipLoot, equipPlain, wearing, type Loot } from '@toybot/economy';
 import { stats } from '@toybot/engine';
 import { SIDE } from '@toybot/render';
@@ -30,12 +30,21 @@ export interface Wearer {
   equip: (patch: Partial<Build>) => void;
 }
 
-/** 品の立体の絵（主武器は砲塔と砲身、サブ・装置は背負い物、車体はその機体）。作れなければ線の絵 */
+/** 見た目の品（色・模様・エンブレム）を塗ったときの差分 */
+function lookPatch(slot: string, k: string): Partial<Paint> | undefined {
+  if (slot === 'col') return { c1: SHOP.looks?.[`col.${k}`]?.color };
+  if (slot === 'pat' || slot === 'em') return { [slot]: k };
+  return undefined;
+}
+
+/** 品の立体の絵（主武器は砲塔と砲身、サブ・装置は背負い物、車体はその機体、色や模様は塗った自分のマシン）。作れなければ線の絵 */
 export function goodsPicture(key: string, me: Build): HTMLElement {
   const [slot, k] = key.split('.');
   const box = h('span', 'gapic');
   const chassis = slot === 'chassis' ? GAME_DATA.chassis[k] : undefined;
-  if (chassis) {
+  const look = lookPatch(slot, k);
+  if (look) box.append(portrait({ ...me, paint: { ...me.paint, ...look } } as Build, 0, 'gaimg', 240));
+  else if (chassis) {
     box.append(portrait({ ...me, ...chassis } as Build, 0, 'gaimg', 240));
     if (!box.querySelector('img')) box.innerHTML = partIcon(chassisKind(chassis, GAME_DATA.parts), 48);
   } else if (isArm(slot)) {

@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { INK, blobTex, box, chrome, cyl, mat, rbox, turned } from './look';
 import { craft, star } from './room-craft';
-import { CUP_AT, GOLD, buildPodium } from './room-cup';
+import { CUP_AT, GOLD, buildPodium, cupSpot } from './room-cup';
 import { hash01 } from './tex';
 import { TOY_COLORS as TOY } from './stationery';
 
@@ -230,6 +230,9 @@ const COVERS: Record<string, string> = {
   town: '#985E45',
 };
 
+/** 金のカップの置き場所（底のまん中） */
+export const cupOnDesk = (raised: boolean): THREE.Vector3 => cupSpot(DESK_Y, raised, CLEAR);
+
 /** 机の上の小物ひとそろい */
 export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
   const g = new THREE.Group();
@@ -242,9 +245,9 @@ export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
   put(g, book(196, 20, 142, cover), -180, 58, -482, 0.16);
   sh.push([-172, -466, 193, 143]);
 
-  // 奥のまん中。表彰台と金のカップ（どの試合でも見える「てっぺん」、ADR-310）
+  // 奥のまん中。表彰台。上に乗る金のカップは cupOnDesk（どの試合でも見える「てっぺん」、ADR-310）
   put(g, buildPodium(cover), CUP_AT.x, 0, CUP_AT.z);
-  sh.push([CUP_AT.x, CUP_AT.z + 6, 100, 48]);
+  sh.push([CUP_AT.x, CUP_AT.z + 6, 116, 62]);
 
   // 奥の右。上から見たときに筒の中が見えるように、内壁まで断面を回す。
   put(

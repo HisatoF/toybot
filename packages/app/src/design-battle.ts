@@ -85,10 +85,10 @@ function result(opened = false): void {
     () => {},
     () => {},
   );
-  // リーグ優勝の場面（ADR-299）
+  // リーグ優勝の札（ADR-299・311）。上半分は、本番では表彰台の場面が見える
   renderLeagueWin(
     $('dsLeagueWin'),
-    { cleared: LEAGUES[0], next: LEAGUES[1], rewards: ['device.decoy'] },
+    { cleared: LEAGUES[3], next: LEAGUES[4], rewards: ['chassis.teleport', 'sub.hack', 'col.copper'] },
     DEFAULT_BUILD,
     { build: () => DEFAULT_BUILD, equip: () => {} },
     () => {},
