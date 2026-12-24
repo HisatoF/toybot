@@ -89,7 +89,7 @@
   overflow: hidden;
 }
 /* 再使用待ちの間は升が下から陣営色で満ちていく（ADR-197）。 */
-#stage:not(.driving) .plate .gi {
+.plate .gi {
   pointer-events: auto;
 }
 .plate .gi.cool {
@@ -371,33 +371,4 @@
   text-shadow:
     0 3px 0 var(--ink),
     0 5px 10px var(--drop);
-}
-
-/* ---------- 手で動かす試合（設定「自分で動かす」。hand-input.ts・live-battle.ts） ---------- */
-/* 場をなぞって動かすので、なぞっている間は画面を動かさない */
-#stage.driving {
-  touch-action: none;
-}
-/* なぞっている間の軸（押した所）と つまみ。--k = 画面の 1px が並びの何 px か（スマホでも指に合う大きさにする） */
-.handstick {
-  position: absolute;
-  width: calc(112px * var(--k, 1));
-  height: calc(112px * var(--k, 1));
-  margin: calc(-56px * var(--k, 1)) 0 0 calc(-56px * var(--k, 1));
-  border-radius: 50%;
-  border: 2px solid var(--fill-5);
-  background: var(--fill-2);
-  pointer-events: none;
-  z-index: 3;
-}
-.handstick i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(44px * var(--k, 1));
-  height: calc(44px * var(--k, 1));
-  margin: calc(-22px * var(--k, 1)) 0 0 calc(-22px * var(--k, 1));
-  border-radius: 50%;
-  background: var(--a);
-  box-shadow: var(--shadow-card);
 }

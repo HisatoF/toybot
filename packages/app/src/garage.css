@@ -748,50 +748,87 @@ input.name {
   font-weight: 800;
   margin-top: 2px;
 }
-.glast:not([hidden]),
-.glast-info {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-width: 0;
-}
+/* 見出しの「試す」。中身は下に開くので、押しても隣のボタンは動かない */
 .glast {
-  margin-right: var(--sp-5);
+  position: relative;
+  margin-right: var(--sp-3);
   font-size: var(--fs-md);
   font-weight: 800;
 }
+.glast summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--control-h);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--a);
+  border-radius: var(--r-md);
+  color: var(--a);
+  background: color-mix(in srgb, var(--a) 12%, transparent);
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+.glast summary::after {
+  content: '▾';
+}
+.glast summary:hover,
+.glast[open] summary {
+  color: var(--ink);
+  background: var(--a);
+}
+.gtry {
+  position: absolute;
+  z-index: var(--z-hints);
+  top: calc(100% + var(--sp-3));
+  right: 0;
+  display: grid;
+  gap: var(--sp-3);
+  width: 340px;
+  padding: var(--sp-4);
+  border: 1px solid var(--a);
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
 .glast-info {
-  border-left: 3px solid var(--b);
-  padding-left: var(--sp-3);
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
 }
 .glast-info small,
-.glast-info span {
+.glast-info span,
+.gten-out small {
   color: var(--muted);
   font-size: var(--fs-sm);
 }
-.glast-info b {
-  max-width: 11em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.glast:has(.gtrial) {
-  gap: var(--sp-2);
-  margin-right: 0;
-}
-.glast:has(.gtrial) .glast-info {
+.gten {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0 var(--sp-2);
+  gap: var(--sp-2);
 }
-.glast:has(.gtrial) .glast-info small {
-  grid-column: 1 / -1;
+.gten-out p {
+  display: grid;
+  grid-template-columns: 7.5em 1fr auto;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-sm);
 }
-.glast:has(.gtrial) .glast-info span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.gten-bar {
+  display: flex;
+  gap: 2px;
 }
+.gten-bar span {
+  flex: 1;
+  height: 12px;
+  border-radius: var(--r-sm);
+  background: var(--fill-3);
+}
+.gten-bar .won {
+  background: var(--a);
+}
+.gten-go,
 .gtrial-pin,
 .gtrial-undo,
 .grehearse,
@@ -810,6 +847,7 @@ input.name {
   color: var(--ink);
   background: var(--a);
 }
+.gten-go,
 .gtrial {
   color: var(--ink);
   background: var(--a);
@@ -832,6 +870,7 @@ input.name {
 .gtrial-undo:hover:not(:disabled) {
   background: var(--fill-3);
 }
+.gten-go:hover:not(:disabled),
 .gtrial:hover:not(:disabled) {
   background: var(--paper);
 }

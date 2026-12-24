@@ -59,11 +59,11 @@ it('長い実時間は直前に描いたコマに結び付け、瞬間の山と9
 it('紹介・一時停止・決着と結果は試合に含めず、止めた間は古い描画回数も出さない', () => {
   const { tick, latest } = trial();
   tick(0, 'intro', 1, 500);
-  tick(500, 'manual');
+  tick(500, 'battle');
   tick(525, 'paused');
   tick(1525, 'paused');
   expect(latest().recent).toMatchObject({ peakCalls: 0, peakTriangles: 0, drawMs: 0, hudMs: 0 });
-  tick(1800, 'manual');
+  tick(1800, 'battle');
   tick(1826, 'finish');
   tick(1999, 'result');
   expect(latest().match).toMatchObject({ frames: 2, slow: 1, peakCalls: 12, worst: { ms: 26 } });

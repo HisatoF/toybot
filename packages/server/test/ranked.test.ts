@@ -78,6 +78,8 @@ describe('ランクマッチ', () => {
     expect(ghost.engineVersion).toBe(ENGINE_VERSION);
     let ratingA = env.store.rank(a.account.id)!.rating;
     // い が何度か遊ぶと、レートの近い あ のゴーストに当たる
+    // 最初の持ち物だけで組める構成（ガジェットくんの作戦に、最初の主武器）
+    const mine = { ...NPCS[3], main: DEFAULT_BUILD.main };
     let met = 0,
       sum = 0,
       won = 0,
@@ -86,7 +88,7 @@ describe('ランクマッチ', () => {
     for (let i = 0; i < 120 && met < 3; i++) {
       const rb = env.store.rank(b.account.id);
       if (rb) env.store.putRank({ ...rb, rating: ratingA });
-      const x = call('POST', '/ranked/play', b.token, { build: NPCS[3] }).body as RankedResult;
+      const x = call('POST', '/ranked/play', b.token, { build: mine }).body as RankedResult;
       if (x.opp.npc) continue;
       met++;
       expect(x.opp.card.name).toBe('あ');

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
 import { t } from './i18n';
-import { recordOf } from './live-battle';
+import { recordOf } from './match-record';
 import type { MatchSetup } from './match-setup';
 import { resultActions } from './result';
 import { reviewOf, type ChipUse } from './review';
@@ -96,9 +96,9 @@ describe('ガレージの比較試運転', () => {
     }
   });
 
-  it('観戦・手動・チーム・オンライン・専用モードと記録のない試合は比較しない', () => {
+  it('観戦・手で動かした記録・チーム・オンライン・専用モードと記録のない試合は比較しない', () => {
     const { rec, stats, review } = base;
-    for (const change of [{ mine: false }, { canCompare: false }, { manual: true }, { backLabel: '大会へ' }])
+    for (const change of [{ mine: false }, { canCompare: false }, { backLabel: '大会へ' }])
       expect(trialOf({ ...setup, ...change }, rec, stats, review)).toBeUndefined();
     expect(trialOf(null, rec, stats, review)).toBeUndefined();
     expect(trialOf(setup, { ...rec, frames: [] }, stats, review)).toBeUndefined();

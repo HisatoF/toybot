@@ -101,7 +101,7 @@ describe('向きと背後', () => {
     // ダメージ側で上げた値。再使用待ちは変えていない
     expect(dps('upper')).toBeCloseTo(18.75);
     expect(dps('hammer')).toBeCloseTo(40);
-    expect(dps('drill')).toBeCloseTo(50);
+    expect(dps('drill')).toBeCloseTo(130 / 3); // ダメージ 15→13（ADR-302）
     expect(dps('pile')).toBeCloseTo(70 / 3); // 威力 100→70（ADR-234）
     // 射撃の代表（全弾命中・溜め込みでもこの程度）より、近接は張り付いた分だけ高い
     expect(dps('upper')).toBeGreaterThan(30 / (1.4 + 0.3)); // ロングライフル

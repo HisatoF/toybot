@@ -5,10 +5,23 @@ import { aimGuideSpec } from './aim-guide';
 import type { Winner } from '@toybot/types';
 import { ENGINE_VERSION, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
-import type { MatchInput } from './live-battle';
+import type { MatchInput } from './match-record';
 import type { Trial } from './trial';
 import type { CoachView } from './coach';
+import type { Gain, Wearer } from './gain-box';
+import type { LeagueWin } from './league-win';
 import type { MusicKey } from './audio/sounds';
+
+/** 決着で起きたこと。結果の札（result.ts）と優勝の場面（league-win.ts）に出す */
+export interface MatchOutcome {
+  note?: string;
+  promo?: string;
+  coach?: CoachView;
+  /** 増えた物と、それを付ける自分のマシン */
+  gain?: Gain;
+  wearer?: Wearer;
+  leagueWin?: LeagueWin;
+}
 
 /** 試合の頼み。構成・ステージ・シードと、チーム戦の相棒（mates）は MatchInput */
 export interface MatchSetup extends MatchInput {
@@ -16,6 +29,8 @@ export interface MatchSetup extends MatchInput {
   canCompare?: boolean;
   /** 比較試運転では前の試合と同じ条件で自動運転する。 */
   compare?: Trial;
+  /** 練習・試運転の相手がリーグの次の相手なら、勝った後そのまま本番へ進む。 */
+  toLeague?: () => void;
   /** 自分のマシンが A のとき true（結果を「あなたの勝ち」で出す） */
   mine?: boolean;
   /** チーム戦で、A の相棒も自分のマシン（名前をそのまま出す） */
@@ -26,19 +41,13 @@ export interface MatchSetup extends MatchInput {
    * 勝敗が決まったら呼ぶ（リーグの進みを更新する）。返した文は結果の下に出す。
    * promo は昇格・制覇の見出し（結果の札の上に大きく出す）。run はエンジンの結果（星の課題を見る、ADR-217）
    */
-  onResult?: (
-    win: Winner,
-    rec: BattleRecord,
-    run: BattleResult,
-  ) => string | { note?: string; promo?: string; coach?: CoachView } | undefined;
+  onResult?: (win: Winner, rec: BattleRecord, run: BattleResult) => string | MatchOutcome | undefined;
   /** 戻るボタンの言葉（勝ち抜き戦は「つぎへ」）。あれば、結果の札に「次の試合」は出さない */
   backLabel?: string;
   /** 練習はもう一度練習、リーグは負けたときに再挑戦と示す。 */
   rematch?: 'always' | 'loss';
   /** 流す BGM（ADR-173、audio/scene-music.ts）。なければ 1周目の対戦の曲 */
   music?: MusicKey;
-  /** 動かすのは自分が前提のモード（勝ち抜き戦・チーム戦）。解放済みなら設定によらず手で動かす */
-  manual?: boolean;
 }
 
 export function replayRecord(r: Replay): BattleRecord {
@@ -51,7 +60,7 @@ export function replayRecord(r: Replay): BattleRecord {
 
 /** 表示する機体は記録の順番（チーム戦は A、B、A の相棒、B の相棒）。 */
 export function viewMatch(rec: BattleRecord, mood: number): Match {
-  const { a, b, stage, hand, mates } = rec.input;
+  const { a, b, stage, mates } = rec.input;
   const builds = [a, b, ...(mates ?? [])];
   return {
     builds,
@@ -60,7 +69,6 @@ export function viewMatch(rec: BattleRecord, mood: number): Match {
     stageKey: stage,
     mood,
     frames: rec.frames!,
-    hand,
     events: rec.events!,
     win: rec.result.win,
     shrink: GAME_DATA.stages[stage].shrink,

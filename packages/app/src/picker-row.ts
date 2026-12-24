@@ -4,10 +4,15 @@ import { partIcon } from './part-icons';
 import { cell, costCell } from './picker-num';
 import { isFav } from './list-prefs';
 import { h } from './dom';
+import { movable } from './garage-drag';
 import { t, type UiKey } from './i18n';
 
 export interface RowHost {
   preview(patch: Entry['patch'] | null, label?: string): void;
+  /** 触れている行のパーツが付く場所を示す（garage-drag.ts。ガレージだけ） */
+  point?(e: Entry | null, row?: HTMLElement): void;
+  /** 行を押し始めた。そのまま運べば、マシンへ付けられる */
+  press?(e: Entry, row: HTMLElement, ev: PointerEvent): void;
 }
 
 /**
@@ -24,7 +29,7 @@ export function partRow(
   open: boolean,
   inspect: () => void,
 ): HTMLElement {
-  const wrap = h('div', 'prow' + (open ? ' open' : ''));
+  const wrap = h('div', 'prow' + (open ? ' open' : '') + (movable(e) ? ' movable' : ''));
   wrap.dataset.id = e.id;
   const c = h(
     'button',
@@ -59,8 +64,15 @@ export function partRow(
   if (cost) c.append(costCell(e.cost, !!e.warn && !e.strain));
   c.title = e.warn ? e.title + ' ・ ' + e.warn : e.title;
   // 詳しくに移る直前にも同じ候補のまま比較できる。付けている行には比較の札を出さない。
-  const show = () => g.preview(e.on ? null : e.patch, e.title);
-  const clear = () => g.preview(null);
+  const show = () => {
+    g.preview(e.on ? null : e.patch, e.title);
+    g.point?.(e, wrap);
+  };
+  const clear = () => {
+    g.preview(null);
+    g.point?.(null);
+  };
+  c.onpointerdown = (ev) => g.press?.(e, wrap, ev);
   wrap.onmouseenter = show;
   wrap.onmouseleave = clear;
   c.onfocus = show;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA, NPCS } from '@toybot/data';
 import { sim } from '@toybot/engine';
-import { recordOf, type MatchInput } from './live-battle';
+import { recordOf, type MatchInput } from './match-record';
 import { keepReview, lastUse, percent, reviewForMatch, reviewOf, reviewView, stopRows } from './review';
 
 describe('試合の振り返り', () => {

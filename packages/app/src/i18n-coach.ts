@@ -6,6 +6,16 @@
 export const COACH_UI = {
   coachTitle: { ja: 'ヒント', en: 'Hint' },
   coachFix: { ja: '先頭に入れて再戦', en: 'Move to top & retry' },
+  coachFinding: { ja: '今の組みに合う直し方を、裏で試しています…', en: 'Testing fixes for your build…' },
+  coachFound: {
+    ja: '今の組みを少し替えて {0} 回試したら、{1} 勝できた。替える所は下で見られる。',
+    en: 'With a small change, your build won {1} of {0} test matches. See the changes below.',
+  },
+  coachFoundGo: { ja: 'この形で再戦', en: 'Retry with this' },
+  coachNone: {
+    ja: '手持ちの物で直し方を試したが、{0} 回中 {1} 勝に届く形がなかった。店で新しい武器を見てみよう。',
+    en: 'No fix with what you own won {1} of {0} test matches. Look for a new weapon in the shop.',
+  },
   coachPreset: { ja: '「突撃」で再戦', en: 'Retry with Charge' },
   coachPreview: { ja: '変更内容を見る', en: 'Preview changes' },
   coachApplied: { ja: '変更した作戦・装備', en: 'Applied changes' },
@@ -41,6 +51,22 @@ export const COACH_UI = {
   coachOwnedFix: { ja: '持ち替えて再戦', en: 'Swap & rematch' },
 } as const;
 
+/** 近い射程の主武器で負けたときの一言。すばやい相手には、重さより先に「届いていない」ことを伝える */
+export const COACH_NEAR: Record<string, { ja: string; en: string }> = {
+  モチモチ号: {
+    ja: '近い射程の武器で寄ると、散弾と地雷で先に倒される。射程の長い武器に替えて、横に回り込もう。',
+    en: 'Up close, their scattershot and mines beat you first. Switch to a longer-range weapon and circle them.',
+  },
+  ガジェットくん: {
+    ja: '近い射程の武器で寄ると、散弾を全部浴びる。少し離れて撃てる武器に替え、溜めを見て盾を構えよう。',
+    en: 'Up close you take every pellet. Use a weapon that works from a step back, and shield when they wind up.',
+  },
+  ピョンタ: {
+    ja: 'すばやく離れる相手に、近い射程の武器は届かない。まず主武器を、射程の長い連射の武器に替えよう。ネットも付けると、もっと当てやすい。',
+    en: 'Short-range weapons cannot reach this nimble foe. First switch to a rapid main weapon with longer range. Adding a net makes it easier to hit.',
+  },
+};
+
 /** 相手ごとの一言（負けたときに結果の札に出す。改リーグの相手はなし） */
 export const COACH_HINTS: Record<string, { ja: string; en: string }> = {
   バラバラ: {
@@ -52,12 +78,12 @@ export const COACH_HINTS: Record<string, { ja: string; en: string }> = {
     en: 'They snipe from range. Stop keeping your distance and close in. Try the "Charge" preset.',
   },
   モチモチ号: {
-    ja: 'まっすぐ追うと地雷を踏む。移動の先頭に「常に → 横に回り込む」を入れて、横から追おう。',
-    en: 'Chasing straight in sets off their mines. Add "Always → Circle" to movement and flank them.',
+    ja: 'まっすぐ寄ると、散弾と地雷を続けて受ける。移動の先頭に「常に → 横に回り込む」を入れて、横から追おう。',
+    en: 'Closing straight in runs you into scattershot and mines. Add "Always → Circle" to movement and flank them.',
   },
   ガジェットくん: {
-    ja: '相手は溜めを見て盾を構える。防御の先頭に「敵が溜め中 → 盾を構える」を入れて、溜めた一撃を受けよう。',
-    en: 'They raise their shield when you wind up. Add "Rival winding up → Shield" to defense and block the big shot.',
+    ja: '近くで散弾を溜めて撃ってくる。防御の先頭に「敵が溜め中 → 盾を構える」を入れて、溜めた一撃を受けよう。',
+    en: 'They charge a scattershot up close. Add "Rival winding up → Shield" to defense and block the big shot.',
   },
   ドッカン: {
     ja: '厚い装甲に小さい弾は弾かれる。店でロングライフル（重い一発）を買って、主武器を替えよう。',

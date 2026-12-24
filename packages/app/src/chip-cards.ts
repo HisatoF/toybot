@@ -11,7 +11,7 @@
 import type { AimChip, AimKey, Build, Chip, ChipSet, Role } from '@toybot/types';
 import { AIM_KEYS, AIM_MAX, ROLES } from '@toybot/types';
 import { GAME_DATA } from '@toybot/data';
-import { actionName, aimName, condName, getLang, t, type UiKey } from './i18n';
+import { actionHelp, actionName, aimName, condName, getLang, t, type UiKey } from './i18n';
 import { chipReason } from './chip-reason';
 import { lastChip, percent, type ChipUse } from './review';
 import type { ShopAccess } from './shop-access';
@@ -57,6 +57,8 @@ interface PickItem {
   key: string;
   label: string;
   disabled?: boolean;
+  /** 名前の下の一行の説明 */
+  help?: string;
   tag?: string;
 }
 
@@ -142,7 +144,10 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
         const o = h('button', 'popt' + (it.key === cur ? ' on' : '')) as HTMLButtonElement;
         o.setAttribute('role', 'option');
         o.setAttribute('aria-selected', String(it.key === cur));
-        o.append(h('span', '', it.label));
+        const text = h('span', 'potx', it.label);
+        if (it.help) text.append(h('small', '', it.help));
+        o.append(text);
+        if (it.help) o.title = it.help;
         if (it.tag) o.append(h('span', 'ptag lock', it.tag));
         o.disabled = !!it.disabled;
         o.onclick = () => {
@@ -201,6 +206,7 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
           return {
             key: k,
             label: actionName(k, a.name),
+            help: actionHelp(k).match(/^.*?[。.](?=\s|$|[^\d])/)?.[0] ?? actionHelp(k),
             disabled: !ok && k !== cur,
             tag: ok ? undefined : t('noPart'),
           };

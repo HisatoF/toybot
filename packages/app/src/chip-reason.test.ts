@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
 import { simWithChipReview } from '@toybot/engine';
 import { getLang, setLang } from './i18n';
-import { recordOf } from './live-battle';
+import { recordOf } from './match-record';
 import { keepReview, lastChip, lastUse, reviewForMatch, reviewView } from './review';
 
 // 縮まないマップ。1枚目は条件が合わず、同じ内容の2枚目と3枚目のうち2枚目だけが選ばれる。

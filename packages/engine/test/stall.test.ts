@@ -170,7 +170,7 @@ describe('膠着の長かった組み合わせ（宿題の例）', () => {
   });
 
   // 待ち続けられない決まりを外すと 4 秒を超えて無傷のまま待ってしまう組み合わせで比べる。
-  it.each([[...CASES[0], 49] as const, [...CASES[2], 1] as const, [...CASES[5], 2] as const])(
+  it.each([[...CASES[0], 49] as const, [...CASES[4], 1] as const, [...CASES[5], 2] as const])(
     '%s の固定位置でも %s 対 %s の最長の無傷時間が短くなる（種 %i）',
     (st, a, bn, seed) => {
       const longest = (data: GameData) => longestQuiet(createBattle(data, npc(a), npc(bn), st, seed, false));
