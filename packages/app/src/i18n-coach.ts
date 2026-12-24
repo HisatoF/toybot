@@ -44,8 +44,8 @@ export const COACH_UI = {
 /** 近い射程の主武器で負けたときの一言。すばやい相手には、重さより先に「届いていない」ことを伝える */
 export const COACH_NEAR: Record<string, { ja: string; en: string }> = {
   ピョンタ: {
-    ja: 'すばやく離れる相手に、近い射程の武器は届かない。射程の長い連射の武器に替えるか、ネットで足を止めよう。',
-    en: 'Short-range weapons cannot reach this nimble foe. Use a rapid weapon with longer range, or stop it with a net.',
+    ja: 'すばやく離れる相手に、近い射程の武器は届かない。まず主武器を、射程の長い連射の武器に替えよう。ネットも付けると、もっと当てやすい。',
+    en: 'Short-range weapons cannot reach this nimble foe. First switch to a rapid main weapon with longer range. Adding a net makes it easier to hit.',
   },
 };
 
