@@ -10,6 +10,7 @@ import { SIDE } from '@toybot/render';
 import { chassisName, itemName, partName, quirkText, t, type UiKey } from './i18n';
 import { chassisKind, partIcon, partKind } from './part-icons';
 import { makerOf, portrait } from './menu-panels';
+import { deviceWithoutPlaceChip, withPlaceChip } from './tactics-needs';
 import { h } from './dom';
 
 type ArmSlot = 'main' | 'sub' | 'device';
@@ -81,7 +82,11 @@ export function goodsCard(key: string, lead: string, wearer?: Wearer, loot?: Loo
   h('b', '', itemName(key), text);
   if (loot?.opts.length) {
     const tags = h('span', 'gatags', '', text);
-    for (const q of loot.opts) h('span', 'ptag quirk', quirkText(q)[0], tags);
+    for (const q of loot.opts) {
+      const [name, effect] = quirkText(q);
+      h('span', 'ptag quirk', name, tags);
+      h('small', '', effect, tags);
+    }
   }
   const patch = me && (loot ? equipLoot(me, loot) : patchOf(key, me));
   if (!wearer || !me || !patch) return card;
@@ -93,6 +98,20 @@ export function goodsCard(key: string, lead: string, wearer?: Wearer, loot?: Loo
     btn.textContent = t('gainWorn');
     btn.disabled = true;
     note.textContent = '';
+    // 装置は、作戦に置く札がないと働かない（ADR-212）。その場で札も足せるようにする
+    const b = wearer.build();
+    if (slot !== 'device' || !deviceWithoutPlaceChip(GAME_DATA, b.device, b.chips)) return;
+    note.textContent = t('gainPlace');
+    const chips = withPlaceChip(GAME_DATA, b.device, b.chips);
+    if (!chips) return;
+    btn.textContent = t('gainPlaceAdd');
+    btn.disabled = false;
+    btn.onclick = () => {
+      wearer.equip({ chips });
+      btn.textContent = t('gainWorn');
+      btn.disabled = true;
+      note.textContent = '';
+    };
   };
   if (
     loot

@@ -68,9 +68,10 @@
   font-weight: 700;
 }
 .gatags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px var(--sp-2);
 }
 .gaact {
   display: grid;

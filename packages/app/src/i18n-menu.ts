@@ -37,6 +37,8 @@ export const MENU = {
   gainFound: { ja: '拾った', en: 'Found' },
   gainPrize: { ja: '勝ち抜きの品', en: 'League prize' },
   gainWorn: { ja: '付けた', en: 'Equipped' },
+  gainPlace: { ja: '付けた。置く札がないと働かない', en: 'Equipped, but needs a chip to deploy' },
+  gainPlaceAdd: { ja: '札も足す', en: 'Add chip' },
   gainSwap: { ja: 'いまの{0}と入れ替え', en: 'Replaces {0}' },
   lwBeaten: { ja: '倒した相手 {0}体', en: '{0} rivals beaten' },
   lwNext: { ja: 'つぎは{0}。新しい相手が待っています。', en: 'Next up: {0}, with new rivals.' },
