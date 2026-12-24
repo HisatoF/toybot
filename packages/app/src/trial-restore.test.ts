@@ -93,7 +93,13 @@ function garageFixture() {
     nodes.push(el);
     return el;
   };
-  vi.stubGlobal('document', { createElement: create, getElementById: create, querySelector: create });
+  vi.stubGlobal('window', { addEventListener: vi.fn() });
+  vi.stubGlobal('document', {
+    addEventListener: vi.fn(),
+    createElement: create,
+    getElementById: create,
+    querySelector: create,
+  });
   vi.spyOn(GarageScreen.prototype, 'render').mockImplementation(function (this: GarageScreen) {
     this['renderLast'](true);
   });

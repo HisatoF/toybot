@@ -229,6 +229,10 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson): v
     b,
     stage,
     ...options,
+    toLeague:
+      k === 'practice' && garageNext().league && b.name === garageNext().opp.name
+        ? () => startFight(garage.build, 'league')
+        : undefined,
     mine: true,
     mood: progress.league,
     // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲

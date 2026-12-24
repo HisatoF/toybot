@@ -29,6 +29,8 @@ export interface MatchSetup extends MatchInput {
   canCompare?: boolean;
   /** 比較試運転では前の試合と同じ条件で自動運転する。 */
   compare?: Trial;
+  /** 練習・試運転の相手がリーグの次の相手なら、勝った後そのまま本番へ進む。 */
+  toLeague?: () => void;
   /** 自分のマシンが A のとき true（結果を「あなたの勝ち」で出す） */
   mine?: boolean;
   /** チーム戦で、A の相棒も自分のマシン（名前をそのまま出す） */

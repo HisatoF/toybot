@@ -52,6 +52,20 @@
         {
           "label": "見本「突撃」",
           "preset": "突撃"
+        },
+        {
+          "label": "ドリル＋見本「突撃」＋溜め中→盾",
+          "preset": "突撃",
+          "parts": {
+            "main": "drill"
+          },
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
+            }
+          ]
         }
       ],
       "keys": [
@@ -91,6 +105,20 @@
               "role": "mv",
               "if": "always",
               "do": "strafe"
+            }
+          ]
+        },
+        {
+          "label": "ドリル＋見本「突撃」＋溜め中→盾",
+          "preset": "突撃",
+          "parts": {
+            "main": "drill"
+          },
+          "add": [
+            {
+              "role": "df",
+              "if": "ewind",
+              "do": "guard"
             }
           ]
         }

@@ -19,7 +19,7 @@ import { starCount } from './star-board';
 function scoutQuestion({ league, beaten, opp }: NextMatch, range?: number): string | undefined {
   if (league?.key !== 'tin' || !beaten) return;
   if (opp.main === 'laser' && range != null) return t('scoutLaserAsk').replace('{r}', String(range));
-  if (opp.device === 'mine') return t('scoutMineAsk');
+  if (opp.device === 'mine' || opp.device === 'bigmine') return t('scoutMineAsk');
   if (opp.sub === 'missile') return t('scoutWindupAsk');
   if (opp.defense === 'armor') return t('scoutArmorAsk');
 }

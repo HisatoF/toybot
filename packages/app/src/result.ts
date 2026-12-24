@@ -60,6 +60,8 @@ export interface ResultInfo {
   promo?: string;
   /** 戻るボタンの文言（ランクマッチなど、戻り先がガレージでないとき） */
   back?: string;
+  /** 練習の相手がリーグの次の相手なら、本番へ進む。 */
+  league?: () => void;
   /** 練習なら常に、リーグでは勝てなかったとき、同じ相手に再挑戦する。 */
   rematch?: 'always' | 'loss';
   /** 自分の試合の振り返り（何に削られたか・作戦の働き）。なければ出さない */
@@ -71,15 +73,15 @@ export interface ResultInfo {
 }
 
 interface ResultAction {
-  key: 'next' | 'replay' | 'again' | 'fix';
-  icon?: 'garage' | 'retry';
+  key: 'next' | 'replay' | 'again' | 'fix' | 'league';
+  icon?: 'garage' | 'retry' | 'next';
   label: string;
   run: () => void;
 }
 
 /** 小ボタンを左から、最後が主ボタン。画面の見た目と Tab の順序をそろえる。 */
 export function resultActions(
-  r: Pick<ResultInfo, 'mine' | 'back' | 'win' | 'coach' | 'rematch' | 'comparison'>,
+  r: Pick<ResultInfo, 'mine' | 'back' | 'win' | 'coach' | 'rematch' | 'comparison' | 'league'>,
   onNext: () => void,
   onReplay: () => void,
   onAgain?: () => void,
@@ -107,6 +109,11 @@ export function resultActions(
   if (r.coach?.btn) {
     actions.push(main);
     main = { key: 'fix', label: r.coach.btn.label, run: r.coach.btn.run };
+  }
+  // 練習で勝てた組みは、組み直しの画面を挟まずに本番へ
+  if (r.league && r.win === 0) {
+    actions.push(main);
+    main = { key: 'league', icon: 'next', label: t('trialToLeague'), run: r.league };
   }
   return [...actions, main];
 }
@@ -170,7 +177,7 @@ export function renderResult(
   const buttons = resultActions(r, onNext, onReplay, onAgain).map(({ key, icon, label, run }) => {
     const btn = h('button', 'r' + key, '', btns);
     btn.type = 'button';
-    btn.append(mark(icon ?? key), h('span', 'rlabel', label));
+    btn.append(mark(icon ?? (key as FunctionIcon)), h('span', 'rlabel', label));
     btn.onclick = run;
     return btn;
   });

@@ -18,13 +18,15 @@ export interface CoachView {
   changes?: TrialChange[];
   retry?: { won: boolean; before: number; now: number; restore?: () => void };
   btn?: { label: string; run: () => void };
+  /** 今の組みで直し方を試している（coach-try.ts）。終わると、出し直す案内を返す */
+  find?: () => Promise<CoachView>;
 }
 
 /** ヒントを出すまでの、同じ相手への連敗の数（ADR-296）。ここにないリーグは 1 回目から */
 export const COACH_RUN: Record<string, number> = { rc: 2, champ: 4 };
 /** これより短い射程の主武器を「近い射程」と見る */
 const NEAR_REACH = 130;
-const runNeeded = (npc: string) => COACH_RUN[LEAGUES.find((l) => l.npcs.includes(npc))?.key ?? ''] ?? 1;
+export const runNeeded = (npc: string) => COACH_RUN[LEAGUES.find((l) => l.npcs.includes(npc))?.key ?? ''] ?? 1;
 
 /** 直し方を構成に当てる（見本は作戦ごと替える。足すチップは役割の一番上、下にある同じ札は重ねずに先頭へ移す） */
 export function applyFix(b: Build, fix: CoachFix): Build {

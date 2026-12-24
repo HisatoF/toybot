@@ -134,7 +134,7 @@
   {
     "name": "ガジェットくん",
     "frame": "M",
-    "main": "blaster",
+    "main": "scatter",
     "sub": "missile",
     "device": "none",
     "legs": "dash",
@@ -177,19 +177,15 @@
   {
     "name": "モチモチ号",
     "frame": "S",
-    "main": "rifle",
+    "main": "scatter",
     "sub": "none",
-    "device": "mine",
-    "legs": "booster",
+    "device": "bigmine",
+    "legs": "hover",
     "defense": "none",
     "chips": {
       "mv": [
         {
           "if": "ewall",
-          "do": "strafe"
-        },
-        {
-          "if": "ewind",
           "do": "strafe"
         },
         {

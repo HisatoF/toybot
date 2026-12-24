@@ -15,6 +15,7 @@ export function coachBox(c: CoachView): HTMLElement {
     box.classList.toggle('won', attempt.won);
   }
   h('p', '', c.text, head);
+  if (c.find) h('small', 'coach-find', t('coachFinding'), head);
   if (!c.changes?.length) return box;
   const tools = h('div', 'coach-tools', '', box);
   const details = h('details', '', '', tools);

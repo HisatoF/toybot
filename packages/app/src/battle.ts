@@ -220,6 +220,21 @@ export class BattleScreen {
     const out = m.onResult?.(r.win, rec, r);
     this.outcome = typeof out === 'string' ? { note: out } : (out ?? {});
     this.champ = !!this.outcome.leagueWin;
+    this.seek(this.outcome);
+  }
+
+  /** 直し方を、再生の間に裏で探しておく。先に結果まで飛ばされたら、見つかったところで札を描き直す */
+  private seek(now: MatchOutcome): void {
+    const tip = now.coach;
+    if (!tip?.find) return;
+    void tip.find().then((found) => {
+      if (this.outcome !== now) return;
+      now.coach = { ...found, find: undefined };
+      if (!this.resultShown) return;
+      const focused = this.banner.contains(document.activeElement);
+      this.showResult(false);
+      if (focused) this.banner.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
+    });
   }
 
   /**
@@ -351,6 +366,7 @@ export class BattleScreen {
         promo: this.outcome.promo,
         coach: this.outcome.coach,
         back: this.backLabel,
+        league: this.setup?.toLeague,
         rematch: this.setup?.rematch,
         review: this.review ? reviewView(this.review, rec.input.b) : undefined,
       },

@@ -16,7 +16,7 @@ import { spotChip, takeSpotTab } from './tactics-memo';
 import type { EditTarget } from './result-tuning';
 import type { Kind, Rival } from './solo-match';
 import { TrialSession, type Trial, type TrialReport } from './trial';
-import { practiceLabel, trialControls } from './trial-garage';
+import { trialControls, tryBody, tryPanel } from './trial-garage';
 import { restoreTrial } from './trial-changes';
 import { isSeen } from './list-prefs';
 import { leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
@@ -63,7 +63,7 @@ export class GarageScreen {
   private next: NextMatch;
   private previous?: Rival;
   private trial?: TrialSession;
-  private lastMatch = h('div', 'glast');
+  private lastMatch = tryPanel();
   private rehearse = h('button', 'grehearse');
   /** 車体・武装の一覧（picker.ts） */
   private picker: PartPicker;
@@ -416,10 +416,10 @@ export class GarageScreen {
     this.tryBtn.hidden = !!last && last.b.name === this.next.opp.name && last.stage === this.next.league?.stage;
     if (!last || this.lastMatch.hidden) return;
     const session = this.trial;
-    const label = practiceLabel(last, this.rehearse, valid, session?.baseline.pinned);
-    this.lastMatch.replaceChildren(label, this.rehearse);
+    const [summary, panel] = tryBody(last, this.rehearse, valid, this.build, session?.baseline);
+    this.lastMatch.replaceChildren(summary, panel);
     if (!session) return;
-    this.lastMatch.append(
+    panel.append(
       ...trialControls(session, this.build, valid, this.wallet(), {
         run: () => {
           if (session === this.trial && stats(GAME_DATA, this.build).valid)

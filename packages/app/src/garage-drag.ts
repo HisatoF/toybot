@@ -12,6 +12,7 @@ import type { Build } from '@toybot/types';
 import type { Mount, ShowroomView } from '@toybot/render';
 import type { Entry } from './part-detail';
 import { GAME_DATA } from '@toybot/data';
+import { goodsPicture } from './gain-box';
 import { sound } from './audio/player';
 import { t, type UiKey } from './i18n';
 import { h } from './dom';
@@ -92,7 +93,10 @@ export class GarageDrag {
     this.row = null;
     this.seam.className = 'gseam' + (learned() ? '' : ' teach');
     const card = h('span', 'gscard');
-    card.innerHTML = HAND;
+    // 手が運ぶのは、案内を出している行のパーツそのもの
+    const key = this.first?.dataset.id ?? '';
+    if (/^(main|sub|device|chassis)\./.test(key)) card.append(goodsPicture(key, this.host.build));
+    card.insertAdjacentHTML('beforeend', HAND);
     this.seam.replaceChildren(h('i'), h('i'), h('i'), h('b', '', t('dragHint')), card);
     this.follow();
   }

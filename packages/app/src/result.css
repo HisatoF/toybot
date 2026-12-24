@@ -476,6 +476,9 @@ button.rvrow.go:active {
   flex-basis: 100%;
   min-height: 44px;
 }
+.rbtns:has(.rleague) .primary {
+  flex: 1.2 1 0;
+}
 .rcard :focus-visible {
   outline-color: var(--ring-focus);
 }
