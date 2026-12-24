@@ -265,7 +265,14 @@ export class BattleScreen {
     this.shown = viewMatch(rec, this.mood);
     this.view.load(this.shown);
     const { builds: all, frames: F } = this.shown;
-    this.hud.load({ builds: all, maxHp, actions: GAME_DATA.actions, mine: this.mine, mateMine: this.mateMine });
+    this.hud.load({
+      builds: all,
+      maxHp,
+      radii: this.shown.radii,
+      actions: GAME_DATA.actions,
+      mine: this.mine,
+      mateMine: this.mateMine,
+    });
     const stage = rec.input.stage;
     this.audio.load(all, F, stage, this.mood);
     this.bar.reset(F.length - 1, rec.result.t);

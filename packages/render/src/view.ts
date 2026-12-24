@@ -218,6 +218,13 @@ export class BattleView {
     );
   }
 
+  /** 札を車体の下に置くときの上の端。足もとの輪のすぐ手前。 */
+  underfoot(k: number): { x: number; y: number } {
+    const { root, R } = this.rigs[k];
+    const r = Math.max(15, R);
+    return this.project(root.position.x + 300, root.position.z + 300 + r * 1.75, Math.min(0, root.position.y));
+  }
+
   /** 命中の数字が車体の中心にかぶらないよう、補間後の位置と現在のズームから画面上の範囲を出す。 */
   bodyBounds(k: number) {
     const { root, body, R } = this.rigs[k];

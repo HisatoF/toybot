@@ -9,6 +9,7 @@ import { getLang, npcName, t } from './i18n';
 import { actionTags, actionText } from './hud-actions';
 import { gearRow, showCooldowns, type GearIcon } from './hud-gear';
 import { DamageLabels } from './hud-damage';
+import { LowTrack } from './hud-low';
 import { placeHeads, topBand, type Area, type Head } from './hud-layout';
 import { motionReduced } from './settings';
 import { PopTrack } from './hud-pops';
@@ -21,6 +22,8 @@ export interface HudMatch {
   /** マシンの番号の順（1 対 1 は 2 台。チーム戦は 4 台で、2 = A の相棒、3 = B の相棒） */
   builds: Build[];
   maxHp: number[];
+  /** 車体の半径。1 対 1 で、手前の機体の札を足もとへ下げる判断に使う（hud-low.ts） */
+  radii?: readonly number[];
   actions: Record<string, { name: string }>;
   /** A が自分のマシン（名前はそのまま出す）。mateMine = A の相棒も自分のマシン */
   mine?: boolean;
@@ -83,6 +86,7 @@ export class Hud {
     calm: boolean;
     snaps: MachineSnapshot[];
   };
+  private low = new LowTrack([]);
   private damage = new DamageLabels();
   private popLang = getLang();
   private m: HudMatch | null = null;
@@ -126,6 +130,7 @@ export class Hud {
   load(m: HudMatch): void {
     this.m = m;
     this.damage.reset();
+    this.low = new LowTrack(m.radii ?? []);
     this.moments = new MomentTrack(m.maxHp);
     this.root.classList.toggle('team', m.builds.length > 2);
     this.overs.forEach((o, k) => {
@@ -189,20 +194,31 @@ export class Hud {
   }
 
   /** DOM への書き込みと実寸の計測をまとめる。先に全員分を測り、後の台の行動名も避ける。 */
-  private layout(view: BattleView, snaps: MachineSnapshot[], avoidBodies: boolean): number {
+  private layout(view: BattleView, snaps: MachineSnapshot[], pos: number, avoidBodies: boolean): number {
     const width = this.root.clientWidth,
       height = this.root.clientHeight;
     const bands = [topBand(this.timer, true), ...this.plates.map((p) => topBand(p.box))];
     if (!this.telop.hidden) bands.push(topBand(this.telop, true));
     // チーム戦の行動名は名前と同じ行に収め、耐久と一緒に動かす。
     const team = snaps.length > 2;
-    const at: Head[] = this.overs.slice(0, snaps.length).map(({ box, tag }, k) => ({
-      ...view.overhead(k),
-      hw: box.offsetWidth / 2,
-      h: box.offsetHeight,
-      tagWidth: team || tag.hidden ? 0 : tag.offsetWidth,
-      tagHeight: team || tag.hidden ? 0 : tag.offsetHeight,
-    }));
+    const at: Head[] = this.overs.slice(0, snaps.length).map(({ box, tag }, k) => {
+      const h = box.offsetHeight,
+        at = view.overhead(k),
+        low = this.low.at(k, pos);
+      if (low > 0) {
+        const foot = view.underfoot(k);
+        at.x += (foot.x - at.x) * low;
+        at.y += (foot.y + h - at.y) * low;
+      }
+      return {
+        ...at,
+        low: low > 0.5,
+        hw: box.offsetWidth / 2,
+        h,
+        tagWidth: team || tag.hidden ? 0 : tag.offsetWidth,
+        tagHeight: team || tag.hidden ? 0 : tag.offsetHeight,
+      };
+    });
     const bodies: Area[] = [];
     if (team || avoidBodies || at.some((p) => p.tagWidth)) {
       for (let k = 0; k < snaps.length; k++) if (snaps[k].hp > 0) bodies.push(view.bodyBounds(k));
@@ -318,7 +334,8 @@ export class Hud {
     const clock = pos + post * FPS;
     let used = 0;
     const rows = this.signals.at(view, clock, frames.length);
-    const screen = this.layout(view, snaps, rows.length > 0);
+    this.low.extend(frames);
+    const screen = this.layout(view, snaps, pos, rows.length > 0);
     for (const row of rows) {
       const k = (clock - row.event.f) / row.life;
       const { text, color, size, dy = 0, shield = false } = row;
