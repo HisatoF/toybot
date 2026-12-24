@@ -50,7 +50,7 @@
 - Steamworks の SDK（`packages/app/steamworks_sdk/`）が手元にあれば `resources/steamworks_sdk/` に入る。配る形では `steam.cjs` がそこを読む。App ID は実行ファイルの横の `steam_appid.txt`（テスト用）か、Steam から起動したときの値
 - GPU のない所で起動を確かめるときは `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist` を付ける（付けないと WebGL が作れず画面が出ない）。`TOYBOT_SMOKE=8000` で画面が出るまでの時間と描画の数字を出して閉じる
 
-## 体験版（ADR-300）
+## 体験版（ADR-307）
 
 `npm run demo:dist` で `packages/app/release-demo/` に作る。中身は製品版と同じで、`vite build --mode demo`（`.env.demo`）が遊べる範囲を絞る。範囲は `src/demo.ts`。
 

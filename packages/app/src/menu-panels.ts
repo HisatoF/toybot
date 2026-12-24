@@ -86,7 +86,7 @@ export function leagueRow(next: NextMatch): HTMLElement[] {
 
 /**
  * ランクマッチ（常設のレート戦）と世界大会（週1の勝ち抜き戦）の入口（ADR-183）。オフラインのときは押せず、理由を出す。
- * 体験版はサーバーにつながないので出さない（ADR-300）
+ * 体験版はサーバーにつながないので出さない（ADR-307）
  */
 export function onlineEntries(hk: { ranked: (() => void) | null; cup: (() => void) | null }): HTMLElement[] {
   if (DEMO) return [];
@@ -137,7 +137,7 @@ export function watchPanel(hooks: WatchHooks): HTMLElement[] {
   const coin = h('span', 'mmark coinmark');
   coin.innerHTML = navIcon('predict', 40);
   const watch = card(pairArt(h('span', 'mmark', 'VS')), t('watchNpc'), t('watchNpcNote'), t('watchGo'), hooks.watch);
-  // 体験版はサーバーにつながないので、予想の札は出さない（ADR-300）
+  // 体験版はサーバーにつながないので、予想の札は出さない（ADR-307）
   if (DEMO) return [watch];
   return [
     card(pairArt(coin), t('predictCard'), t('predictNote'), t('predictOpen'), hooks.predict, t('predictOff')),

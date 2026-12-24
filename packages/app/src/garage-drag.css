@@ -1,0 +1,256 @@
+/* ガレージのドラッグ＆ドロップ（garage-drag.ts、ADR-300） */
+.prow.movable .pcard {
+  touch-action: pan-y;
+}
+.prow.held {
+  opacity: 0.4;
+}
+html.part-drag,
+html.part-drag * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+@media (hover: hover) {
+  #garageScr:not(.shopping) .prow.movable .pcard {
+    cursor: grab;
+  }
+}
+
+/* マシンの上に重ねる受け皿。絵は展示台のまま、押す所にはならない */
+.gdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+.gdrop.on {
+  opacity: 1;
+}
+.gline svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gline path {
+  fill: none;
+  stroke: var(--glow);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 2 12;
+  animation: glineRun 0.6s linear infinite;
+}
+@keyframes glineRun {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+.gsocket {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  margin: -46px;
+  border: 3px dashed var(--glow);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--glow) 36%, transparent), transparent 70%);
+}
+.gsocket b {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--sp-1));
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--glow);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 900;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.gview.accept .gsocket {
+  width: 128px;
+  height: 128px;
+  margin: -64px;
+  animation: gsocketPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes gsocketPulse {
+  to {
+    transform: scale(1.1);
+  }
+}
+.gview.accept::after {
+  content: '';
+  position: absolute;
+  inset: var(--sp-2);
+  border: 3px dashed var(--fill-5);
+  border-radius: var(--r-lg);
+  pointer-events: none;
+}
+.gview.on-machine::after {
+  border: 3px solid var(--glow);
+}
+.gview.on-machine .gsocket {
+  border-style: solid;
+}
+.gview.snap .gsocket {
+  border-style: solid;
+  animation: gsocketSnap 0.45s var(--ease-out) both;
+}
+@keyframes gsocketSnap {
+  from {
+    transform: scale(1.1);
+    background: var(--glow);
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+/* 指に付いてくるパーツ。付いたときと同じ大きさの立体（車体は大きいので、一覧の上では縮める） */
+.gghost {
+  position: fixed;
+  z-index: var(--z-hints);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.gghost canvas {
+  display: block;
+  filter: drop-shadow(0 12px 9px var(--shade-ink));
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.gghost.chassis:not(.on-machine) canvas {
+  transform: scale(0.5);
+}
+.gghost.dock {
+  transition:
+    left 0.12s var(--ease-out),
+    top 0.12s var(--ease-out);
+}
+.gghost.back {
+  opacity: 0;
+  transition:
+    left 0.2s var(--ease-out),
+    top 0.2s var(--ease-out),
+    opacity 0.2s;
+}
+
+/* 選んでいる行の横の案内（高さは garage-drag.ts の follow）。矢じりはマシンの方へ流れる */
+.gseam {
+  position: absolute;
+  right: calc(-1 * var(--sp-3));
+  transform: translateY(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, 9px) auto;
+  align-items: center;
+  gap: 0 2px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md) 0 0 var(--r-md);
+  background: var(--panel-solid);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+}
+.gseam[hidden] {
+  display: none;
+}
+.gseam b {
+  margin-left: var(--sp-2);
+  max-width: 5.2em;
+  font-weight: 900;
+  line-height: 1.35;
+}
+.gseam i {
+  width: 9px;
+  height: 9px;
+  border-left: 3px solid var(--a);
+  border-bottom: 3px solid var(--a);
+  transform: rotate(45deg);
+}
+.gscard {
+  display: none;
+}
+.gseam.teach i {
+  animation: gseamFlow 1.2s linear infinite;
+}
+.gseam i:nth-child(2) {
+  animation-delay: -0.2s;
+}
+.gseam i:nth-child(1) {
+  animation-delay: 0s;
+}
+.gseam i:nth-child(3) {
+  animation-delay: -0.4s;
+}
+@keyframes gseamFlow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+/* 初めて運べるまで: 手が一覧からマシンへ、その行のパーツを運ぶ */
+.gseam.teach {
+  background: var(--glow);
+  color: var(--ink);
+}
+.gseam.teach i {
+  border-color: var(--ink);
+}
+.gseam.teach .gscard {
+  position: absolute;
+  right: -46px;
+  top: calc(100% + var(--sp-2));
+  display: grid;
+  place-items: end center;
+  width: 76px;
+  height: 64px;
+  animation: gscardCarry 2.8s var(--ease-out) infinite;
+}
+.gscard .gapic {
+  position: absolute;
+  inset: -8px 0 8px;
+  background: none;
+}
+.gscard img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.gscard > svg {
+  width: 30px;
+  height: 30px;
+  margin-bottom: -16px;
+}
+@keyframes gscardCarry {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  15% {
+    transform: translateX(0) rotate(0deg);
+    opacity: 1;
+  }
+  70% {
+    transform: translateX(-190px) rotate(-6deg);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translateX(-190px) scale(0.6);
+    opacity: 0;
+  }
+}
+/* 数値の札の横では、札の外の余白に収まる矢じり 1 つにする */
+.gseam.slim {
+  grid-template-columns: 9px;
+  padding: var(--sp-3) var(--sp-2);
+}
+.gseam.slim > :not(i:first-child) {
+  display: none;
+}

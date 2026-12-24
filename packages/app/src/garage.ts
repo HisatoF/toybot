@@ -16,7 +16,7 @@ import { spotChip, takeSpotTab } from './tactics-memo';
 import type { EditTarget } from './result-tuning';
 import type { Kind, Rival } from './solo-match';
 import { TrialSession, type Trial, type TrialReport } from './trial';
-import { practiceLabel, trialControls } from './trial-garage';
+import { trialControls, tryBody, tryPanel } from './trial-garage';
 import { restoreTrial } from './trial-changes';
 import { isSeen } from './list-prefs';
 import { leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
@@ -26,6 +26,10 @@ export type { NextMatch } from './menu-panels';
 import { paintPanel } from './garage-paint';
 import { artOf } from './shop-tiles';
 import { PartPicker } from './picker';
+import { GarageDrag } from './garage-drag';
+import { GarageWealth } from './garage-wealth';
+import type { Entry } from './part-detail';
+import { specialIdle } from './special-ui';
 import { GarageStats } from './garage-stats';
 import { guideScouted } from './guide';
 import { garageScout, scoutCard } from './scout';
@@ -57,10 +61,9 @@ export class GarageScreen {
   private freeBtn = document.getElementById('freeBtn') as HTMLButtonElement;
   private hint = document.getElementById('ghint')!;
   private next: NextMatch;
-  private moneyEl = document.getElementById('gmoney')!;
   private previous?: Rival;
   private trial?: TrialSession;
-  private lastMatch = h('div', 'glast');
+  private lastMatch = tryPanel();
   private rehearse = h('button', 'grehearse');
   /** 車体・武装の一覧（picker.ts） */
   private picker: PartPicker;
@@ -69,8 +72,10 @@ export class GarageScreen {
   private shopTab: ShopTab = 'arms';
   private navEl = document.getElementById('gnav')!;
   private foot = document.querySelector<HTMLElement>('#garageScr .gfoot')!;
-  /** 前に出したコインの数（増減を見せるため） */
-  private shownMoney: number | null = null;
+  private wealth: GarageWealth;
+  private drag: GarageDrag;
+  /** ガレージから店へ来た（戻るとガレージ） */
+  private visiting = false;
 
   constructor(
     pixelRatio: number,
@@ -108,7 +113,9 @@ export class GarageScreen {
     const fight = (k: 'free' | 'league' | 'practice') => () =>
       stats(GAME_DATA, this.build).valid && this.onFight(this.build, k);
     this.freeBtn.before(this.tryBtn);
-    this.moneyEl.before(this.lastMatch);
+    this.wealth = new GarageWealth(shop, () => this.visitShop());
+    this.wealth.el.before(this.lastMatch, this.wealth.shopBtn);
+    this.drag = new GarageDrag(document.querySelector('.gview')!, this.view, this);
     this.rehearse.onclick = () => {
       if (this.previous && stats(GAME_DATA, this.build).valid) this.onFight(this.build, 'practice', this.previous);
     };
@@ -158,7 +165,7 @@ export class GarageScreen {
     big.append(' ', sizeTag(b.frame));
     this.nameEl.replaceChildren(big);
 
-    renderHead(this.navEl, this.dest, () => this.onBack(), this.backDest());
+    renderHead(this.navEl, this.dest, () => this.onBack(), this.visiting ? 'garage' : this.backDest());
     // 共通の展示台。店は看板と背景が替わる。
     if (scr.classList.contains('shopping') !== (this.dest === 'shop')) {
       scr.classList.toggle('shopping', this.dest === 'shop');
@@ -176,7 +183,8 @@ export class GarageScreen {
     // 試着中の機体で出られると誤解させないように、詳しくの札では装備か閉じる操作を優先。
     this.foot.hidden = this.dest === 'shop' || !this.detailEl.hidden;
     this.renderLast(s.valid);
-    this.renderMoney();
+    this.wealth.render(this.dest === 'garage');
+    this.drag.guide(this.dest === 'garage' && this.detailEl.hidden ? this.list : null);
     this.fightBtn.disabled = !s.valid;
     this.freeBtn.disabled = !s.valid;
     this.tryBtn.disabled = !s.valid;
@@ -193,7 +201,9 @@ export class GarageScreen {
       showTactics();
     }
     // タブ
-    this.tabs.replaceChildren(...garageTabs(this.tab, (k) => this.setTab(k)));
+    this.tabs.replaceChildren(
+      ...garageTabs(this.tab, (k) => this.setTab(k), specialIdle(b, this.shop) ? 'chips' : undefined),
+    );
     // 一覧
     if (this.tab === 'chassis') this.list.replaceChildren(...this.picker.chassis(chKey));
     else if (this.tab === 'arms') this.list.replaceChildren(...this.picker.arms());
@@ -234,7 +244,7 @@ export class GarageScreen {
     this.lastMatch.replaceChildren();
     if (this.dest === 'shop') leaveShop(this.shop);
     this.picker.closeDetail();
-    this.scoutOpen = false;
+    this.scoutOpen = this.visiting = false;
     closeChipPicker();
   }
 
@@ -252,6 +262,13 @@ export class GarageScreen {
     if (session !== this.trial) return;
     const build = restoreTrial(source.a, this.build, this.wallet());
     if (build) this.applyBuild(build);
+  }
+
+  /** ガレージの見出しから店へ。見ていた棚を開き、戻ると同じ所へ */
+  private visitShop(): void {
+    this.visiting = true;
+    this.go('shop', this.tab === 'chassis' ? 'chassis' : this.tab === 'arms' ? 'arms' : 'cond');
+    this.focusEditor();
   }
 
   shopItem(item: string): void {
@@ -338,7 +355,11 @@ export class GarageScreen {
     if (!this.detailEl.hidden) return this.picker.dismiss();
     if (closeChipPicker(true)) this.render();
     else if (this.scoutOpen) this.toggleScout();
-    else return false;
+    else if (this.visiting) {
+      this.visiting = false;
+      this.enter('garage');
+      this.focusEditor();
+    } else return false;
     return true;
   }
 
@@ -388,30 +409,6 @@ export class GarageScreen {
     this.fightBtn.click();
   }
 
-  /** コイン: 増えたり減ったりしたら、その差をふわっと出す */
-  private renderMoney(): void {
-    const m = this.shop.money();
-    const prev = this.shownMoney;
-    this.shownMoney = m;
-    const coin = h('i', 'coin');
-    this.moneyEl.replaceChildren(coin, h('span', '', `${m}`), h('small', '', t('coins')));
-    this.moneyEl.title = `${m} ${t('coins')}`;
-    // オンラインで、まだサーバーが確かめていない分（ADR-126）
-    const p = this.shop.pending();
-    if (p) {
-      this.moneyEl.append(h('span', 'pending', `${t('pending')} ${p > 0 ? '+' : ''}${p}`));
-      this.moneyEl.title += ` (${t('pending')} ${p})`;
-    }
-    if (prev !== null && prev !== m) {
-      const d = h('em', m > prev ? 'gain' : 'spend', `${m > prev ? '+' : ''}${m - prev}`);
-      this.moneyEl.append(d);
-      this.moneyEl.classList.remove('bump');
-      void this.moneyEl.offsetWidth;
-      this.moneyEl.classList.add('bump');
-      setTimeout(() => d.remove(), 1400);
-    }
-  }
-
   /** 直前の相手をリーグの次の相手と混同しないよう、練習の相手を明示する。 */
   private renderLast(valid: boolean): void {
     const last = this.previous;
@@ -419,10 +416,10 @@ export class GarageScreen {
     this.tryBtn.hidden = !!last && last.b.name === this.next.opp.name && last.stage === this.next.league?.stage;
     if (!last || this.lastMatch.hidden) return;
     const session = this.trial;
-    const label = practiceLabel(last, this.rehearse, valid, session?.baseline.pinned);
-    this.lastMatch.replaceChildren(label, this.rehearse);
+    const [summary, panel] = tryBody(last, this.rehearse, valid, this.build, session?.baseline);
+    this.lastMatch.replaceChildren(summary, panel);
     if (!session) return;
-    this.lastMatch.append(
+    panel.append(
       ...trialControls(session, this.build, valid, this.wallet(), {
         run: () => {
           if (session === this.trial && stats(GAME_DATA, this.build).valid)
@@ -481,6 +478,14 @@ export class GarageScreen {
     if (this.detailEl.hidden) this.info.render(this.build, patch, label);
   }
 
+  /** 触れている行のパーツが付く場所を示す・行をつかんで運ぶ（garage-drag.ts） */
+  point(e: Entry | null, row?: HTMLElement): void {
+    if (this.dest === 'garage') this.drag.point(this.detailEl.hidden ? e : null, row);
+  }
+  press(e: Entry, row: HTMLElement, ev: PointerEvent): void {
+    if (this.dest === 'garage') this.drag.press(e, row, ev);
+  }
+
   resize(): void {
     const r = this.canvas.getBoundingClientRect();
     this.view.resize(Math.max(1, r.width), Math.max(1, r.height));
@@ -488,5 +493,6 @@ export class GarageScreen {
 
   tick(dt: number): void {
     this.view.draw(dt);
+    this.drag.place();
   }
 }

@@ -1,19 +1,21 @@
 /** 下の操作帯。クリック・キー・パッドは BattleScreen の同じ再生操作を呼ぶ。 */
 import { FPS } from '@toybot/render';
-import { liveHintText } from './guide';
 import { $ } from './dom';
 import { t } from './i18n';
 
 type PlayAction = 'hudSkip' | 'play' | 'pause' | 'again';
 
 const rates = [1, 2, 4, 0.5, 0.25];
-export function nextRate(current: number, live = false): number {
-  return rates[(rates.indexOf(current) + 1) % (live ? 3 : rates.length)];
+export function nextRate(current: number): number {
+  return rates[(rates.indexOf(current) + 1) % rates.length];
 }
 
 export function playAction(intro: boolean, ended: boolean, playing: boolean): PlayAction {
   return intro ? 'hudSkip' : ended ? 'again' : playing ? 'pause' : 'play';
 }
+
+/** 時間切れまでのコマ数。決着を見るまでは帯の右端をここに置き、長さから決着の時刻を読めなくする。 */
+const FULL_MATCH = 60 * FPS - 1;
 
 /** 先頭が 0 コマ目なので、最終コマだけは決着時刻で結果の表示とそろえる。 */
 export function elapsed(frame: number, end: number, seconds: number): number {
@@ -29,9 +31,8 @@ export class PlaybackBar {
   private back = document.createElement('button');
   private forward = document.createElement('button');
 
-  private drove = false;
-  private live = false;
   private duration = 0;
+  private end = 1;
   constructor(
     private actions: {
       toggle(): void;
@@ -55,13 +56,6 @@ export class PlaybackBar {
     this.forward.setAttribute('aria-keyshortcuts', 'ArrowRight');
   }
 
-  /** 手で動かす間はシークの代わりに操作の説明を出す。 */
-  liveHint(live: boolean, mine: boolean, replaying: boolean, driving?: boolean): void {
-    if (driving === this.drove) return;
-    this.drove = driving ?? (live && this.drove);
-    $('liveHint').textContent = liveHintText(this.drove, live, mine, replaying);
-  }
-
   key(e: KeyboardEvent): void {
     if (e.target instanceof HTMLInputElement && e.target.type !== 'range') return;
     if (e.code === 'Space') {
@@ -77,13 +71,12 @@ export class PlaybackBar {
     const label = speed + '×';
     this.speed.textContent = label;
     this.speed.setAttribute('aria-label', t('speed') + ' ' + label);
-    this.speed.title = t('speed') + ' · ' + rates.slice(0, this.live ? 3 : rates.length).join('× / ') + '×';
+    this.speed.title = t('speed') + ' · ' + rates.join('× / ') + '×';
     this.speed.classList.toggle('fast', speed > 1);
     this.speed.classList.toggle('slow', speed < 1);
   }
 
-  labels(action: PlayAction, speed: number, next: string, live = false): void {
-    this.live = live;
+  labels(action: PlayAction, speed: number, next: string): void {
     this.play.textContent = t(action);
     this.play.dataset.action = action;
     this.play.title = t(action) + ' · Space';
@@ -101,22 +94,28 @@ export class PlaybackBar {
   }
 
   /** 前の試合の再生位置を次の試合の紹介中に残さない。 */
-  reset(end: number, duration: number, frame = 0): void {
+  reset(end: number, duration: number): void {
     this.duration = duration;
-    this.seek.max = String(end);
-    this.update(frame, end);
+    this.end = end;
+    this.seek.max = String(Math.max(end, FULL_MATCH));
+    this.update(0);
+  }
+
+  /** 決着を見た後は、試合の長さを帯いっぱいに使う。 */
+  reveal(): void {
+    this.seek.max = String(this.end);
   }
 
   private time(frame: number): void {
-    const text = elapsed(frame, Number(this.seek.max), this.duration).toFixed(1) + t('sec');
+    const text = elapsed(frame, this.end, this.duration).toFixed(1) + t('sec');
     if (this.clock.textContent === text) return;
     this.clock.textContent = text;
     this.seek.setAttribute('aria-valuetext', text);
   }
 
-  update(frame: number, end: number): void {
+  update(frame: number): void {
     this.seek.value = String(Math.floor(frame));
-    this.seek.style.setProperty('--p', ((100 * frame) / Math.max(1, end)).toFixed(2) + '%');
+    this.seek.style.setProperty('--p', ((100 * frame) / Math.max(1, Number(this.seek.max))).toFixed(2) + '%');
     this.time(frame);
   }
 }

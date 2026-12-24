@@ -72,6 +72,8 @@ export interface VehicleRig {
   port: THREE.Vector3 | null;
   /** サブ武器の背負い物（回転台に載っていて、記録の sface の向きへ回る。ADR-229）。なければ null */
   subPack: THREE.Group | null;
+  /** サブと装置が載る場所（車体から見た位置。付けていなくても、付く場所を指す）。専用の形の車体にはない */
+  mounts?: Record<'sub' | 'device', THREE.Vector3>;
   /** 被弾・溜めで光らせる塗りの材質（砲塔など単色の所と、模様を刷った車体） */
   paints: THREE.MeshStandardMaterial[];
   /** 構えで前に出す盾・反射板 */
@@ -321,6 +323,9 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     back++;
   }
 
+  const seat = (side: number) => new THREE.Vector3((b.frame === 'L' ? 0 : rear) + px * R, top + 0.3 * R, side * pz * R);
+  const mounts = { sub: seat(-1), device: seat(subPack ? 1 : -1) };
+
   // エンブレム（切り抜きシール）: バギーと装甲車は鼻先の斜面、重機は運転台の屋根
   const e = emblem(p.em, p.c2, (b.frame === 'S' ? 0.3 : b.frame === 'M' ? 0.23 : 0.26) * R, b.name);
   if (e) {
@@ -385,6 +390,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     paired,
     port,
     subPack,
+    mounts,
     paints: [paint, hullPaint],
     guardPart,
     guardSpots,

@@ -9,7 +9,7 @@ const { startSteam } = require('./steam.cjs');
 
 // 置き場所の名前を固定する（パッケージ名 @toybot/app のままだと分かりにくい）。
 // Steam のクラウドセーブ（Auto-Cloud）はこのフォルダーの save/toybot-save.json を指す
-// 体験版（ADR-300）は製品版のセーブに触らないよう、別のフォルダーにする。包むときに package.json へ印が付く（electron-builder.demo.yml）
+// 体験版（ADR-307）は製品版のセーブに触らないよう、別のフォルダーにする。包むときに package.json へ印が付く（electron-builder.demo.yml）
 const DEMO = !!require('../package.json').toybotDemo || process.env.TOYBOT_DEMO === '1';
 const dirOf = (name) => path.join(app.getPath('appData'), name);
 app.setPath('userData', dirOf(DEMO ? 'ToybotGambitDemo' : 'ToybotGambit'));

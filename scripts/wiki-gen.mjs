@@ -51,8 +51,8 @@ export const COMMANDS = {
   app: '画面をブラウザで動かす（http://localhost:5173/）',
   'app:build': '画面を組み立てる（vite build）',
   'app:dist': '配る形（Windows・Linux の版）を packages/app/release/ に作る。作る OS の版だけできる（ADR-274）',
-  'demo:build': '体験版の画面を組み立てる（製品版と同じ packages/app/dist/ に出る。ADR-300）',
-  'demo:dist': '体験版の配る形を packages/app/release-demo/ に作る（ADR-300）',
+  'demo:build': '体験版の画面を組み立てる（製品版と同じ packages/app/dist/ に出る。ADR-307）',
+  'demo:dist': '体験版の配る形を packages/app/release-demo/ に作る（ADR-307）',
   server: '財布・賭け試合・ランクマッチのサーバーを手元に立てる（http://localhost:8787）',
   'wiki:gen': 'Wiki の一覧のページをデータから作り直す',
 };

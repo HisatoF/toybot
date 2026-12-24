@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA, NPCS } from '@toybot/data';
 import { sim, type Contribution } from '@toybot/engine';
 import { contributionView } from './contribution';
-import { recordOf } from './live-battle';
+import { recordOf } from './match-record';
 import { reviewForMatch, reviewOf, reviewView } from './review';
 import { t } from './i18n';
 

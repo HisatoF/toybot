@@ -3,7 +3,7 @@ import { GAME_DATA, SHOP } from '@toybot/data';
 import { rngF, type BattleResult } from '@toybot/engine';
 import { settleSolo, type SoloState } from '@toybot/economy';
 import type { BattleRecord } from '@toybot/record';
-import { itemName, lootLabel, t } from './i18n';
+import { t } from './i18n';
 import { guidePlayed } from './guide';
 import { PLAY_LEAGUES, reach } from './demo';
 import { leagueNote, promoLabel } from './league-note';
@@ -27,22 +27,29 @@ export function soloResult(
   const before = state.progress;
   const rand = ticket ? rngF(ticket.dropSeed) : Math.random;
   const sm = kind === 'league' ? starMatchOf(before, rec, run) : {};
-  // 体験版で制覇した後のフリー対戦は、賞金と拾い物を体験版の最後のリーグのままにして、進みは元に戻す（ADR-300）
+  // 体験版で制覇した後のフリー対戦は、賞金と拾い物を体験版の最後のリーグのままにして、進みは元に戻す（ADR-307）
   const past = reach(before.league) !== before.league;
   const from = past ? { ...state, progress: { ...before, league: reach(before.league) } } : state;
   const x = settleSolo(from, GAME_DATA, SHOP, PLAY_LEAGUES, win, past ? 'free' : kind, rand, sm);
   if (past) x.state.progress = before;
   markFresh(before, x.state.progress, sm.opp ?? null);
   if (online && ticket) online.addMatch(ticket, kind, rec, sm);
-  const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
-  const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
-  const note = x.outcome ? leagueNote(win, before.league, x, x.state.progress, itemName) : undefined;
+  const note = x.outcome ? leagueNote(win, before.league, x, x.state.progress) : undefined;
   // 昇格・制覇は結果の札の上に大きく出す
   const promo = promoLabel(x.outcome);
   return {
     state: x.state,
     outcome: x.outcome,
-    note: [got, drop, note].filter(Boolean).join(' · ') || undefined,
+    note,
     promo,
+    gain: { coins: x.coins, drop: x.drop, rewards: x.rewards },
+    leagueWin:
+      kind === 'league' && promo
+        ? {
+            cleared: PLAY_LEAGUES[before.league],
+            next: PLAY_LEAGUES[x.state.progress.league] ?? null,
+            rewards: x.rewards,
+          }
+        : undefined,
   };
 }

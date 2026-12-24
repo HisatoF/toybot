@@ -134,7 +134,7 @@
   {
     "name": "ガジェットくん",
     "frame": "M",
-    "main": "blaster",
+    "main": "scatter",
     "sub": "missile",
     "device": "none",
     "legs": "dash",
@@ -177,19 +177,15 @@
   {
     "name": "モチモチ号",
     "frame": "S",
-    "main": "rifle",
+    "main": "scatter",
     "sub": "none",
-    "device": "mine",
-    "legs": "booster",
+    "device": "bigmine",
+    "legs": "hover",
     "defense": "none",
     "chips": {
       "mv": [
         {
           "if": "ewall",
-          "do": "strafe"
-        },
-        {
-          "if": "ewind",
           "do": "strafe"
         },
         {
@@ -294,6 +290,10 @@
       ],
       "at": [
         {
+          "if": "near",
+          "do": "jump"
+        },
+        {
           "if": "ejustguard",
           "do": "jump"
         }
@@ -375,7 +375,16 @@
           "do": "keep"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "near",
+          "do": "jump"
+        },
+        {
+          "if": "behind",
+          "do": "focus"
+        }
+      ],
       "df": []
     },
     "tip": "大砲型（溜めが長い）",
@@ -731,7 +740,7 @@
     "name": "バラバラ",
     "frame": "S",
     "main": "scatter",
-    "sub": "net",
+    "sub": "none",
     "device": "none",
     "legs": "dash",
     "defense": "none",
@@ -2512,7 +2521,12 @@
           "do": "keep"
         }
       ],
-      "at": [],
+      "at": [
+        {
+          "if": "near",
+          "do": "jump"
+        }
+      ],
       "df": [
         {
           "if": "ewind",

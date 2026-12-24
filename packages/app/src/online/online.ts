@@ -46,7 +46,7 @@ export class Online {
     base: string,
     /** 確定や確認待ちが変わったら呼ぶ（画面を描き直す） */
     private onChange: () => void,
-    /** 手元の財布と進み（初めてつながったときに、体験版の分を引き継ぐ。ADR-300） */
+    /** 手元の財布と進み（初めてつながったときに、体験版の分を引き継ぐ。ADR-307） */
     private local: () => SoloState,
   ) {
     this.api = httpApi(base, () => this.saved.token);

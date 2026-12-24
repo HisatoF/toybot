@@ -53,7 +53,7 @@ function play(t: TicketView): Queued {
   return { type: 'match', ticket: t, kind: 'league', record: createRecord(input, r) };
 }
 
-describe('体験版のセーブの引き継ぎ（ADR-300）', () => {
+describe('体験版のセーブの引き継ぎ（ADR-307）', () => {
   const none: OnlineState = { confirmed: null, queue: [], tickets: [] };
   const local = {
     wallet: {

@@ -18,7 +18,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe('体験版の範囲（ADR-300）', () => {
+describe('体験版の範囲（ADR-307）', () => {
   it('製品版では何も絞らない', async () => {
     const d = await import('./demo');
     expect(d.DEMO).toBe(false);

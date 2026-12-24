@@ -1,4 +1,4 @@
-/** 体験版（ADR-300）だけで出す文言。i18n.ts の表に混ぜて使う。 */
+/** 体験版（ADR-307）だけで出す文言。i18n.ts の表に混ぜて使う。 */
 export const DEMO_UI = {
   demoTag: { ja: '体験版', en: 'Demo' },
   demoFull: { ja: '製品版', en: 'full version' },

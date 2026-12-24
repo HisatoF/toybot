@@ -14,7 +14,7 @@ const { carryOver, saveStore } = createRequire(import.meta.url)('../electron/sav
   carryOver(save: Store, demo: Store | null): Items | null;
 };
 
-describe('体験版のセーブの引き継ぎ（ADR-300）', () => {
+describe('体験版のセーブの引き継ぎ（ADR-307）', () => {
   const store = () => saveStore(mkdtempSync(join(tmpdir(), 'toybot-')));
   it('製品版のセーブがなければ体験版の分を写し、あれば触らない', () => {
     const full = store(),

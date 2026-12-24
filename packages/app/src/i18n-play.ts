@@ -14,6 +14,22 @@ export const PLAY = {
   rvChipEdit: { ja: '作戦を選ぶと、そのチップを編集できます', en: 'Select a tactic to edit its chip' },
   rvLast: { ja: '直前の試合', en: 'Last match' },
   rvPractice: { ja: 'この相手と練習', en: 'Practice against this rival' },
+  tryOpen: { ja: '{0}で試す', en: 'Test vs {0}' },
+  tryTen: { ja: '{0} 回まとめて試す', en: 'Run {0} test matches' },
+  tryHint: {
+    ja: '見ずに計算だけで、勝てる回数を確かめます。賞金やリーグの進みは変わりません。',
+    en: 'Counts your wins without watching. No prizes or league progress.',
+  },
+  tryBusy: { ja: '試しています…', en: 'Testing…' },
+  tryNow: { ja: '今の組み', en: 'Current build' },
+  tryBefore: { ja: '前の試合の組み', en: 'Last match build' },
+  tryWins: { ja: '{1} 回中 {0} 勝', en: '{0} of {1} won' },
+  trialToLeague: { ja: 'この組みで本番へ', en: 'Take it to the league' },
+  tacticsBefore: { ja: '前の作戦 {0}', en: 'Earlier {0}' },
+  tacticsBeforeHelp: {
+    ja: '前に自分で組んだ作戦に戻します。今の作戦も取っておきます。',
+    en: 'Go back to a set you made. Your current set is kept too.',
+  },
   trialRun: { ja: '比較試運転', en: 'Compare runs' },
   trialHint: {
     ja: '同じ相手・マップ・乱数で自動運転し、直前の試合と比べます',
@@ -106,11 +122,6 @@ export const PLAY = {
     ja: 'まずはリーグ戦へ。マシンが作戦どおりに戦う様子を見てみよう。',
     en: 'Start with a League match. Watch your machine carry out its tactics automatically.',
   },
-  gdManual: {
-    ja: '手動移動が使えるようになりました。設定でオンにすると、自分で移動できます。',
-    en: 'Driving unlocked. Turn it on in Settings to steer while your tactics handle the rest.',
-  },
-  gdToSettings: { ja: '設定へ', en: 'To Settings' },
   gdScout: {
     ja: '次の相手を下見して、得意な距離と装備を確かめよう。',
     en: 'Scout your next rival to see their range and equipment.',

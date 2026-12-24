@@ -1,5 +1,5 @@
 /**
- * 体験版（ADR-300）の範囲。体験版は同じ中身を `vite build --mode demo`（.env.demo の VITE_DEMO=1）で作るだけで、
+ * 体験版（ADR-307）の範囲。体験版は同じ中身を `vite build --mode demo`（.env.demo の VITE_DEMO=1）で作るだけで、
  * 遊べるリーグ・店に並ぶ品・メニューの行き先をここで絞る。範囲を変えるときは economy の DEMO_LEAGUES だけを直す
  * （サーバーが体験版のセーブを受け取る範囲も一緒に変わる）。
  * - リーグは最初の DEMO_LEAGUES 個。最後まで勝つと「続きは製品版で」の画面（demo-end.ts）になり、フリー対戦は続けられる

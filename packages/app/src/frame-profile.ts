@@ -6,7 +6,7 @@ export interface RenderSource {
   };
 }
 
-type Phase = 'intro' | 'manual' | 'battle' | 'paused' | 'finish' | 'result';
+type Phase = 'intro' | 'battle' | 'paused' | 'finish' | 'result';
 
 class Sample {
   calls = 0;
@@ -119,7 +119,7 @@ export class FrameProfile {
     const ms = now - this.last;
     if (this.pending && ms > 0) {
       this.recent.add(ms, this.sample);
-      if (this.phase === 'battle' || this.phase === 'manual') this.match.add(ms, this.sample);
+      if (this.phase === 'battle') this.match.add(ms, this.sample);
       if (this.recent.elapsed >= 1000) {
         this.report();
         this.recent = new Frames();

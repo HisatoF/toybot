@@ -138,19 +138,3 @@
   background: var(--white);
   box-shadow: 0 2px 4px var(--drop);
 }
-
-/* 手で動かす間はまだ記録がない。位置を戻す操作をしまい、早送りと一時停止は残す。 */
-#liveHint {
-  display: none;
-  flex: 1;
-  text-align: center;
-  font-size: var(--fs-md);
-  font-weight: 800;
-  color: var(--muted);
-}
-#stage.driving ~ #bar :is(#seek, #clock, .jump) {
-  display: none;
-}
-#stage.driving ~ #bar #liveHint {
-  display: block;
-}

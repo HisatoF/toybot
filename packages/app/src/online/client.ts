@@ -35,7 +35,7 @@ export interface SyncReport {
 
 /**
  * 送り待ちを先頭から順に送る。受け付けられたら確定を差し替えて列から外す。
- * 初めてつながったときは、手元のセーブ（local）から体験版の分をサーバーに受け取ってもらう（ADR-300。もう始めている人は断られる）。
+ * 初めてつながったときは、手元のセーブ（local）から体験版の分をサーバーに受け取ってもらう（ADR-307。もう始めている人は断られる）。
  * 断られた（4xx）ものは捨てる。つながらない・サーバーの中の失敗は、そこで止めて次の機会に送る
  */
 export async function sync(api: Api, o: OnlineState, local?: SoloState): Promise<SyncReport> {

@@ -21,6 +21,7 @@ import { usesRead } from './guide';
 import { lastUse } from './review';
 import type { ShopAccess } from './shop-access';
 import { specialPanel, specialShelf, specialSlot } from './special-ui';
+import { presetOf } from './preset-of';
 import { clearSpot, keepOwnChips, ownChips } from './tactics-memo';
 import { lackingActs, needName } from './tactics-needs';
 import { deviceTip } from './device-tip';
@@ -32,13 +33,6 @@ export { closeChipPicker } from './chip-cards';
 
 const total = (c: ChipSet) => ROLES.reduce((n, r) => n + c[r].length, 0);
 const copy = (c: ChipSet): ChipSet => ({ mv: [...c.mv], at: [...c.at], df: [...c.df] });
-const same = (a: ChipSet, b: ChipSet) => JSON.stringify(a) === JSON.stringify(b);
-/** 今のチップと同じ中身の見本（なければ自分で組んだ作戦） */
-const presetOf = (c: ChipSet) =>
-  PRESETS.find((p) => {
-    const pc = presetChips(p);
-    return pc && same(pc, c);
-  });
 /** 作戦タブの中で見ている所（作戦チップ／特殊チップ）。描き直しても保つ */
 let pane: 'tactics' | 'special' = 'tactics';
 /** 初回の案内・試合の振り返りでチップを直接見に来たときの行き先。 */
@@ -111,7 +105,7 @@ function presetStrip(
   };
   reset();
   const apply = (c: ChipSet) => {
-    if (!cur) keepOwnChips(b.chips);
+    keepOwnChips(b.chips);
     clearSpot();
     onChips(copy(c));
   };
@@ -129,9 +123,12 @@ function presetStrip(
     btn.onclick = () => !on && apply(chips);
     return btn;
   };
-  // 自分で組んだ作戦: 今がそれなら選んでいる札として、見本に入れ替えた後なら「戻す」札として出す
-  const own = cur ? ownChips(D) : b.chips;
-  if (own) row.append(pill(t('tacticsOwn'), '', !cur, own, lackingActs(D, own, acts)));
+  // 自分で組んだ作戦: 今がそれなら選んでいる札として出し、入れ替える前の物は「戻す」札として新しい順に並べる
+  if (!cur) row.append(pill(t('tacticsOwn'), '', true, b.chips, lackingActs(D, b.chips, acts)));
+  ownChips(D, b.chips).forEach((own, i) => {
+    const name = cur && !i ? t('tacticsOwn') : t('tacticsBefore').replace('{0}', String(cur ? i : i + 1));
+    row.append(pill(name, t('tacticsBeforeHelp'), false, own, lackingActs(D, own, acts)));
+  });
   const more: HTMLElement[] = [];
   let moreOn = false;
   for (const p of PRESETS) {

@@ -1,11 +1,13 @@
 /**
  * 作戦タブが覚えておく物（画面を描き直しても、ガレージを出入りしても残す）。
- * - 自分で組んだ作戦: 見本に入れ替える前の、自分で組んだチップ一式（1 つだけ）。見本を試しても、押せば戻せる。
+ * - 自分で組んだ作戦: 見本などに入れ替える前の、自分で組んだチップ一式（新しい順に 3 つまで）。押せば戻せる。
  *   手元に保存する（保存できなくても動く）
  * - 札への案内: 結果の札の振り返りで押したチップ。作戦タブを開いて、その札を少しの間だけ光らせる
  */
 import type { Build, ChipSet, GameData, Role } from '@toybot/types';
 import { ROLES } from '@toybot/types';
+import { GAME_DATA } from '@toybot/data';
+import { presetOf } from './preset-of';
 
 const KEY = 'toybot.tactics.own.v1';
 
@@ -25,22 +27,29 @@ export function cleanChips(D: GameData, x: unknown): ChipSet | null {
   return ROLES.reduce((n, r) => n + out[r].length, 0) <= D.rules.maxChips ? out : null;
 }
 
-let own: ChipSet | null | undefined;
+/** 取っておく数。見本を手直ししただけの物で、前に組んだ作戦を押し出さないようにする */
+const OWN_MAX = 3;
+let own: ChipSet[] | undefined;
+const same = (a: ChipSet, b: ChipSet) =>
+  ROLES.every((r) => JSON.stringify(a[r].map((c) => [c.if, c.do])) === JSON.stringify(b[r].map((c) => [c.if, c.do])));
 
-/** 取っておいた「自分で組んだ作戦」（なければ null） */
-export function ownChips(D: GameData): ChipSet | null {
-  if (own !== undefined) return own;
-  try {
-    own = cleanChips(D, JSON.parse(localStorage.getItem(KEY) ?? 'null'));
-  } catch {
-    own = null;
+/** 取っておいた「自分で組んだ作戦」（新しい順。今の作戦 now は除く）。前の版の 1 つだけの保存も読む */
+export function ownChips(D: GameData, now?: ChipSet): readonly ChipSet[] {
+  if (!own) {
+    try {
+      const x: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+      own = (Array.isArray(x) ? x : [x]).map((c) => cleanChips(D, c)).filter((c) => c !== null);
+    } catch {
+      own = [];
+    }
   }
-  return own;
+  return now ? own.filter((c) => !same(c, now)) : own;
 }
 
-/** 自分で組んだ作戦を取っておく（見本に入れ替える直前に呼ぶ） */
+/** 自分で組んだ作戦を取っておく（見本や直し方に入れ替える直前に呼ぶ）。見本そのままなら何もしない */
 export function keepOwnChips(c: ChipSet): void {
-  own = { mv: [...c.mv], at: [...c.at], df: [...c.df] };
+  if (presetOf(c)) return;
+  own = [{ mv: [...c.mv], at: [...c.at], df: [...c.df] }, ...ownChips(GAME_DATA, c)].slice(0, OWN_MAX);
   try {
     localStorage.setItem(KEY, JSON.stringify(own));
   } catch {

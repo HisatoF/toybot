@@ -7,7 +7,7 @@ import type { Account, Store } from './store';
 export const startSave = (): SoloState => ({ wallet: startWallet(SHOP, []), progress: START });
 
 /**
- * 体験版のセーブを受け取る（ADR-300）。まだ何もしていないアカウントだけ、一度だけ。
+ * 体験版のセーブを受け取る（ADR-307）。まだ何もしていないアカウントだけ、一度だけ。
  * 体験版で手に入る分に切ってから入れる（economy の demoSave）
  */
 export function takeDemoSave(store: Store, id: string, x: unknown): SoloState {

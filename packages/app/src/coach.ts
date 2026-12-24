@@ -8,7 +8,7 @@ import type { Build, Chip, Role } from '@toybot/types';
 import { stats, actUsable } from '@toybot/engine';
 import { equipPlain } from '@toybot/economy';
 import { trialChanges, type TrialChange } from './trial-changes';
-import { COACH_HINTS } from './i18n-coach';
+import { COACH_HINTS, COACH_NEAR } from './i18n-coach';
 import { getLang, t } from './i18n';
 
 /** 結果の札に出す物。btn があれば大きなボタンの隣に出す */
@@ -18,11 +18,15 @@ export interface CoachView {
   changes?: TrialChange[];
   retry?: { won: boolean; before: number; now: number; restore?: () => void };
   btn?: { label: string; run: () => void };
+  /** 今の組みで直し方を試している（coach-try.ts）。終わると、出し直す案内を返す */
+  find?: () => Promise<CoachView>;
 }
 
 /** ヒントを出すまでの、同じ相手への連敗の数（ADR-296）。ここにないリーグは 1 回目から */
 export const COACH_RUN: Record<string, number> = { rc: 2, champ: 4 };
-const runNeeded = (npc: string) => COACH_RUN[LEAGUES.find((l) => l.npcs.includes(npc))?.key ?? ''] ?? 1;
+/** これより短い射程の主武器を「近い射程」と見る */
+const NEAR_REACH = 130;
+export const runNeeded = (npc: string) => COACH_RUN[LEAGUES.find((l) => l.npcs.includes(npc))?.key ?? ''] ?? 1;
 
 /** 直し方を構成に当てる（見本は作戦ごと替える。足すチップは役割の一番上、下にある同じ札は重ねずに先頭へ移す） */
 export function applyFix(b: Build, fix: CoachFix): Build {
@@ -73,7 +77,8 @@ export function coachView(
   go: { retry: (b: Build) => void; shop: (item: string) => void },
   lostRun = 1,
 ): CoachView | undefined {
-  const hint = COACH_HINTS[npc];
+  const reach = stats(GAME_DATA, me).p.main.range ?? Infinity;
+  const hint = (reach < NEAR_REACH && COACH_NEAR[npc]) || COACH_HINTS[npc];
   if (win || !hint || lostRun < runNeeded(npc)) return undefined;
   const text = hint[getLang()];
   const fix = COACH[npc]?.fix;

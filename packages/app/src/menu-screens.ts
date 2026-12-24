@@ -13,7 +13,7 @@ import { GAME_DATA, LEAGUES } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import { DEST_LABEL, moneyChip, navIcon, renderHead, type Dest } from './nav';
 import { leagueRow, onlineEntries, portrait, rivals, watchPanel, type NextMatch } from './menu-panels';
-import { GUIDE, guideManualShown, guideOff, guideScouted, manualUnlocked, nextStep } from './guide';
+import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
 import { leagueStage, scoutCard } from './scout';
 import type { Kind } from './solo-match';
 import { shopShelf } from './shop-tiles';
@@ -245,7 +245,6 @@ export class MenuScreens {
         t(step === 'scout' ? 'scoutBtn' : step === 'read' ? 'gotoTactics' : GUIDE[step].go),
       ) as HTMLButtonElement;
       go.onclick = () => {
-        if (step === 'manual') guideManualShown();
         if (step === 'scout') {
           this.scout = true;
           guideScouted();
@@ -289,30 +288,22 @@ export class MenuScreens {
     const pair = rivals(n);
     // チーム戦: 出せるマシンが 2 台そろうまで遊べない（ADR-203）。札には理由を出し、押すと足し方の案内へ
     const team = this.hk.team();
-    // 勝ち抜き戦・チーム戦は動かすのが前提。未解放（初試合前）は開始不可（ADR-210）
-    const unlocked = manualUnlocked(n.beaten > 0 || !n.league || LEAGUES.findIndex((l) => l.key === n.league!.key) > 0);
     const teamTile = this.tile(
       'team',
       art('', ...(team ?? [me]).map((b) => portrait(b, 0, 'hpic', 320))),
-      [h('span', '', t(!unlocked ? 'setManualLocked' : team ? 'teamSub' : 'teamLock'))],
+      [h('span', '', t(team ? 'teamSub' : 'teamLock'))],
       t('teamBadge'),
     );
-    if (!team || !unlocked) {
+    if (!team) {
       teamTile.classList.add('locked');
       teamTile.querySelector('.hsub')?.classList.add('why');
-      if (!unlocked) teamTile.disabled = true;
     }
     const runTile = this.tile(
       'run',
       art('', portrait(me, 0, 'hpic', 320)),
-      [h('span', '', t(unlocked ? 'runSub' : 'setManualLocked'))],
+      [h('span', '', t('runSub'))],
       t('runBadge'),
     );
-    if (!unlocked) {
-      runTile.classList.add('locked');
-      runTile.querySelector('.hsub')?.classList.add('why');
-      runTile.disabled = true;
-    }
     // 勝ち抜き戦（試作）: 連戦して、勝つたびに強化を選ぶ（run-screen.ts）。今はメニューに出さない（ADR-215、modes.ts）
     const showRun = modeShown('run');
     $('playBody').classList.toggle('no-run', !showRun);
