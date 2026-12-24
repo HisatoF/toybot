@@ -51,6 +51,14 @@ export function categoryButton(icon: Tab, label: UiKey, selected: boolean, index
   return b;
 }
 
-export function garageTabs(cur: Tab, onTab: (k: Tab) => void): HTMLButtonElement[] {
-  return GARAGE_TABS.map((k, n) => categoryButton(k, TAB_LABEL[k], k === cur, n, () => onTab(k)));
+export function garageTabs(cur: Tab, onTab: (k: Tab) => void, notice?: Tab): HTMLButtonElement[] {
+  return GARAGE_TABS.map((k, n) => {
+    const b = categoryButton(k, TAB_LABEL[k], k === cur, n, () => onTab(k));
+    // 付けられる物が残っているタブに点を付ける
+    if (k === notice) {
+      b.append(h('i', 'tabdot'));
+      b.title += ` · ${t('spIdle')}`;
+    }
+    return b;
+  });
 }

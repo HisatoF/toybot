@@ -235,11 +235,11 @@ describe('結果の内訳とガレージの選択肢', () => {
   });
 
   it.each([
-    ['ja', '戦闘結果', 'あなたの勝ち！', '勝利'],
-    ['en', 'Battle results', 'You win!', 'WIN'],
+    ['ja', 'あなたの勝ち！', '勝利'],
+    ['en', 'You win!', 'WIN'],
   ] as const)(
     '自分が勝った1対1は左側だけに勝利メダルを表示し、読み上げは結果欄にまとめる（%s）',
-    (locale, title, win, mark) => {
+    (locale, title, mark) => {
       const { find, all } = display({ machines: [DEFAULT_BUILD, DEFAULT_BUILD] }, locale);
       expect(find('rbig').textContent).toBe(title);
       expect(all('rface')).toHaveLength(2);
@@ -254,7 +254,6 @@ describe('結果の内訳とガレージの選択肢', () => {
       const region = find('rcard');
       expect(region.getAttribute('role')).toBe('region');
       expect(region.getAttribute('aria-label')).toContain(title);
-      expect(region.getAttribute('aria-label')).toContain(win);
     },
   );
 

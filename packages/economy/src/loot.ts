@@ -30,7 +30,7 @@ const pickOf = <T>(xs: readonly T[], r: () => number): T => xs[Math.floor(r() * 
 
 /**
  * 勝ったときに落ちるパーツを決める（落ちなければ null）。
- * 落ちるのは、今のリーグまでに店に並ぶ主武器・サブ・装置（勝ち抜きの癖パーツは除く）
+ * 落ちるのは、今のリーグまでに店に並ぶ主武器・サブ・装置（勝ち抜きの品と、予想ポイントの交換だけで届く品は除く）
  */
 export function rollDrop(
   data: GameData,
@@ -47,7 +47,13 @@ export function rollDrop(
 /** 癖付きのパーツを1つ決める（必ず決まる。品物や癖がなければ null）。ランク戦の報酬にも使う（ADR-183） */
 export function rollLoot(data: GameData, shop: Shop, league: number, r: () => number, id: number): Loot | null {
   const pool = Object.entries(shop.items)
-    .filter(([k, it]) => it.league <= league && it.reward == null && LOOT_SLOTS.includes(k.split('.')[0] as LootSlot))
+    .filter(
+      ([k, it]) =>
+        it.league <= league &&
+        it.reward == null &&
+        it.points == null &&
+        LOOT_SLOTS.includes(k.split('.')[0] as LootSlot),
+    )
     .map(([k]) => k.split('.') as [LootSlot, string])
     .filter(([s, p]) => p !== 'none' && !!data.parts[s][p]);
   const quirks = Object.keys(data.quirks ?? {});

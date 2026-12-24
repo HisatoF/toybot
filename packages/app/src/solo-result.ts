@@ -3,7 +3,7 @@ import { GAME_DATA, SHOP, LEAGUES } from '@toybot/data';
 import { rngF, type BattleResult } from '@toybot/engine';
 import { settleSolo, type SoloState } from '@toybot/economy';
 import type { BattleRecord } from '@toybot/record';
-import { itemName, lootLabel, t } from './i18n';
+import { t } from './i18n';
 import { guidePlayed } from './guide';
 import { leagueNote, promoLabel } from './league-note';
 import { markFresh, starMatchOf } from './league-pick';
@@ -29,15 +29,18 @@ export function soloResult(
   const x = settleSolo(state, GAME_DATA, SHOP, LEAGUES, win, kind, rand, sm);
   markFresh(before, x.state.progress, sm.opp ?? null);
   if (online && ticket) online.addMatch(ticket, kind, rec, sm);
-  const got = x.coins > 0 ? `+${x.coins} ${t('coins')}` : undefined;
-  const drop = x.drop ? t('gotLoot') + lootLabel(x.drop) : undefined;
-  const note = x.outcome ? leagueNote(win, before.league, x, x.state.progress, itemName) : undefined;
+  const note = x.outcome ? leagueNote(win, before.league, x, x.state.progress) : undefined;
   // 昇格・制覇は結果の札の上に大きく出す
   const promo = promoLabel(x.outcome);
   return {
     state: x.state,
     outcome: x.outcome,
-    note: [got, drop, note].filter(Boolean).join(' · ') || undefined,
+    note,
     promo,
+    gain: { coins: x.coins, drop: x.drop, rewards: x.rewards },
+    leagueWin:
+      kind === 'league' && promo
+        ? { cleared: LEAGUES[before.league], next: LEAGUES[x.state.progress.league] ?? null, rewards: x.rewards }
+        : undefined,
   };
 }

@@ -200,7 +200,7 @@
       "name": "ぐりぐりドリル",
       "critChance": 0.14,
       "range": 48,
-      "dmg": 15,
+      "dmg": 13,
       "cd": 0.3,
       "melee": true,
       "w": 12,

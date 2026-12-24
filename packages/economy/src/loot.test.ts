@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUILD, GAME_DATA, SHOP, validateBuild } from '@toybot/data';
-import { equipLoot, equipPlain, keepOwnedOpts, rollDrop, sanitizeLoot, wearing, type Loot } from './loot';
+import { equipLoot, equipPlain, keepOwnedOpts, rollDrop, rollLoot, sanitizeLoot, wearing, type Loot } from './loot';
 
 /** 決まった列を順に返す乱数 */
 const seq = (xs: number[]) => {
@@ -18,6 +18,16 @@ describe('拾うパーツ（ADR-119・120）', () => {
     expect(two.opts.length).toBe(2);
     expect(two.opts[0]).not.toBe(two.opts[1]);
   });
+  it('交換だけで届く品と勝ち抜きの品は落ちない', () => {
+    let seed = 0;
+    const r = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
+    for (let i = 0; i < 3000; i++) {
+      const l = rollLoot(GAME_DATA, SHOP, 99, r, i)!;
+      const it = SHOP.items[`${l.slot}.${l.part}`]!;
+      expect([it.points, it.reward ?? undefined]).toEqual([undefined, undefined]);
+    }
+  });
+
   it('付けると構成に癖が入り、普通のパーツに替えると外れる', () => {
     const l: Loot = { id: 1, slot: 'main', part: 'rifle', opts: ['nebari', 'kiai'] };
     const b = { ...DEFAULT_BUILD, ...equipLoot(DEFAULT_BUILD, l) };

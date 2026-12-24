@@ -37,7 +37,7 @@ import {
 import type { ShopAccess } from './shop-access';
 import { Pad } from './pad';
 import { renderPadHints, routePad, type PadContext } from './padnav';
-import { applyManualMigration, loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
+import { loadSettings, motionReduced, pixelRatioFor, settings, type Settings } from './settings';
 import { labelSettingsButtons, SettingsPanel } from './settings-ui';
 import { applyZoom } from './fit-zoom';
 import { devStats } from './dev-stats';
@@ -50,7 +50,6 @@ import { choose, matchOf } from './league-pick';
 import { rewardAccess } from './reward-access';
 import { leagueCoach, type Lesson } from './coach-lesson';
 import { restoreTrial } from './trial-changes';
-import { guidePlayedCount } from './guide';
 import { debugView, fxMotion } from '@toybot/render';
 import { Online } from './online/online';
 import { PredictPanel } from './predict';
@@ -76,8 +75,6 @@ const watching = q.has('a') || q.has('b');
 
 // リーグの進み（勝ち抜き、ADR-096・103）
 let progress = loadProgress();
-// 既存プレイヤーの移行（ADR-210）: 試合済み・未選択者は手動の実効値（入）を維持する
-applyManualMigration(guidePlayedCount(), progress.beaten > 0 || progress.league > 0);
 
 // お金と持ち物（ADR-097）
 const chassisOf = (b: Build) => chassisOfData(GAME_DATA, b);
@@ -232,6 +229,10 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson): v
     b,
     stage,
     ...options,
+    toLeague:
+      k === 'practice' && garageNext().league && b.name === garageNext().opp.name
+        ? () => startFight(garage.build, 'league')
+        : undefined,
     mine: true,
     mood: progress.league,
     // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
@@ -246,7 +247,7 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson): v
       if (out.state.progress !== before) saveProgress((progress = out.state.progress));
       if (k === 'league' && win === 0) menus.won(LEAGUES[before.league], out.outcome);
       const coach = k === 'league' ? leagueCoach(rec, run, wallet, coachGo, lesson, progress.lostRun) : undefined;
-      return { note: out.note, promo: out.promo, coach };
+      return { ...out, coach, wearer: { build: () => garage.build, equip: (patch) => garage.set(patch) } };
     },
   });
   show('battle');

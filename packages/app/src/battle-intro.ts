@@ -19,7 +19,13 @@ export function namesOf(rec: BattleRecord, mine: boolean, mateMine: boolean): [s
  * el の中身を、この試合の VS の札に書き換える。names = 左右の名前（表示用）、mood = 机の上の時間帯。
  * チーム戦の名前（「自分 ＆ 相棒」）は 2 行に分ける（自分のマシンの名前は長く付けられるので、1 行では切れる）
  */
-export function fillIntro(el: HTMLElement, rec: BattleRecord, names: [string, string], mood: number): void {
+export function fillIntro(
+  el: HTMLElement,
+  rec: BattleRecord,
+  names: [string, string],
+  mood: number,
+  first = false,
+): void {
   const [na, nb] = names;
   const side = (cls: string, name: string) => {
     const parts = rec.input.mates ? name.split(' ＆ ') : [name];
@@ -42,10 +48,13 @@ export function fillIntro(el: HTMLElement, rec: BattleRecord, names: [string, st
   h('span', '', t(moodKey), st);
   if (GAME_DATA.stages[sk]?.fall) h('span', 'ifall', t('fallHint'), st);
   const go = h('div', 'igo', t('start'));
-  const skip = h('button', 'iskip', t('skip'));
+  const skip = h('button', 'iskip', t(first ? 'start' : 'skip'));
   skip.type = 'button';
-  // 手動の試合でも、札を押した指をステージの移動操作として捕まえない。
-  el.onpointerdown = (e) => e.stopPropagation();
-  el.replaceChildren(side('a', na), vs, side('b', nb), st, go, skip);
+  // 初めての試合: 試合中は操作しないことを先に伝える
+  const watch = h('div', 'iwatch');
+  h('b', '', t('watchLead'), watch);
+  h('span', '', t('watchBody'), watch);
+  el.replaceChildren(side('a', na), vs, side('b', nb), st, ...(first ? [watch] : []), go, skip);
+  el.classList.toggle('first', first);
   el.classList.remove('go');
 }

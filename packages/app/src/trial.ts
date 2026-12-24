@@ -16,12 +16,12 @@ export interface TrialReport extends Trial {
 export type TrialPair = readonly [Trial, Trial];
 
 export function trialOf(
-  setup: { canCompare?: boolean; mine?: boolean; manual?: boolean; backLabel?: string; compare?: Trial } | null,
+  setup: { canCompare?: boolean; mine?: boolean; backLabel?: string; compare?: Trial } | null,
   rec: BattleRecord | null,
   stats: readonly [{ dealt: number }, { dealt: number }] | null,
   review: Review | null,
 ): TrialReport | undefined {
-  if (!setup?.canCompare || !setup.mine || setup.manual || setup.backLabel || !rec || !stats || !review) return;
+  if (!setup?.canCompare || !setup.mine || setup.backLabel || !rec || !stats || !review) return;
   const { a, b, stage, seed, hand, mates } = rec.input;
   const hp = rec.frames?.at(-1)?.a[2];
   if (mates || hand || typeof hp !== 'number') return;
