@@ -1,7 +1,7 @@
 /** リーグの優勝の場面で、旗の人形が話すせりふ（ADR-311）。末尾 2 は 2 つ目、K は改リーグ */
 export const SHOW_UI = {
-  lsTin: { ja: 'やったね！ 3 の台に乗ったよ！', en: 'You did it! You’re up on step 3!' },
-  lsTin2: { ja: '金のカップまで、リーグはあと 3 つ！', en: 'Three more leagues to the gold cup!' },
+  lsTin: { ja: 'やったね！ 広場が、もどってきた！', en: 'You did it! The plaza is ours again!' },
+  lsTin2: { ja: '1 つめのバッジだ！ あと 3 つで、金のカップ！', en: 'Your first badge! Three more to the gold cup!' },
   lsWindup: { ja: 'すごい！ もう 2 の台だよ！', en: 'Wow! Step 2 already!' },
   lsWindup2: { ja: 'カップが、すぐとなりに見えるね！', en: 'The cup is right next to you now!' },
   lsRc: { ja: 'ここまで来たね！ あと 1 段だよ！', en: 'Look how far you’ve come! One step to go!' },

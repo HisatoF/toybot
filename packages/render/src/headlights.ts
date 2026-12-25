@@ -1,6 +1,6 @@
 /** 始まりの場面の前の明かり: 2 つのライトと、床に落ちる光。目を覚ました自分のマシンと、暗がりから来る相手に付ける */
 import * as THREE from 'three';
-import { LAMP } from './look';
+import { LAMP, disposeTree } from './look';
 import { glowTex } from './tex';
 import type { VehicleRig } from './vehicle';
 
@@ -38,5 +38,13 @@ export class Headlights {
     this.beam.material.opacity = 0.34 * power;
     this.beam.rotation.z = -head;
     this.beam.position.set(Math.cos(head) * reach, 1.4, Math.sin(head) * reach);
+  }
+
+  /** 借りたマシンから外す */
+  dispose(later: THREE.Material[]): void {
+    for (const o of [...this.eyes, this.beam]) {
+      o.removeFromParent();
+      disposeTree(o, later);
+    }
   }
 }

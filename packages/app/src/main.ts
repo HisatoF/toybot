@@ -20,6 +20,7 @@ import { chassisOf as chassisOfData, grantRewards, itemsOf, keepOwnedOpts, start
 import { walletShop } from './wallet-shop';
 import { firstWinScene } from './first-win';
 import { leagueScene } from './league-show';
+import { chapterScene, firstLook, leagueStory } from './league-story';
 import { firstNote, OpeningScreen } from './opening';
 import { FIRST_SEED, firstBuildFor, type Plan } from './opening-flow';
 import { guideOpened, isFirstTime } from './guide';
@@ -157,6 +158,10 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson, fi
   // 練習は試合券を使わない。比較試運転は案内の試合数にも含めない。
   const ticket = k !== 'practice' && online?.ready ? online.take() : null;
   const options = soloSettings(k, previous, ticket, !!online?.ready);
+  // リーグの物語（ADR-312）: 机の上の様子と、まだ見ていなければ試合の前の場面
+  const lg = LEAGUES[progress.league];
+  const tale = k === 'league' && !first ? leagueStory(progress.league, garageNext()) : undefined;
+  const chapter = tale?.chapter && firstLook(lg, tale.chapter) ? tale.chapter : undefined;
   battle.start({
     a: me,
     rematch,
@@ -169,8 +174,10 @@ function startFight(me: Build, kind: Kind, previous?: Rival, lesson?: Lesson, fi
         : undefined,
     mine: true,
     mood: progress.league,
+    story: tale?.state,
+    before: chapter && ((view) => chapterScene(view, lg, chapter)),
     // 場面ごとの BGM（ADR-173）: 1周目・改・リーグの最後の相手で変える。フリー対戦は 1周目の曲
-    music: k === 'free' ? 'battle' : leagueMusic(LEAGUES[progress.league], garageNext().beaten),
+    music: k === 'free' ? 'battle' : leagueMusic(lg, garageNext().beaten),
     // 初戦は 1 回だけ。見どころのある試合を選んでおき、夜の机のまま、終わったら初めてホームへ
     ...(first && {
       opening: first.opening,

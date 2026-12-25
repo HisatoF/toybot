@@ -3,9 +3,9 @@
  * 立つ場所と個体差は固定。動きは再生時刻と盛り上がりだけで決め、巻き戻しでも同じ姿にする。
  */
 import * as THREE from 'three';
-import { bake, cyl, hue, INK, mat, turned } from './look';
+import { bake, blobTex, cyl, hue, INK, mat, turned } from './look';
 import { fxMotion } from './motion';
-import { seats } from './room';
+import { DESK_Y, ON_BOOKS, seats } from './room';
 import { TOY_COLORS as COLORS } from './stationery';
 import { hash01 } from './tex';
 
@@ -128,45 +128,114 @@ export function dollLayers(count: number, look = UPWARD): THREE.InstancedMesh[] 
   });
 }
 
+/** 席の埋まり方（ADR-312）。share = 観客のいる割合、back = そのうち、前の試合の後に戻ってきた割合 */
+export interface Seating {
+  share?: number;
+  back?: number;
+  /** 本の上の席に、最後の相手が居すわっている */
+  taken?: boolean;
+}
+/** 戻ってきた人形が、席へ着くまでの秒 */
+const RETURN = { from: 0.2, spread: 1.3, long: 1.4 };
+const AWAY = 190;
+
 export class Crowd {
   readonly group = new THREE.Group();
   private layers: THREE.InstancedMesh[];
+  /** 足もとの影。いない席には置かない */
+  private readonly shades: THREE.InstancedMesh;
   private people;
   private o = new THREE.Object3D();
+  /** 逃げ出してからの秒（arrive.ts）。null はふだん */
+  fled: number | null = null;
+  /** 場面が挟まる試合では、戻ってきた人形も、はじめから席にいる */
+  settled = false;
+
   /** y = 場外のあるステージで机と一緒に下がる量 */
-  constructor(y = 0) {
+  constructor(
+    y = 0,
+    private readonly seating: Seating = {},
+  ) {
     this.group.position.y = y;
-    this.people = seats(y < 0).map(([x, base, z], i) => ({
-      x,
-      base,
-      z,
-      facing: Math.atan2(-x, 340 - z) * 0.85,
-      phase: hash01(i * 3.1),
-      mix: hash01(i * 9.7),
-    }));
+    const all = seats(y < 0);
+    const { share = 1, back = 0, taken = false } = seating;
+    // 戻ってくる順。席の列にかたよらないように、決まった乱れで混ぜる
+    const order = all.map((_, i) => i).sort((a, b) => hash01(a * 5.7 + 2) - hash01(b * 5.7 + 2));
+    this.people = all.map(([x, base, z], i) => {
+      const rank = order.indexOf(i) / all.length;
+      const books = i >= all.length - ON_BOOKS;
+      return {
+        x,
+        base,
+        z,
+        facing: Math.atan2(-x, 340 - z) * 0.85,
+        phase: hash01(i * 3.1),
+        mix: hash01(i * 9.7),
+        here: rank < share && !(taken && books),
+        fresh: rank >= share - back,
+        // 逃げる・戻るときの、場の外への向き
+        out: Math.abs(x) > 330 ? new THREE.Vector2(Math.sign(x), 0.12) : new THREE.Vector2(x / 420, -1),
+      };
+    });
     this.layers = dollLayers(this.people.length);
-    this.group.add(...this.layers);
+    this.shades = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(28, 28).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: 0.48, depthWrite: false }),
+      this.people.length,
+    );
+    this.shades.renderOrder = -1;
+    this.shades.frustumCulled = false;
+    this.group.add(...this.layers, this.shades);
     for (let i = 0; i < this.people.length; i++)
       this.layers[0].setColorAt(i, hue(COLORS[(i * 3 + Math.floor(i / 4)) % COLORS.length]));
     this.update(0, 0);
   }
 
-  /** t は秒、cheer は盛り上がり（0〜1）。少しずつ違う拍で跳ねる。 */
+  /** いま席にいる数 */
+  get count(): number {
+    return this.people.filter((p) => p.here).length;
+  }
+
+  /** t は秒、cheer は盛り上がり（0〜1）。少しずつ違う拍で跳ねる。前の試合の後に戻ってきた人形は、VS の札から始まりにかけて席へ跳ねてくる */
   update(t: number, cheer: number): void {
     const o = this.o,
       calm = fxMotion.calm;
     for (let i = 0; i < this.people.length; i++) {
-      const { x, base, z, facing, phase, mix } = this.people[i];
+      const p = this.people[i];
+      const { x, base, z, facing, phase, mix } = p;
       const mine = Math.min(1, Math.max(0, cheer * 1.7 - phase * 0.7));
-      const hop = calm ? 0 : Math.abs(Math.sin(t * (8 + mix * 3) + phase * 6.28)) * mine;
-      const size = 0.88 + mix * 0.24;
-      o.position.set(x, base + hop * 11, z);
+      let hop = calm ? 0 : Math.abs(Math.sin(t * (8 + mix * 3) + phase * 6.28)) * mine;
+      // away = 席からの離れ具合（1 で場の外）
+      let away = 0,
+        turn = facing + (phase - 0.5) * 0.28;
+      let here = p.here;
+      if (this.fled !== null && !here) {
+        // 逃げる場面では、はじめは全部の席が埋まっている。試合のときにいる人形だけが、逃げずに残る
+        away = calm ? Number(this.fled > 0) : Math.min(1, Math.max(0, (this.fled - 0.1 - phase * 0.7) / 1.1));
+        here = away < 1;
+        if (away > 0) turn = Math.atan2(p.out.x, p.out.y);
+      } else if (p.fresh && this.seating.back && !this.settled && !calm) {
+        away = 1 - Math.min(1, Math.max(0, (t - RETURN.from - phase * RETURN.spread) / RETURN.long));
+        if (away > 0) turn = Math.atan2(-p.out.x, -p.out.y);
+      }
+      if (away > 0) hop = Math.max(hop, Math.abs(Math.sin(away * Math.PI * 4)));
+      const size = here ? 0.88 + mix * 0.24 : 0;
+      const px = x + p.out.x * away * AWAY,
+        pz = z + p.out.y * away * AWAY;
+      // 本の上の人形は、机へ降りてから離れる
+      const y = base + (DESK_Y - base) * Math.min(1, away * 4);
+      o.position.set(px, y + hop * 11, pz);
       const tilt = calm ? 0 : Math.sin(t * 1.75 + mix * 9) * 0.035 + hop * 0.17 * (phase - 0.5);
-      o.rotation.set(0, facing + (phase - 0.5) * 0.28, tilt, 'YXZ');
+      o.rotation.set(0, turn, tilt, 'YXZ');
       o.scale.set(size * (1 - hop * 0.05), size * (1 + hop * 0.12), size * (1 - hop * 0.05));
       o.updateMatrix();
       for (const im of this.layers) im.setMatrixAt(i, o.matrix);
+      o.position.y = y + 0.25;
+      o.rotation.set(0, 0, 0);
+      o.scale.setScalar(here ? 1 - hop * 0.2 : 0);
+      o.updateMatrix();
+      this.shades.setMatrixAt(i, o.matrix);
     }
-    for (const im of this.layers) im.instanceMatrix.needsUpdate = true;
+    for (const im of [...this.layers, this.shades]) im.instanceMatrix.needsUpdate = true;
   }
 }

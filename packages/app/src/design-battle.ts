@@ -13,6 +13,7 @@ import { COACH_HINTS } from './i18n-coach';
 import { clueOf, type CoachView } from './coach';
 import { renderResult, type SideStats } from './result';
 import { renderLeagueWin } from './league-win';
+import { badgeCase } from './badge-row';
 import { contributionView } from './contribution';
 import { AIM_GUIDE_COLORS } from '@toybot/render';
 import { nameTag, planCard } from './opening-art';
@@ -93,6 +94,8 @@ function result(opened = false): void {
     { build: () => DEFAULT_BUILD, equip: () => {} },
     () => {},
   );
+  // バッジのケース（ADR-312）: はじめ・1 つ取った直後・4 つそろった
+  $('dsBadges').replaceChildren(badgeCase(0), ' ', badgeCase(1, true), ' ', badgeCase(4));
   // 負け＋案内（ADR-178）: 黄の札の一言と、大きなボタン「付けて再戦」
   renderResult(
     $('dsResultCoach'),

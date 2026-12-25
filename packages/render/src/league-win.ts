@@ -5,12 +5,15 @@
  * 試合の画面（BattleView）の机・マシン・カップ・明かりをそのまま使う。足すのは人形・次の強敵・お祝いの相手・紙ふぶき。
  */
 import * as THREE from 'three';
-import type { Build } from '@toybot/types';
+import { Actor, clamp, lerp, turnTo, type Guest } from './actor';
 import { ease } from './camera-track';
 import { FAN_TALL, Fans, hopping } from './fans';
-import type { AfterView } from './first-win';
+import { buildBadge, type BadgeKey } from './badge';
+import { BADGE_R } from './badge-case';
+import type { AfterView, DeskSet } from './first-win';
+import type { StorySet } from './story-set';
 import { Headlights } from './headlights';
-import { blobTex, disposeTree, hue } from './look';
+import { disposeTree, hue } from './look';
 import { fxMotion } from './motion';
 import { CUP_AT, CupLight, GOLD, STEPS, type Step } from './room-cup';
 import { hash01 } from './tex';
@@ -19,11 +22,6 @@ import { buildVehicle, type VehicleRig } from './vehicle';
 /** 場面の区切り（秒）: 台に着く・話す・2 つ目のせりふ（カップや強敵へ目を向ける）・優勝の札の構図へ引く・札を出す */
 export const LEAGUE_WIN = { land: 1.5, say: 2, turn: 4.2, frame: 6.3, end: 7.3 } as const;
 
-/** 場面に出てくるマシン。r = 体の半径 */
-export interface Guest {
-  build: Build;
-  r: number;
-}
 export interface LeagueShow {
   /** 勝ったマシンが立つ段 */
   step: Step;
@@ -33,11 +31,9 @@ export interface LeagueShow {
   guard?: Guest;
   /** お祝いに来る、これまでに倒した相手（最後が、今倒した相手） */
   guests: Guest[];
+  /** 倒した相手から取り返したバッジ。2 つ目のせりふで、ケースにはめる（ADR-312） */
+  badge?: BadgeKey;
 }
-
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const lerp = THREE.MathUtils.lerp;
-const turnTo = (a: number, b: number, u: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
 
 const LEAP = { from: 0.25, high: 90 };
 /** 台の上での向き: 少し斜めに、手前を向く */
@@ -64,52 +60,21 @@ const LEAD: Record<Step, [x: number, y: number, z: number]> = {
   2: [30, 0, 54],
   3: [-26, 0, 54],
 };
+/** バッジをはめるリーグ: 旗の人形は 1 の台の手前に立ち、マシンとケースの前を空ける */
+const CROWD_CASE: typeof CROWD = [
+  [-104, 84],
+  [-70, 88],
+  [-38, 86],
+  [88, 86],
+  [204, 70],
+];
+const LEAD_CASE: [x: number, y: number, z: number] = [-4, 0, 78];
+/** バッジが飛ぶと、旗の人形もケースのほうへ寄る */
+const LEAD_STEP = 14;
+/** バッジがケースへ飛び始めて、はまるまでの秒 */
+export const FIT = { from: 0.25, long: 0.75 } as const;
 const FLAKES = 90;
 const PAPERS = [GOLD, '#F6F1E4', '#F2B9A0', '#8FD3C8'];
-
-/** 影つきの 1 台。場の明かりの影は表彰台まで届かないので、足もとに置く */
-class Actor {
-  /** いちばん高い所（カップを、この上に掲げる） */
-  readonly top: number;
-  private readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-
-  constructor(readonly rig: VehicleRig) {
-    const R = rig.R;
-    this.shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(Math.min(56, R * 3.4), Math.min(58, R * 3)),
-      new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: 0, depthWrite: false }),
-    );
-    this.shadow.rotation.x = -Math.PI / 2;
-    this.shadow.renderOrder = -1;
-    rig.root.add(this.shadow);
-    rig.ring.visible = false;
-    rig.root.updateMatrixWorld(true);
-    const high =
-      new THREE.Box3().setFromObject(rig.body, true).max.y - rig.body.getWorldPosition(new THREE.Vector3()).y;
-    this.top = clamp(high, R, R * 2.8);
-  }
-
-  /** 足もとの高さ floor の所に、h だけ浮かせて置く */
-  put(x: number, floor: number, z: number, head: number, h = 0, pitch = 0, squash = 0): void {
-    const { rig, shadow } = this;
-    rig.root.visible = true;
-    rig.root.position.set(x, floor, z);
-    rig.body.position.y = h;
-    rig.body.rotation.order = 'YZX';
-    rig.body.rotation.set(0, -head, pitch);
-    rig.body.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5);
-    shadow.position.y = 0.5;
-    shadow.material.opacity = 0.5 * (1 - clamp(h / 70));
-  }
-
-  /** 借りたマシンを、元の姿で返す */
-  release(): void {
-    this.shadow.removeFromParent();
-    this.shadow.geometry.dispose();
-    this.shadow.material.dispose();
-    this.rig.ring.visible = true;
-  }
-}
 
 export class LeagueWinView implements AfterView {
   readonly group = new THREE.Group();
@@ -123,6 +88,10 @@ export class LeagueWinView implements AfterView {
   private readonly eyes?: Headlights;
   private me?: Actor;
   private cup: THREE.Object3D | null = null;
+  private story: StorySet | null = null;
+  private readonly badge?: THREE.Group;
+  /** 倒れた相手が付けていたバッジの場所 */
+  private readonly lost = new THREE.Vector3();
   private readonly home = new THREE.Vector3();
   /** 表彰台のまん中の、机の面 */
   private readonly base = new THREE.Vector3();
@@ -136,7 +105,7 @@ export class LeagueWinView implements AfterView {
   private readonly from = { at: new THREE.Vector3(), turn: new THREE.Quaternion() };
 
   constructor(private readonly show: LeagueShow) {
-    this.lean = show.guests.length ? 0 : show.step === 3 ? -0.6 : 0.8;
+    this.lean = show.guests.length ? 0 : show.badge ? -0.6 : show.step === 3 ? -0.6 : 0.8;
     const join = ({ build, r }: Guest) => {
       const a = new Actor(buildVehicle(build, r, '#FFFFFF'));
       a.rig.root.visible = false;
@@ -157,10 +126,12 @@ export class LeagueWinView implements AfterView {
       this.flakes.setColorAt(i, hue(show.crown && i % 4 ? GOLD : PAPERS[i % PAPERS.length]));
     this.flakes.frustumCulled = false;
     this.group.add(this.fans.group, this.light.group, this.flakes);
+    if (show.badge) this.group.add((this.badge = buildBadge(show.badge, 1)));
   }
 
-  enter(cup: THREE.Object3D): void {
+  enter({ cup, story }: Pick<DeskSet, 'cup' | 'story'>): void {
     this.cup = cup;
+    this.story = story;
     this.home.copy(cup.position);
     this.base.copy(cup.position).y -= CUP_AT.foot;
   }
@@ -172,11 +143,17 @@ export class LeagueWinView implements AfterView {
       this.me = new Actor(rigs[0]);
       this.start.at.copy(rigs[0].root.position);
       this.start.head = -rigs[0].body.rotation.y;
+      const worn = this.story?.worn;
+      if (worn) {
+        worn.badge.getWorldPosition(this.lost);
+        worn.badge.visible = false;
+      } else this.lost.copy(this.start.at).setY(40);
     }
     this.winner(this.me, t, calm);
     this.rivals(t, calm);
     this.cheer(t, calm);
     this.prize(t, calm, flare);
+    this.medal(t, calm);
     this.snow(t, calm);
     this.film(camera, t, Math.max(1, 1.5 / camera.aspect), calm);
   }
@@ -248,10 +225,11 @@ export class LeagueWinView implements AfterView {
   private cheer(t: number, calm: boolean): void {
     const { base, show } = this;
     // お祝いの相手がまわりの台にいるときは、旗の人形は手前に立つ
-    const [lx, ly, lz] = show.guests.length ? [8, 0, 90] : LEAD[show.step];
+    const [lx, ly, lz] = show.guests.length ? [8, 0, 90] : show.badge ? LEAD_CASE : LEAD[show.step];
+    const crowd = show.badge ? CROWD_CASE : CROWD;
     const wide = show.guests.length > 2;
-    for (let i = 0; i <= CROWD.length; i++) {
-      const [x, z] = i ? CROWD[i - 1] : [lx, lz];
+    for (let i = 0; i <= crowd.length; i++) {
+      const [x, z] = i ? crowd[i - 1] : [lx, lz];
       const floor = i ? 0 : ly;
       const u = calm ? 1 : clamp((t - 0.7 - i * 0.12) / 1.1);
       // 旗の人形は手前から来る（横には、本の山と鉛筆立てがある）
@@ -261,7 +239,9 @@ export class LeagueWinView implements AfterView {
         hopping((t - LEAGUE_WIN.turn - i * 0.07) / 0.9, 2, i ? 9 : 12),
       );
       const hop = calm ? 0 : u < 1 ? hopping(u, 4, 13) : Math.max(joy, Math.abs(Math.sin(t * 5 + i * 1.7)) * 1.6);
-      const px = base.x + x * (i && wide ? 0.72 : 1) + far,
+      const aside =
+        i || !show.badge ? 0 : LEAD_STEP * (calm ? Number(t >= LEAGUE_WIN.turn) : ease((t - LEAGUE_WIN.turn) / 0.7));
+      const px = base.x + x * (i && wide ? 0.72 : 1) + far + aside,
         pz = base.z + z + (i ? 0 : (1 - u) * 100);
       // 旗の人形はこちらへ、ほかは台を見上げる
       const yaw = i ? Math.atan2(base.x - px, base.z - pz) : -Math.atan2(lx, 210);
@@ -293,10 +273,46 @@ export class LeagueWinView implements AfterView {
     }
     // 受け取るときと、下の段から見上げるときに光る。強敵が持つときは、後ろから照らす
     const on = show.crown ? LEAGUE_WIN.land - 0.3 : LEAGUE_WIN.turn - 0.2;
-    const lit = calm ? Number(t > on) : ease((t - on) / 0.7);
+    // ケースは手前の近くから照らすので、絵柄が白く飛ばない明るさに落とす
+    const lit = (calm ? Number(t > on) : ease((t - on) / 0.7)) * (show.badge ? 0.34 : 1);
     this.mid.y += 36 * (holder && s > 0 ? HELD : 1);
+    // バッジがはまるリーグでは、カップの代わりにケースを照らす
+    if (show.badge) this.mid.setFromMatrixPosition(this.story!.slot(show.badge));
     this.light.set(this.mid, lit, flare, calm ? 0 : Math.sin(t * 3.1));
   }
+
+  /** バッジ: 倒れた相手から浮き上がる → 自分の頭の上を一緒に飛ぶ → ケースのくぼみに、はまる */
+  private medal(t: number, calm: boolean): void {
+    const { badge, show, me, story } = this;
+    if (!badge || !show.badge || !story) return;
+    const { root, body } = me!.rig;
+    const over = this.o.position.copy(root.position);
+    over.y += body.position.y + me!.top + BADGE_R + 7 + (calm ? 0 : Math.sin(t * 2.4) * 1.6);
+    const up = calm ? 1 : ease((t - 0.1) / 1.15);
+    const u = calm ? Number(t >= LEAGUE_WIN.turn + FIT.from) : clamp((t - LEAGUE_WIN.turn - FIT.from) / FIT.long);
+    badge.position.lerpVectors(this.lost, over, up);
+    badge.position.y += Math.sin(up * Math.PI) * 30;
+    // こちらを向いて、ゆっくり回る。はまる前に正面へ戻る
+    this.o.rotation.set(0, calm ? 0 : Math.sin(t * 1.9) * 0.5 + (1 - up) * 6, 0);
+    this.o.updateMatrix();
+    badge.quaternion.copy(this.o.quaternion);
+    const s = t - LEAGUE_WIN.turn - FIT.from - FIT.long;
+    let size = BADGE_R;
+    if (u > 0) {
+      const e = ease(u);
+      this.was.copy(badge.position);
+      story.slot(show.badge).decompose(badge.position, this.face, this.tmp);
+      badge.position.lerpVectors(this.was, this.tmp.copy(badge.position), e);
+      badge.position.y += Math.sin(u * Math.PI) * 5;
+      badge.position.z += Math.sin(u * Math.PI) * 22;
+      badge.quaternion.slerp(this.face, e);
+      if (!calm && s > 0) size *= 1 + Math.exp(-s * 9) * Math.sin(s * 30) * 0.16;
+    }
+    badge.scale.setScalar(size);
+  }
+  private readonly was = new THREE.Vector3();
+  private readonly tmp = new THREE.Vector3();
+  private readonly face = new THREE.Quaternion();
 
   /** 紙ふぶき: 台に着いた時から舞い続ける。受け取るときは金色 */
   private snow(t: number, calm: boolean): void {
@@ -347,15 +363,21 @@ export class LeagueWinView implements AfterView {
     look.copy(shot.look);
     if (show.guests.length) aim(8, 92, 286, 4, 60);
     else if (show.crown) aim(12, h + 48, 262, 12, h + 44);
-    else aim(x * 0.5, h + 44, 250, x * 0.5, h + 28);
+    else if (show.badge) {
+      // 頭の上のバッジまで入るように、背の高いマシンほど引く
+      const tall = Math.max(1, (h + this.me!.top + 72) / 128);
+      aim(x * 0.5, h + 48, 258 * tall, x * 0.5, h + 30 * tall);
+    } else aim(x * 0.5, h + 44, 250, x * 0.5, h + 28);
     step(go(LEAGUE_WIN.land + 0.1, 1.3));
     if (show.guests.length) aim(0, 104, 318, 0, 52);
     else if (show.crown) aim(6, 70, 250, 8, 92);
+    else if (show.badge) aim(66, 92, 262, 80, 56);
     else if (show.guard) aim(-30, 60, 256, -8, 78);
     else aim(-10, 76, 238, 4, 66);
     step(go(LEAGUE_WIN.turn, 1.5));
     // 札が下半分に重なるので、台を上へ寄せて止める。手前の試合場が台を隠さないように、少し見下ろす
     if (show.crown || show.guard) aim(0, 132, 440, 0, 14);
+    else if (show.badge) aim(40, 104, 352, 44, 6);
     else aim(0, 100, 340, 0, 4);
     step(go(LEAGUE_WIN.frame, LEAGUE_WIN.end - LEAGUE_WIN.frame));
     camera.position.copy(at);
@@ -368,6 +390,7 @@ export class LeagueWinView implements AfterView {
 
   dispose(later: THREE.Material[]): void {
     this.me?.release();
+    if (this.story?.worn) this.story.worn.badge.visible = true;
     if (this.cup) {
       this.cup.position.copy(this.home);
       this.cup.rotation.y = 0;

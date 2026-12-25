@@ -1,7 +1,8 @@
 /** トーナメント優勝の表と、次のリーグに進む手順。試合開始とは分ける。 */
 import type { Build, League } from '@toybot/types';
 import type { Outcome } from '@toybot/economy';
-import { leagueRow, type NextMatch } from './menu-panels';
+import { badgeCase } from './badge-row';
+import { leagueIndex, leagueRow, type NextMatch } from './menu-panels';
 import { bracket } from './bracket';
 import { h } from './dom';
 import { leagueName, t } from './i18n';
@@ -19,7 +20,8 @@ export function renderTournamentEnd(
 ): HTMLElement[] {
   const completed = { ...next, league: cleared, beaten: cleared.npcs.length };
   const top = h('div', 'vstop');
-  top.append(...leagueRow(next));
+  // 手に入れたばかりのバッジが、ケースにはまる
+  top.append(badgeCase(leagueIndex(next.league), true), ...leagueRow(next));
   const bar = h('div', 'vsbar');
   const info = h('div', 'vsinfo', '', bar);
   const head = h('div', 'vshead', '', info);

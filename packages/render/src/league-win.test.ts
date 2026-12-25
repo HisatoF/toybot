@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { DEFAULT_BUILD, GAME_DATA, NPCS } from '@toybot/data';
-import { LEAGUE_WIN, LeagueWinView, type Guest, type LeagueShow } from './league-win';
+import type { Guest } from './actor';
+import { LEAGUE_WIN, LeagueWinView, type LeagueShow } from './league-win';
 import { FAN_TALL } from './fans';
 import { fxMotion } from './motion';
 import { CUP_AT, STEPS } from './room-cup';
+import type { StorySet } from './story-set';
 import { buildVehicle } from './vehicle';
 
 vi.mock('./tex', async (original) => ({
@@ -42,7 +44,7 @@ function stage(show: LeagueShow, frame: 'S' | 'M' | 'L' = 'M', drop = 0, aspect 
   const cup = new THREE.Group();
   cup.position.set(CUP_AT.x, drop + CUP_AT.foot, CUP_AT.z);
   const v = new LeagueWinView(show);
-  v.enter(cup);
+  v.enter({ cup, story: {} as StorySet });
   const at = (t: number) => {
     camera.position.set(0, 480, 380);
     camera.lookAt(0, 0, 0);

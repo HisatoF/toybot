@@ -1,6 +1,7 @@
 /** 再生に渡す試合の形。記録（フレームと出来事）と、見た目に要る物だけ */
 import type { BattleEvent, Build, FrameRecord, ShrinkRule, Stage, Winner } from '@toybot/types';
 import type { AimGuideSpec } from './aim-guide';
+import type { StoryState } from './story-set';
 
 export interface Match {
   /** マシンの番号の順（1 対 1 は 2 台。チーム戦は 4 台で、2 = A の相棒、3 = B の相棒。ADR-196） */
@@ -21,4 +22,6 @@ export interface Match {
   shrink?: ShrinkRule;
   /** 開発用の主武器の向きのガイドの形（builds と同じ並び、ADR-228）。無ければ出さない */
   guides?: AimGuideSpec[];
+  /** リーグの物語の進み（ケースのバッジ・観客・居すわる相手。ADR-312） */
+  story?: StoryState;
 }

@@ -1,32 +1,28 @@
 /**
  * リーグの優勝の場面の台本（ADR-311）。結果の札の前に、リーグごとに 1 回だけ出す。絵は render の LeagueWinView。
  *
- * - 1 周目: 机の奥の 1・2・3 の台を登る。ブリキで 3 の台、ゼンマイで 2 の台、
+ * - 1 周目: 机の奥の 1・2・3 の台を登る。ブリキで 3 の台に立ち、取り返したバッジをケースにはめる（ADR-312）。ゼンマイで 2 の台、
  *   ラジコンでは 1 の台に次のリーグの最後の相手が現れ、チャンピオンで 1 の台に立って金のカップを受け取る
  * - 改リーグ: カップをねらって戻ってきた相手から守る。リーグごとに、最後に倒した相手が 1 台ずつお祝いに加わる
  */
-import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
-import { LEAGUE_WIN, LeagueWinView, type BattleView, type Guest, type LeagueShow } from '@toybot/render';
+import { LEAGUES } from '@toybot/data';
+import { FIT, LEAGUE_WIN, LeagueWinView, type BattleView, type LeagueShow } from '@toybot/render';
 import type { League } from '@toybot/types';
 import { promoOf } from '@toybot/economy';
 import { TalkScene, type Script } from './after-scene';
 import { npcName, t, type UiKey } from './i18n';
-
-const guest = (lg: League): Guest => {
-  const build = NPCS.find((n) => n.name === promoOf(lg))!;
-  return { build, r: GAME_DATA.frames[build.frame].r };
-};
+import { lastRival, prizeBadge } from './league-story';
 
 /** そのリーグの優勝の場面に、だれが・どの段に立つか */
 export function leagueShow(cleared: League, leagues: readonly League[] = LEAGUES): LeagueShow {
   const lap = (l: League) => l.lap ?? 1;
   const round = leagues.filter((l) => lap(l) === lap(cleared));
   const i = round.findIndex((l) => l.key === cleared.key);
-  if (lap(cleared) > 1) return { step: 1, crown: true, guests: round.slice(0, i + 1).map(guest) };
+  if (lap(cleared) > 1) return { step: 1, crown: true, guests: round.slice(0, i + 1).map(lastRival) };
   const left = round.length - 1 - i;
   if (left === 0) return { step: 1, crown: true, guests: [] };
-  if (left === 1) return { step: 2, crown: false, guard: guest(round[i + 1]), guests: [] };
-  return { step: left === 2 ? 2 : 3, crown: false, guests: [] };
+  if (left === 1) return { step: 2, crown: false, guard: lastRival(round[i + 1]), guests: [] };
+  return { step: left === 2 ? 2 : 3, crown: false, guests: [], badge: prizeBadge(cleared) };
 }
 
 /** せりふ（リーグの鍵ごとに 2 つ）。{0} は最後に倒した相手 */
@@ -69,6 +65,15 @@ export function leagueScript(cleared: League, show: LeagueShow): Script {
       sounds: [
         ['applause', 0, 1, 1],
         ['boing', 0, 0.6, 1.4],
+      ],
+    });
+  if (show.badge)
+    beats.push({
+      at: turn + FIT.from + FIT.long,
+      cue: 'badge',
+      sounds: [
+        ['guard', 0.2, 1, 1.25],
+        ['chipHeal', 0.2, 1.1, 1],
       ],
     });
   return {

@@ -1,5 +1,5 @@
 /**
- * 決着と結果の札の間に挟む、短い場面の土台（ADR-310・311）。初勝利の後（first-win.ts）と、リーグの優勝（league-show.ts）で使う。
+ * 試合の間に挟む、短い場面の土台（ADR-310〜312）。初勝利の後（first-win.ts）・リーグの優勝（league-show.ts）・試合の前（league-story.ts）で使う。
  * 秒の進み・人形のせりふの札・音・飛ばし方だけを受け持ち、絵は render の AfterView に任せる。
  *
  * 待たずに見られるように、押せば（クリック・キー・パッドの A と B・右上の「とばす」）すぐ先へ進む。
@@ -9,7 +9,7 @@ import { sound } from './audio/player';
 import { $, h } from './dom';
 import { t } from './i18n';
 
-/** 決着の後、結果の札の前に挟む場面。試合の画面（battle.ts）が毎フレーム進める */
+/** 決着の後の結果の札の前や、試合の前に挟む場面。試合の画面（battle.ts）が毎フレーム進める */
 export interface AfterScene {
   /**
    * 時間を進める。続いている間は true（結果の札はまだ出さない）。
@@ -36,8 +36,13 @@ export interface Script {
 
 /** 進み方（秒だけの決まり） */
 export class SceneFlow {
-  t = -WAIT;
-  constructor(private readonly script: Script) {}
+  t: number;
+  constructor(
+    private readonly script: Script,
+    wait = WAIT,
+  ) {
+    this.t = -wait;
+  }
   step(dt: number): Script['beats'] {
     const before = this.t;
     this.t += dt;
@@ -68,8 +73,10 @@ export class TalkScene implements AfterScene {
     private readonly script: Script,
     /** 絵は、始まる時に作る（見ずに飛ばした試合では作らない） */
     private readonly make: () => AfterView,
+    /** 始まるまでの間。試合の前の場面（league-story.ts）は、待たずに始める */
+    wait = WAIT,
   ) {
-    this.flow = new SceneFlow(script);
+    this.flow = new SceneFlow(script, wait);
     const skip = h('button', 'opskip ghost', t('opSkip'));
     skip.type = 'button';
     this.say.setAttribute('aria-live', 'polite');

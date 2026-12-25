@@ -24,6 +24,8 @@ import { FALL_DROP, fallPose } from './fall';
 import { Fence } from './fence';
 import type { AfterView } from './first-win';
 import { Props } from './props';
+import { watched } from './boss-in';
+import { StorySet } from './story-set';
 import { FPS, lerpAngle } from './track';
 import { bodyHeight, muzzleAt, ShotBatch } from './shots';
 import { buildVehicle, lightUp, RING_OPACITY, type VehicleRig } from './vehicle';
@@ -48,6 +50,9 @@ export class BattleView {
   private props!: Props;
   private fx!: Effects;
   private crowd!: Crowd;
+  /** 客席の盛り上がり（0〜1） */
+  private cheer = 0;
+  private story: StorySet | null = null;
   private fence!: Fence;
   private arena: Arena | null = null;
   private readonly shots = new ShotBatch();
@@ -98,10 +103,10 @@ export class BattleView {
     this.renderer.toneMappingExposure = applyMood(this.lights, this.scene, match.mood);
     this.act(null);
     // 前の試合の物を片付ける（GPU のメモリが試合ごとに溜まらないように）
+    this.story?.dispose(this.trash);
     disposeTree(this.world, this.trash);
     this.arena?.dispose();
     this.world.clear();
-    this.cam.enter(null);
     // 記録の最初のフレームにある「動く障害物」の番号を渡す（その物だけ、毎フレーム置き直す）
     // 壊れる障害物（記録の hp）も、試合ごとに作って削れ方を毎フレーム映す（ADR-181）
     const ob = match.frames[0]?.ob ?? [],
@@ -121,13 +126,20 @@ export class BattleView {
     this.fx = new Effects();
     this.fxScene = null;
     this.world.add(this.fx.group);
-    this.crowd = new Crowd(match.stage.fall ? -FALL_DROP : 0);
-    this.world.add(this.crowd.group);
     this.rigs = match.builds.map((b, k) => {
       const rig = buildVehicle(b, match.radii[k], SIDE[k & 1]);
       this.world.add(rig.root);
       return rig;
     });
+    const { story, stage } = match;
+    this.story = new StorySet(story, this.arena, this.rigs, !!stage.fall);
+    this.cam.enter(story?.boss ? watched(this.camera) : null);
+    this.crowd = new Crowd(stage.fall ? -FALL_DROP : 0, {
+      share: story?.crowd,
+      back: story?.back,
+      taken: !!story?.badge,
+    });
+    this.world.add(this.story.group, this.crowd.group);
     this.marks = this.rigs.map((rig, k) => {
       const mk = new IntentMark(SIDE[k & 1]);
       rig.root.add(mk.group);
@@ -143,19 +155,19 @@ export class BattleView {
     this.reindex();
   }
 
-  /** 始まりの場面を引き継ぐ（load の後に呼ぶ）。guest = この試合の間だけ机に残す物。カメラは今の場所から寄る */
-  receive(guest: THREE.Object3D): void {
-    this.world.add(guest);
+  /** 前の場面を引き継ぐ（始まりの場面・試合の前の場面）。guest = この試合の間だけ机に残す物。カメラは今の場所から寄る */
+  receive(guest?: THREE.Object3D): void {
+    if (guest) this.world.add(guest);
     this.cam.enter(this.camera);
   }
 
-  /** 決着の後に挟む場面（first-win.ts・league-win.ts）。null で片付ける */
+  /** 試合の前と、決着の後に挟む場面（AfterView）。null で片付ける */
   act(scene: AfterView | null): void {
     this.after?.dispose(this.trash);
     this.after = scene;
     if (!scene) return;
     this.world.add(scene.group);
-    if (this.arena) scene.enter?.(this.arena.cup);
+    if (this.arena && this.story) scene.enter?.({ cup: this.arena.cup, crowd: this.crowd, story: this.story });
   }
 
   /** 記録を丸ごと差し替えた時は、台数・状態も含めて作り直す。 */
@@ -419,6 +431,9 @@ export class BattleView {
     // 星と帯の向きにはこのフレームのカメラを使う。揺れの量は演出を積むと決まる。
     this.cam.aim(this.camera, this.index, m.radii, pos, post, intro);
     this.drawFx(i, pos, snaps, post, t);
+    // 戻ってくる観客は、VS の札の低いカメラのうちから跳ねてくる
+    this.crowd.update(t + (1 - intro) * 1.9, this.cheer);
+    this.story?.update(t, this.rigs[0].root.position);
     this.cam.shake(this.camera, clock, this.shake * this.shakeScale);
     this.after?.frame(this.camera, this.rigs, this.flare);
     this.renderer.render(this.scene, this.camera);
@@ -459,7 +474,7 @@ export class BattleView {
     S.t = t;
     const out = drawEffects(S);
     this.shake = out.shake;
-    this.crowd.update(t, out.cheer);
+    this.cheer = out.cheer;
     // 照り返し: そのフレームでいちばん強い光を、点の光1つに移す
     const L = this.fx.light;
     this.flare.intensity = L.power * FLARE;

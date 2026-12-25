@@ -11,6 +11,7 @@ import * as tex from './tex';
 beforeEach(() => {
   for (const name of ['woodTex', 'shadeTex', 'beltTex'] as const)
     vi.spyOn(tex, name).mockReturnValue(new THREE.Texture());
+  vi.spyOn(tex, 'paint').mockImplementation(() => new THREE.Texture() as THREE.CanvasTexture);
   vi.spyOn(print, 'matTex').mockImplementation(() => new THREE.Texture());
 });
 afterEach(() => vi.restoreAllMocks());

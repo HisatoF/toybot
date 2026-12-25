@@ -3,7 +3,7 @@
  * 流れは本番と同じ: 入力 → エンジンで計算 → 記録 → 描画（ADR-091）。
  *
  * 見せ方の流れ（演出は再生の側だけで、試合の結果は変えない）:
- * 試合前の寄り（VS） → 再生 → 決着の直前はスロー → 勝ち負けの動き → 結果カード
+ * （リーグの物語の場面、ADR-312） → 試合前の寄り（VS） → 再生 → 決着の直前はスロー → 勝ち負けの動き → 結果カード
  */
 import { replayRecord, viewMatch, type MatchOutcome, type MatchSetup } from './match-setup';
 export type { MatchSetup } from './match-setup';
@@ -27,18 +27,12 @@ import { motionReduced } from './settings';
 import { guidePlayedCount } from './guide';
 import { BattleAudio } from './audio/battle-audio';
 import { sound } from './audio/player';
+import { seekCoach } from './battle-coach';
 import { BattleLight } from './battle-light';
-import { $ } from './dom';
+import { FIRST_INTRO, INTRO, OPENING_INTRO, RESULT_AT } from './battle-times';
+import type { AfterScene } from './after-scene';
+import { $, h } from './dom';
 import type { FrameProfile } from './frame-profile';
-
-/** 試合前の寄りの長さ（秒）。クリック・スペースで飛ばせる */
-const INTRO = 2.6;
-/** 初めての自分の試合の寄り。見守るゲームだという一言を読む時間 */
-const FIRST_INTRO = 9;
-/** 始まりの場面から続けて入るときの寄り（VS の札なし、ADR-306） */
-const OPENING_INTRO = 1.6;
-/** 決着から結果カードを出すまで（秒） */
-const RESULT_AT = 1.1;
 
 export class BattleScreen {
   readonly view: BattleView;
@@ -54,6 +48,8 @@ export class BattleScreen {
   private intro = 0;
   /** 試合前の寄りの途中か */
   private entering = false;
+  /** 試合の前の短い場面（ADR-312）。終わるまで、VS の札も試合も始めない */
+  private prologue: AfterScene | null = null;
   private playing = true;
   private still = false;
   private run = 0;
@@ -74,7 +70,7 @@ export class BattleScreen {
   private champ = false;
   /** 自分の試合の振り返り（結果の札に出す） */
   private review: Review | null = null;
-  private introEl: HTMLElement;
+  private readonly introEl = h('div', '', '', $('stage'));
   /** 画面全体の光（KO の白い閃光・読み勝ちの紫のふち） */
   private readonly light = new BattleLight();
   /** 再生の間と、音を鳴らした最後のフレーム */
@@ -97,10 +93,8 @@ export class BattleScreen {
   ) {
     this.view = new BattleView(this.canvas, { pixelRatio });
     this.hud = new Hud($('hud'), $('pops'));
-    this.introEl = document.createElement('div');
     this.introEl.id = 'intro';
     this.introEl.hidden = true;
-    $('stage').appendChild(this.introEl);
     this.introEl.onclick = () => this.skipIntro();
     this.bar = new PlaybackBar({
       toggle: () => this.togglePlay(),
@@ -143,14 +137,18 @@ export class BattleScreen {
   /** 最初から見直す（寄りは飛ばす） */
   private replay(): void {
     this.run++;
+    this.rewind();
+    this.pace.reset();
+    this.playbackLabels();
+  }
+
+  private rewind(): void {
     this.heard = -1;
     this.heardPost = -1;
     this.pos = 0;
     this.post = 0;
     this.playing = true;
     this.hideResult();
-    this.pace.reset();
-    this.playbackLabels();
   }
 
   /** 再生位置を動かす（止めて見る）。最後まで動かしたら決着の絵と結果を出す */
@@ -187,14 +185,13 @@ export class BattleScreen {
 
   /** キーボード: スペース=再生/一時停止、←→=1秒戻す/進める、Enter=次へ（結果が出ているとき） */
   key(e: KeyboardEvent): void {
+    if (this.prologue) return this.prologue.key(e);
     if (this.telling) return this.outcome.after!.key(e);
     if (
       this.resultShown &&
       e.target instanceof HTMLElement &&
       this.banner.contains(e.target) &&
-      e.code !== 'Escape' &&
-      e.code !== 'ArrowLeft' &&
-      e.code !== 'ArrowRight'
+      !['Escape', 'ArrowLeft', 'ArrowRight'].includes(e.code)
     )
       return;
     this.bar.key(e);
@@ -231,31 +228,23 @@ export class BattleScreen {
     const out = m.onResult?.(r.win, rec, r);
     this.outcome = typeof out === 'string' ? { note: out } : (out ?? {});
     this.champ = !!this.outcome.leagueWin;
-    this.seek(this.outcome);
-  }
-
-  /** 直し方を、再生の間に裏で探しておく。先に結果まで飛ばされたら、見つかったところで札を描き直す */
-  private seek(now: MatchOutcome): void {
-    const find = (now.coach?.answer ?? now.coach)?.find;
-    if (!find) return;
-    void find().then((found) => {
-      if (this.outcome !== now || !now.coach) return;
-      const done = { ...found, find: undefined };
-      // まだ伏せてある答えなら、札は描き直さずに差し替えておく
-      if (now.coach.answer) return void (now.coach.answer = done);
-      now.coach = done;
-      if (!this.resultShown) return;
-      const focused = this.banner.contains(document.activeElement);
-      this.showResult(false);
-      if (focused) this.banner.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
-    });
+    const now = this.outcome;
+    seekCoach(
+      now,
+      () => this.outcome === now,
+      () => this.resultShown && this.redraw(this.banner.contains(document.activeElement)),
+    );
   }
 
   /** 伏せてある直し方を開く（ADR-307） */
   private openAnswer(): void {
     this.outcome.coach = this.outcome.coach?.answer;
+    this.redraw(true);
+  }
+
+  private redraw(focus: boolean): void {
     this.showResult(false);
-    this.banner.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
+    if (focus) this.banner.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
   }
 
   /**
@@ -283,7 +272,8 @@ export class BattleScreen {
     this.champ = false;
     this.preparePlayback(rec);
     this.stats = stats;
-    this.shown = viewMatch(rec, this.mood);
+    this.prologue?.close();
+    this.shown = viewMatch(rec, this.mood, this.setup?.story);
     this.view.load(this.shown);
     const from = this.setup?.opening;
     from?.();
@@ -292,29 +282,40 @@ export class BattleScreen {
     const stage = rec.input.stage;
     this.audio.load(all, F, stage, this.mood);
     this.bar.reset(F.length - 1, rec.result.t);
-    this.heard = -1;
-    this.heardPost = -1;
-    this.pos = 0;
-    this.post = 0;
     this.seen = false;
-    this.playing = true;
-    this.hideResult();
+    this.rewind();
     // 初めての自分の試合だけは、見守るゲームだと読める長さにする
     this.first = !!this.setup?.mine && !from && guidePlayedCount() === 0;
     this.intro = from ? OPENING_INTRO : this.first ? FIRST_INTRO : motionReduced() ? 0 : INTRO;
     // ランクマッチ（自分の試合の再生）は大一番の曲
     sound.music(this.setup?.music ?? (this.replaying && this.mine ? 'final' : 'battle'));
+    this.prologue = this.setup?.before?.(this.view) ?? null;
+    if (!this.prologue) return this.enter();
+    this.introEl.hidden = true;
+    this.hud.setVisible(false);
+  }
+
+  /** VS の札（battle-intro.ts）の寄りから、試合に入る。寄りを飛ばす設定のときは、札を出さない */
+  private enter(): void {
+    const from = this.setup?.opening;
     if (!from) sound.play(this.intro > 0 ? 'intro' : 'go');
-    this.renderIntro();
+    fillIntro(this.introEl, this.rec!, namesOf(this.rec!, this.mine, this.mateMine), this.mood, this.first);
+    this.introEl.hidden = this.intro <= 0 || !!from;
+    this.entering = this.intro > 0;
+    this.hud.setVisible(!this.entering);
     this.labels();
   }
 
-  /** 試合前の VS の札（battle-intro.ts）。寄りを飛ばす設定のときは出さない */
-  private renderIntro(): void {
-    fillIntro(this.introEl, this.rec!, namesOf(this.rec!, this.mine, this.mateMine), this.mood, this.first);
-    this.introEl.hidden = this.intro <= 0 || !!this.setup?.opening;
-    this.entering = this.intro > 0;
-    this.hud.setVisible(!this.entering);
+  /** 試合の前の場面を進める。終わったら、カメラをその場所から寄せて VS の札へ */
+  private tell(dt: number): void {
+    const on = this.prologue!.step(dt);
+    this.view.draw(0, 0, 1);
+    if (on) return;
+    this.prologue!.close();
+    this.prologue = null;
+    this.view.receive();
+    sound.duck(1);
+    this.enter();
   }
 
   /** 観戦リプレイの戻り先は直前の画面。結果と下の操作帯で呼び方をそろえる。 */
@@ -446,6 +447,7 @@ export class BattleScreen {
       const phase = !this.playing ? 'paused' : this.ended ? 'finish' : 'battle';
       profile.battle(overlay ?? phase, this.run, rec.input, this.speed);
     }
+    if (this.prologue) return this.tell(dt);
     // 停止中は同じ絵。シーク・設定変更・画面復帰などで無効になったときにだけ描き直す。
     if (this.still && !this.playing) return;
     if (this.intro > 0) {

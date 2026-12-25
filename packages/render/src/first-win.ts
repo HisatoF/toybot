@@ -7,17 +7,26 @@
  */
 import * as THREE from 'three';
 import { ease } from './camera-track';
+import type { Crowd } from './crowd';
 import { FAN_TALL, Fans, hopping } from './fans';
 import { disposeTree } from './look';
 import { fxMotion } from './motion';
 import { DESK_Y } from './room';
 import { CUP_AT, CupLight } from './room-cup';
+import type { StorySet } from './story-set';
 import type { VehicleRig } from './vehicle';
 
 /** 場面の区切り（秒）: 人形が着いて話す・カップのほうを向いて誘う・カップへ寄る・結果の札へ */
 export const FIRST_WIN = { say: 1.45, goal: 3.9, cup: 5.9, end: 8.1 } as const;
 
-/** 決着の後に挟む場面。BattleView が毎フレーム、いつものカメラを決めた後に呼ぶ */
+/** 場面が動かせる、机の上の物: 表彰台のカップ・観客・物語の物（ケースのバッジ・居すわる相手） */
+export interface DeskSet {
+  cup: THREE.Object3D;
+  crowd: Crowd;
+  story: StorySet;
+}
+
+/** 試合の前や、決着の後に挟む場面。BattleView が毎フレーム、いつものカメラを決めた後に呼ぶ */
 export interface AfterView {
   readonly group: THREE.Group;
   /** 始まってからの秒。app が進める */
@@ -26,8 +35,8 @@ export interface AfterView {
   readonly head: THREE.Vector3;
   /** せりふの札を寄せる向き（1 で右いっぱい、-1 で左）。話す人形のとなりのマシンに重ねない */
   readonly lean?: number;
-  /** 机に置いたときに 1 回呼ぶ。cup = 表彰台のカップ（動かしたら、片付けで元の場所へ戻す） */
-  enter?(cup: THREE.Object3D): void;
+  /** 机に置いたときに 1 回呼ぶ。動かした物は、片付けで元へ戻す */
+  enter?(desk: DeskSet): void;
   /** flare = 画面の照り返しに使う点の光。場面の明かりに借りる（光の数は増やさない） */
   frame(camera: THREE.PerspectiveCamera, rigs: readonly VehicleRig[], flare: THREE.PointLight): void;
   /** 机から外して片付ける。材質は later に入れて、次の描画のあとで捨てる */

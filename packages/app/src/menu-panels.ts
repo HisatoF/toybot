@@ -58,7 +58,7 @@ export function rivals(next: NextMatch): [Build, Build] {
 }
 
 /** 今いるリーグの番号（全制覇の後は全部の数） */
-function leagueIndex(lg: League | null): number {
+export function leagueIndex(lg: League | null): number {
   return lg ? LEAGUES.findIndex((l) => l.key === lg.key) : LEAGUES.length;
 }
 
@@ -79,7 +79,7 @@ export function leagueRow(next: NextMatch): HTMLElement[] {
     );
     row.append(c);
   });
-  return [h('div', 'group', t('leagues')), row];
+  return [row];
 }
 
 export interface WatchHooks {
