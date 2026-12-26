@@ -1,12 +1,15 @@
 /** 画面に出すバッジのケース（ADR-312）。机の奥のケース（render の badge-case.ts）と同じ絵柄を、横 1 列に並べる。 */
-import { BADGE_KEYS, drawBadge, type BadgeKey } from '@toybot/render';
+import { BADGE_KEYS, drawBadge, isGold, placeOf, type BadgeKey, type Place } from '@toybot/render';
 import { LEAGUES } from '@toybot/data';
 import { earned } from './league-story';
 import { leagueName, t, type UiKey } from './i18n';
 import { h } from './dom';
 
-const NAMES: Record<BadgeKey, UiKey> = { tin: 'bdTin', windup: 'bdWindup', rc: 'bdRc', champ: 'bdChamp' };
-export const badgeName = (key: BadgeKey): string => t(NAMES[key]);
+const NAMES: Record<Place, UiKey> = { tin: 'bdTin', windup: 'bdWindup', rc: 'bdRc', champ: 'bdChamp' };
+export const badgeName = (key: BadgeKey): string => {
+  const name = t(NAMES[placeOf(key)]);
+  return isGold(key) ? t('bdGold').replace('{0}', name) : name;
+};
 
 const SIZE = 96;
 function face(key: BadgeKey, has: boolean): HTMLCanvasElement {
@@ -23,10 +26,13 @@ export function badgeCase(league: number, fresh = false): HTMLElement {
   const box = h('span', 'bcase');
   box.setAttribute('role', 'img');
   box.ariaLabel = t('bdCase').replace('{0}', String(got.length)).replace('{1}', String(BADGE_KEYS.length));
-  for (const key of BADGE_KEYS) {
-    const has = got.includes(key);
+  const last = LEAGUES[league - 1]?.key;
+  for (const place of BADGE_KEYS) {
+    const mine = got.find((k) => placeOf(k) === place),
+      has = !!mine,
+      key = mine ?? place;
     const lg = LEAGUES.find((l) => l.key === key)!;
-    const slot = h('span', 'bslot' + (has ? ' has' : '') + (fresh && key === got.at(-1) ? ' fresh' : ''));
+    const slot = h('span', 'bslot' + (has ? ' has' : '') + (fresh && key === last ? ' fresh' : ''));
     slot.title = t(has ? 'bdHave' : 'bdNeed')
       .replace('{0}', badgeName(key))
       .replace('{1}', leagueName(lg.key, lg.name));

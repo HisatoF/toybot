@@ -94,8 +94,9 @@ function result(opened = false): void {
     { build: () => DEFAULT_BUILD, equip: () => {} },
     () => {},
   );
-  // バッジのケース（ADR-312）: はじめ・1 つ取った直後・4 つそろった
-  $('dsBadges').replaceChildren(badgeCase(0), ' ', badgeCase(1, true), ' ', badgeCase(4));
+  // バッジのケース（ADR-312・313）: まだ空・1 つ取った直後・4 つそろい・2 周目の途中（金のふち 2 つ）・金が 4 つ
+  const cases = [badgeCase(0), badgeCase(1, true), badgeCase(4), badgeCase(6, true), badgeCase(8)];
+  $('dsBadges').replaceChildren(...cases.flatMap((c) => [c, ' ']));
   // 負け＋案内（ADR-178）: 黄の札の一言と、大きなボタン「付けて再戦」
   renderResult(
     $('dsResultCoach'),

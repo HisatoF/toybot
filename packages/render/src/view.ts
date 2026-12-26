@@ -132,12 +132,12 @@ export class BattleView {
       return rig;
     });
     const { story, stage } = match;
-    this.story = new StorySet(story, this.arena, this.rigs, !!stage.fall);
-    this.cam.enter(story?.boss ? watched(this.camera) : null);
+    this.story = new StorySet(story, this.arena, this.rigs, stage);
+    this.cam.enter(story?.boss ? watched(this.camera, story.way) : null);
     this.crowd = new Crowd(stage.fall ? -FALL_DROP : 0, {
       share: story?.crowd,
       back: story?.back,
-      taken: !!story?.badge,
+      taken: !this.story.books,
     });
     this.world.add(this.story.group, this.crowd.group);
     this.marks = this.rigs.map((rig, k) => {

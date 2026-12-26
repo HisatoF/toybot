@@ -1,34 +1,65 @@
 /**
- * リーグの物語（ADR-312）: 最後の相手が場所をひとりじめし、勝つたびに観客の人形が戻り、最後の試合に勝つとバッジと場所が戻る。
+ * リーグの物語（ADR-312・313）: 最後の相手が場所をひとりじめし、勝つたびに観客の人形が戻り、最後の試合に勝つとバッジと場所が戻る。
+ * 2 周目は腕だめし: 工場で直された相手が正々堂々と挑んできて、勝つと金のふちのバッジをくれる。
  * リーグの進みから、机の上の様子（render の StoryState）と、試合の前に挟む場面を決める。話すのは旗の人形だけ。
  *
  * 物語のあるリーグは TALES の表に 1 つずつ足す。表にないリーグでは、ケースのバッジだけが増える。
  */
-import { ARRIVE, ArriveView, BOSS_IN, BossInView, isBadge, type BadgeKey, type StoryState } from '@toybot/render';
-import type { BattleView, Guest } from '@toybot/render';
+import {
+  ARRIVE,
+  ArriveView,
+  BOSS_IN,
+  BossInView,
+  THROWS,
+  drives,
+  isBadge,
+  isGold,
+  landings,
+  placeOf,
+  type BadgeKey,
+  type BattleView,
+  type Guest,
+  type StoryState,
+  type Way,
+} from '@toybot/render';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import type { League } from '@toybot/types';
-import { promoOf } from '@toybot/economy';
+import { countStars, promoOf } from '@toybot/economy';
 import { TalkScene, type AfterScene, type Script } from './after-scene';
 import { npcName, t, type UiKey } from './i18n';
 import type { NextMatch } from './menu-panels';
 
 export type Chapter = 'arrive' | 'boss';
 interface Tale {
+  /** 最後の相手の出てき方（マップの物と、相手の武器に合わせる） */
+  way: Way;
   /** 最後の相手が居すわるのは、何人倒した後か（ブリキは、始まりの場面と初戦が先にある） */
-  from: number;
+  from?: number;
   lines: Record<Chapter, [UiKey, UiKey]>;
 }
 const TALES: Partial<Record<string, Tale>> = {
-  tin: { from: 1, lines: { arrive: ['stTinArrive', 'stTinArrive2'], boss: ['stTinBoss', 'stTinBoss2'] } },
+  tin: { way: 'drop', from: 1, lines: { arrive: ['stTinArrive', 'stTinArrive2'], boss: ['stTinBoss', 'stTinBoss2'] } },
+  windup: {
+    way: 'fire',
+    lines: { arrive: ['stWindupArrive', 'stWindupArrive2'], boss: ['stWindupBoss', 'stWindupBoss2'] },
+  },
+  rc: { way: 'wall', lines: { arrive: ['stRcArrive', 'stRcArrive2'], boss: ['stRcBoss', 'stRcBoss2'] } },
+  champ: { way: 'edge', lines: { arrive: ['stChampArrive', 'stChampArrive2'], boss: ['stChampBoss', 'stChampBoss2'] } },
+  // 2 周目は腕だめし（ADR-313）。負けた相手が工場で直されて、正々堂々と挑んでくる
+  tin2: { way: 'belt', lines: { arrive: ['stTinKArrive', 'stTinKArrive2'], boss: ['stBossK', 'stBossK2'] } },
+  windup2: { way: 'fire', lines: { arrive: ['stWindupKArrive', 'stWindupKArrive2'], boss: ['stBossK', 'stBossK2'] } },
+  rc2: { way: 'wall', lines: { arrive: ['stRcKArrive', 'stRcKArrive2'], boss: ['stBossK', 'stBossK2'] } },
+  champ2: { way: 'edge', lines: { arrive: ['stChampKArrive', 'stChampKArrive2'], boss: ['stBossK', 'stBossK2'] } },
 };
 
-/** 制覇したリーグの数だけ、ケースにバッジがはまっている */
-export const earned = (league: number, leagues: readonly League[] = LEAGUES): BadgeKey[] =>
-  leagues
+/** ケースにはまっているバッジ。制覇したリーグの数だけ増え、2 周目は同じくぼみの金のバッジに入れ替わる */
+export function earned(league: number, leagues: readonly League[] = LEAGUES): BadgeKey[] {
+  const got = leagues
     .slice(0, league)
     .map((l) => l.key)
     .filter(isBadge);
+  return got.filter((k) => isGold(k) || !got.some((g) => isGold(g) && placeOf(g) === k));
+}
 /** 優勝の場面でケースにはめるバッジ（物語のあるリーグだけ） */
 export const prizeBadge = (lg: League): BadgeKey | undefined => (TALES[lg.key] && isBadge(lg.key) ? lg.key : undefined);
 
@@ -39,6 +70,8 @@ export const lastRival = (lg: League): Guest => {
 
 /** 居すわられた直後にも残っている観客の割合。ここから、最後の試合の前までに全員が戻る */
 const BRAVE = 0.12;
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 export interface LeagueStory {
   state: StoryState;
@@ -52,19 +85,31 @@ export function leagueStory(league: number, next: NextMatch): LeagueStory {
   const badges = earned(league);
   const tale = lg && TALES[lg.key];
   const badge = lg && prizeBadge(lg);
-  const k = next.beaten;
-  if (!lg || !tale || !badge || k < tale.from) return { state: { badges } };
+  const { stars, retry } = next;
+  const from = tale?.from ?? 0,
+    k = next.beaten;
+  if (!lg || !tale || !badge || k < from) return { state: { badges } };
+  const base = { badges, badge, way: tale.way };
+  // 腕だめし（2 周目）は、はじめから満員で見守る
+  const duel = isGold(badge);
   const last = lg.npcs.length - 1;
-  const crowd = (n: number) => BRAVE + ((1 - BRAVE) * (n - tale.from)) / (last - tale.from);
-  // 負けて挑み直すときは、もう席にいる
-  const back = k > tale.from && !next.retry ? crowd(k) - crowd(k - 1) : 0;
-  const state: StoryState = { badges, badge, crowd: crowd(k), back };
-  if (k === last) return { state, chapter: 'boss' };
-  return { state: { ...state, boss: lastRival(lg) }, chapter: k === tale.from ? 'arrive' : undefined };
+  // 進み具合（0〜1）: 星のリーグでは、昇格戦に要る星の割合。ほかは、倒した人数
+  const far = (n: number) => clamp01(stars ? n / stars.need : (n - from) / (last - from));
+  const now = stars ? stars.have : k;
+  const crowd = (n: number) => (duel ? 1 : BRAVE + (1 - BRAVE) * far(n));
+  // 直前の試合で進んだぶんだけ戻ってくる。負けて挑み直すときは、もう席にいる
+  const won = stars ? countStars(stars.fresh?.bits ?? 0) : Number(k > from && !retry);
+  const back = crowd(now) - crowd(now - won);
+  const state: StoryState = { ...base, crowd: crowd(now), back };
+  if (next.opp.name === promoOf(lg)) return { state, chapter: 'boss' };
+  return { state: { ...state, boss: lastRival(lg) }, chapter: now === (stars ? 0 : from) ? 'arrive' : undefined };
 }
 
+type Beat = Script['beats'][number];
 export function chapterScript(lg: League, chapter: Chapter): Script {
-  const [one, two] = TALES[lg.key]!.lines[chapter];
+  const { way, lines } = TALES[lg.key]!;
+  const [one, two] = lines[chapter];
+  const duel = isGold(prizeBadge(lg)!);
   const text = (key: UiKey) => () => t(key).replace('{0}', npcName(promoOf(lg)));
   if (chapter === 'arrive') {
     const { drop, land, say, up, sit, turn, end } = ARRIVE;
@@ -72,7 +117,7 @@ export function chapterScript(lg: League, chapter: Chapter): Script {
       end,
       beats: [
         { at: 0.05, cue: 'play', sounds: [['cheer', 0, 0.8, 1]] },
-        { at: drop, cue: 'drop', sounds: [['fallStart', 0, 0.8, 1]] },
+        { at: drop, cue: 'drop', sounds: [[way === 'drop' ? 'fallStart' : 'dash', 0, 0.8, way === 'drop' ? 1 : 0.8]] },
         {
           at: land,
           cue: 'land',
@@ -93,23 +138,34 @@ export function chapterScript(lg: League, chapter: Chapter): Script {
       ],
     };
   }
-  const { glare, leap, land, say, turn, end } = BOSS_IN;
+  const { glare, land, say, turn, end } = BOSS_IN[way];
+  const beats: Script['beats'] = [
+    { at: glare, cue: 'glare', sounds: [['charge', -0.2, 1, 0.75]] },
+    { at: say, cue: 'say', sounds: [['cheer', 0, 1, 1]] },
+    { at: turn + 0.2, cue: 'turn', sounds: [['boing', 0, 0.7, 1.4]] },
+    ...landings(way).map((at, i): Beat => ({
+      at,
+      cue: `land${i}`,
+      // 試合の所へ着くときが、いちばん重い
+      sounds:
+        at === land
+          ? [
+              ['hitHuge', 0.2, 0.9, 0.75],
+              ['land', 0.2, 1.2, 0.75],
+            ]
+          : [['land', -0.1, 1, 0.9]],
+    })),
+    ...landings(way).map((at, i): Beat => ({ at: at - 0.7, cue: `leap${i}`, sounds: [['dash', -0.2, 1.1, 0.75]] })),
+    ...drives(way).map((at, i): Beat => ({ at: at + 0.02, cue: `drive${i}`, sounds: [['dash', 0.1, 0.8, 1.15]] })),
+  ];
+  if (way === 'fire')
+    THROWS.forEach((f, i) => {
+      beats.push({ at: f.from, cue: `throw${i}`, sounds: [['dash', -0.3, 0.7, 1.3]] });
+      beats.push({ at: f.from + f.long, cue: `burst${i}`, sounds: [['hitHuge', 0.2, 0.55, 1.15]] });
+    });
   return {
     end,
-    beats: [
-      { at: glare, cue: 'glare', sounds: [['charge', -0.2, 1, 0.75]] },
-      { at: leap, cue: 'leap', sounds: [['dash', -0.2, 1.1, 0.75]] },
-      {
-        at: land,
-        cue: 'land',
-        sounds: [
-          ['hitHuge', 0.2, 0.9, 0.75],
-          ['land', 0.2, 1.2, 0.75],
-        ],
-      },
-      { at: say, cue: 'say', sounds: [['cheer', 0, 1, 1]] },
-      { at: turn + 0.2, cue: 'turn', sounds: [['boing', 0, 0.7, 1.4]] },
-    ],
+    beats: beats.sort((a, b) => a.at - b.at),
     lines: [
       { from: say, to: turn - 0.25, text: text(one) },
       { from: turn, to: end - 0.45, text: text(two) },

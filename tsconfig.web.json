@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": [] },
-  "include": ["packages/render/src", "packages/app/src"]
+  "include": ["packages/render/src", "packages/render/test", "packages/app/src"]
 }

@@ -12,5 +12,6 @@
     "packages/*/test",
     "vitest.config.ts",
     "packages/app/vite.config.ts"
-  ]
+  ],
+  "exclude": ["packages/render/test"]
 }

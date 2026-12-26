@@ -59,6 +59,7 @@
 | 場の意匠       | ステージの鍵と `rails`・`fall` | `mat-print.ts` の `THEMES`・`mat-scenes.ts` | 床の色と絵。外柵は `arena-edge.ts`、卓上小物は `room.ts` と `room-craft.ts`、金のカップと台は `room-cup.ts`、バッジのケースは `badge-case.ts`。落ちる辺には柵を置かない |
 | 場の障害物     | `stages.<鍵>.props`（机の上の物。`props.json`） | `stationery.ts` の `OBSTACLE_LOOKS` | 文房具と積み木は当たりの円内、高さは直径まで。動く物と壊れる物は `arena.ts` で更新し、接地影は `obstacle-shadow.ts` で位置と表示に合わせる |
 | リーグの物語   | 試合の `story`（リーグの進み） | `badge.ts` の `drawBadge`・`story-set.ts` | バッジの絵柄（画面のケースと共通）、本の山に居すわる相手、背中に付けたバッジ |
+| 最後の相手の出てき方 | 試合の `story.way` | `entrance.ts` の `BOSS_IN`・`LEGS` | 秒の区切りと道のり。カメラは `boss-in.ts` の `FILMS`、着いたときの来る所は `arrive.ts` の `COMES`。煙と火の玉は試合の部品（`fx.ts`・`fx-fire.ts`）を使う |
 | 机の時間帯     | 試合の `mood`（リーグの番号） | `arena.ts` の `MOODS`        | 明かりの色・強さ・向き、映り込み、明るさ、部屋の奥の色 |
 
 表にない名前でも落ちない（主武器は短い筒、足回りは車輪、背負い物・防御はなし）。ただしテストが止める。

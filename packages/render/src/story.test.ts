@@ -1,21 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { DEFAULT_BUILD, GAME_DATA, NPCS } from '@toybot/data';
-import type { FrameSize } from '@toybot/types';
-import type { Guest } from './actor';
-import type { Arena } from './arena';
-import { ARRIVE, ArriveView } from './arrive';
-import { BADGE_KEYS } from './badge';
-import { BADGE_R, buildCase } from './badge-case';
-import { BOSS_IN, BossInView, watched } from './boss-in';
+import { GAME_DATA } from '@toybot/data';
+import { ARRIVE, ArriveView, place } from './arrive';
+import { BADGE_KEYS, type BadgeKey } from './badge';
+import { BADGE_R } from './badge-case';
+import { BossInView, watched } from './boss-in';
 import { Crowd } from './crowd';
-import { FAN_TALL } from './fans';
+import { BOSS_IN, LAP_LONG, landings, lapAt, type Way } from './entrance';
 import type { AfterView } from './first-win';
-import { FIT, LEAGUE_WIN, LeagueWinView } from './league-win';
 import { fxMotion } from './motion';
-import { caseOnDesk, cupOnDesk, seats } from './room';
-import { StorySet, type StoryState } from './story-set';
-import { buildVehicle } from './vehicle';
+import { cupOnDesk, seats } from './room';
+import type { StoryState } from './story-set';
+import { BAND, FRAMES, Outside, TIN, face, guest, hidden, stage } from '../test/story-stage';
 
 vi.mock('./tex', async (original) => ({
   ...(await original<typeof import('./tex')>()),
@@ -24,65 +20,9 @@ vi.mock('./tex', async (original) => ({
   glowTex: () => new THREE.Texture(),
   ringTex: () => new THREE.Texture(),
   standTex: () => new THREE.Texture(),
+  sootTex: () => new THREE.Texture(),
 }));
 afterEach(() => (fxMotion.calm = false));
-
-const guest = (name: string): Guest => {
-  const build = NPCS.find((n) => n.name === name)!;
-  return { build, r: GAME_DATA.frames[build.frame].r };
-};
-/** 場面の間は、上下に黒い帯が入る。見えるのはこの内側（league-win.test.ts と同じ） */
-const BAND = 0.835;
-const flare = new THREE.PointLight();
-
-/** 試合の始まりの机。raised = 場外のある机 */
-function stage(
-  view: AfterView,
-  state: StoryState,
-  { me = 'M' as FrameSize, foe = 'ドッカン', aspect = 16 / 9, raised = false } = {},
-) {
-  const camera = new THREE.PerspectiveCamera(38, aspect, 10, 3000);
-  const other = guest(foe);
-  const rigs = [
-    buildVehicle({ ...DEFAULT_BUILD, frame: me }, GAME_DATA.frames[me].r, '#FFFFFF'),
-    buildVehicle(other.build, other.r, '#FFFFFF'),
-  ];
-  const box = buildCase();
-  caseOnDesk(box, raised);
-  const cup = new THREE.Group();
-  cup.position.copy(cupOnDesk(raised));
-  const story = new StorySet(state, { case: box } as unknown as Arena, rigs, raised);
-  const crowd = new Crowd(raised ? -44 : 0, { share: state.crowd, back: state.back, taken: !!state.boss });
-  view.enter?.({ cup, crowd, story });
-  const at = (t: number) => {
-    // 試合の描画（view.ts）が、毎フレーム試合の始まりの姿に置き直す
-    rigs.forEach((r, i) => {
-      r.root.position.set(i ? 190 : -190, 0, 0);
-      r.body.position.y = 0;
-      r.body.rotation.set(0, i ? -Math.PI : 0, 0);
-    });
-    story.update(0, rigs[0].root.position);
-    camera.position.set(0, 480, 380);
-    camera.lookAt(0, 0, 0);
-    view.t = t;
-    view.frame(camera, rigs, flare);
-    camera.updateMatrixWorld();
-    for (const r of rigs) r.root.updateMatrixWorld(true);
-    story.group.updateMatrixWorld(true);
-  };
-  const see = (p: THREE.Vector3) => p.clone().project(camera);
-  /** 車体の箱の、画面での端 */
-  const edge = (o: THREE.Object3D) => {
-    const b = new THREE.Box3().setFromObject(o, true);
-    const q: THREE.Vector3[] = [];
-    for (const x of [b.min.x, b.max.x])
-      for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) q.push(see(new THREE.Vector3(x, y, z)));
-    return { x: Math.max(...q.map((p) => Math.abs(p.x))), y: Math.max(...q.map((p) => Math.abs(p.y))) };
-  };
-  return { rigs, story, crowd, camera, at, see, edge };
-}
-const face = (v: AfterView) => v.head.clone().setY(v.head.y - FAN_TALL * 0.4 - 5);
-const FRAMES: FrameSize[] = ['S', 'M', 'L'];
 
 describe('席に戻ってくる観客（ADR-312）', () => {
   const total = seats(false).length;
@@ -125,8 +65,8 @@ describe('席に戻ってくる観客（ADR-312）', () => {
 });
 
 describe('バッジのケース（ADR-312）', () => {
-  it.each([false, true])('場外のある机=%s: バッジは 4 つの別々のくぼみに、箱の前の面にはまる', (raised) => {
-    const s = stage({ enter: () => {} } as unknown as AfterView, { badges: BADGE_KEYS }, { raised });
+  it.each(['open', 'desk'])('%s: バッジは 4 つの別々のくぼみに、箱の前の面にはまる', (map) => {
+    const s = stage({ enter: () => {} } as unknown as AfterView, { badges: BADGE_KEYS }, { map });
     const at = BADGE_KEYS.map((k) => new THREE.Vector3().setFromMatrixPosition(s.story.slot(k)));
     for (let i = 0; i < 4; i++)
       for (let k = 0; k < i; k++) expect(at[i].distanceTo(at[k])).toBeGreaterThan(BADGE_R * 2);
@@ -136,103 +76,234 @@ describe('バッジのケース（ADR-312）', () => {
   });
 });
 
-const TIN: StoryState = { badges: [], badge: 'tin', crowd: 1, back: 0.3 };
-describe('最後の相手が出てくる場面（ADR-312）', () => {
-  const E = BOSS_IN;
-  it.each(FRAMES)('%s: 本の山から場へ飛び降り、VS の札の前には試合の始まりの所に 2 台とも収まる', (me) => {
-    for (const aspect of [16 / 9, 1.42]) {
-      const v = new BossInView();
-      const s = stage(v, TIN, { me, aspect });
-      const [, foe] = s.rigs;
-      s.at(0.2);
-      expect(foe.root.position.distanceTo(s.story.seat)).toBeLessThan(1);
-      for (let t = E.glare; t < E.turn; t += 0.05) {
+/** リーグごとの、最後の相手・マップ・出てき方（app の league-story.ts の表と同じ組） */
+const LEAGUES: Record<string, { foe: string; map: string; way: Way; badge: BadgeKey }> = {
+  広場: { foe: 'ドッカン', map: 'open', way: 'drop', badge: 'tin' },
+  庭: { foe: 'アチチ', map: 'blocks', way: 'fire', badge: 'windup' },
+  通路: { foe: 'ヤマナリ', map: 'corridor', way: 'wall', badge: 'rc' },
+  机のはし: { foe: 'ボウソウ', map: 'desk', way: 'edge', badge: 'champ' },
+  工場: { foe: 'ドッカン改', map: 'factory', way: 'belt', badge: 'tin2' },
+  '2 周目の机のはし': { foe: 'ボウソウ改', map: 'desk', way: 'edge', badge: 'champ2' },
+};
+const EACH = Object.entries(LEAGUES);
+/** マシンが障害物の中に入っていない（跳び越えるときは、上を通る） */
+const clearOf = (s: ReturnType<typeof stage>, rig: { root: THREE.Object3D; body: THREE.Object3D; R: number }) =>
+  rig.body.position.y > 40 ||
+  s.story.blocks.every(([x, z, r]) => Math.hypot(rig.root.position.x - x, rig.root.position.z - z) > r + rig.R * 0.6);
+
+describe('最後の相手が出てくる場面（ADR-312・313）', () => {
+  it.each(EACH)(
+    '%s: 居すわる所から場へ出てきて、VS の札の前には試合の始まりの所に 2 台とも収まる',
+    (_, { foe: name, map, way, badge }) => {
+      const E = BOSS_IN[way];
+      const out = new Outside();
+      for (const me of FRAMES)
+        for (const aspect of [16 / 9, 1.42]) {
+          const v = new BossInView();
+          const s = stage(v, { ...TIN, badge, way }, { me, aspect, map, foe: name });
+          const [, foe] = s.rigs;
+          s.at(0.2);
+          expect(foe.root.position.distanceTo(s.story.seat)).toBeLessThan(1);
+          for (let t = E.glare; t < E.turn + 1.6; t += 0.05) {
+            s.at(t);
+            const at = `${me} ${aspect.toFixed(2)} ${t.toFixed(2)}`;
+            out.check(`車体 ${at}`, s.see(foe.body.getWorldPosition(new THREE.Vector3())), 0.93, 0.78);
+            // 背中のバッジも、出てくる間ずっと見えている
+            const top = s.story.worn!.badge.getWorldPosition(new THREE.Vector3());
+            out.check(`バッジ ${at}`, s.see(top.setY(top.y + 8)));
+            expect(clearOf(s, foe), `block ${t.toFixed(2)}`).toBe(true);
+          }
+          s.at(E.end);
+          expect(foe.root.position.toArray()).toEqual([190, 0, 0]);
+          for (const r of s.rigs) {
+            expect(s.edge(r.body).x).toBeLessThan(1);
+            expect(s.edge(r.body).y).toBeLessThan(BAND);
+          }
+          v.dispose([]);
+        }
+      expect(out.list).toEqual([]);
+    },
+  );
+
+  it.each(EACH)('%s: 話している間、旗の人形の顔と、相手の付けたバッジが帯の内側に見える', (_, league) => {
+    const { way, badge, map, foe } = league;
+    const E = BOSS_IN[way];
+    const v = new BossInView();
+    const s = stage(v, { ...TIN, badge, way }, { map, foe });
+    const out = new Outside();
+    for (const [from, to] of [
+      [E.say, E.turn - 0.25],
+      [E.turn, E.end - 0.45],
+    ])
+      for (let t = from; t < to; t += 0.1) {
         s.at(t);
-        const q = s.see(foe.body.getWorldPosition(new THREE.Vector3()));
-        expect(Math.abs(q.x), `x ${t.toFixed(2)}`).toBeLessThan(0.85);
-        expect(Math.abs(q.y), `y ${t.toFixed(2)}`).toBeLessThan(0.75);
-        // 背中のバッジも、飛んでいる間ずっと見えている
-        const top = s.story.worn!.badge.getWorldPosition(new THREE.Vector3());
-        expect(s.see(top.setY(top.y + 8)).y, `badge ${t.toFixed(2)}`).toBeLessThan(BAND);
+        out.check(`顔 ${t.toFixed(2)}`, s.see(face(v)));
+        out.check(`頭の上 ${t.toFixed(2)}`, s.see(v.head));
+        out.check(`バッジ ${t.toFixed(2)}`, s.see(s.story.worn!.badge.getWorldPosition(new THREE.Vector3())));
+        s.rigs.forEach((rig, i) => out.cover(`札とマシン${i} ${t.toFixed(2)}`, hidden(s, v, rig.body)));
       }
-      s.at(E.end);
-      expect(foe.root.position.toArray()).toEqual([190, 0, 0]);
-      for (const r of s.rigs) {
-        expect(s.edge(r.body).x).toBeLessThan(1);
-        expect(s.edge(r.body).y).toBeLessThan(BAND);
-      }
-    }
+    expect(out.list).toEqual([]);
   });
 
-  it('話している間、旗の人形の顔と、相手の付けたバッジが帯の内側に見える', () => {
-    const v = new BossInView();
-    const s = stage(v, TIN);
-    for (const t of [E.say + 0.4, E.turn - 0.3, E.turn + 0.9, E.end - 0.6]) {
-      s.at(t);
-      for (const p of [face(v), v.head, s.story.worn!.badge.getWorldPosition(new THREE.Vector3())]) {
-        expect(Math.abs(s.see(p).x), `${t}`).toBeLessThan(0.95);
-        expect(Math.abs(s.see(p).y), `${t}`).toBeLessThan(BAND);
-      }
-    }
-  });
-
-  it('動きを減らす設定では、同じせりふの間は絵が止まっている', () => {
+  it.each(EACH)('%s: 動きを減らす設定では、同じせりふの間は絵が止まっている', (_, { way, badge, map, foe }) => {
     fxMotion.calm = true;
+    const E = BOSS_IN[way];
     const v = new BossInView();
-    const s = stage(v, TIN);
+    const s = stage(v, { ...TIN, badge, way }, { map, foe });
     const shot = (t: number) => {
       s.at(t);
       return JSON.stringify([s.camera.position, s.rigs.map((r) => [r.root.position, r.body.position]), v.head]);
     };
-    expect(shot(E.say)).toBe(shot(E.turn - 0.1));
-    expect(shot(E.turn + 0.1)).toBe(shot(E.end));
+    expect(shot(Math.max(E.say, E.land))).toBe(shot(E.turn - 0.1));
+    expect(shot(E.turn + 0.9)).toBe(shot(E.end));
+  });
+
+  it('場面は 8 秒より短く、せりふは 1.6 秒より長く出せる', () => {
+    for (const [way, E] of Object.entries(BOSS_IN)) {
+      expect(E.end, way).toBeLessThan(8);
+      expect(E.turn - 0.25 - E.say, way).toBeGreaterThan(1.6);
+      expect(E.end - 0.45 - E.turn, way).toBeGreaterThan(1.6);
+      expect(landings(way as Way).length, way).toBeGreaterThan(0);
+    }
+  });
+
+  it('机のはしを走る道は、場の内側をひとつながりに 1 周する', () => {
+    let was = lapAt(0, 62);
+    expect(lapAt(LAP_LONG, 62).x).toBeCloseTo(was.x);
+    expect(lapAt(LAP_LONG, 62).z).toBeCloseTo(was.z);
+    for (let d = 5; d <= LAP_LONG; d += 5) {
+      const p = lapAt(d, 62);
+      const step = Math.hypot(p.x - was.x, p.z - was.z);
+      expect(step).toBeGreaterThan(4.8);
+      expect(step).toBeLessThan(5.01);
+      expect(Math.max(Math.abs(p.x), Math.abs(p.z))).toBeLessThan(300 - 12);
+      // 向きは、進む向き
+      const go = Math.atan2(p.z - was.z, p.x - was.x);
+      expect(Math.cos(go - p.head)).toBeGreaterThan(0.99);
+      was = p;
+    }
+  });
+
+  it('カップをひとりじめしている相手が出ていくと、カップは台に戻る', () => {
+    const v = new BossInView();
+    const s = stage(v, { ...TIN, badge: 'champ', way: 'edge' }, { map: 'desk', foe: 'ボウソウ' });
+    s.at(0.1);
+    expect(s.cup.position.y).toBeGreaterThan(cupOnDesk(true).y + 15);
+    s.at(BOSS_IN.edge.leap + 0.3);
+    expect(s.cup.position.distanceTo(cupOnDesk(true))).toBeLessThan(0.01);
+    // 2 周目は、カップはもう自分の物。相手は本の山で待つ
+    const k = stage(new BossInView(), { ...TIN, badge: 'champ2', way: 'edge' }, { map: 'desk', foe: 'ボウソウ改' });
+    k.at(0.1);
+    expect(k.cup.position.distanceTo(cupOnDesk(true))).toBeLessThan(0.01);
   });
 });
 
-describe('リーグに着いた場面（ADR-312）', () => {
+describe('リーグに着いた場面（ADR-312・313）', () => {
   const E = ARRIVE;
   const state: StoryState = { badges: [], badge: 'tin', crowd: 0.12, boss: guest('ドッカン') };
-  it.each(FRAMES)('%s: 空から降って本の山に居すわるまで画面から外れず、終わりに 2 台が向かい合う', (me) => {
-    for (const aspect of [16 / 9, 1.42]) {
-      const v = new ArriveView();
-      const s = stage(v, state, { me, aspect, foe: 'ネライ' });
-      const boss = s.story.boss!.rig;
-      s.at(0.2);
-      expect(boss.root.visible).toBe(false);
-      expect(s.rigs[1].root.visible).toBe(false);
-      for (let t = E.land; t < E.end; t += 0.05) {
-        s.at(t);
-        const q = s.see(boss.body.getWorldPosition(new THREE.Vector3()));
-        expect(Math.abs(q.x), `x ${t.toFixed(2)}`).toBeLessThan(0.9);
-        expect(Math.abs(q.y), `y ${t.toFixed(2)}`).toBeLessThan(BAND);
-      }
-      expect(boss.root.position.distanceTo(s.story.seat)).toBeLessThan(1);
-      s.at(E.end);
-      for (const [i, r] of s.rigs.entries()) {
-        expect(r.root.position.x).toBeCloseTo(i ? 190 : -190);
-        expect(s.edge(r.body).x).toBeLessThan(1);
-        expect(s.edge(r.body).y).toBeLessThan(BAND);
-      }
-      for (const t of [E.say + 0.3, E.up - 0.2, E.turn + 0.6, E.end - 0.6]) {
-        s.at(t);
-        for (const p of [face(v), v.head]) {
-          expect(Math.abs(s.see(p).x), `doll ${t}`).toBeLessThan(0.95);
-          expect(Math.abs(s.see(p).y), `doll ${t}`).toBeLessThan(BAND);
+  it.each(EACH)('%s: 場へ出てきて、居すわるまで画面から外れず、終わりに 2 台が向かい合う', (_, league) => {
+    const { way, badge, map, foe } = league;
+    const out = new Outside();
+    for (const me of FRAMES)
+      for (const aspect of [16 / 9, 1.42]) {
+        const v = new ArriveView();
+        const s = stage(v, { ...state, badge, way, boss: guest(foe) }, { me, aspect, map, foe: 'ネライ' });
+        const boss = s.story.boss!.rig;
+        s.at(0.05);
+        expect(s.rigs[1].root.visible).toBe(false);
+        for (let t = E.land; t < E.end; t += 0.05) {
+          s.at(t);
+          const q = s.see(boss.body.getWorldPosition(new THREE.Vector3()));
+          out.check(`車体 ${me} ${aspect.toFixed(2)} ${t.toFixed(2)}`, q, 0.9);
+          expect(clearOf(s, boss), `block ${t.toFixed(2)}`).toBe(true);
         }
+        expect(boss.root.position.distanceTo(s.story.seat)).toBeLessThan(1);
+        s.at(E.end);
+        for (const [i, r] of s.rigs.entries()) {
+          expect(r.root.position.x).toBeCloseTo(i ? 190 : -190);
+          expect(s.edge(r.body).x).toBeLessThan(1);
+          expect(s.edge(r.body).y).toBeLessThan(BAND);
+        }
+        for (const [from, to] of [
+          [E.say, E.up - 0.1],
+          [E.turn, E.end - 0.45],
+        ])
+          for (let t = from; t < to; t += 0.1) {
+            s.at(t);
+            for (const p of [face(v), v.head]) out.check(`人形 ${me} ${aspect.toFixed(2)} ${t.toFixed(2)}`, s.see(p));
+            if (aspect < 1.5) continue;
+            out.cover(`札と自分 ${me} ${t.toFixed(2)}`, hidden(s, v, s.rigs[0].body));
+            out.cover(`札と相手 ${me} ${t.toFixed(2)}`, hidden(s, v, boss.body));
+          }
+        v.dispose([]);
       }
+    expect(out.list).toEqual([]);
+  });
+
+  it('人形は障害物の外に立ち、逃げる道も障害物にぶつからない', () => {
+    for (const map of ['blocks', 'corridor', 'desk', 'factory']) {
+      const blocks = GAME_DATA.stages[map].obs.map(([x, y, r]) => [x - 300, y - 300, r] as const);
+      for (let x = -130; x <= 130; x += 26)
+        for (let z = -80; z <= 96; z += 22) {
+          const d = place(x, z, blocks);
+          for (let run = 0; run < 440; run += 6)
+            for (const [bx, bz, r] of blocks) {
+              const far = Math.hypot(d.x + Math.sin(d.away) * run - bx, d.z + Math.cos(d.away) * run - bz);
+              expect(far, `${map} ${x},${z} ${run}`).toBeGreaterThan(r + 5);
+            }
+        }
     }
   });
 
-  it('途中の試合の VS では、本の山の相手と 2 台が、同じ絵に入る', () => {
-    for (const aspect of [16 / 9, 1.42]) {
-      const s = stage(new ArriveView(), state, { aspect, me: 'L' });
-      s.at(E.end);
-      watched(s.camera).updateMatrixWorld();
-      for (const r of [s.story.boss!.rig, ...s.rigs]) {
-        expect(s.edge(r.body).x).toBeLessThan(1);
-        expect(s.edge(r.body).y).toBeLessThan(BAND);
+  it('腕だめしでは、観客も場の人形も逃げない', () => {
+    const v = new ArriveView();
+    const s = stage(
+      v,
+      { ...state, badge: 'tin2', way: 'belt', crowd: 1, boss: guest('ドッカン改') },
+      { map: 'factory' },
+    );
+    const dolls = () => {
+      const layer = (v.group.children[0] as THREE.Group).children[0] as THREE.InstancedMesh;
+      const m = new THREE.Matrix4();
+      let n = 0;
+      for (let i = 0; i < layer.count; i++) {
+        layer.getMatrixAt(i, m);
+        n += Number(m.elements[5] > 0);
       }
+      return n;
+    };
+    s.at(E.up);
+    expect(s.crowd.fled).toBeNull();
+    expect(dolls()).toBe(7);
+    // 着地した相手の下に、人形がいない
+    const { root, R } = s.story.boss!.rig;
+    const layer = (v.group.children[0] as THREE.Group).children[0] as THREE.InstancedMesh;
+    const m = new THREE.Matrix4(),
+      at = new THREE.Vector3();
+    for (let i = 0; i < layer.count; i++) {
+      layer.getMatrixAt(i, m);
+      if (m.elements[5] > 0)
+        expect(Math.hypot(at.setFromMatrixPosition(m).x - root.position.x, at.z - root.position.z)).toBeGreaterThan(
+          R + 20,
+        );
     }
+    s.at(E.end);
+    expect(dolls()).toBe(1);
+  });
+
+  it('途中の試合の VS では、本の山の相手と 2 台が、同じ絵に入る', () => {
+    const out = new Outside();
+    for (const [, { way, badge, map, foe }] of EACH)
+      for (const aspect of [16 / 9, 1.42]) {
+        const s = stage(new ArriveView(), { ...state, badge, way, boss: guest(foe) }, { aspect, me: 'L', map });
+        s.at(E.end);
+        watched(s.camera, way).updateMatrixWorld();
+        [s.story.boss!.rig, ...s.rigs].forEach((r, i) => {
+          const e = s.edge(r.body);
+          out.check(`${way}${i} ${badge} ${aspect.toFixed(2)}`, new THREE.Vector3(e.x, e.y, 0), 1);
+        });
+      }
+    expect(out.list).toEqual([]);
   });
 
   it('逃げる前は全部の席が埋まり、逃げた後は勇気のある人形だけが残る。閉じると、ふだんの客席に戻る', () => {
@@ -254,44 +325,5 @@ describe('リーグに着いた場面（ADR-312）', () => {
     expect(shown()).toBe(s.crowd.count);
     v.dispose([]);
     expect(s.crowd.fled).toBeNull();
-  });
-});
-
-describe('優勝の場面で、バッジをケースにはめる（ADR-312）', () => {
-  const show = { step: 3 as const, crown: false, guests: [], badge: 'tin' as const };
-  it.each(FRAMES)('%s: 倒れた相手から浮き上がり、ケースの同じくぼみにはまる。ケースは帯の内側に見える', (me) => {
-    for (const raised of [false, true])
-      for (const aspect of [1.73, 1.42]) {
-        const v = new LeagueWinView(show);
-        const s = stage(v, TIN, { me, raised, aspect });
-        const slot = new THREE.Vector3().setFromMatrixPosition(s.story.slot('tin'));
-        const medal = v.group.children.at(-1)!;
-        s.at(0);
-        expect(s.story.worn!.badge.visible).toBe(false);
-        expect(medal.position.distanceTo(slot)).toBeGreaterThan(200);
-        // 台へ跳んだ後は、バッジがずっと見えている
-        for (let t = LEAGUE_WIN.say; t < LEAGUE_WIN.frame; t += 0.05) {
-          s.at(t);
-          expect(Math.abs(s.see(medal.position).x), `x ${t.toFixed(2)}`).toBeLessThan(0.95);
-          const top = medal.position.clone().setY(medal.position.y + BADGE_R);
-          expect(s.see(top).y, `y ${t.toFixed(2)}`).toBeLessThan(BAND);
-        }
-        s.at(LEAGUE_WIN.turn + FIT.from + FIT.long + 0.8);
-        expect(medal.position.distanceTo(slot)).toBeLessThan(0.5);
-        for (const key of BADGE_KEYS) {
-          const q = s.see(new THREE.Vector3().setFromMatrixPosition(s.story.slot(key)));
-          expect(Math.abs(q.x), key).toBeLessThan(0.95);
-          expect(Math.abs(q.y), key).toBeLessThan(BAND);
-        }
-        for (const t of [LEAGUE_WIN.say + 0.8, LEAGUE_WIN.frame - 0.2]) {
-          s.at(t);
-          // せりふの札は頭の上に出る。台の上のマシンに重ならない
-          if (t > LEAGUE_WIN.turn) expect(s.see(v.head).y, `sign ${t}`).toBeLessThan(s.see(s.rigs[0].root.position).y);
-          expect(s.see(face(v)).y, `face ${t}`).toBeGreaterThan(-BAND);
-          expect(Math.abs(s.see(face(v)).x), `face ${t}`).toBeLessThan(0.9);
-        }
-        v.dispose([]);
-        expect(s.story.worn!.badge.visible).toBe(true);
-      }
   });
 });

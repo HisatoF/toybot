@@ -6,10 +6,16 @@ import * as THREE from 'three';
 import { mat, turned } from './look';
 import { paint } from './tex';
 
-/** リーグの鍵と同じ名前。並びは、ケースのくぼみの順（左上から） */
+/** ケースのくぼみの順（左上から）。リーグの鍵と同じ名前 */
 export const BADGE_KEYS = ['tin', 'windup', 'rc', 'champ'] as const;
-export type BadgeKey = (typeof BADGE_KEYS)[number];
-export const isBadge = (key: string): key is BadgeKey => (BADGE_KEYS as readonly string[]).includes(key);
+export type Place = (typeof BADGE_KEYS)[number];
+/** 末尾の 2 は、2 周目のリーグの腕だめしでもらう、金のふちのバッジ。同じ絵柄の銀のバッジと入れ替わる */
+export type BadgeKey = Place | `${Place}2`;
+export const isGold = (key: BadgeKey): boolean => key.endsWith('2');
+/** そのバッジがはまるくぼみ */
+export const placeOf = (key: BadgeKey): Place => key.replace('2', '') as Place;
+export const isBadge = (key: string): key is BadgeKey =>
+  (BADGE_KEYS as readonly string[]).includes(placeOf(key as BadgeKey));
 
 type Ctx = CanvasRenderingContext2D;
 const CREAM = '#F8F1DF';
@@ -17,7 +23,7 @@ const GOLD = '#F0C04E';
 const TAU = Math.PI * 2;
 
 /** 地の色と、絵柄（中心が原点、外の半径が 1 になる大きさ。paint = 絵柄の色、spot = 2 色目） */
-const LOOKS: Record<BadgeKey, { back: string; draw: (c: Ctx, paint: string, spot: string) => void }> = {
+const LOOKS: Record<Place, { back: string; draw: (c: Ctx, paint: string, spot: string) => void }> = {
   tin: {
     back: '#2F7A66',
     draw: (c, color) => {
@@ -92,7 +98,9 @@ const LOOKS: Record<BadgeKey, { back: string; draw: (c: Ctx, paint: string, spot
  * empty = まだ持っていないくぼみ（暗い穴に、絵柄の影だけが見える。次に何が入るかが分かる）
  */
 export function drawBadge(c: Ctx, size: number, key: BadgeKey, empty = false): void {
-  const { back, draw } = LOOKS[key];
+  const place = placeOf(key),
+    gold = isGold(key);
+  const { back, draw } = LOOKS[place];
   const r = size / 2;
   c.save();
   c.translate(r, r);
@@ -114,11 +122,20 @@ export function drawBadge(c: Ctx, size: number, key: BadgeKey, empty = false): v
     c.scale(0.62, 0.62);
     draw(c, '#51433B', '#5F5047');
   } else {
-    disc(1, ramp(['#F7F9FB', '#BCC5CE', '#7F8A95', '#DDE3E8']));
-    disc(0.81, back);
+    disc(1, ramp(gold ? ['#FFF3CB', '#EDBE52', '#A8701F', '#FBDD8E'] : ['#F7F9FB', '#BCC5CE', '#7F8A95', '#DDE3E8']));
+    if (gold) {
+      // 金のふちには、小さな粒が並ぶ（遠くから見ても、銀と間違えない）
+      c.fillStyle = '#FFF6D8';
+      for (let i = 0; i < 20; i++) {
+        c.beginPath();
+        c.arc(Math.cos((i * TAU) / 20) * 0.885, Math.sin((i * TAU) / 20) * 0.885, 0.05, 0, TAU);
+        c.fill();
+      }
+    }
+    disc(gold ? 0.78 : 0.81, back);
     c.save();
     c.scale(0.64, 0.64);
-    draw(c, CREAM, key === 'rc' ? '#E0675A' : GOLD);
+    draw(c, CREAM, place === 'rc' ? '#E0675A' : GOLD);
     c.restore();
     // つや: 左上に薄い光
     c.globalAlpha = 0.17;
@@ -186,7 +203,7 @@ export function buildBadge(key: BadgeKey, r: number): THREE.Group {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * 0.84, 0.5 + (uv.getY(i) - 0.5) * 0.84);
     plate.userData.shared = true;
   }
-  const metal = new THREE.Mesh(rim, mat('#C3CBD3', { rough: 0.3, metal: 0.6 }));
+  const metal = new THREE.Mesh(rim, mat(isGold(key) ? '#E2AE3F' : '#C3CBD3', { rough: 0.3, metal: 0.6 }));
   metal.castShadow = true;
   g.add(metal);
   for (const side of [1, -1]) {

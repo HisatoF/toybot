@@ -1,12 +1,12 @@
 /**
- * リーグの優勝の場面の台本（ADR-311）。結果の札の前に、リーグごとに 1 回だけ出す。絵は render の LeagueWinView。
+ * リーグの優勝の場面の台本（ADR-311〜313）。結果の札の前に、リーグごとに 1 回だけ出す。絵は render の LeagueWinView。
  *
- * - 1 周目: 机の奥の 1・2・3 の台を登る。ブリキで 3 の台に立ち、取り返したバッジをケースにはめる（ADR-312）。ゼンマイで 2 の台、
- *   ラジコンでは 1 の台に次のリーグの最後の相手が現れ、チャンピオンで 1 の台に立って金のカップを受け取る
- * - 改リーグ: カップをねらって戻ってきた相手から守る。リーグごとに、最後に倒した相手が 1 台ずつお祝いに加わる
+ * - 1 周目: 取り返したバッジをケースにはめ、机の奥の 1・2・3 の台を登る。ブリキで 3 の台、ゼンマイで 2 の台、ラジコンでは
+ *   1 の台に次のリーグの最後の相手が現れる。チャンピオンで 4 つ目がそろい、1 の台へ跳び上がって金のカップを受け取る
+ * - 改リーグ: 腕だめし。リーグごとに、勝った相手がお祝いに加わり、認めたしるしに金のふちのバッジをくれる
  */
 import { LEAGUES } from '@toybot/data';
-import { FIT, LEAGUE_WIN, LeagueWinView, type BattleView, type LeagueShow } from '@toybot/render';
+import { FIT, LEAGUE_WIN, LeagueWinView, fitAt, type BattleView, type LeagueShow } from '@toybot/render';
 import type { League } from '@toybot/types';
 import { promoOf } from '@toybot/economy';
 import { TalkScene, type Script } from './after-scene';
@@ -18,11 +18,12 @@ export function leagueShow(cleared: League, leagues: readonly League[] = LEAGUES
   const lap = (l: League) => l.lap ?? 1;
   const round = leagues.filter((l) => lap(l) === lap(cleared));
   const i = round.findIndex((l) => l.key === cleared.key);
-  if (lap(cleared) > 1) return { step: 1, crown: true, guests: round.slice(0, i + 1).map(lastRival) };
+  const badge = prizeBadge(cleared);
+  if (lap(cleared) > 1) return { step: 1, crown: true, guests: round.slice(0, i + 1).map(lastRival), badge };
   const left = round.length - 1 - i;
-  if (left === 0) return { step: 1, crown: true, guests: [] };
-  if (left === 1) return { step: 2, crown: false, guard: lastRival(round[i + 1]), guests: [] };
-  return { step: left === 2 ? 2 : 3, crown: false, guests: [], badge: prizeBadge(cleared) };
+  if (left === 0) return { step: 1, crown: true, guests: [], badge };
+  if (left === 1) return { step: 2, crown: false, guard: lastRival(round[i + 1]), guests: [], badge };
+  return { step: left === 2 ? 2 : 3, crown: false, guests: [], badge };
 }
 
 /** せりふ（リーグの鍵ごとに 2 つ）。{0} は最後に倒した相手 */
@@ -47,7 +48,9 @@ export function leagueScript(cleared: League, show: LeagueShow): Script {
     { at: land, cue: 'land', sounds: [['land', 0, 1, 1.15]] },
     { at: say, cue: 'say', sounds: [['cheer', 0, 1, 1]] },
   ];
-  if (show.crown) beats.push({ at: land + 0.05, cue: 'cup', sounds: [['chipHeal', 0, 1.2, 0.9]] });
+  // 4 つ目のバッジがそろうリーグでは、1 の台へ跳び上がってから受け取る
+  const top = show.crown && fitAt(show) < turn ? turn + 0.55 : land + 0.05;
+  if (show.crown) beats.push({ at: top, cue: 'cup', sounds: [['chipHeal', 0, 1.2, 0.9]] });
   if (show.guests.length) beats.push({ at: say + 1.5, cue: 'guest', sounds: [['land', 0, 0.6, 1.3]] });
   if (show.guard)
     beats.push({
@@ -69,7 +72,7 @@ export function leagueScript(cleared: League, show: LeagueShow): Script {
     });
   if (show.badge)
     beats.push({
-      at: turn + FIT.from + FIT.long,
+      at: fitAt(show) + FIT.long,
       cue: 'badge',
       sounds: [
         ['guard', 0.2, 1, 1.25],

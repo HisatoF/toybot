@@ -1,17 +1,19 @@
 /**
  * リーグの物語で、試合の机に足す物（ADR-312）。試合の描画（view.ts）が、試合を読み込むたびに作る。
  * - ケースにはまっているバッジ（badge-case.ts のくぼみ）
- * - 積んだ本の上に居すわって、試合を見張る最後の相手
+ * - 積んだ本の上に居すわって、試合を見張る最後の相手（机のはしのリーグでは、カップを抱えて台の上にいる）
  * - その相手が付けているバッジ。最後の試合では、対戦する相手の背中に付く
  */
 import * as THREE from 'three';
+import type { Stage } from '@toybot/types';
 import { Actor, type Guest } from './actor';
 import type { Arena } from './arena';
-import { BADGE_KEYS, buildBadge, type BadgeKey } from './badge';
+import { BADGE_KEYS, buildBadge, isGold, placeOf, type BadgeKey, type Place } from './badge';
 import { BADGE_R, slotOf } from './badge-case';
+import type { Way } from './entrance';
 import { chrome, cyl, disposeTree } from './look';
 import { fxMotion } from './motion';
-import { throne } from './room';
+import { cupOnDesk, throne } from './room';
 import { buildVehicle, type VehicleRig } from './vehicle';
 
 /** 物語がどこまで進んだか。app の league-story.ts が、リーグの進みから決める */
@@ -21,8 +23,10 @@ export interface StoryState {
   /** 席にいる観客の割合（0〜1、なければ全員）と、そのうち前の試合の後に戻ってきた割合 */
   crowd?: number;
   back?: number;
-  /** 本の上に居すわっている、このリーグの最後の相手 */
+  /** 本の上（机のはしのリーグでは、カップの台の上）に居すわっている、このリーグの最後の相手 */
   boss?: Guest;
+  /** その相手の出てき方（entrance.ts） */
+  way?: Way;
   /** 最後の相手が付けているバッジ。boss がいなければ、この試合の相手（B）が付ける */
   badge?: BadgeKey;
 }
@@ -56,21 +60,50 @@ export class WornBadge {
   }
 }
 
+/** 相手が頭の上に掲げるカップの大きさ */
+const HELD = 0.78;
+
 export class StorySet {
   readonly group = new THREE.Group();
   /** 本の上の相手 */
   readonly boss?: Actor;
   /** 最後の相手が付けているバッジ */
   readonly worn?: WornBadge;
-  /** 本のてっぺん */
+  /** 居すわる所（本のてっぺん。カップを抱えている相手は 1 の台） */
   readonly seat: THREE.Vector3;
+  readonly way: Way;
+  /** 2 周目の腕だめし（観客は逃げず、相手は正々堂々と挑んでくる） */
+  readonly duel: boolean;
+  /** 相手がカップをひとりじめしている */
+  readonly greedy: boolean;
+  /** 場の障害物（場のまん中から見た x・z と半径）。人形をよけて置く */
+  readonly blocks: readonly (readonly [x: number, z: number, r: number])[];
   private readonly slots: THREE.Matrix4[];
+  private readonly filled = new Map<Place, THREE.Group>();
+  private readonly cup: THREE.Object3D;
+  private readonly foot: THREE.Vector3;
 
-  constructor(state: StoryState | undefined, arena: Arena, rigs: readonly VehicleRig[], raised: boolean) {
-    this.seat = throne(raised);
+  constructor(
+    state: StoryState | undefined,
+    arena: Arena,
+    rigs: readonly VehicleRig[],
+    stage: Pick<Stage, 'obs' | 'fall'>,
+  ) {
+    const raised = !!stage.fall;
+    this.way = state?.way ?? 'drop';
+    this.duel = !!state?.badge && isGold(state.badge);
+    this.greedy = this.way === 'edge' && !this.duel;
+    this.foot = cupOnDesk(raised);
+    this.cup = arena.cup;
+    this.seat = this.greedy ? this.foot.clone() : throne(raised);
+    this.blocks = stage.obs.map(([x, y, r]) => [x - 300, y - 300, r] as const);
     this.slots = BADGE_KEYS.map((_, i) => slotOf(i, arena.case));
     if (!state) return;
-    for (const key of state.badges) this.group.add(this.inSlot(buildBadge(key, 1), key));
+    for (const key of state.badges) {
+      const badge = this.inSlot(buildBadge(key, 1), key);
+      this.filled.set(placeOf(key), badge);
+      this.group.add(badge);
+    }
     if (state.boss) {
       const { build, r } = state.boss;
       this.boss = new Actor(buildVehicle(build, r, '#FFFFFF'));
@@ -83,13 +116,32 @@ export class StorySet {
 
   /** くぼみの場所と向き（key のバッジがはまる所） */
   slot(key: BadgeKey): THREE.Matrix4 {
-    return this.slots[BADGE_KEYS.indexOf(key)];
+    return this.slots[BADGE_KEYS.indexOf(placeOf(key))];
   }
 
   inSlot(badge: THREE.Group, key: BadgeKey): THREE.Group {
     this.slot(key).decompose(badge.position, badge.quaternion, badge.scale);
     badge.scale.setScalar(BADGE_R);
     return badge;
+  }
+
+  /** くぼみにもうはまっているバッジ（金のバッジと入れ替わるときに、外す） */
+  old(key: BadgeKey): THREE.Group | undefined {
+    return this.filled.get(placeOf(key));
+  }
+
+  /** 本の上の席が空いているか（観客が座れるか） */
+  get books(): boolean {
+    return this.greedy || !this.worn;
+  }
+
+  /** カップをひとりじめしている相手 a が、頭の上へ持ち上げる。u = 持ち上がり具合（0 で台の上）、t はゆれ */
+  hold(a: Actor, u: number, t: number): void {
+    if (!this.greedy) return;
+    const { cup, foot } = this;
+    cup.position.copy(foot);
+    cup.position.y += u * (a.top + 6 + (fxMotion.calm ? 0 : Math.sin(t * 2.2) * 1.5));
+    cup.scale.setScalar(THREE.MathUtils.lerp(1, HELD, u));
   }
 
   /** 居すわる相手は、at（自分のマシン）を目で追う。t は試合の秒 */
@@ -100,6 +152,7 @@ export class StorySet {
     boss.put(seat.x, seat.y, seat.z, WATCH, calm ? 0 : Math.sin(t * 2.1) * 0.5 + 0.5);
     const to = Math.atan2(at.z - seat.z, at.x - seat.x);
     boss.rig.turret.rotation.y = calm ? 0 : WATCH - to;
+    this.hold(boss, 1, t);
   }
 
   dispose(later: THREE.Material[]): void {

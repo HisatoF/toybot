@@ -1,12 +1,13 @@
 /**
- * リーグの最後の試合の前（ADR-312）。本の山に居すわって見張っていた最後の相手が、バッジを付けたまま場へ飛び降りてくる。
- * 終わりの構図は、左に自分・右に相手。そのまま VS の札へ続く。
+ * リーグの最後の試合の前（ADR-312）。居すわって見張っていた最後の相手が、バッジを付けたまま場へ出てくる。
+ * 出てき方はリーグごとに違う（entrance.ts）。終わりの構図は、左に自分・右に相手。そのまま VS の札へ続く。
  *
  * 試合の画面（BattleView）の机・マシン・観客をそのまま使う。いつ何が起きるかは秒だけで決まる。せりふは app の league-story.ts。
  */
 import * as THREE from 'three';
-import { Actor, Dolly, Thud, clamp, lerp, turnTo } from './actor';
+import { Actor, Dolly, Thud, clamp, turnTo } from './actor';
 import { ease } from './camera-track';
+import { BOSS_IN, THROWS, Trail, roll, walk, type BossMarks, type Pose, type Way } from './entrance';
 import { FAN_TALL, Fans, hopping } from './fans';
 import type { AfterView, DeskSet } from './first-win';
 import { Headlights } from './headlights';
@@ -15,23 +16,64 @@ import { fxMotion } from './motion';
 import { WATCH } from './story-set';
 import type { VehicleRig } from './vehicle';
 
-/** 場面の区切り（秒）: 目が光る・飛ぶ・着地する・話す・向かい合う・VS の札へ */
-export const BOSS_IN = { glare: 0.75, leap: 1.55, land: 2.35, say: 2.75, turn: 5, end: 7.2 } as const;
-
-/** 旗の人形が立つ所（場のまん中の手前） */
+/** 旗の人形が立つ所。ふつうは場のまん中の手前。障害物や、奥で止まる相手に合わせてずらす */
 const LEAD = { x: 34, z: 92 };
-const HIGH = 78;
-/** 向かい合う構図。大きいマシンどうしでも両端が切れない所まで、画面が細いほど引く */
-export const faceOff = (cam: Dolly, t: number, from: number, aspect: number): Dolly => {
+const LEADS: Partial<Record<Way, typeof LEAD>> = {
+  fire: { x: 78, z: 36 },
+  wall: { x: 30, z: -66 },
+  edge: { x: -14, z: -206 },
+  belt: { x: 62, z: 16 },
+};
+/**
+ * 向かい合う構図。大きいマシンどうしでも両端が切れない所まで、画面が細いほど引く。
+ * 背の高い色鉛筆が手前に並ぶ通路では、その上から見下ろす
+ */
+export const faceOff = (cam: Dolly, t: number, from: number, aspect: number, way: Way = 'drop'): Dolly => {
   const far = 432 * Math.max(1, 1.74 / aspect);
-  return cam.move(t, from, 1.45, [0, 40 + far * 0.176, far], [0, 30, -20]);
+  const high = way === 'wall';
+  return cam.move(t, from, 1.45, [0, 40 + far * (high ? 0.33 : 0.176), far], [0, high ? 32 : 30, -20]);
 };
 
 /** 相手が居すわっている間の試合: VS の寄りを、本の山と客席が 2 台の後ろに入る低い構図から始める */
-export function watched(camera: THREE.PerspectiveCamera): THREE.PerspectiveCamera {
-  faceOff(new Dolly().start([0, 0, 1], [0, 0, 0]), 1, -9, camera.aspect).apply(camera);
+export function watched(camera: THREE.PerspectiveCamera, way?: Way): THREE.PerspectiveCamera {
+  faceOff(new Dolly().start([0, 0, 1], [0, 0, 0]), 1, -9, camera.aspect, way).apply(camera);
   return camera;
 }
+
+/** 目が光った後の、出てき方ごとのカメラ。follow = 相手を追う割合 */
+const FILMS: Record<Way, (cam: Dolly, t: number, m: BossMarks, wide: number, boss: THREE.Vector3, p: Pose) => void> = {
+  drop: (cam, t, m, wide, boss, p) =>
+    cam.move(t, m.leap - 0.1, m.land - m.leap + 0.2, [30, 54, 238 * wide], [122, 36, 0]).follow(boss, p.h / 52),
+  // 火の玉が落ちる場を見せてから、煙へ寄る
+  fire: (cam, t, m, wide, boss, p) =>
+    cam
+      .move(t, 0.85, 0.7, [40, 96, 300 * wide], [92, 24, -40])
+      .move(t, m.leap, 0.9, [70, 62, 248 * wide], [150, 34, -20])
+      .follow(boss, p.h / 90),
+  // まん中の色鉛筆の上から、壁のうらを走るバッジを横に追う
+  wall: (cam, t, m, wide, boss, p) =>
+    cam
+      .move(t, m.leap, 0.75, [-60, 122, 104 * wide], [-96, 34, -208])
+      .move(t, 1.8, 1.1, [66, 126, 118 * wide], [88, 34, -208])
+      .follow(boss, t < 2 ? p.h / 110 : 0)
+      .move(t, 3.0, 0.7, [84, 176, 348 * wide], [104, 44, -30])
+      // 跳び越える所は、話している人形も入るように、少しだけ追う
+      .follow(boss, t < 2 ? 0 : p.h / 420),
+  // 机ぜんたいを見下ろし、1 周する相手を追ってから、カップの前へ寄る
+  edge: (cam, t, m, wide, boss, p) =>
+    cam
+      .follow(boss, p.h / 26)
+      .move(t, m.leap + 0.2, 0.7, [16, 262, 566 * wide], [10, 0, -36])
+      .follow(boss, p.rush * 0.4)
+      .move(t, m.land - 0.7, 0.9, [22, 46, -262 + 176 * wide], [40, 24, -300]),
+  // 運ばれる相手の下に、話している人形と札が来るように、少し高い所から
+  belt: (cam, t, m, wide, boss, p) =>
+    cam
+      .move(t, m.leap, 0.8, [-110, 72, 132 * wide], [-150, 42, -145])
+      .move(t, 1.6, 1.05, [66, 112, 200 * wide], [78, 28, -140])
+      .move(t, 3.15, 0.8, [40, 70, 268 * wide], [118, 38, 0])
+      .follow(boss, p.h / 110),
+};
 
 export class BossInView implements AfterView {
   readonly group = new THREE.Group();
@@ -43,8 +85,10 @@ export class BossInView implements AfterView {
   private boss?: Actor;
   private me?: Actor;
   private eyes?: Headlights;
+  private trail?: Trail;
   private desk: DeskSet | null = null;
   private readonly spot = new THREE.Vector3();
+  private readonly muzzle = new THREE.Vector3();
 
   constructor() {
     this.group.add(this.fans.group, this.thud.ring);
@@ -53,69 +97,102 @@ export class BossInView implements AfterView {
   enter(desk: DeskSet): void {
     this.desk = desk;
     desk.crowd.settled = true;
+    const { way } = desk.story;
+    if (way === 'drop' || way === 'belt') return;
+    this.trail = new Trail(way === 'fire' ? THROWS : []);
+    this.group.add(this.trail.group);
   }
 
   frame(camera: THREE.PerspectiveCamera, rigs: readonly VehicleRig[]): void {
     const calm = fxMotion.calm,
       t = this.t;
     // 試合の始まりの姿（描画が毎フレーム置き直す）。場面の終わりに、ここへ戻る
-    const foe = rigs[1].root.position.clone(),
+    const goal = rigs[1].root.position.clone(),
       mine = rigs[0].root.position.clone();
     const heads = rigs.map((r) => -r.body.rotation.y);
     this.boss ??= new Actor(rigs[1]);
     this.me ??= new Actor(rigs[0]);
     this.eyes ??= new Headlights(rigs[1]);
-    const { boss, me, eyes, thud, desk } = this;
-    const { seat } = desk!.story;
+    const { boss, me, eyes, thud } = this;
+    const desk = this.desk!,
+      { story } = desk,
+      { seat, way } = story;
+    const m = BOSS_IN[way];
+    const go = (at: number) => walk(way, at, seat, goal, WATCH, heads[1]);
 
-    // 相手: 本の上 → 沈んで目が光る → 場へひと跳び → 着地 → 向かい合う
-    const { glare, leap, land, turn } = BOSS_IN;
-    const u = calm ? Number(t >= leap) : clamp((t - leap) / (land - leap));
-    const s = t - land;
-    const crouch = calm ? 0 : ease((t - leap + 0.42) / 0.3) * (u > 0 ? 0 : 0.2);
-    const squash = calm || s < 0 ? crouch : Math.exp(-s * 8) * Math.cos(s * 20) * 0.26;
-    const face = turnTo(WATCH, heads[1] - 0.62, ease(u));
-    const head = turnTo(face, heads[1], calm ? Number(t >= turn) : ease((t - turn) / 0.8));
-    const arc = Math.sin(u * Math.PI);
-    boss.put(
-      lerp(seat.x, foe.x, u),
-      lerp(seat.y, foe.y, u),
-      lerp(seat.z, foe.z, u),
-      head,
-      arc * HIGH,
-      calm ? 0 : Math.cos(u * Math.PI) * 0.4 * Math.min(1, arc * 3),
-      squash,
-    );
+    // 相手: 沈んで目が光る → 出てくる → 向かい合う
+    const p = go(t);
+    boss.put(p.x, p.y, p.z, p.head, p.h, p.pitch, p.squash);
     boss.rig.turret.rotation.y = 0;
+    roll(boss, p.run);
+    const { glare, leap, land, turn } = m;
     const open = calm ? Number(t >= glare) : clamp((t - glare) * 5) * (t > glare + 0.16 && t < glare + 0.27 ? 0.2 : 1);
-    eyes.set(open * (1 - (calm ? 0 : ease((t - turn - 0.6) / 0.6))), head);
-    thud.set(s, foe.x, 0, foe.z, boss.rig.R * 4.6);
+    eyes.set(open * (1 - (calm ? 0 : ease((t - turn - 0.6) / 0.6))), p.head);
+    thud.set(p.since, p.hit.x, 0, p.hit.z, boss.rig.R * 4.6);
+    // カップは、相手が出ていくと台に戻る
+    story.hold(boss, 1 - (calm ? Number(t >= leap) : ease((t - leap + 0.3) / 0.35)), t);
 
-    // 自分: 本の上を見上げ、着地で少し跳ね、相手へ向き直る
+    const s = t - land;
+    if (this.trail) {
+      const { trail } = this;
+      trail.begin(camera);
+      if (way === 'fire') {
+        trail.toss(t, this.muzzle.set(seat.x + 20, seat.y + 26, seat.z + 14), turn + 0.6);
+        trail.smoke(t - 1.85, 1.9, goal.x + 18, goal.z - 26, 62);
+      } else trail.dust(p.rush, (k) => go(t - k * 0.028));
+      trail.end();
+    }
+
+    // 自分: 居すわる相手を見上げ、着地で少し跳ね、相手へ向き直る
     const up = Math.atan2(seat.z - mine.z, seat.x - mine.x);
-    const look = turnTo(up + 0.5, heads[0], calm ? Number(t >= leap) : ease((t - leap) / 0.7));
-    const jump = hopping(s / 0.36, 1, 9) + hopping((t - turn - 0.5) / 0.8, 2, 11);
+    const see = Math.atan2(p.z - mine.z, p.x - mine.x);
+    const look = turnTo(
+      turnTo(up + 0.5, see, calm ? Number(t >= leap) : ease((t - leap) / 0.5)),
+      heads[0],
+      calm ? Number(t >= turn) : ease((t - (way === 'edge' ? turn : land)) / 0.7),
+    );
+    const jump = hopping(p.since / 0.36, 1, 9) + hopping((t - turn - 0.5) / 0.8, 2, 11);
     me.put(mine.x, mine.y, mine.z, look, calm ? 0 : jump);
     me.rig.turret.rotation.y = 0;
 
-    // 客席は、相手が降りてくると盛り上がる
-    desk!.crowd.update(t, calm ? 0 : s < 0 ? 0.25 : Math.max(0.3, 1 - s * 0.3));
-    this.cheer(t, calm);
-    this.film(camera, t, u);
-    thud.shake(camera, s);
+    // 客席は、相手が出てくると盛り上がる
+    desk.crowd.update(t, calm ? 0 : s < 0 ? 0.25 + p.rush * 0.4 : Math.max(0.3, 1 - s * 0.3));
+    this.cheer(t, m, calm, p);
+
+    // 背中のバッジまで入るように、車体の少し上を追う
+    boss.rig.body.getWorldPosition(this.spot);
+    this.spot.y += boss.rig.R * 1.1;
+    const wide = Math.max(1, 1.5 / camera.aspect);
+    this.cam
+      .start(
+        story.greedy ? [seat.x - 40, 62, -190] : [seat.x + 82, seat.y - 2, 150 * wide],
+        story.greedy ? [seat.x, seat.y + 34, seat.z] : [seat.x + 6, seat.y - 16, -240],
+      )
+      .move(
+        t,
+        0.1,
+        Math.min(1.5, leap),
+        [seat.x + 66, seat.y + 40, seat.z + 236 * wide],
+        [seat.x + 8, seat.y + 36, seat.z],
+      );
+    FILMS[way](this.cam, t, m, wide, this.spot, p);
+    faceOff(this.cam, t, turn, camera.aspect, way).apply(camera);
+    thud.shake(camera, p.since);
   }
 
-  /** 旗の人形: 着地に合わせて左から跳ねてきて、相手を見てから、こちらを向いて応援する */
-  private cheer(t: number, calm: boolean): void {
-    const { land, say, turn, end } = BOSS_IN;
-    const u = calm ? Number(t >= land) : clamp((t - land + 0.35) / 0.8),
+  /** 旗の人形: 相手が出てくるのに合わせて左から跳ねてきて、相手を見てから、こちらを向いて応援する */
+  private cheer(t: number, m: BossMarks, calm: boolean, p: Pose): void {
+    const { doll, say, turn, end } = m;
+    const near = LEADS[this.desk!.story.way] ?? LEAD;
+    const u = calm ? Number(t >= doll) : clamp((t - doll) / 0.8),
       off = calm ? 0 : clamp((t - end + 0.55) / 0.5);
-    const z = LEAD.z + off * 190,
-      x = LEAD.x - (1 - u) * 190 - off * 40;
+    const z = near.z + off * 190 * Math.sign(near.z),
+      x = near.x - (1 - u) * 190 - off * 40;
     if (u <= 0) return this.fans.hide(0);
     // 相手のほうを見ながら、顔はこちらからも見える向き
+    const see = Math.atan2(p.x - x, p.z - z) * 0.55;
     const yaw =
-      off > 0 ? 0 : turnTo(turnTo(Math.PI / 2, 0.95, u), -0.15, calm ? Number(t >= turn) : ease((t - turn) / 0.4));
+      off > 0 ? 0 : turnTo(turnTo(Math.PI / 2, see, u), -0.15, calm ? Number(t >= turn) : ease((t - turn) / 0.4));
     const joy = Math.max(hopping((t - say) / 0.5, 1, 10), hopping((t - turn - 0.2) / 0.9, 2, 14));
     const hop = calm
       ? 0
@@ -127,22 +204,6 @@ export class BossInView implements AfterView {
     this.fans.stand(0, x, 0, z, yaw, hop, calm ? 0 : Math.sin(t * 4) * 0.05);
     this.fans.flush();
     this.head.set(x, hop + FAN_TALL * 1.12 + 5, z);
-  }
-
-  /** カメラ: 自分の肩ごしに本の山 → 相手へ寄る → 飛んだ相手を追って場へ → 向かい合う 2 台 */
-  private film(camera: THREE.PerspectiveCamera, t: number, u: number): void {
-    const { seat } = this.desk!.story;
-    const wide = Math.max(1, 1.5 / camera.aspect);
-    const { leap, land, turn } = BOSS_IN;
-    // 背中のバッジまで入るように、車体の少し上を追う
-    const high = this.boss!.rig.body.getWorldPosition(this.spot);
-    high.y += this.boss!.rig.R * 1.1;
-    const cam = this.cam
-      .start([-96, 66, 150 * wide], [-172, 52, -240])
-      .move(t, 0.1, 1.5, [seat.x + 66, seat.y + 40, seat.z + 236 * wide], [seat.x + 8, seat.y + 30, seat.z])
-      .move(t, leap - 0.1, land - leap + 0.2, [30, 54, 238 * wide], [122, 36, 0])
-      .follow(high, Math.sin(u * Math.PI) * 1.5);
-    faceOff(cam, t, turn, camera.aspect).apply(camera);
   }
 
   dispose(later: THREE.Material[]): void {
