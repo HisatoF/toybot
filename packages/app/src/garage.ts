@@ -249,8 +249,8 @@ export class GarageScreen {
   }
 
   /** 結果からの移動中だけ、直前の相手と場所を練習用に残す。 */
-  afterMatch({ b, stage }: Rival, target?: EditTarget, trial?: TrialReport, restore?: boolean): void {
-    this.previous = { b, stage };
+  afterMatch({ b, stage, lost }: Rival, target?: EditTarget, trial?: TrialReport, restore?: boolean): void {
+    this.previous = { b, stage, lost };
     this.trial = trial && trial.a.name === this.build.name ? new TrialSession(trial) : undefined;
     if (restore && this.trial?.previous) this.restore(this.trial, this.trial.previous);
     this.enter('garage', target?.tab);

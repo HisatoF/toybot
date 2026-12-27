@@ -3,10 +3,20 @@
  * Worker を起こせない所（ファイルから開いた版・テスト）では、1 試合ごとに画面へ順番を返しながら同じ計算をする。
  */
 import type { Build, StageKey } from '@toybot/types';
+import { t } from './i18n';
 import { tryOne, type TryJob } from './try-sim';
 
-/** 1 回に試す試合の数 */
-export const TRIES = 10;
+/** 1 回に試す試合の数。10 回だと、本当は 8 割の組みでも全勝に見えることがある（ADR-316） */
+export const TRIES = 30;
+
+/** 勝ち数を 10 段（割）にする */
+export const tenths = (wins: number, n = TRIES): number => Math.round((wins / n) * 10);
+/** 「8 割くらい勝てる」。試合は毎回ちがうので、端は言い切らない */
+export function rateText(wins: number): string {
+  const k = tenths(wins);
+  if (k <= 0) return t('rateNone');
+  return k >= 10 ? t('rateAll') : t('rateSome').replace('{0}', String(k));
+}
 
 let worker: Worker | null | undefined;
 let last = 0;

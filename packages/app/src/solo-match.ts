@@ -10,6 +10,8 @@ export type Kind = 'league' | 'free' | 'practice';
 export interface Rival {
   b: Build;
   stage: StageKey;
+  /** 直前にこの相手に負けた（「まとめて試す」を出すか、ADR-316） */
+  lost?: boolean;
   compare?: Trial;
 }
 

@@ -8,12 +8,13 @@ import type { Build, Chip, StageKey } from '@toybot/types';
 import { applyFix } from './coach';
 import { TRIES, winsOf } from './try-many';
 
-/** 勧めてよい勝ち数（TRIES 回のうち）。探して選んだ物は、まぐれを除くために 1 つ厳しくする */
-const GOOD = 6;
-export const FOUND = 7;
-/** ふるい分けの試合数と、しっかり試す候補の数 */
+/** 勧めてよい勝ち数（TRIES 回のうち）。探して選んだ物は、まぐれを除くために厳しくする */
+const GOOD = TRIES * 0.6;
+export const FOUND = TRIES * 0.7;
+/** ふるい分けの試合数・残す候補の数・残した候補から 1 つに絞る試合数 */
 const QUICK = 5;
 const KEEP = 4;
+const PICK = 10;
 
 const CHIPS: CoachFix[] = [
   { add: [{ role: 'mv', if: 'always', do: 'strafe' }] },
@@ -81,14 +82,11 @@ export async function findFix(
   const bodies = Object.keys(GAME_DATA.chassis).map((k) => withChassis(me, k));
   const one = await rank(fresh([...TACTICS.map((x) => applyFix(me, x)), ...mains, ...subs, ...bodies]), QUICK);
   // 選ぶのに使った試合とは別の試合で確かめる
-  const best = async (list: { build: Build }[]) =>
-    (
-      await rank(
-        list.slice(0, KEEP).map((x) => x.build),
-        TRIES,
-        TRIES,
-      )
-    )[0];
+  const best = async (list: { build: Build }[]) => {
+    const kept = list.slice(0, KEEP).map((x) => x.build);
+    const [top] = await rank(kept, PICK, TRIES);
+    return top && (await rank([top.build], TRIES, TRIES + PICK))[0];
+  };
   const first = await best(one);
   if (first && first.wins >= FOUND) return { ...first, planned: false };
   // 主武器か車体を、作戦と一緒に替える

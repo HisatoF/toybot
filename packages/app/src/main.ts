@@ -14,6 +14,7 @@ import { newCount, showcase } from './shop-screen';
 import { getLang, platformLang, setLang, t, type Lang } from './i18n';
 import { loadBuild, loadLang, loadProgress, loadWallet, saveLang, saveProgress, saveWallet } from './store';
 import { pick, watchSetup } from './watch-build';
+import type { BattleRecord } from '@toybot/record';
 import { soloMatch, soloSettings, type Kind, type Rival } from './solo-match';
 import { keepMachine, MachineMenu } from './machine-menu';
 import { chassisOf as chassisOfData, grantRewards, itemsOf, keepOwnedOpts, startWallet } from '@toybot/economy';
@@ -107,12 +108,14 @@ let lastKind: Kind = 'league';
 let backTo: Screen = 'garage';
 /** ランクマッチ・世界大会の試合から戻ったら、その窓をもう一度開く */
 let rankBack: { open: () => Promise<void> } | null = null;
+/** ガレージへ渡す、直前の試合の相手と勝ち負け */
+const fought = ({ input, result }: BattleRecord): Rival => ({ ...input, lost: result.win !== 0 });
 const battle = new BattleScreen(
   pixelRatio,
   (target, restore) => {
     if (watching || watchFromMenu) watchMatch(false);
     else {
-      if (backTo === 'garage' && battle.rec) garage.afterMatch(battle.rec.input, target, battle.trial, restore);
+      if (backTo === 'garage' && battle.rec) garage.afterMatch(fought(battle.rec), target, battle.trial, restore);
       show(backTo);
       if (backTo === 'garage') garage.focusEditor(target);
     }
@@ -140,7 +143,7 @@ const coachGo = {
     const b = restoreTrial(old, garage.build, wallet);
     if (!b || !battle.rec) return;
     garage.replaceBuild(b);
-    garage.afterMatch(battle.rec.input, undefined, battle.trial);
+    garage.afterMatch(fought(battle.rec), undefined, battle.trial);
     show('garage');
     garage.focusEditor();
   },
