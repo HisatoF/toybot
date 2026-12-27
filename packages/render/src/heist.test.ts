@@ -6,7 +6,10 @@ import { BOSS_IN } from './entrance';
 import { BossInView } from './boss-in';
 import { HEIST, TAKEN } from './heist';
 import { fxMotion } from './motion';
+import { OpeningView } from './opening';
 import { cupOnDesk } from './room';
+import { DEFAULT_BUILD, GAME_DATA } from '@toybot/data';
+import type { BattleView } from './view';
 import { FRAMES, Outside, face, guest, hidden, stage } from '../test/story-stage';
 
 vi.mock('./tex', async (original) => ({
@@ -78,6 +81,29 @@ describe('いたずら団が、バッジを持っていく（ADR-314）', () => 
     expect(worn.visible).toBe(false);
     v.dispose([]);
     expect(worn.visible).toBe(true);
+  });
+});
+
+describe('始まりの机（ADR-314）', () => {
+  it('いたずら団が来る前なので、ケースにはバッジが 4 つともある', () => {
+    // 床や木目の絵は、描くまねだけをする
+    const pen: object = new Proxy(() => pen, {
+      get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : pen),
+      set: () => true,
+    });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) });
+    const view = { scene: new THREE.Scene(), receive: () => {} } as unknown as BattleView;
+    const foe = guest('バラバラ');
+    const v = new OpeningView(view, DEFAULT_BUILD, foe.build, [18, foe.r], GAME_DATA.stages.open, 'open');
+    const { story } = v as unknown as { story: { group: THREE.Group; slot: (k: string) => THREE.Matrix4 } };
+    expect(story.group.parent).toBeInstanceOf(THREE.Scene);
+    expect(story.group.children).toHaveLength(4);
+    BADGE_KEYS.forEach((k, i) => {
+      const at = new THREE.Vector3().setFromMatrixPosition(story.slot(k));
+      expect(story.group.children[i].position.distanceTo(at)).toBeLessThan(0.01);
+    });
+    v.dispose();
+    vi.unstubAllGlobals();
   });
 });
 

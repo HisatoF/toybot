@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import type { Build, Stage } from '@toybot/types';
 import { MOODS, applyMood, buildArena, buildLights, type Arena } from './arena';
+import { BADGE_KEYS } from './badge';
 import { ease } from './camera-track';
 import { Crowd } from './crowd';
 import { Headlights } from './headlights';
@@ -21,6 +22,7 @@ import { FIT_TIME, LooseParts, PIECE_SIZE, type OpeningPiece } from './opening-b
 import { BOX_AT, BULB, LightShaft, ToyPackage, buildLamp, buildWalls } from './opening-props';
 import { Raid, track } from './opening-raid';
 import { DESK_Y } from './room';
+import { StorySet } from './story-set';
 import { RING_OPACITY, buildVehicle, lightUp, type VehicleRig } from './vehicle';
 import type { BattleView } from './view';
 
@@ -113,6 +115,8 @@ export class OpeningView {
   private readonly glow = new THREE.PointLight('#FFDCA6', 0, 900, 1.25);
   private readonly arena: Arena;
   private readonly crowd = new Crowd();
+  /** いたずら団が来る前なので、ケースにはバッジが 4 つともある（ADR-314） */
+  private readonly story: StorySet;
   private readonly lamp = buildLamp();
   private readonly box = new ToyPackage();
   private readonly shaft = new LightShaft();
@@ -154,7 +158,8 @@ export class OpeningView {
     this.sun.target = new THREE.Object3D();
     s.add(this.sun.target);
     this.arena = buildArena(stage, stageKey);
-    s.add(this.arena.group, this.crowd.group);
+    this.story = new StorySet({ badges: BADGE_KEYS }, this.arena, [], stage);
+    s.add(this.arena.group, this.crowd.group, this.story.group);
     this.box.group.position.set(BOX_AT.x, DESK_Y, BOX_AT.z);
     this.box.group.rotation.y = -BOX_HEAD;
     this.stay.add(buildWalls(), this.lamp.group, this.box.group);
@@ -485,9 +490,9 @@ export class OpeningView {
   }
 
   dispose(): void {
-    const { shaft, raid, me, foe, crowd } = this;
-    const drop = this.handed ? [shaft.group, raid.group, me.rig.root, foe.rig.root, crowd.group] : [this.scene];
-    for (const o of drop) for (const m of disposeTree(o)) m.dispose();
+    const { shaft, raid, me, foe, crowd, story } = this;
+    const mine = [shaft.group, raid.group, me.rig.root, foe.rig.root, crowd.group, story.group];
+    for (const o of this.handed ? mine : [this.scene]) for (const m of disposeTree(o)) m.dispose();
     this.arena.dispose();
     this.sun.dispose();
   }

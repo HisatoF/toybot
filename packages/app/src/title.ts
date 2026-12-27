@@ -17,6 +17,8 @@ import { logoSvg } from './logo';
 import { $ } from './dom';
 import { sound } from './audio/player';
 import { motionReduced } from './settings';
+import { inCase } from './league-story';
+import { loadProgress } from './store';
 
 /** 出ていく動きの長さ（秒）。始まりの場面へ・ホームへ・動きを減らす設定 */
 const OUT = { opening: 1.05, home: 0.6, calm: 0.05 } as const;
@@ -67,6 +69,7 @@ export class TitleScreen {
       events: r.E,
       win: r.win,
       shrink: GAME_DATA.stages[stage].shrink,
+      story: { badges: inCase(loadProgress()) },
     });
     this.pos = 0;
     this.post = 0;
