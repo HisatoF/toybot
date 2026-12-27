@@ -12,7 +12,7 @@ export const OPENING_UI = {
   opKey: { ja: 'ぜんまいの鍵', en: 'Wind-up key' },
   opFit: { ja: 'つかんで車体へ', en: 'Drag onto the body' },
   opFitPad: { ja: 'パーツを付ける', en: 'Attach part' },
-  opWind: { ja: '押して巻く', en: 'Press to wind' },
+  opWind: { ja: '長押しで巻く', en: 'Hold to wind' },
   opNear: { ja: '近づいて戦う', en: 'Fight up close' },
   opFar: { ja: '離れて戦う', en: 'Keep your distance' },
   opPlan: { ja: '作戦：{0}', en: 'Tactics: {0}' },

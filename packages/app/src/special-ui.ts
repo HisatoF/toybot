@@ -290,7 +290,11 @@ export function specialSlot(
 export function specialShelf(shop: ShopAccess, refresh: () => void, isNew: (key: string) => boolean): HTMLElement {
   const box = h('div', 'shelf');
   box.append(h('div', 'group', t('spShelf')), h('p', 'note', t('spShelfHelp')));
-  const rest = all().filter((k) => shop.state(`special.${k}`) !== 'owned');
+  // 今買える物を先に。まだ並ばない物は、早く並ぶ順
+  const turn = (k: string) => (shop.state(`special.${k}`) === 'buy' ? -1 : shop.league(`special.${k}`));
+  const rest = all()
+    .filter((k) => shop.state(`special.${k}`) !== 'owned')
+    .sort((a, b) => turn(a) - turn(b));
   if (!rest.length) box.append(h('p', 'pempty', t('noSale')));
   for (const k of rest) {
     const key = `special.${k}`;

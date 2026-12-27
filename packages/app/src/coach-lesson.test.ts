@@ -32,9 +32,11 @@ describe('ブリキリーグの再戦案内', () => {
     const go = actions();
     const first = play(me, 6);
     expect(first.result.win).toBe(1);
-    // 最初は手がかりだけ。直し方と再戦ボタンは伏せてあり、開くか 3 回続けて負けると出る（ADR-307）
-    const clue = leagueCoach(first.rec, first.result, wallet, go)!;
-    expect(clue).toEqual({ text: '遠くにいると狙い撃ちされます。', answer: expect.anything() });
+    // 1 敗目は手がかりだけ。2 敗目から「直し方を見る」で開け、3 回続けて負けると初めから出る（ADR-307・317）
+    const text = '遠くにいると狙い撃ちされます。';
+    expect(leagueCoach(first.rec, first.result, wallet, go)).toEqual({ text });
+    const clue = leagueCoach(first.rec, first.result, wallet, go, undefined, 2)!;
+    expect(clue).toEqual({ text, answer: expect.anything() });
     const tip = clue.answer!;
     const third = leagueCoach(first.rec, first.result, wallet, go, undefined, ANSWER_RUN)!;
     expect(third).toMatchObject({ text: tip.text, changes: tip.changes, btn: { label: tip.btn!.label } });

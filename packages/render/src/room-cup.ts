@@ -13,64 +13,13 @@ export const CUP_AT = { x: 62, z: -458, foot: 50, tall: 58 } as const;
 export const GOLD = '#E9B949';
 /** 台の 1 段の大きさ。いちばん大きいマシンも乗れる */
 export const BLOCK = { w: 56, d: 58 } as const;
-/** 1・2・3 の台（まん中からの横の位置と、高さ） */
+/** 1・2・3 の台（まん中からの横の位置と、高さ）。1 がいちばん高い。番号は段の呼び名で、絵には出さない（ADR-317） */
 export const STEPS = {
   1: { x: 0, h: CUP_AT.foot },
   2: { x: -57, h: 34 },
   3: { x: 57, h: 24 },
 } as const;
 export type Step = keyof typeof STEPS;
-const PAPER = '#F6F1E4';
-
-/** 台の数字。10 × 6 のます目で描いた積み木の字 */
-const DIGITS: [number, number][][] = [
-  [
-    [0, 0],
-    [6, 0],
-    [6, 2],
-    [4, 2],
-    [4, 10],
-    [1, 10],
-    [1, 8],
-    [2, 8],
-    [2, 2],
-    [0, 2],
-  ],
-  [
-    [0, 0],
-    [6, 0],
-    [6, 2],
-    [2, 2],
-    [2, 4],
-    [6, 4],
-    [6, 10],
-    [0, 10],
-    [0, 8],
-    [4, 8],
-    [4, 6],
-    [0, 6],
-  ],
-  [
-    [0, 0],
-    [6, 0],
-    [6, 10],
-    [0, 10],
-    [0, 8],
-    [4, 8],
-    [4, 6],
-    [1, 6],
-    [1, 4],
-    [4, 4],
-    [4, 2],
-    [0, 2],
-  ],
-];
-
-function digit(n: number, size: number): THREE.Mesh {
-  const shape = new THREE.Shape(DIGITS[n - 1].map(([x, y]) => new THREE.Vector2((x - 3) * size, (y - 5) * size)));
-  return new THREE.Mesh(new THREE.ShapeGeometry(shape), mat(PAPER));
-}
-
 /** 両手のカップ。底のまん中が原点。場面が持ち上げるので、机の物とはまとめずに置く */
 export function buildCup(): THREE.Group {
   const g = new THREE.Group();
@@ -115,7 +64,7 @@ export function cupSpot(desk: number, raised: boolean, clear: number): THREE.Vec
   return new THREE.Vector3(x, desk + foot - (raised ? FALL_DROP : 0), z - (raised ? clear : 0));
 }
 
-/** 1・2・3 の積み木の台。原点は台のまん中の、机の面 */
+/** 高さのちがう 3 つの積み木の台。低い段から 1 段ずつ登る階段なので、順位に見える数字は書かない。原点は台のまん中の、机の面 */
 export function buildPodium(cover: string): THREE.Group {
   const g = new THREE.Group();
   const color = { 1: '#BC5C54', 2: cover, 3: '#578454' };
@@ -123,9 +72,7 @@ export function buildPodium(cover: string): THREE.Group {
     const { x, h } = STEPS[n];
     const block = rbox(BLOCK.w, h, BLOCK.d, mat(color[n]), 3);
     block.position.set(x, h / 2, 0);
-    const mark = digit(n, n === 1 ? 2.7 : 1.7);
-    mark.position.set(x, h / 2, BLOCK.d / 2 + 0.3);
-    g.add(block, mark);
+    g.add(block);
   }
   return g;
 }

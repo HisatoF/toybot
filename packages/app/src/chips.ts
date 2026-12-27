@@ -32,6 +32,19 @@ import { h } from './dom';
 export { closeChipPicker } from './chip-cards';
 
 const total = (c: ChipSet) => ROLES.reduce((n, r) => n + c[r].length, 0);
+/** 作戦の中身の一言: 動き・攻撃・守りの、いつもする行動（なければ一番上の札） */
+const digest = (c: ChipSet): string =>
+  ROLES.flatMap((r) => c[r].find((x) => x.if === 'always') ?? c[r].slice(0, 1))
+    .map((x) => actionName(x.do, GAME_DATA.actions[x.do]?.name ?? x.do))
+    .join('・');
+/** 札の中身を全部並べた文（似た作戦どうしを、押す前に見分ける） */
+const spell = (c: ChipSet): string =>
+  ROLES.flatMap((r) => c[r])
+    .map((x) => {
+      const what = actionName(x.do, GAME_DATA.actions[x.do]?.name ?? x.do);
+      return x.if === 'always' ? what : `${condName(x.if, GAME_DATA.conditions[x.if]?.name ?? x.if)} → ${what}`;
+    })
+    .join(' / ');
 const copy = (c: ChipSet): ChipSet => ({ mv: [...c.mv], at: [...c.at], df: [...c.df] });
 /** 作戦タブの中で見ている所（作戦チップ／特殊チップ）。描き直しても保つ */
 let pane: 'tactics' | 'special' = 'tactics';
@@ -127,7 +140,9 @@ function presetStrip(
   if (!cur) row.append(pill(t('tacticsOwn'), '', true, b.chips, lackingActs(D, b.chips, acts)));
   ownChips(D, b.chips).forEach((own, i) => {
     const name = cur && !i ? t('tacticsOwn') : t('tacticsBefore').replace('{0}', String(cur ? i : i + 1));
-    row.append(pill(name, t('tacticsBeforeHelp'), false, own, lackingActs(D, own, acts)));
+    const btn = pill(name, `${spell(own)}\n${t('tacticsBeforeHelp')}`, false, own, lackingActs(D, own, acts));
+    btn.querySelector('b')!.after(h('small', '', digest(own)));
+    row.append(btn);
   });
   const more: HTMLElement[] = [];
   let moreOn = false;

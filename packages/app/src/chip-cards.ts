@@ -127,7 +127,11 @@ export function chipLanes(x: LaneCtx): HTMLElement[] {
     btn.setAttribute('aria-expanded', String(open));
     if (refocus === id) {
       refocus = null;
-      requestAnimationFrame(() => btn.focus({ preventScroll: true }));
+      requestAnimationFrame(() => {
+        btn.focus({ preventScroll: true });
+        // 長い選び窓を下まで送って選ぶと、閉じた分だけ画面が先へ飛ぶ。直していた札まで戻す
+        btn.closest('.taccard')?.scrollIntoView({ block: 'nearest' });
+      });
     }
     btn.onclick = () => {
       if (open) refocus = id;

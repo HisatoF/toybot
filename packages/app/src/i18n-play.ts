@@ -187,9 +187,9 @@ export const PLAY = {
     ja: '燃えた床は、しばらく残る。どこで戦う？',
     en: 'Burning floor lingers. Where will you fight?',
   },
-  scoutReachAsk: {
-    ja: '{w}が届くのは{r}まで。どの距離で戦う？',
-    en: 'The {w} only reaches {r}. At what range will you fight?',
+  scoutRushAsk: {
+    ja: '離れても走って寄ってきて、{w}を当ててくる。どう迎え撃つ？',
+    en: 'It runs you down from any range and lands its {w}. How will you meet it?',
   },
   scoutCoverAsk: {
     ja: '物陰は弾を止める。隠れた相手を、どう追う？',

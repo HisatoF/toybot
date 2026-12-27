@@ -123,7 +123,7 @@ export function settleSolo(
   if (win === 0) {
     const list = wallet.loot ?? [];
     const id = list.reduce((m, l) => Math.max(m, l.id), 0) + 1;
-    drop = rollDrop(data, shop, progress.league, kind, r, id);
+    drop = rollDrop(data, shop, progress.league, kind, r, id, !list.length);
     if (drop) wallet = { ...wallet, loot: [...list, drop].slice(-LOOT_MAX) };
   }
   let rewards: string[] = [];

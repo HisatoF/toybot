@@ -27,7 +27,7 @@ function scoutQuestion({ league, beaten, opp }: NextMatch): string | undefined {
   if (opp.device === 'mine' || opp.device === 'bigmine') return t('scoutMineAsk');
   if (opp.defense === 'reflector') return t('scoutReflectAsk');
   if (main.burn) return t('scoutFireAsk');
-  if (main.melee) return reach('scoutReachAsk');
+  if (main.melee) return reach('scoutRushAsk');
   if (opp.sub === 'missile') return t('scoutWindupAsk');
   if (opp.defense === 'armor') return t('scoutArmorAsk');
   if (league.stage === 'blocks') return t('scoutCoverAsk');

@@ -30,6 +30,10 @@ function allKeys(): string[] {
   ];
 }
 
+/** 作戦のタブから店へ来たときに開く棚。買えるチップがまだなければ、鍵の付いた品ばかりの棚は出さずに武装へ */
+export const chipShelf = (shop: ShopAccess): ShopTab =>
+  allKeys().some((k) => /^(cond|special)\./.test(k) && shop.state(k) === 'buy') ? 'cond' : 'arms';
+
 /** 今並んでいて、まだ見ていない品の数 */
 export function newCount(shop: ShopAccess): number {
   return allKeys().filter((k) => shop.state(k) === 'buy' && !isSeen(k)).length;

@@ -6,7 +6,7 @@ import { COACH } from '@toybot/data';
 import { ANSWER_RUN, clueOf, coachView, runNeeded, type CoachView } from './coach';
 import { FOUND, findFix } from './coach-try';
 import { keepOwnChips } from './tactics-memo';
-import { TRIES } from './try-many';
+import { rateText, tenths, TRIES } from './try-many';
 import { t } from './i18n';
 import { restoreTrial, trialChanges } from './trial-changes';
 
@@ -44,23 +44,22 @@ export function leagueCoach(
   };
   const hint = coachView(npc, won, a, wallet.owned, { shop: go.shop, retry }, lostRun);
   const view = attempt(hint);
-  // 用意した直し方がある相手はすぐに、ほかの相手は言葉のヒントを 1 回見せた後で、この組みに合う直し方を探す
+  // どの相手でも、まず言葉のヒントだけを 1 回見せる。続けて負けたら、直し方を見るボタンを出す（ADR-317）
   const fix = COACH[npc]?.fix;
   if (!view || won || !hint) return view;
-  if (!fix && lostRun <= runNeeded(npc)) return view;
+  if (lostRun <= runNeeded(npc))
+    return view.retry ? { ...view, text: clueOf(npc, a) } : { text: clueOf(npc, a), preferRetry: view.preferRetry };
   const find = async (): Promise<CoachView> => {
     const got = await findFix(a, b, rec.input.stage, fix, (x) => !!restoreTrial(x, a, wallet));
     if (got?.planned) return view;
-    const count = (key: 'coachFound' | 'coachNone', n: number) =>
-      t(key).replace('{0}', String(TRIES)).replace('{1}', String(n));
     if (got)
       return {
-        text: count('coachFound', got.wins),
+        text: t('coachFound').replace('{0}', String(TRIES)).replace('{1}', rateText(got.wins)),
         changes: trialChanges(a, got.build),
         btn: { label: t('coachFoundGo'), run: () => retry(got.build) },
       };
     // 足りない品を店で見る案内は、そのまま残す
-    return hint.btn && !hint.changes ? view : { text: count('coachNone', FOUND) };
+    return hint.btn && !hint.changes ? view : { text: t('coachNone').replace('{0}', String(tenths(FOUND))) };
   };
   const answer = { ...view, find };
   if (lostRun >= ANSWER_RUN) return answer;

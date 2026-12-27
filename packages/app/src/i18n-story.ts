@@ -18,8 +18,8 @@ export const STORY_UI = {
     en: 'Oh no! It’s Scatterbug’s pals, the Mischief Gang!',
   },
   stTinArrive2: {
-    ja: 'バッジを返してほしければ、勝ち上がってこいって！',
-    en: 'If we want the badges back, we have to win our way up!',
+    ja: '「うちの勝ち抜き戦で勝ったら、返してやる」だって！',
+    en: '“Win our tournament, and you’ll get them back,” they say!',
   },
   stTinBoss: { ja: '{0}が下りてきた！', en: 'Here comes {0}!' },
   stTinBoss2: { ja: '勝って、広場のバッジを取りもどそう！', en: 'Let’s win back the Plaza Badge!' },

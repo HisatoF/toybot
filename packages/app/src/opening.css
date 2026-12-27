@@ -107,7 +107,7 @@
 [data-phase='build'] .optag.on {
   opacity: 1;
 }
-/* 手がかりの一言（つかんで車体へ・押して巻く）は、名札と分けて丸い札にする */
+/* 手がかりの一言（つかんで車体へ・長押しで巻く）は、名札と分けて丸い札にする */
 .ophint {
   border-radius: var(--r-pill);
   font-size: var(--fs-lg);

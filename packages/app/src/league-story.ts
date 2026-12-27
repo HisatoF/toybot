@@ -167,7 +167,7 @@ export function chapterScript(lg: League, chapter: Chapter): Script {
       ]).sort(byTime),
       lines: [
         { from: say, to: up - 0.1, text: text(one) },
-        { from: turn, to: end - 0.45, text: text(two) },
+        { from: sit, to: end - 0.25, text: text(two) },
       ],
     };
   }

@@ -19,7 +19,7 @@ import { TrialSession, type Trial, type TrialReport } from './trial';
 import { trialControls, tryBody, tryPanel } from './trial-garage';
 import { restoreTrial } from './trial-changes';
 import { isSeen } from './list-prefs';
-import { leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
+import { chipShelf, leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
 import { renderHead, navIcon, type Dest } from './nav';
 import type { NextMatch } from './menu-panels';
 export type { NextMatch } from './menu-panels';
@@ -267,7 +267,7 @@ export class GarageScreen {
   /** ガレージの見出しから店へ。見ていた棚を開き、戻ると同じ所へ */
   private visitShop(): void {
     this.visiting = true;
-    this.go('shop', this.tab === 'chassis' ? 'chassis' : this.tab === 'arms' ? 'arms' : 'cond');
+    this.go('shop', this.tab === 'chassis' ? 'chassis' : this.tab === 'arms' ? 'arms' : chipShelf(this.shop));
     this.focusEditor();
   }
 
