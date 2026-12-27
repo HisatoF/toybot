@@ -1,11 +1,11 @@
 /**
- * リーグの最後の試合の前（ADR-312）。居すわって見張っていた最後の相手が、バッジを付けたまま場へ出てくる。
+ * リーグの最後の試合の前（ADR-312〜314）。居すわって見張っていたいたずら団の 1 台が、バッジを付けたまま場へ出てくる。
  * 出てき方はリーグごとに違う（entrance.ts）。終わりの構図は、左に自分・右に相手。そのまま VS の札へ続く。
  *
  * 試合の画面（BattleView）の机・マシン・観客をそのまま使う。いつ何が起きるかは秒だけで決まる。せりふは app の league-story.ts。
  */
 import * as THREE from 'three';
-import { Actor, Dolly, Thud, clamp, turnTo } from './actor';
+import { Actor, Dolly, Thud, clamp, lerp, turnTo } from './actor';
 import { ease } from './camera-track';
 import { BOSS_IN, THROWS, Trail, roll, walk, type BossMarks, type Pose, type Way } from './entrance';
 import { FAN_TALL, Fans, hopping } from './fans';
@@ -21,9 +21,11 @@ const LEAD = { x: 34, z: 92 };
 const LEADS: Partial<Record<Way, typeof LEAD>> = {
   fire: { x: 78, z: 36 },
   wall: { x: 30, z: -66 },
-  edge: { x: -14, z: -206 },
+  edge: { x: -48, z: -36 },
   belt: { x: 62, z: 16 },
 };
+/** 1 周して戻る親分に合わせて、旗の人形もカップの前へ寄る */
+const FOLLOW: Partial<Record<Way, typeof LEAD>> = { edge: { x: -26, z: -150 } };
 /**
  * 向かい合う構図。大きいマシンどうしでも両端が切れない所まで、画面が細いほど引く。
  * 背の高い色鉛筆が手前に並ぶ通路では、その上から見下ろす
@@ -49,7 +51,8 @@ const FILMS: Record<Way, (cam: Dolly, t: number, m: BossMarks, wide: number, bos
     cam
       .move(t, 0.85, 0.7, [40, 96, 300 * wide], [92, 24, -40])
       .move(t, m.leap, 0.9, [70, 62, 248 * wide], [150, 34, -20])
-      .follow(boss, p.h / 90),
+      // 話している人形が下へ外れないように、少しだけ追う
+      .follow(boss, p.h / 260),
   // まん中の色鉛筆の上から、壁のうらを走るバッジを横に追う
   wall: (cam, t, m, wide, boss, p) =>
     cam
@@ -65,7 +68,9 @@ const FILMS: Record<Way, (cam: Dolly, t: number, m: BossMarks, wide: number, bos
       .follow(boss, p.h / 26)
       .move(t, m.leap + 0.2, 0.7, [16, 262, 566 * wide], [10, 0, -36])
       .follow(boss, p.rush * 0.4)
-      .move(t, m.land - 0.7, 0.9, [22, 46, -262 + 176 * wide], [40, 24, -300]),
+      .move(t, m.land - 0.8, 0.9, [10, 70, 110 * wide], [30, 30, -280])
+      // 止まった親分へ、旗の人形と一緒に寄る
+      .move(t, m.land, 0.95, [14, 58, -290 + 270 * wide], [34, 32, -290]),
   // 運ばれる相手の下に、話している人形と札が来るように、少し高い所から
   belt: (cam, t, m, wide, boss, p) =>
     cam
@@ -183,7 +188,11 @@ export class BossInView implements AfterView {
   /** 旗の人形: 相手が出てくるのに合わせて左から跳ねてきて、相手を見てから、こちらを向いて応援する */
   private cheer(t: number, m: BossMarks, calm: boolean, p: Pose): void {
     const { doll, say, turn, end } = m;
-    const near = LEADS[this.desk!.story.way] ?? LEAD;
+    const { way } = this.desk!.story;
+    const at = LEADS[way] ?? LEAD,
+      to = FOLLOW[way] ?? at;
+    const come = calm ? Number(t >= m.land) : ease((t - m.land - 0.05) / 0.8);
+    const near = { x: lerp(at.x, to.x, come), z: lerp(at.z, to.z, come) };
     const u = calm ? Number(t >= doll) : clamp((t - doll) / 0.8),
       off = calm ? 0 : clamp((t - end + 0.55) / 0.5);
     const z = near.z + off * 190 * Math.sign(near.z),

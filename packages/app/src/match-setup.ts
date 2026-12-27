@@ -2,7 +2,7 @@ import type { Replay } from './online/predict-api';
 import { GAME_DATA } from '@toybot/data';
 import type { BattleView, Match, StoryState } from '@toybot/render';
 import { aimGuideSpec } from './aim-guide';
-import { earned } from './league-story';
+import { inCase } from './league-story';
 import { loadProgress } from './store';
 import type { Winner } from '@toybot/types';
 import { ENGINE_VERSION, type BattleResult } from '@toybot/engine';
@@ -84,6 +84,6 @@ export function viewMatch(rec: BattleRecord, mood: number, story?: StoryState): 
     win: rec.result.win,
     shrink: GAME_DATA.stages[stage].shrink,
     guides: builds.map(aimGuideSpec),
-    story: story ?? { badges: earned(loadProgress().league) },
+    story: story ?? { badges: inCase(loadProgress()) },
   };
 }

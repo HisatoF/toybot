@@ -3,7 +3,7 @@
  * - drop: 本の山から、ひと跳び（ドッカン）
  * - fire: 火の玉を投げ込み、煙の中から出てくる（庭のアチチ）
  * - wall: 色鉛筆の壁のうらを走り、山なりに跳び越える（通路のヤマナリ）
- * - edge: 机のはしを 1 周し、カップの前で止まる（机のはしのボウソウ）
+ * - edge: 机のはしを 1 周して速さを見せつけ、カップの前で止まる（机のはしの親分、ボウソウ）
  * - belt: 工場のベルトで運ばれてくる（工場で直されたドッカン改）
  *
  * ここは秒だけで決まる道のりと小道具。場面の組み立ては boss-in.ts・arrive.ts。
@@ -33,9 +33,9 @@ export interface BossMarks {
 }
 export const BOSS_IN: Record<Way, BossMarks> = {
   drop: { glare: 0.75, leap: 1.55, doll: 2, land: 2.35, say: 2.75, turn: 5, end: 7.2 },
-  fire: { glare: 0.45, leap: 2.05, doll: 2.75, land: 2.75, say: 3.3, turn: 5.4, end: 7.6 },
+  fire: { glare: 0.45, leap: 2.05, doll: 1.6, land: 2.75, say: 2.5, turn: 5, end: 7.2 },
   wall: { glare: 0.45, leap: 1, doll: 1.55, land: 3.9, say: 2.2, turn: 5.1, end: 7.3 },
-  edge: { glare: 0.4, leap: 0.95, doll: 2.8, land: 3.55, say: 3.75, turn: 5.75, end: 7.9 },
+  edge: { glare: 0.4, leap: 0.95, doll: 1.05, land: 3.55, say: 1.9, turn: 4.75, end: 6.95 },
   belt: { glare: 0.45, leap: 1.05, doll: 1.65, land: 3.9, say: 2.5, turn: 5.1, end: 7.3 },
 };
 
@@ -74,7 +74,7 @@ const LEGS: Record<Way, readonly Leg[]> = {
     { from: 0.95, to: 1.5, at: [CUP_AT.x, 0, -LAP.half], high: 40, face: 0 },
     { from: 1.6, to: 3.55, at: [CUP_AT.x, 0, -LAP.half], face: Math.PI / 2 - 0.2, lap: true },
     // カメラが引いてから走りだす
-    { from: 6.15, to: 7.05 },
+    { from: 5.2, to: 6.1 },
   ],
   belt: [
     { from: 1.05, to: 1.7, at: [-196, BELT, -145], high: 60, face: Math.PI / 2 - 0.3 },

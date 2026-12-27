@@ -5,6 +5,7 @@ import { BADGE_R } from './badge-case';
 import { FIT, LEAGUE_WIN, LeagueWinView, fitAt, type LeagueShow } from './league-win';
 import { fxMotion } from './motion';
 import { cupOnDesk } from './room';
+import { STEPS } from './room-cup';
 import { FRAMES, Outside, TIN, face, guest, stage } from '../test/story-stage';
 
 vi.mock('./tex', async (original) => ({
@@ -62,7 +63,7 @@ describe('優勝の場面で、バッジをケースにはめる（ADR-312・313
           const medal = v.badge!;
           const fit = fitAt(show) + FIT.long;
           s.at(0);
-          expect(s.story.worn!.badge.visible).toBe(false);
+          expect(s.story.worn?.badge.visible ?? false).toBe(false);
           expect(medal.position.distanceTo(slot)).toBeGreaterThan(200);
           // 台へ跳んだ後（金のバッジは、相手がお祝いに来た後）は、ケースにはまるまでずっと見えている
           for (let t = LEAGUE_WIN.say + (isGold(badge) ? 1.5 : 0); t < fit + 0.4; t += 0.05) {
@@ -92,14 +93,14 @@ describe('優勝の場面で、バッジをケースにはめる（ADR-312・313
             out.check(`顔 ${me} ${aspect} ${t.toFixed(2)}`, s.see(face(v)));
           }
           v.dispose([]);
-          expect(s.story.worn!.badge.visible).toBe(true);
+          expect(s.story.worn?.badge.visible).toBe(isGold(badge) ? undefined : true);
           if (isGold(badge)) expect(s.story.old(badge)!.visible).toBe(true);
         }
       expect(out.list).toEqual([]);
     },
   );
 
-  it('4 つ目がはまってから、1 の台へ跳び上がり、カップが上がる', () => {
+  it('4 つ目がはまってから、2 の台から 1 の台へ跳び上がり、カップが上がる', () => {
     const show: LeagueShow = { step: 1, crown: true, guests: [], badge: 'champ' };
     const v = new LeagueWinView(show);
     const s = stage(v, { ...TIN, badge: 'champ' }, { map: 'desk', foe: 'ボウソウ' });
@@ -107,7 +108,8 @@ describe('優勝の場面で、バッジをケースにはめる（ADR-312・313
       out = new Outside();
     s.at(fitAt(show) + FIT.long);
     expect(s.cup.position.distanceTo(home)).toBeLessThan(0.01);
-    expect(s.rigs[0].root.position.x).toBeGreaterThan(home.x + 40);
+    // 待つのは、前のリーグで登った 2 の台。下がっていない
+    expect(s.rigs[0].root.position.x).toBeCloseTo(home.x + STEPS[2].x);
     for (let t = LEAGUE_WIN.turn; t < LEAGUE_WIN.end; t += 0.03) {
       s.at(t);
       const me = s.rigs[0];

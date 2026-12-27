@@ -1,7 +1,9 @@
-/** 画面に出すバッジのケース（ADR-312）。机の奥のケース（render の badge-case.ts）と同じ絵柄を、横 1 列に並べる。 */
+/**
+ * 画面に出すバッジのケース（ADR-312・314）。取りもどしたバッジを、机の奥のケース（render の badge-case.ts）と同じ絵柄で横 1 列に並べる。
+ */
 import { BADGE_KEYS, drawBadge, isGold, placeOf, type BadgeKey, type Place } from '@toybot/render';
 import { LEAGUES } from '@toybot/data';
-import { earned } from './league-story';
+import { earned, robbed } from './league-story';
 import { leagueName, t, type UiKey } from './i18n';
 import { h } from './dom';
 
@@ -33,7 +35,7 @@ export function badgeCase(league: number, fresh = false): HTMLElement {
       key = mine ?? place;
     const lg = LEAGUES.find((l) => l.key === key)!;
     const slot = h('span', 'bslot' + (has ? ' has' : '') + (fresh && key === last ? ' fresh' : ''));
-    slot.title = t(has ? 'bdHave' : 'bdNeed')
+    slot.title = t(isGold(key) ? 'bdGift' : has ? 'bdHave' : 'bdNeed')
       .replace('{0}', badgeName(key))
       .replace('{1}', leagueName(lg.key, lg.name));
     slot.append(face(key, has));
@@ -41,3 +43,6 @@ export function badgeCase(league: number, fresh = false): HTMLElement {
   }
   return box;
 }
+/** メニューに出すケース。いたずら団がバッジを持っていくまでは、まだ話が始まっていないので出さない（ADR-314） */
+export const badgeRow = (league: number, beaten: number): HTMLElement[] =>
+  robbed({ league, beaten }) ? [badgeCase(league)] : [];

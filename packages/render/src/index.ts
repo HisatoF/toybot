@@ -16,6 +16,7 @@ export { FIRST_WIN, FirstWinView, type AfterView } from './first-win';
 export { FIT, LEAGUE_WIN, fitAt, LeagueWinView, type LeagueShow } from './league-win';
 export type { Guest } from './actor';
 export { ARRIVE, ArriveView } from './arrive';
+export { HEIST, TAKEN } from './heist';
 export { BossInView } from './boss-in';
 export { BOSS_IN, THROWS, drives, landings, type Way } from './entrance';
 export { BADGE_KEYS, drawBadge, isBadge, isGold, placeOf, type BadgeKey, type Place } from './badge';

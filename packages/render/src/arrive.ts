@@ -1,7 +1,8 @@
 /**
- * リーグに着いたときの場面（ADR-312・313）。最後の相手が場へ出てきて、観客の人形が逃げ出し、相手は本の山（カップの台）に居すわる。
+ * リーグに着いたときの場面（ADR-312〜314）。いたずら団の 1 台が場へ出てきて、観客の人形が逃げ出し、相手は本の山に居すわる。
+ * はじめのブリキリーグでは、このときケースのバッジが持っていかれる（heist.ts）。親分だけは、カップを抱えて 1 の台で待っている。
  * ここから、勝つたびに人形が席へ戻ってくる（crowd.ts）。終わりの構図は、左に自分・右にこの試合の相手。
- * 2 周目は腕だめし。同じ相手が挑みに来て、あいさつをする。人形は逃げず、集まって応援する。
+ * 2 周目は仲直りの勝負。直された相手が来て、おじぎをする。人形は逃げず、集まって応援する。
  *
  * 試合の画面（BattleView）の机・マシン・観客をそのまま使う。いつ何が起きるかは秒だけで決まる。せりふは app の league-story.ts。
  */
@@ -14,6 +15,8 @@ import { Trail, roll, type Throw, type Way } from './entrance';
 import type { AfterView, DeskSet } from './first-win';
 import { disposeTree } from './look';
 import { fxMotion } from './motion';
+import { Heist } from './heist';
+import { CUP_AT } from './room-cup';
 import { WATCH } from './story-set';
 import type { VehicleRig } from './vehicle';
 
@@ -36,7 +39,10 @@ const DOLLS: [x: number, z: number][] = [
 ];
 const EDGE = 440;
 
-/** どこから SPOT へ来るか。high = 跳ぶ高さ。なければ、カップの台（居すわる所）から */
+/** 親分がカップの台で待つリーグで、旗の人形が立つ所: はじめ・親分の前で話す所・2 台が向かい合う絵に入る所 */
+const NEAR_CUP = { from: [-64, -170], talk: [-34, -268], back: [-70, -110] } as const;
+
+/** どこから SPOT へ来るか。high = 跳ぶ高さ。なければ、居すわる所から */
 const COMES: Record<Way, { from?: [x: number, y: number, z: number]; high: number }> = {
   drop: { from: [SPOT.x, 0, SPOT.z], high: 420 },
   fire: { from: [190, 0, -400], high: 170 },
@@ -88,8 +94,8 @@ export class ArriveView implements AfterView {
   readonly group = new THREE.Group();
   t = 0;
   readonly head = new THREE.Vector3();
-  /** 札は右へ寄せる。旗の人形のすぐ左に、自分のマシンがいる */
-  readonly lean = 1;
+  /** 札は右へ寄せる。旗の人形のすぐ左に、自分のマシンがいる（親分が待つリーグでは、右の奥に親分がいるので左へ） */
+  lean = 1;
   private readonly fans = new Fans(DOLLS.length);
   private readonly thud = new Thud();
   private readonly cam = new Dolly();
@@ -97,6 +103,9 @@ export class ArriveView implements AfterView {
   private foe?: Actor;
   private desk: DeskSet | null = null;
   private trail?: Trail;
+  private heist?: Heist;
+  /** 相手が着く所（親分は、待っている台） */
+  private ground: Ground = SPOT;
   private spots: Doll[] = [];
   private readonly spot = new THREE.Vector3();
   private readonly sky = new THREE.Vector3();
@@ -114,10 +123,17 @@ export class ArriveView implements AfterView {
       this.trail = new Trail(EMBERS);
       this.group.add(this.trail.group);
     }
-    const spot = spotOf(story.way);
-    // 逃げない腕だめしでは、相手が着地する所を空けて待つ
+    if (story.heist && story.worn) {
+      this.heist = new Heist(story);
+      this.group.add(this.heist.group);
+    }
+    const spot = (this.ground = story.greedy ? { x: story.seat.x, z: story.seat.z } : spotOf(story.way));
+    // 逃げない 2 周目では、相手が着地する所を空けて待つ
     const blocks = story.duel ? [...story.blocks, [spot.x, spot.z, 46] as const] : story.blocks;
-    this.spots = DOLLS.map(([x, z]) => place(x, z, blocks, spot));
+    if (story.greedy) this.lean = -0.68;
+    this.spots = DOLLS.map(([x, z], i) =>
+      place(...(story.greedy && !i ? NEAR_CUP.from : ([x, z] as const)), blocks, spot),
+    );
   }
 
   frame(camera: THREE.PerspectiveCamera, rigs: readonly VehicleRig[]): void {
@@ -130,57 +146,17 @@ export class ArriveView implements AfterView {
     this.foe ??= new Actor(rigs[1]);
     const { desk, me, foe, thud } = this;
     const { story, crowd } = desk!;
-    const { drop, land, say, up, sit, turn } = ARRIVE;
+    const { land, up, turn } = ARRIVE;
     const s = t - land;
-    const { duel, way } = story,
-      spot = spotOf(way);
+    const { duel } = story,
+      spot = this.ground;
     if (!duel) crowd.fled = Math.max(0, s);
     crowd.update(t, calm ? 0 : duel ? (s > 0 ? Math.max(0.3, 1 - s * 0.35) : 0.35) : s > 0 ? 0 : 0.45);
 
-    // 居すわる相手: 空から落ちる → 場を見回す → 本の山へ
-    const boss = story.boss;
-    if (boss) {
-      const fall = calm ? Number(t >= drop) : clamp((t - drop) / (land - drop));
-      const u = calm ? Number(t >= up) : clamp((t - up) / (sit - up));
-      const back = t - sit;
-      const { seat } = story;
-      const squash =
-        calm || s < 0
-          ? 0
-          : Math.exp(-s * 7) * Math.cos(s * 19) * 0.3 +
-            (back > 0 ? Math.exp(-back * 8) * Math.cos(back * 20) * 0.2 : 0);
-      const arc = Math.sin(u * Math.PI);
-      const { from, high } = COMES[way];
-      const [x, y, z] = from ?? seat.toArray();
-      // まっすぐ落ちる相手は速くなりながら、跳んでくる相手は山なりに
-      const above = way === 'drop' ? (1 - fall * fall) * high : Math.sin(fall * Math.PI) * high;
-      const ride = way === 'belt' ? clamp((t - BELT.from) / (drop - BELT.from)) : 1;
-      // 机のはしの相手は、着いた勢いで 1 回まわる
-      const spin = way === 'edge' && !calm && s > 0 ? (1 - ease(s / 0.6)) * Math.PI * 2 : 0;
-      const front = Math.PI * (duel ? 0.86 : 0.72);
-      const bow = duel && !calm ? hopping((t - say - 0.25) / 0.7, 1, 0.22) : 0;
-      boss.put(
-        lerp(lerp(way === 'belt' && !calm ? lerp(BELT.left, x, ride) : x, spot.x, fall), seat.x, u),
-        lerp(lerp(y, 0, fall), seat.y, u),
-        lerp(lerp(z, spot.z, fall), seat.z, u),
-        turnTo(turnTo(way === 'belt' ? Math.PI / 2 : front, front, fall), WATCH, ease(u)) - spin,
-        above + arc * 90,
-        calm ? 0 : Math.cos(u * Math.PI) * 0.35 * Math.min(1, arc * 3) - bow,
-        squash,
-      );
-      story.hold(
-        boss,
-        story.greedy
-          ? calm
-            ? Number(t < drop || t >= up)
-            : 1 - ease((t - drop + 0.3) / 0.35) + ease((t - sit) / 0.3)
-          : 0,
-        t,
-      );
-      boss.rig.root.visible = fall > 0 || !from || (way === 'belt' && !calm);
-      boss.rig.turret.rotation.y = calm || duel || s < 0.4 || u > 0 ? 0 : Math.sin((s - 0.4) * 2.6) * 0.7;
-      thud.set(s, spot.x, 0, spot.z, boss.rig.R * 5.4);
-      boss.rig.body.getWorldPosition(this.spot);
+    if (story.boss) this.rival(story.boss, t, calm);
+    if (story.boss && this.heist) {
+      story.boss.rig.root.updateWorldMatrix(true, true);
+      this.heist.update(s);
     }
 
     // 自分は、降ってきた相手を見て、本の山を目で追い、終わりに試合の向きへ
@@ -207,21 +183,72 @@ export class ArriveView implements AfterView {
     thud.shake(camera, s);
   }
 
+  /** 居すわる相手: 空から落ちる → 場を見回す → 本の山へ */
+  private rival(boss: Actor, t: number, calm: boolean): void {
+    const { story } = this.desk!;
+    const { drop, land, say, up, sit } = ARRIVE;
+    const { duel, way, seat } = story,
+      spot = this.ground;
+    const s = t - land,
+      back = t - sit;
+    const squash =
+      calm || s < 0
+        ? 0
+        : Math.exp(-s * 7) * Math.cos(s * 19) * 0.3 + (back > 0 ? Math.exp(-back * 8) * Math.cos(back * 20) * 0.2 : 0);
+    const watch = calm || duel || s < 0.4 ? 0 : Math.sin((s - 0.4) * 2.6) * 0.7;
+    boss.rig.body.getWorldPosition(this.spot);
+    if (story.greedy) {
+      // 親分: 台から下りてこない。カップを抱えたまま、台の上で 2 回、どんと跳ねて見せる
+      const one = hopping((t - drop) / (land - drop), 1, 30),
+        two = hopping((t - up) / (sit - up), 1, 18);
+      const hop = calm ? 0 : one + two;
+      boss.put(seat.x, seat.y, seat.z, WATCH, hop, hop * 0.008, squash);
+      boss.rig.turret.rotation.y = watch * 0.7;
+      story.hold(boss, 1, t);
+      this.thud.set(s, seat.x, seat.y - CUP_AT.foot, seat.z, boss.rig.R * 5.4);
+      return;
+    }
+    const fall = calm ? Number(t >= drop) : clamp((t - drop) / (land - drop));
+    const u = calm ? Number(t >= up) : clamp((t - up) / (sit - up));
+    const arc = Math.sin(u * Math.PI);
+    const { from, high } = COMES[way];
+    const [x, y, z] = from ?? seat.toArray();
+    // まっすぐ落ちる相手は速くなりながら、跳んでくる相手は山なりに
+    const above = way === 'drop' ? (1 - fall * fall) * high : Math.sin(fall * Math.PI) * high;
+    const ride = way === 'belt' ? clamp((t - BELT.from) / (drop - BELT.from)) : 1;
+    // 机のはしの相手は、着いた勢いで 1 回まわる
+    const spin = way === 'edge' && !calm && s > 0 ? (1 - ease(s / 0.6)) * Math.PI * 2 : 0;
+    const front = Math.PI * (duel ? 0.86 : 0.72);
+    const bow = duel && !calm ? hopping((t - say - 0.25) / 0.7, 1, 0.22) : 0;
+    boss.put(
+      lerp(lerp(way === 'belt' && !calm ? lerp(BELT.left, x, ride) : x, spot.x, fall), seat.x, u),
+      lerp(lerp(y, 0, fall), seat.y, u),
+      lerp(lerp(z, spot.z, fall), seat.z, u),
+      turnTo(turnTo(way === 'belt' ? Math.PI / 2 : front, front, fall), WATCH, ease(u)) - spin,
+      above + arc * 90,
+      calm ? 0 : Math.cos(u * Math.PI) * 0.35 * Math.min(1, arc * 3) - bow,
+      squash,
+    );
+    boss.rig.root.visible = fall > 0 || !from || (way === 'belt' && !calm);
+    boss.rig.turret.rotation.y = u > 0 ? 0 : watch;
+    this.thud.set(s, spot.x, 0, spot.z, boss.rig.R * 5.4);
+  }
+
   /** 場の人形: 自分のまわりで喜んでいる → 着地に驚いて跳ねる → 場の外へ逃げる。旗の人形だけが、自分のとなりに残る */
   private dolls(t: number, calm: boolean): void {
     const { land, say, turn, end } = ARRIVE;
     const s = t - land;
-    const { duel, way } = this.desk!.story,
-      spot = spotOf(way);
+    const { duel, way, greedy } = this.desk!.story,
+      spot = this.ground;
     this.spots.forEach(({ x, z, away }, i) => {
       const dx = x - spot.x,
         dz = z - spot.z,
         far = Math.hypot(dx, dz);
-      const startle = 0.06 + far / 900;
+      const startle = 0.06 + far / (greedy ? 2400 : 900);
       const run = calm ? Number(s >= 0) : clamp((s - startle - 0.3) / 1.25);
       const jump = hopping((s - startle) / 0.32, 1, 15);
       if (i && duel) {
-        // 腕だめし: 驚いて跳ねたあと、相手のほうを向いて応援する。終わりに場の外へ出る
+        // 2 周目: 驚いて跳ねたあと、相手のほうを向いて応援する。終わりに場の外へ出る
         const off = calm ? Number(t >= turn) : clamp((t - turn - 0.1 - i * 0.05) / 1.1);
         if (off >= 1) return this.fans.hide(i);
         const joy = Math.max(
@@ -249,12 +276,14 @@ export class ArriveView implements AfterView {
         );
         return;
       }
-      // 旗の人形: 自分のかげへ下がり、話すときはこちらを向く
-      const hide = calm ? Number(s >= 0) : ease((s - startle - 0.2) / 0.45);
+      // 旗の人形: 自分のかげへ下がり（親分が待つリーグでは、カップの見える所まで出て）、話すときはこちらを向く
+      const hide = calm ? Number(s >= 0) : ease((s - startle - 0.2) / (greedy ? 0.8 : 0.45));
       const off = calm ? 0 : clamp((t - end + 0.5) / 0.45);
       // 帰りは左へ。手前には、障害物が並ぶマップがある
-      const px = lerp(x, -140, hide) - off * 200,
-        pz = lerp(z, way === 'wall' ? 24 : 58, hide) + off * 30;
+      const [nx, nz] = greedy ? NEAR_CUP.talk : [-140, way === 'wall' ? 24 : 58];
+      const pull = !greedy ? 0 : calm ? Number(t >= turn) : ease((t - turn + 0.15) / 0.8);
+      const px = lerp(lerp(x, nx, hide), NEAR_CUP.back[0], pull) - off * 200,
+        pz = lerp(lerp(z, nz, hide), NEAR_CUP.back[1], pull) + off * 30;
       const see = Math.atan2(spot.x - px, spot.z - pz);
       const talk = calm ? Number(t >= turn) : ease((t - turn) / 0.35);
       const yaw = off > 0 ? -Math.PI / 2 : turnTo(turnTo(Math.PI * 0.6, see * 0.45, hide), 0.12, talk);
@@ -276,24 +305,23 @@ export class ArriveView implements AfterView {
     const { land, up, sit, turn } = ARRIVE;
     const { way, greedy } = this.desk!.story;
     const high = way === 'wall';
-    const cam = this.cam
-      .start([-20, 150, 372 * wide], [6, 8, -40])
-      .move(t, land + 0.25, 0.9, [-160, high ? 176 : 64, 238 * wide], [high ? -44 : -66, high ? 10 : 24, -40])
-      .move(
-        t,
-        up - 0.05,
-        0.95,
-        [greedy ? -84 : -126, high ? 190 : 84, 262 * wide],
-        [greedy ? -40 : -146, high ? 12 : 34, -210],
-      )
-      .follow(this.spot, Math.sin(clamp((t - up) / (sit - up)) * Math.PI) * 0.7);
-    faceOff(cam, t, turn + 0.25, camera.aspect, way).apply(camera);
+    const cam = this.cam.start([-20, 150, 372 * wide], [6, 8, -40]);
+    if (greedy)
+      // 親分は台から下りてこない。旗の人形ごしに、カップの前まで寄っていく
+      cam.move(t, land + 0.1, 0.95, [-14, 84, -440 + 362 * wide], [30, 16, -440]);
+    else
+      cam
+        .move(t, land + 0.25, 0.9, [-160, high ? 176 : 64, 238 * wide], [high ? -44 : -66, high ? 10 : 24, -40])
+        .move(t, up - 0.05, 0.95, [-126, high ? 190 : 84, 262 * wide], [-146, high ? 12 : 34, -210])
+        .follow(this.spot, Math.sin(clamp((t - up) / (sit - up)) * Math.PI) * 0.7);
+    faceOff(cam, t, turn + (greedy ? -0.25 : 0.25), camera.aspect, way).apply(camera);
   }
 
   dispose(later: THREE.Material[]): void {
     this.me?.release();
     this.foe?.release();
     if (this.desk) this.desk.crowd.fled = null;
+    if (this.heist) this.desk!.story.worn!.badge.visible = true;
     this.group.removeFromParent();
     disposeTree(this.group, later);
   }

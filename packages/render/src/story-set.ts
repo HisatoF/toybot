@@ -27,8 +27,10 @@ export interface StoryState {
   boss?: Guest;
   /** その相手の出てき方（entrance.ts） */
   way?: Way;
-  /** 最後の相手が付けているバッジ。boss がいなければ、この試合の相手（B）が付ける */
+  /** 最後の相手が付けているバッジ。boss がいなければ、この試合の相手（B）が付ける。金のバッジは仲直りの品なので、付けない */
   badge?: BadgeKey;
+  /** 着いた場面で、ケースの 4 つのバッジが持っていかれる（heist.ts） */
+  heist?: boolean;
 }
 
 /** 居すわっている相手の向き（0 は右、π/2 で手前）。場のまん中のほうを見る */
@@ -60,7 +62,7 @@ export class WornBadge {
   }
 }
 
-/** 相手が頭の上に掲げるカップの大きさ */
+/** 1 の台の上で待つ相手が、頭の上に掲げるカップの大きさ */
 const HELD = 0.78;
 
 export class StorySet {
@@ -72,10 +74,13 @@ export class StorySet {
   /** 居すわる所（本のてっぺん。カップを抱えている相手は 1 の台） */
   readonly seat: THREE.Vector3;
   readonly way: Way;
-  /** 2 周目の腕だめし（観客は逃げず、相手は正々堂々と挑んでくる） */
+  /** 2 周目の仲直りの勝負（観客は逃げず、相手は正々堂々と挑んでくる） */
   readonly duel: boolean;
-  /** 相手がカップをひとりじめしている */
+  /** いたずら団の親分が、1 の台でカップを抱えて待っている */
   readonly greedy: boolean;
+  readonly heist: boolean;
+  /** 本の上の席が空いているか（観客が座れるか） */
+  readonly books: boolean;
   /** 場の障害物（場のまん中から見た x・z と半径）。人形をよけて置く */
   readonly blocks: readonly (readonly [x: number, z: number, r: number])[];
   private readonly slots: THREE.Matrix4[];
@@ -93,6 +98,8 @@ export class StorySet {
     this.way = state?.way ?? 'drop';
     this.duel = !!state?.badge && isGold(state.badge);
     this.greedy = this.way === 'edge' && !this.duel;
+    this.heist = !!state?.heist;
+    this.books = this.greedy || !state?.badge;
     this.foot = cupOnDesk(raised);
     this.cup = arena.cup;
     this.seat = this.greedy ? this.foot.clone() : throne(raised);
@@ -111,7 +118,7 @@ export class StorySet {
       this.update(0, new THREE.Vector3());
     }
     const wearer = this.boss?.rig ?? rigs[1];
-    if (state.badge && wearer) this.worn = new WornBadge(wearer, state.badge);
+    if (state.badge && wearer && !this.duel) this.worn = new WornBadge(wearer, state.badge);
   }
 
   /** くぼみの場所と向き（key のバッジがはまる所） */
@@ -130,17 +137,12 @@ export class StorySet {
     return this.filled.get(placeOf(key));
   }
 
-  /** 本の上の席が空いているか（観客が座れるか） */
-  get books(): boolean {
-    return this.greedy || !this.worn;
-  }
-
-  /** カップをひとりじめしている相手 a が、頭の上へ持ち上げる。u = 持ち上がり具合（0 で台の上）、t はゆれ */
+  /** カップを抱えている相手 a が、頭の上へ持ち上げる（跳ねると、カップも一緒に上がる）。u = 持ち上がり具合（0 で台の上）、t はゆれ */
   hold(a: Actor, u: number, t: number): void {
     if (!this.greedy) return;
     const { cup, foot } = this;
     cup.position.copy(foot);
-    cup.position.y += u * (a.top + 6 + (fxMotion.calm ? 0 : Math.sin(t * 2.2) * 1.5));
+    cup.position.y += u * (a.rig.body.position.y + a.top + 6 + (fxMotion.calm ? 0 : Math.sin(t * 2.2) * 1.5));
     cup.scale.setScalar(THREE.MathUtils.lerp(1, HELD, u));
   }
 

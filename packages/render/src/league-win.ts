@@ -31,7 +31,7 @@ export interface LeagueShow {
   guard?: Guest;
   /** お祝いに来る、これまでに倒した相手（最後が、今倒した相手） */
   guests: Guest[];
-  /** 倒した相手から取り返した（2 周目は、認めたしるしにもらった）バッジ。ケースにはめる（ADR-312・313） */
+  /** いたずら団から取りもどした（2 周目は、仲直りにもらった）バッジ。ケースにはめる（ADR-312〜314） */
   badge?: BadgeKey;
 }
 /** バッジがケースへ飛び始めて、はまるまでの秒 */
@@ -43,8 +43,8 @@ export const early = (show: LeagueShow): boolean =>
 export const fitAt = (show: LeagueShow): number => (early(show) ? LEAGUE_WIN.say + 0.35 : LEAGUE_WIN.turn + 0.25);
 
 const LEAP = { from: 0.25, high: 90 };
-/** 3 の台から 1 の台へ跳び上がる秒 */
-const CLIMB = { from: 0.3, long: 0.5 };
+/** 4 つ目のバッジがそろうまで待つ台（前のリーグで登った 2 の台）と、そこから 1 の台へ跳び上がる秒 */
+const CLIMB: { step: Step; from: number; long: number } = { step: 2, from: 0.3, long: 0.5 };
 /** 台の上での向き: 少し斜めに、手前を向く */
 const FRONT = Math.PI / 2;
 /** お祝いの相手が立つ所（台のまん中から。y は机の面から） */
@@ -181,13 +181,13 @@ export class LeagueWinView implements AfterView {
   private readonly tidied = new THREE.Matrix4();
   private readonly ball = new THREE.Sphere();
 
-  /** 4 つ目のバッジがそろうまでは 3 の台で待ち、2 つ目のせりふで 1 の台へ跳び上がった割合 */
+  /** 4 つ目のバッジがそろうまでは 2 の台で待ち、2 つ目のせりふで 1 の台へ跳び上がった割合 */
   private climb(t: number): number {
     if (!this.show.crown || !early(this.show)) return 1;
     return fxMotion.calm ? Number(t >= LEAGUE_WIN.turn) : clamp((t - LEAGUE_WIN.turn - CLIMB.from) / CLIMB.long);
   }
 
-  /** 3 の台から 1 の台へ跳ぶ弧の高さ。カップも同じだけ上がって、頭に当たらない */
+  /** 2 の台から 1 の台へ跳ぶ弧の高さ。カップも同じだけ上がって、頭に当たらない */
   private bounce(v: number): number {
     return fxMotion.calm || !early(this.show) || !this.show.crown ? 0 : Math.sin(v * Math.PI) * 28;
   }
@@ -197,8 +197,8 @@ export class LeagueWinView implements AfterView {
     const { base, start } = this;
     const v = this.climb(t),
       goal = STEPS[this.show.step];
-    const x = lerp(STEPS[3].x, goal.x, v),
-      h = lerp(STEPS[3].h, goal.h, v);
+    const x = lerp(STEPS[CLIMB.step].x, goal.x, v),
+      h = lerp(STEPS[CLIMB.step].h, goal.h, v);
     const u = calm ? 1 : clamp((t - LEAP.from) / (LEAGUE_WIN.land - LEAP.from));
     const again = v > 0 && early(this.show) && this.show.crown;
     const s = t - (again ? LEAGUE_WIN.turn + CLIMB.from + CLIMB.long : LEAGUE_WIN.land);
@@ -207,7 +207,7 @@ export class LeagueWinView implements AfterView {
       hopping((t - LEAGUE_WIN.say - 0.2) / 0.9, 2, 13) +
       (this.show.guard ? 0 : hopping((t - LEAGUE_WIN.turn - (this.climb(t) < 1 ? 9 : 0.75)) / 0.9, 2, 13));
     const floor = lerp(start.at.y, base.y + h, u);
-    const face = FRONT - (this.show.step === 3 || v < 1 ? -0.45 : 0.45);
+    const face = FRONT - (this.show.step === 3 ? -0.45 : 0.45);
     // 強敵が現れたら、上を見上げる
     const up = this.show.guard ? (calm ? Number(t > LEAGUE_WIN.turn) : ease((t - LEAGUE_WIN.turn - 0.4) / 0.5)) : 0;
     const head = turnTo(turnTo(start.head, face, ease(u)), FRONT - 0.95, up);
@@ -325,7 +325,7 @@ export class LeagueWinView implements AfterView {
 
   /**
    * バッジ: 倒れた相手から浮き上がる → 自分の頭の上を一緒に飛ぶ → ケースのくぼみに、はまる。
-   * 腕だめしの金のバッジは、お祝いに来た相手が頭の上に付けてきて、そこから渡してくれる
+   * 仲直りの金のバッジは、お祝いに来た相手が頭の上に付けてきて、そこから渡してくれる
    */
   private medal(t: number, calm: boolean): void {
     const { badge, show, me, story } = this;
@@ -395,7 +395,7 @@ export class LeagueWinView implements AfterView {
   /** カメラ: 決着の引きの絵 → 跳んだマシンを追って表彰台へ → 段のそば → 見せたい物（カップ・強敵・仲間）→ 札の構図 */
   private film(camera: THREE.PerspectiveCamera, t: number, wide: number, calm: boolean): void {
     const { at, look, shot, base, show, from } = this;
-    const { x, h } = STEPS[show.step];
+    const { x, h } = STEPS[show.crown && early(show) ? CLIMB.step : show.step];
     from.at.copy(camera.position);
     from.turn.copy(camera.quaternion);
     // 背の高いマシンが受け取るときは、カップの先まで入るように引く

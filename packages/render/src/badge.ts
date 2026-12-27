@@ -1,5 +1,5 @@
 /**
- * 場所のバッジ（ADR-312）。リーグの場所ごとに 1 つあり、最後の相手から取り返して、机の奥のケース（badge-case.ts）にはめる。
+ * 場所のバッジ（ADR-312）。リーグの場所ごとに 1 つあり、いたずら団から取りもどして、机の奥のケース（badge-case.ts）にはめる。
  * 絵柄はその場所にある物: 広場の星・庭の花・色鉛筆・机のはしの王冠。立体の面と、画面の絵（app の badge-row.ts）は同じ描き方を使う。
  */
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { paint } from './tex';
 /** ケースのくぼみの順（左上から）。リーグの鍵と同じ名前 */
 export const BADGE_KEYS = ['tin', 'windup', 'rc', 'champ'] as const;
 export type Place = (typeof BADGE_KEYS)[number];
-/** 末尾の 2 は、2 周目のリーグの腕だめしでもらう、金のふちのバッジ。同じ絵柄の銀のバッジと入れ替わる */
+/** 末尾の 2 は、2 周目のリーグで、仲直りにもらう金のふちのバッジ。同じ絵柄の銀のバッジと入れ替わる */
 export type BadgeKey = Place | `${Place}2`;
 export const isGold = (key: BadgeKey): boolean => key.endsWith('2');
 /** そのバッジがはまるくぼみ */

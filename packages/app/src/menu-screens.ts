@@ -17,7 +17,7 @@ import { GUIDE, guideOff, guideScouted, nextStep } from './guide';
 import { leagueStage, rivalBrief, scoutCard } from './scout';
 import type { Kind } from './solo-match';
 import { shopShelf } from './shop-tiles';
-import { badgeCase } from './badge-row';
+import { badgeRow } from './badge-row';
 import { bracket } from './bracket';
 import { starBoard, starCount, starHead } from './star-board';
 import { completedTournament, renderTournamentEnd } from './tournament-end';
@@ -250,7 +250,7 @@ export class MenuScreens {
       resume.onclick = () => this.hk.go('versus');
       $('homeLeft').append(resume);
     }
-    $('homeLeft').append(badgeCase(leagueIndex(lg)));
+    $('homeLeft').append(...badgeRow(leagueIndex(lg), n.beaten));
     $('homeBody').classList.toggle('guided', !!step);
     // 行き先は 3 つ（ADR-204）: 左に主役の対戦（中で戦い方を選ぶ）、右にガレージと店
     $('homeBody').replaceChildren(
@@ -426,7 +426,7 @@ export class MenuScreens {
       );
     }
     const top = h('div', 'vstop');
-    top.append(badgeCase(leagueIndex(lg)), ...(n.stars ? [starHead(n.stars)] : leagueRow(n)));
+    top.append(...badgeRow(leagueIndex(lg), n.beaten), ...(n.stars ? [starHead(n.stars)] : leagueRow(n)));
     // 今いるリーグを、帯の見える所へ寄せる（後半のリーグでは、右へ送った位置から始まる）
     const lg0 = top.querySelector<HTMLElement>('.lgrow');
     requestAnimationFrame(() =>

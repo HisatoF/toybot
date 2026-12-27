@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GAME_DATA } from '@toybot/data';
 import { ARRIVE, ArriveView, place } from './arrive';
-import { BADGE_KEYS, type BadgeKey } from './badge';
+import { BADGE_KEYS, isGold, type BadgeKey } from './badge';
 import { BADGE_R } from './badge-case';
 import { BossInView, watched } from './boss-in';
 import { Crowd } from './crowd';
-import { BOSS_IN, LAP_LONG, landings, lapAt, type Way } from './entrance';
+import { BOSS_IN, LAP_LONG, drives, landings, lapAt, type Way } from './entrance';
 import type { AfterView } from './first-win';
 import { fxMotion } from './motion';
 import { cupOnDesk, seats } from './room';
@@ -109,8 +109,9 @@ describe('最後の相手が出てくる場面（ADR-312・313）', () => {
             const at = `${me} ${aspect.toFixed(2)} ${t.toFixed(2)}`;
             out.check(`車体 ${at}`, s.see(foe.body.getWorldPosition(new THREE.Vector3())), 0.93, 0.78);
             // 背中のバッジも、出てくる間ずっと見えている
-            const top = s.story.worn!.badge.getWorldPosition(new THREE.Vector3());
-            out.check(`バッジ ${at}`, s.see(top.setY(top.y + 8)));
+            // （2 周目は、仲直りの品なので付けていない）
+            const top = s.story.worn?.badge.getWorldPosition(new THREE.Vector3());
+            if (top) out.check(`バッジ ${at}`, s.see(top.setY(top.y + 8)));
             expect(clearOf(s, foe), `block ${t.toFixed(2)}`).toBe(true);
           }
           s.at(E.end);
@@ -139,7 +140,9 @@ describe('最後の相手が出てくる場面（ADR-312・313）', () => {
         s.at(t);
         out.check(`顔 ${t.toFixed(2)}`, s.see(face(v)));
         out.check(`頭の上 ${t.toFixed(2)}`, s.see(v.head));
-        out.check(`バッジ ${t.toFixed(2)}`, s.see(s.story.worn!.badge.getWorldPosition(new THREE.Vector3())));
+        const worn = s.story.worn?.badge.getWorldPosition(new THREE.Vector3());
+        expect(!!worn).toBe(!isGold(badge));
+        if (worn) out.check(`バッジ ${t.toFixed(2)}`, s.see(worn));
         s.rigs.forEach((rig, i) => out.cover(`札とマシン${i} ${t.toFixed(2)}`, hidden(s, v, rig.body)));
       }
     expect(out.list).toEqual([]);
@@ -154,7 +157,8 @@ describe('最後の相手が出てくる場面（ADR-312・313）', () => {
       s.at(t);
       return JSON.stringify([s.camera.position, s.rigs.map((r) => [r.root.position, r.body.position]), v.head]);
     };
-    expect(shot(Math.max(E.say, E.land))).toBe(shot(E.turn - 0.1));
+    // 最後に動くのは、着地か、話しながら走り出すとき
+    expect(shot(Math.max(E.say, E.land, ...drives(way).filter((d) => d < E.turn)))).toBe(shot(E.turn - 0.1));
     expect(shot(E.turn + 0.9)).toBe(shot(E.end));
   });
 
@@ -184,7 +188,7 @@ describe('最後の相手が出てくる場面（ADR-312・313）', () => {
     }
   });
 
-  it('カップをひとりじめしている相手が出ていくと、カップは台に戻る', () => {
+  it('カップを抱えて待つ親分が出ていくと、カップは台に戻る', () => {
     const v = new BossInView();
     const s = stage(v, { ...TIN, badge: 'champ', way: 'edge' }, { map: 'desk', foe: 'ボウソウ' });
     s.at(0.1);
@@ -255,7 +259,7 @@ describe('リーグに着いた場面（ADR-312・313）', () => {
     }
   });
 
-  it('腕だめしでは、観客も場の人形も逃げない', () => {
+  it('2 周目は、観客も場の人形も逃げない', () => {
     const v = new ArriveView();
     const s = stage(
       v,
