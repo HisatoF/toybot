@@ -55,7 +55,6 @@ export const MENU = {
   ladderBeat: { ja: '倒した', en: 'Beaten' },
   ladderNext: { ja: '次の相手', en: 'Next' },
   ladderLater: { ja: 'この後', en: 'Later' },
-  leagues: { ja: 'リーグ', en: 'Leagues' },
   lgDone: { ja: '制覇', en: 'Cleared' },
   lgNow: { ja: '挑戦中', en: 'Now' },
   lgLocked: { ja: 'まだ', en: 'Locked' },

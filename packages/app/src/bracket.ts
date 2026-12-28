@@ -3,16 +3,19 @@
  * 中身はリーグの勝ち抜き（相手の順はリーグの並びどおり、ADR-096）で、自分の山の相手がちょうどその順に勝ち上がってくるように置く。
  * - 回戦の数はリーグの人数から決める（1人なら決勝だけ、5人なら5回戦）。上限 MAX_ROUND を超える分は、最初の何人かを「予選」として表の上に並べる
  * - 札の大きさ・列の幅は枠の数から計算する（人数が少ないほど札が大きい）。札は基準の大きさで描いて拡大縮小する
- * - ほかの枠はリーグ外の NPC で埋め、勝ち上がりは決まった手順で描くだけ（対戦の計算はしない、見た目だけ）
+ * - ほかの枠はリーグ外の NPC（ほかのリーグの最後の相手は除く）で埋め、勝ち上がりは決まった手順で描くだけ（対戦の計算はしない、見た目だけ）
  * - 終わった回戦は全部の山で勝ち上がりを描き、自分の道を青緑、次の相手の道を黄色にする
  * 全体が画面に収まるよう SVG で描き、枠に合わせて縮める。
  */
 import type { Build } from '@toybot/types';
 import { GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
+import { promoOf } from '@toybot/economy';
 import { SIDE } from '@toybot/render';
 import { makerOf, type NextMatch } from './menu-panels';
 import { npcName, t } from './i18n';
 
+/** リーグの最後の相手（いたずら団の強敵）。ほかのリーグの表の空いた枠には出さない（倒した相手がまた並ぶと、話が食い違う） */
+const BOSSES = new Set(LEAGUES.map(promoOf));
 const NS = 'http://www.w3.org/2000/svg';
 /** 表の幅と、高さの上限（SVG の座標。画面の枠に合わせて縮む） */
 const W = 1280;
@@ -87,7 +90,7 @@ export function bracket(next: NextMatch, me: Build, anim = false): HTMLElement {
     slots[sib + ((r * 3) % size)] = { b: npcOf(name), name: npcName(name), path: q + r - 1 };
   }
   const li = LEAGUES.findIndex((l) => l.key === lg.key);
-  const pool = NPCS.filter((x) => !lg.npcs.includes(x.name));
+  const pool = NPCS.filter((x) => !lg.npcs.includes(x.name) && !BOSSES.has(x.name));
   let f = (li * 5) % pool.length;
   for (let i = 0; i < S; i++)
     if (!slots[i]) {

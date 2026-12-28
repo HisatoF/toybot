@@ -4,6 +4,7 @@
  * 決まり（Steam Deck・Xbox の並び）:
  * - どの画面でも: 十字キー/左スティック=焦点の移動、A=決定、Y=設定、B=戻る
  * - タイトル: Start=はじめる
+ * - 始まりの場面: A=ぜんまいを巻く・作戦を選ぶ、B=とばす（ADR-306）
  * - ホーム・対戦・予想と観戦・勝ち抜き戦: 焦点を動かして行き先やボタンを選ぶ。Start=対戦へ／挑戦、B=1つ上へ（ADR-137）
  * - ガレージ・店: LB/RB=タブ（見出しの下の段）、Start=挑戦
  * - 試合: A/Start=再生・停止、左右=1秒戻す/進める、RB=速さ、B=戻る（直接観戦のみ次へ）。結果が出たら焦点の移動と決定
@@ -13,7 +14,8 @@ import { t, type UiKey } from './i18n';
 import { focusEl, focusables, moveFocus, pressFocused, type Dir, type PadButton } from './pad';
 import { $ } from './dom';
 
-export type PadScreen = 'title' | 'home' | 'play' | 'versus' | 'watch' | 'run' | 'team' | 'garage' | 'battle';
+export type PadScreen =
+  'title' | 'home' | 'play' | 'versus' | 'watch' | 'run' | 'team' | 'garage' | 'battle' | 'opening';
 
 export interface PadContext {
   screen: () => PadScreen;
@@ -61,6 +63,12 @@ export function routePad(bs: PadButton[], c: PadContext): void {
       continue;
     }
     const s = c.screen();
+    // 始まりの場面: A は押し続けるので毎フレーム読む（opening.ts の tick）。ここでは札選びと「とばす」だけ
+    if (s === 'opening') {
+      if (b === 'b') key('Escape');
+      else if (c.first()) navigate(b, $('opening'), c.first());
+      continue;
+    }
     if (s !== 'battle' && b === 'y') {
       c.openSettings();
       continue;
@@ -102,10 +110,15 @@ export function routePad(bs: PadButton[], c: PadContext): void {
 type Hint = [string, UiKey];
 const A: Hint = ['a', 'padOk'];
 
+/** 始まりの場面で、A を押すと起きること（手を待つ所だけ） */
+const OPENING_HINT: Record<string, Hint[]> = { build: [['a', 'opFitPad']], wind: [['a', 'opWind']] };
+
 /** 今の画面で使えるボタンの一覧 */
 function hintsFor(c: PadContext): Hint[] {
   if (c.settingsOpen()) return [A, ['b', 'close']];
   const s = c.screen();
+  if (s === 'opening')
+    return [...(c.first() ? [A] : (OPENING_HINT[$('opening').dataset.phase ?? ''] ?? [])), ['b', 'opSkip']];
   if (s === 'title') return [A, ['start', 'padStart'], ['y', 'padSettings']];
   if (s === 'garage')
     return [
@@ -120,6 +133,8 @@ function hintsFor(c: PadContext): Hint[] {
   if (s === 'home' || s === 'play' || s === 'versus')
     return [A, ['start', s === 'versus' ? 'padFight' : 'navVersus'], ['b', 'padBack'], ['y', 'padSettings']];
   if (s === 'watch' || s === 'run' || s === 'team') return [A, ['b', 'padBack'], ['y', 'padSettings']];
+  // 初めて勝った後の短い場面（ADR-310）: 押せば結果の札へ進む
+  if ($('battleScr').classList.contains('epilogue')) return [['a', 'opSkip']];
   return battlePadHints(!$('banner').hidden, c.watching);
 }
 

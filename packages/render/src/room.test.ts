@@ -39,8 +39,9 @@ it('観客の形は共通、座席と動きは試合ごと。巻き戻しと動�
       crowd.group.children.filter((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh);
     const left = layers(a),
       right = layers(b);
-    expect(left).toHaveLength(2);
-    for (const [i, layer] of left.entries()) {
+    // 人形の 2 層と、足もとの影
+    expect(left).toHaveLength(3);
+    for (const [i, layer] of left.slice(0, 2).entries()) {
       expect(layer.geometry).toBe(right[i].geometry);
       expect(layer.instanceMatrix).not.toBe(right[i].instanceMatrix);
     }

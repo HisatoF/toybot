@@ -46,7 +46,10 @@ export const TRAITS_EN: Record<string, [string, string]> = {
   float: ['Hover', 'Floats over mines, but is easier to push.'],
   guard: ['Guard', 'Unlocks guarding for defense chips. Time it against a big charged hit.'],
   reflect: ['Reflect', 'Returns part of the shots you guard. Works on foes that trade fire.'],
-  armor: ['Armor', 'Cuts the damage of every hit. Strong against bursts and spreads of small shots.'],
+  armor: [
+    'Armor',
+    'Cuts the damage of every hit. Strong against bursts and spreads of small shots, but criticals ignore it.',
+  ],
 };
 
 /** タグの名前と、作戦を組むときの手がかり */

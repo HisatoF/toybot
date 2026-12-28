@@ -1,7 +1,9 @@
 import type { Replay } from './online/predict-api';
 import { GAME_DATA } from '@toybot/data';
-import type { Match } from '@toybot/render';
+import type { BattleView, Match, StoryState } from '@toybot/render';
 import { aimGuideSpec } from './aim-guide';
+import { inCase } from './league-story';
+import { loadProgress } from './store';
 import type { Winner } from '@toybot/types';
 import { ENGINE_VERSION, type BattleResult } from '@toybot/engine';
 import { createRecord, type BattleRecord } from '@toybot/record';
@@ -9,6 +11,7 @@ import type { MatchInput } from './match-record';
 import type { Trial } from './trial';
 import type { CoachView } from './coach';
 import type { Gain, Wearer } from './gain-box';
+import type { AfterScene } from './after-scene';
 import type { LeagueWin } from './league-win';
 import type { MusicKey } from './audio/sounds';
 
@@ -21,6 +24,8 @@ export interface MatchOutcome {
   gain?: Gain;
   wearer?: Wearer;
   leagueWin?: LeagueWin;
+  /** 結果の札の前に挟む場面（初めて勝った後 = ADR-310、リーグの優勝 = ADR-311） */
+  after?: AfterScene;
 }
 
 /** 試合の頼み。構成・ステージ・シードと、チーム戦の相棒（mates）は MatchInput */
@@ -46,6 +51,12 @@ export interface MatchSetup extends MatchInput {
   backLabel?: string;
   /** 練習はもう一度練習、リーグは負けたときに再挑戦と示す。 */
   rematch?: 'always' | 'loss';
+  /** 始まりの場面から続けて入る初戦（ADR-306）: 記録を読み込んだ直後に呼び、机とカメラを引き継ぐ。VS の札は出さない */
+  opening?: () => void;
+  /** リーグの物語の進み（ADR-312）。なければ、ケースのバッジだけを今の進みで出す */
+  story?: StoryState;
+  /** 試合の前に挟む場面。終わると VS の札へ進む */
+  before?: (view: BattleView) => AfterScene;
   /** 流す BGM（ADR-173、audio/scene-music.ts）。なければ 1周目の対戦の曲 */
   music?: MusicKey;
 }
@@ -59,7 +70,7 @@ export function replayRecord(r: Replay): BattleRecord {
 }
 
 /** 表示する機体は記録の順番（チーム戦は A、B、A の相棒、B の相棒）。 */
-export function viewMatch(rec: BattleRecord, mood: number): Match {
+export function viewMatch(rec: BattleRecord, mood: number, story?: StoryState): Match {
   const { a, b, stage, mates } = rec.input;
   const builds = [a, b, ...(mates ?? [])];
   return {
@@ -73,5 +84,6 @@ export function viewMatch(rec: BattleRecord, mood: number): Match {
     win: rec.result.win,
     shrink: GAME_DATA.stages[stage].shrink,
     guides: builds.map(aimGuideSpec),
+    story: story ?? { badges: inCase(loadProgress()) },
   };
 }

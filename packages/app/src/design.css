@@ -446,7 +446,7 @@ body.ds-guide {
 }
 .ds-champ #dsLeagueWin {
   position: relative;
-  height: 640px;
+  height: 560px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 36%, var(--poster-a), var(--ink-deep) 72%);
+  background: linear-gradient(var(--poster-a) 42%, var(--ink-deep) 66%);
 }

@@ -3,7 +3,7 @@
  * 癖は1つのパーツに最大2つ。癖どうしや作戦チップと噛み合うと一気に強くなる。
  * 画面に依存しない純粋な計算だけを置く（乱数は引数で受け取る）。
  */
-import type { Build, Ench, GameData, Shop, Slot } from '@toybot/types';
+import type { Build, Ench, GameData, Quirk, Shop, Slot } from '@toybot/types';
 import { sameEnch, sanitizeEnch } from './ench';
 
 export type LootSlot = 'main' | 'sub' | 'device';
@@ -39,13 +39,28 @@ export function rollDrop(
   kind: 'league' | 'free',
   r: () => number,
   id: number,
+  first = false,
 ): Loot | null {
   if (r() >= DROP_RATE[kind]) return null;
-  return rollLoot(data, shop, league, r, id);
+  return rollLoot(data, shop, league, r, id, first);
 }
 
-/** 癖付きのパーツを1つ決める（必ず決まる。品物や癖がなければ null）。ランク戦の報酬にも使う（ADR-183） */
-export function rollLoot(data: GameData, shop: Shop, league: number, r: () => number, id: number): Loot | null {
+/** ほかの装備や動きがなくても働くオプションか（傷を受けた後・残り耐久・連続ヒットで、与える傷・再使用待ち・受ける傷が変わる物） */
+const easy = ({ when, eff }: Quirk): boolean =>
+  ['hurt', 'low', 'chain'].includes(when) && ['dmg', 'cd', 'armor'].includes(eff);
+
+/**
+ * 癖付きのパーツを1つ決める（必ず決まる。品物や癖がなければ null）。ランク戦の報酬にも使う（ADR-183）。
+ * first = はじめての拾い物: どの組みでも働くオプションだけを付ける。装置や網のオプションが主武器に付くと、何の得か分からない
+ */
+export function rollLoot(
+  data: GameData,
+  shop: Shop,
+  league: number,
+  r: () => number,
+  id: number,
+  first = false,
+): Loot | null {
   const pool = Object.entries(shop.items)
     .filter(
       ([k, it]) =>
@@ -56,7 +71,9 @@ export function rollLoot(data: GameData, shop: Shop, league: number, r: () => nu
     )
     .map(([k]) => k.split('.') as [LootSlot, string])
     .filter(([s, p]) => p !== 'none' && !!data.parts[s][p]);
-  const quirks = Object.keys(data.quirks ?? {});
+  const quirks = Object.entries(data.quirks ?? {})
+    .filter(([, q]) => !first || easy(q))
+    .map(([k]) => k);
   if (!pool.length || !quirks.length) return null;
   const [slot, part] = pickOf(pool, r);
   const opts = [pickOf(quirks, r)];

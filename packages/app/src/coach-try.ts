@@ -4,16 +4,17 @@
  */
 import { GAME_DATA, PRESETS, type CoachFix } from '@toybot/data';
 import { actUsable, stats } from '@toybot/engine';
-import type { Build, StageKey } from '@toybot/types';
+import type { Build, Chip, StageKey } from '@toybot/types';
 import { applyFix } from './coach';
 import { TRIES, winsOf } from './try-many';
 
-/** 勧めてよい勝ち数（TRIES 回のうち）。探して選んだ物は、まぐれを除くために 1 つ厳しくする */
-const GOOD = 6;
-export const FOUND = 7;
-/** ふるい分けの試合数と、しっかり試す候補の数 */
+/** 勧めてよい勝ち数（TRIES 回のうち）。探して選んだ物は、まぐれを除くために厳しくする */
+const GOOD = TRIES * 0.6;
+export const FOUND = TRIES * 0.7;
+/** ふるい分けの試合数・残す候補の数・残した候補から 1 つに絞る試合数 */
 const QUICK = 5;
 const KEEP = 4;
+const PICK = 10;
 
 const CHIPS: CoachFix[] = [
   { add: [{ role: 'mv', if: 'always', do: 'strafe' }] },
@@ -36,6 +37,15 @@ export interface Found {
 function works(b: Build): boolean {
   const { acts } = stats(GAME_DATA, b);
   return Object.values(b.chips).every((list) => list.every((c) => actUsable(GAME_DATA, c.do, acts)));
+}
+
+/** 車体を替える（足回りと盾も一組で替わる）。盾が外れて動かなくなる札は外す */
+function withChassis(b: Build, key: string): Build {
+  const { frame, legs, defense } = GAME_DATA.chassis[key];
+  const out = { ...b, frame, legs, defense };
+  const { acts } = stats(GAME_DATA, out);
+  const usable = (list: Chip[]) => list.filter((c) => actUsable(GAME_DATA, c.do, acts));
+  return { ...out, chips: { mv: usable(b.chips.mv), at: usable(b.chips.at), df: usable(b.chips.df) } };
 }
 
 /** can = 手持ちの物だけで組めて、重さも守れるか */
@@ -65,25 +75,27 @@ export async function findFix(
     const [plan] = await rank(fresh([applyFix(me, fix)]), TRIES);
     if (plan && plan.wins >= GOOD) return { ...plan, planned: true };
   }
-  // 1 か所だけ替える: 作戦・主武器・サブ
+  // 1 か所だけ替える: 作戦・主武器・サブ・車体
   const { main, sub } = GAME_DATA.parts;
   const mains = Object.keys(main).map((k) => applyFix(me, { parts: { main: k } }));
   const subs = Object.keys(sub).map((k) => applyFix(me, { parts: { sub: k } }));
-  const one = await rank(fresh([...TACTICS.map((x) => applyFix(me, x)), ...mains, ...subs]), QUICK);
+  const bodies = Object.keys(GAME_DATA.chassis).map((k) => withChassis(me, k));
+  const one = await rank(fresh([...TACTICS.map((x) => applyFix(me, x)), ...mains, ...subs, ...bodies]), QUICK);
   // 選ぶのに使った試合とは別の試合で確かめる
-  const best = async (list: { build: Build }[]) =>
-    (
-      await rank(
-        list.slice(0, KEEP).map((x) => x.build),
-        TRIES,
-        TRIES,
-      )
-    )[0];
+  const best = async (list: { build: Build }[]) => {
+    const kept = list.slice(0, KEEP).map((x) => x.build);
+    const [top] = await rank(kept, PICK, TRIES);
+    return top && (await rank([top.build], TRIES, TRIES + PICK))[0];
+  };
   const first = await best(one);
   if (first && first.wins >= FOUND) return { ...first, planned: false };
-  // 主武器と作戦を一緒に替える
+  // 主武器か車体を、作戦と一緒に替える
   const two = await rank(
-    fresh(mains.filter((b) => b.main !== me.main && can(b)).flatMap((b) => TACTICS.map((x) => applyFix(b, x)))),
+    fresh(
+      [...mains.filter((b) => b.main !== me.main), ...bodies]
+        .filter(can)
+        .flatMap((b) => TACTICS.map((x) => applyFix(b, x))),
+    ),
     QUICK,
   );
   const second = await best(two);

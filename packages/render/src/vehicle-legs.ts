@@ -30,6 +30,8 @@ export interface Legs {
   treads: Tread[];
   /** 後ろ向きのブースター左右の噴射口（車体から見た位置）。 */
   jets: THREE.Vector3[];
+  /** ダッシュレッグの赤いウィング（左右ひと組）。ほかの足回りは undefined */
+  tail?: THREE.Group;
 }
 
 /** 車輪1つ。タイヤは肩を落とし、銀のリムの奥に3本のスポークを渡す。履帯の両端は溝なし。 */
@@ -232,7 +234,7 @@ export function buildLegs(
   // ホバーは vehicle-hover.ts（車体の寸法が要るので、vehicle.ts から付ける）
   if (base === 'tracks') trackSet(body, frame, R, legs, wide);
   else if (base === 'wheels') wheelSet(body, frame, R, legs.wheels);
-  if (trim) legTrim(body, trim, frame, R, rearX, lift, hull, legs.jets);
+  if (trim) legs.tail = legTrim(body, trim, frame, R, rearX, lift, hull, legs.jets);
   return legs;
 }
 
@@ -249,7 +251,7 @@ function legTrim(
   lift: number,
   hull: { top: number; halfW: number },
   jets: Legs['jets'],
-): void {
+): THREE.Group | undefined {
   const put = <T extends THREE.Object3D>(m: T, x: number, y: number, z = 0): T => (
     m.position.set(x, y * R, z * R),
     body.add(m),
@@ -267,6 +269,7 @@ function legTrim(
     fin.lineTo(-0.66 * R, 0.95 * R);
     fin.lineTo(-0.2 * R, 0);
     fin.closePath();
+    const pair = put(new THREE.Group(), rearX + (heavy ? 0.5 : 0) * R, hull.top - (heavy ? 0.02 : 0.3));
     for (const s of [-1, 1]) {
       const f = chamfer(fin, 0.1 * R, mat('#E05A4F', { rough: 0.35 }), 0.02 * R);
       // 成形色の白い差し込みを尾びれの両面に見せる。
@@ -276,8 +279,10 @@ function legTrim(
       f.rotation.x = s * 0.55;
       // 車体の低いバギーほど小さく（車体の高さとのつり合い）
       f.scale.setScalar(frame === 'S' ? 0.96 : heavy ? 1.1 : 0.98);
-      put(f, rearX + (heavy ? 0.5 : 0) * R, hull.top - (heavy ? 0.02 : 0.3), s * (hull.halfW - (heavy ? 0.1 : 0.02)));
+      f.position.z = s * (hull.halfW - (heavy ? 0.1 : 0.02)) * R;
+      pair.add(f);
     }
+    return pair;
   } else if (trim === 'blink') {
     // テレポ: 高い柱の上の、横向きの光る輪（2重）と玉。背負い物と運転台より高く、どの向きからも見える
     const x = rearX + (heavy ? 0.35 : 0.2) * R;

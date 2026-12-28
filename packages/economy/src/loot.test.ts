@@ -28,6 +28,14 @@ describe('拾うパーツ（ADR-119・120）', () => {
     }
   });
 
+  it('はじめての拾い物には、装置・足止め・ジャンプ・盾がなくても働くオプションだけが付く', () => {
+    let seed = 0;
+    const r = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
+    const got = (first: boolean) =>
+      new Set(Array.from({ length: 600 }, (_, i) => rollLoot(GAME_DATA, SHOP, 0, r, i, first)!.opts).flat());
+    expect([...got(true)].sort()).toEqual(['kiai', 'kokoroe', 'nebari', 'renda']);
+    expect(got(false).size).toBe(Object.keys(GAME_DATA.quirks!).length);
+  });
   it('付けると構成に癖が入り、普通のパーツに替えると外れる', () => {
     const l: Loot = { id: 1, slot: 'main', part: 'rifle', opts: ['nebari', 'kiai'] };
     const b = { ...DEFAULT_BUILD, ...equipLoot(DEFAULT_BUILD, l) };

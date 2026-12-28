@@ -3,7 +3,7 @@ import { DEFAULT_BUILD, GAME_DATA, LEAGUES, NPCS } from '@toybot/data';
 import { stats } from '@toybot/engine';
 import type { NextMatch } from './menu-panels';
 import { setLang, t } from './i18n';
-import { garageScout, leagueStage, scoutCard } from './scout';
+import { garageScout, leagueStage, rivalBrief, scoutCard } from './scout';
 
 vi.mock('./menu-panels', () => ({ portrait: () => document.createElement('span') }));
 
@@ -71,6 +71,28 @@ describe('次の相手の下見', () => {
     }
   });
 
+  it('前半の 2 つのリーグは、最初の 1 戦のほかの全員に、主武器と問いかけが出る（ADR-308）', () => {
+    for (const lang of ['ja', 'en'] as const) {
+      setLang(lang);
+      for (const lg of LEAGUES.slice(0, 2))
+        lg.npcs.forEach((name, i) => {
+          tags.length = 0;
+          const row = rivalBrief(next(i, lg));
+          if (lg === LEAGUES[0] && i === 0) return expect(row).toBeUndefined();
+          expect(row?.textContent, name).toMatch(/[？?]$/);
+          expect(row!.textContent, name).not.toMatch(/\{|undefined/);
+        });
+    }
+    expect(
+      rivalBrief(
+        next(
+          0,
+          LEAGUES.find((l) => l.stars),
+        ),
+      ),
+    ).toBeUndefined();
+  });
+
   it('敵の名前や作戦が同じでも、地雷を外すと地雷の案内は出ない', () => {
     const n = next(2);
     scoutCard({ ...n, opp: { ...n.opp, device: 'none' } }, go());
@@ -94,7 +116,6 @@ describe('次の相手の下見', () => {
     const n = next(0, LEAGUES[1]);
     const actions = go();
     garageScout(n, false, () => scoutCard(n, { ...actions, practice: undefined })).click();
-    expect(find('scquestion')).toBeUndefined();
     expect(find('scpractice')?.disabled).toBe(true);
     expect(find('scnote')?.textContent).toBe(t('overW'));
     find('sctactics')!.click();

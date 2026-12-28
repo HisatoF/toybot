@@ -19,7 +19,7 @@ import { TrialSession, type Trial, type TrialReport } from './trial';
 import { trialControls, tryBody, tryPanel } from './trial-garage';
 import { restoreTrial } from './trial-changes';
 import { isSeen } from './list-prefs';
-import { leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
+import { chipShelf, leaveShop, SHOP_TABS, shopTabs, type ShopTab } from './shop-screen';
 import { renderHead, navIcon, type Dest } from './nav';
 import type { NextMatch } from './menu-panels';
 export type { NextMatch } from './menu-panels';
@@ -249,8 +249,8 @@ export class GarageScreen {
   }
 
   /** 結果からの移動中だけ、直前の相手と場所を練習用に残す。 */
-  afterMatch({ b, stage }: Rival, target?: EditTarget, trial?: TrialReport, restore?: boolean): void {
-    this.previous = { b, stage };
+  afterMatch({ b, stage, lost }: Rival, target?: EditTarget, trial?: TrialReport, restore?: boolean): void {
+    this.previous = { b, stage, lost };
     this.trial = trial && trial.a.name === this.build.name ? new TrialSession(trial) : undefined;
     if (restore && this.trial?.previous) this.restore(this.trial, this.trial.previous);
     this.enter('garage', target?.tab);
@@ -267,7 +267,7 @@ export class GarageScreen {
   /** ガレージの見出しから店へ。見ていた棚を開き、戻ると同じ所へ */
   private visitShop(): void {
     this.visiting = true;
-    this.go('shop', this.tab === 'chassis' ? 'chassis' : this.tab === 'arms' ? 'arms' : 'cond');
+    this.go('shop', this.tab === 'chassis' ? 'chassis' : this.tab === 'arms' ? 'arms' : chipShelf(this.shop));
     this.focusEditor();
   }
 
@@ -416,7 +416,7 @@ export class GarageScreen {
     this.tryBtn.hidden = !!last && last.b.name === this.next.opp.name && last.stage === this.next.league?.stage;
     if (!last || this.lastMatch.hidden) return;
     const session = this.trial;
-    const [summary, panel] = tryBody(last, this.rehearse, valid, this.build, session?.baseline);
+    const [summary, panel] = tryBody(last, this.rehearse, valid, this.build, this.next, session?.baseline);
     this.lastMatch.replaceChildren(summary, panel);
     if (!session) return;
     panel.append(

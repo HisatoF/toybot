@@ -29,6 +29,24 @@
 .coach-lead p {
   margin: 0;
 }
+.coach-open {
+  flex: none;
+  margin-inline-start: auto;
+  min-height: var(--control-h);
+  padding: 0 var(--sp-3);
+  border: 1px solid currentColor;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--glow-fg);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+.coach-open:hover {
+  background: var(--glow);
+  color: var(--ink);
+}
 .coach-stat {
   font-variant-numeric: tabular-nums;
   background: var(--surface);

@@ -13,10 +13,10 @@ const plan = COACH['モチモチ号'].fix;
 
 describe('負けた後の直し方（ADR-304）', () => {
   it('用意した直し方で勝てるなら、ほかを探さずにそれを勧める', async () => {
-    const wins = vi.fn<typeof winsOf>(async () => 8);
+    const wins = vi.fn<typeof winsOf>(async () => 24);
     expect(await findFix(DEFAULT_BUILD, rival, 'open', plan, () => true, wins)).toMatchObject({
       planned: true,
-      wins: 8,
+      wins: 24,
     });
     expect(wins).toHaveBeenCalledTimes(1);
   });
@@ -25,7 +25,22 @@ describe('負けた後の直し方（ADR-304）', () => {
     const wins = vi.fn<typeof winsOf>(async (a, _b, _s, n = TRIES) => (a.main === 'blaster' ? n : 0));
     const got = await findFix(drill, rival, 'open', plan, (b) => ['blaster', 'drill'].includes(b.main), wins);
     expect(got).toMatchObject({ planned: false, wins: TRIES, build: { main: 'blaster' } });
-    expect(wins.mock.calls.filter((c) => c[3] === TRIES && c[4] === TRIES).length).toBeGreaterThan(0);
+    expect(wins.mock.calls.filter((c) => c[3] === TRIES && c[4]! > TRIES).length).toBeGreaterThan(0);
+  });
+  it('持っている車体への付け替えも探し、動かなくなる札は外す', async () => {
+    const guard: Build = { ...DEFAULT_BUILD, chips: { ...DEFAULT_BUILD.chips, df: [{ if: 'ewind', do: 'guard' }] } };
+    const armored = Object.values(GAME_DATA.chassis).find((c) => c.defense === 'armor')!;
+    const wins = vi.fn<typeof winsOf>(async (a, _b, _s, n = TRIES) => (a.defense === 'armor' ? n : 0));
+    const got = await findFix(
+      guard,
+      rival,
+      'open',
+      undefined,
+      (b) => b.main === guard.main && b.sub === guard.sub,
+      wins,
+    );
+    expect(got).toMatchObject({ planned: false, wins: TRIES, build: { defense: armored.defense, chips: { df: [] } } });
+    expect(await findFix(guard, rival, 'open', undefined, (b) => b.defense === guard.defense, wins)).toBeNull();
   });
   it('どれも勝ち数に届かなければ、勧めない', async () => {
     const wins = vi.fn<typeof winsOf>(async () => FOUND - 2);

@@ -99,7 +99,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  max-width: 16em;
+  max-width: 21em;
   font-size: var(--fs-md);
   font-weight: 800;
   padding: var(--sp-1) 0 var(--sp-1) var(--sp-4);
@@ -109,6 +109,7 @@
   color: var(--result-side);
   font-size: var(--fs-xl);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .rpromo {
   justify-self: center;

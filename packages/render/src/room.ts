@@ -12,6 +12,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { INK, blobTex, box, chrome, cyl, mat, rbox, turned } from './look';
 import { craft, star } from './room-craft';
+import { CUP_AT, GOLD, buildPodium, cupSpot } from './room-cup';
+import { CASE_AT, placeCase } from './badge-case';
+import { FALL_DROP } from './fall';
 import { hash01 } from './tex';
 import { TOY_COLORS as TOY } from './stationery';
 
@@ -19,12 +22,12 @@ import { TOY_COLORS as TOY } from './stationery';
 export const DESK_Y = -6;
 const WOOD = '#EBCB95';
 const PAPER = '#F6F1E4';
-const GOLD = '#E9B949';
 
 /** 場外のある机では、箱から滑り落ちたマシンが着地する場所を空ける。 */
 const CLEAR = 76;
 
-/** 観客の座席。机の影と跳ねる人形が同じ場所を使う。 */
+/** 観客の座席（crowd.ts）。最後の 5 つは、積んだ本の上 */
+export const ON_BOOKS = 5;
 export function seats(raised: boolean): [number, number, number][] {
   const out: [number, number, number][] = [];
   const gap = raised ? CLEAR : 0;
@@ -38,7 +41,7 @@ export function seats(raised: boolean): [number, number, number][] {
       out.push([side * (341 + gap + hash01(z + side) * 4), DESK_Y, z]);
     }
   }
-  for (let i = 0; i < 5; i++) out.push([-246 + i * 34, DESK_Y + 68, -486 + (i % 2) * 22 - gap]);
+  for (let i = 0; i < ON_BOOKS; i++) out.push([-246 + i * 34, DESK_Y + 68, -486 + (i % 2) * 22 - gap]);
   return out;
 }
 
@@ -230,6 +233,19 @@ const COVERS: Record<string, string> = {
   town: '#985E45',
 };
 
+/** 鉛筆立ての場所。表彰台とのあいだに、バッジのケースが立つ（ADR-312） */
+const PENS = { x: 318, z: -474 };
+
+/** 積んだ本のてっぺん。リーグの最後の相手が居すわる（story-set.ts） */
+export const throne = (raised: boolean): THREE.Vector3 =>
+  new THREE.Vector3(-178, DESK_Y + 68.5 - (raised ? FALL_DROP : 0), -478 - (raised ? CLEAR : 0));
+
+/** バッジのケースを、机の奥に置く */
+export const caseOnDesk = (o: THREE.Object3D, raised: boolean): void => placeCase(o, DESK_Y, raised, CLEAR);
+
+/** 金のカップの置き場所（底のまん中） */
+export const cupOnDesk = (raised: boolean): THREE.Vector3 => cupSpot(DESK_Y, raised, CLEAR);
+
 /** 机の上の小物ひとそろい */
 export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
   const g = new THREE.Group();
@@ -241,6 +257,10 @@ export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
   put(g, book(222, 22, 158, '#B4534A'), -168, 37, -476, -0.1);
   put(g, book(196, 20, 142, cover), -180, 58, -482, 0.16);
   sh.push([-172, -466, 193, 143]);
+
+  // 奥のまん中。表彰台。上に乗る金のカップは cupOnDesk（どの試合でも見える「てっぺん」、ADR-310）
+  put(g, buildPodium(cover), CUP_AT.x, 0, CUP_AT.z);
+  sh.push([CUP_AT.x, CUP_AT.z + 6, 116, 62], [CASE_AT.x, CASE_AT.z - 6, 66, 40]);
 
   // 奥の右。上から見たときに筒の中が見えるように、内壁まで断面を回す。
   put(
@@ -263,11 +283,11 @@ export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
       16,
       mat(cover),
     ),
-    215,
+    PENS.x,
     0,
-    -455,
+    PENS.z,
   );
-  put(g, cyl(40, 40, 1, 16, mat('#3E3D50', { rough: 0.9 })), 215, 65, -455);
+  put(g, cyl(40, 40, 1, 16, mat('#3E3D50', { rough: 0.9 })), PENS.x, 65, PENS.z);
   for (const h of [10, 84])
     put(
       g,
@@ -281,11 +301,11 @@ export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
         16,
         mat(PAPER),
       ),
-      215,
+      PENS.x,
       h,
-      -455,
+      PENS.z,
     );
-  const label = put(g, star(18, '#F3DAA7'), 215, 47, -410);
+  const label = put(g, star(18, '#F3DAA7'), PENS.x, 47, PENS.z + 45);
   label.rotation.x = 0.035;
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI) / 3 + 0.2;
@@ -293,9 +313,9 @@ export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
     p.rotation.z = Math.PI / 2 - 0.14 - (i % 2) * 0.09;
     const hold = new THREE.Group();
     hold.add(p);
-    put(g, hold, 215 + Math.cos(a) * 19, 90, -455 - Math.sin(a) * 19, a);
+    put(g, hold, PENS.x + Math.cos(a) * 19, 90, PENS.z - Math.sin(a) * 19, a);
   }
-  sh.push([215, -449, 82, 76]);
+  sh.push([PENS.x, PENS.z + 6, 82, 76]);
 
   // 奥の右すみ。面に星を刷った木のブロックと屋根。
   for (const k of [0, 1]) {
@@ -427,7 +447,6 @@ export function buildRoom(key = 'open', raised = key === 'desk'): THREE.Group {
       p[1] = offset(p[1]);
     }
   }
-  for (const [x, y, z] of seats(raised)) sh.push([x, z, 14, 14, 0, y]);
   g.add(shadows(sh));
   return g;
 }

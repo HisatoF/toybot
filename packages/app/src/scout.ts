@@ -15,13 +15,36 @@ import { h } from './dom';
 import { sizeTag } from './size-tag';
 import { starCount } from './star-board';
 
-/** ブリキの初戦は従来の案内。2戦目からは公開装備だけを見て、試したいことを1つ示す。 */
-function scoutQuestion({ league, beaten, opp }: NextMatch, range?: number): string | undefined {
-  if (league?.key !== 'tin' || !beaten) return;
-  if (opp.main === 'laser' && range != null) return t('scoutLaserAsk').replace('{r}', String(range));
+/**
+ * 次の相手への問いかけ。見て分かる装備とステージだけから、考える所を 1 つ聞く（答えは書かない）。
+ * 前半の 2 つのリーグだけ（星のリーグは、相手の札に課題が出る）。最初の 1 戦は出さない
+ */
+function scoutQuestion({ league, beaten, opp }: NextMatch): string | undefined {
+  if (!league || league.stars || (league.key === 'tin' && !beaten)) return;
+  const main = GAME_DATA.parts.main[opp.main];
+  const reach = (key: UiKey) => t(key).replace('{r}', String(main.range)).replace('{w}', partName(opp.main, main.name));
+  if (opp.main === 'laser') return reach('scoutLaserAsk');
   if (opp.device === 'mine' || opp.device === 'bigmine') return t('scoutMineAsk');
+  if (opp.defense === 'reflector') return t('scoutReflectAsk');
+  if (main.burn) return t('scoutFireAsk');
+  if (main.melee) return reach('scoutRushAsk');
   if (opp.sub === 'missile') return t('scoutWindupAsk');
   if (opp.defense === 'armor') return t('scoutArmorAsk');
+  if (league.stage === 'blocks') return t('scoutCoverAsk');
+}
+
+/** 次の相手の主武器と問いかけ（リーグ戦の画面の下の帯。試合の前に、挑むか組み直すかを選べるように、ADR-308） */
+export function rivalBrief(n: NextMatch): HTMLElement | undefined {
+  const ask = scoutQuestion(n);
+  if (!ask) return;
+  const p = GAME_DATA.parts.main[n.opp.main];
+  const row = h('div', 'vsask');
+  const gun = h('span', 'vsgun');
+  const ic = h('span', 'picon');
+  ic.innerHTML = partIcon(partKind('main', p), 22);
+  gun.append(ic, h('b', '', partName(n.opp.main, p.name)));
+  row.append(gun, h('span', '', ask));
+  return row;
 }
 
 /** リーグの対戦カード。 */
@@ -99,7 +122,7 @@ export function scoutCard(next: NextMatch, go: ScoutActions): HTMLElement {
     nums.append(n);
   }
   box.append(nums);
-  const question = scoutQuestion(next, s.p.main.range);
+  const question = scoutQuestion(next);
   if (question) box.append(h('div', 'scquestion', question));
 
   box.append(h('div', 'group', t('scoutGear')));

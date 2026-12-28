@@ -146,6 +146,10 @@
           "do": "retreat"
         },
         {
+          "if": "noreach",
+          "do": "approach"
+        },
+        {
           "if": "near",
           "do": "approach"
         },

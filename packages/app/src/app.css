@@ -18,6 +18,7 @@
 @import './predict-week.css';
 @import './ranked-season.css';
 @import './cup.css';
+@import './badge-row.css';
 @import './nav.css';
 @import './menu.css';
 @import './stars.css';
@@ -26,3 +27,4 @@
 @import './team.css';
 @import './machines.css';
 @import './tips.css';
+@import './opening.css';

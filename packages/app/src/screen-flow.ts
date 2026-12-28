@@ -1,8 +1,11 @@
 /** アプリ内の戻る先。試合へ入っても、整備とリーグ表を開いた経路を保持する。 */
-import type { PadScreen as Screen } from './padnav';
+import type { PadScreen } from './padnav';
 import type { MenuPlace } from './menu-screens';
 import { UNDER_PLAY } from './nav';
 import { focusables, moveFocus, type Dir } from './pad';
+
+/** 始まりの場面は試合の画面に重ねて出すので、行き先としては数えない */
+export type Screen = Exclude<PadScreen, 'opening'>;
 
 export class ScreenFlow {
   garage: 'home' | 'play' | 'versus' | 'team' | 'run' = 'home';

@@ -3,7 +3,7 @@
  * エンジンは 30 フレーム/秒で記録するので、描画は間を補って 60fps でなめらかに見せる。
  */
 import * as THREE from 'three';
-import type { BattleEvent, Build, FrameRecord, ShrinkRule, Stage, Winner } from '@toybot/types';
+import type { BattleEvent } from '@toybot/types';
 import type { MachineSnapshot } from '@toybot/record';
 import { ROOM, applyMood, buildArena, buildLights, type Arena } from './arena';
 import { Crowd } from './crowd';
@@ -14,40 +14,22 @@ import { SIDE, disposeTree, setupRenderer, yaw } from './look';
 import { IntentMark } from './intent';
 import { crushOf, meleeMove } from './melee-move';
 import { indexedArmTrack, type IndexedArmTrack } from './melee-track';
-import { AimGuide, type AimGuideSpec } from './aim-guide';
+import { AimGuide } from './aim-guide';
+import type { Match } from './match';
 import { BIG_HIT, RelayCam } from './relay-cam';
 import { foeOf, nearFoe } from './team';
 import { reactionAt } from './reaction';
 import { PlaybackIndex, type ViewEvent } from './playback-index';
 import { FALL_DROP, fallPose } from './fall';
 import { Fence } from './fence';
+import type { AfterView } from './first-win';
 import { Props } from './props';
+import { watched } from './boss-in';
+import { StorySet } from './story-set';
 import { FPS, lerpAngle } from './track';
 import { bodyHeight, muzzleAt, ShotBatch } from './shots';
 import { buildVehicle, lightUp, RING_OPACITY, type VehicleRig } from './vehicle';
 import { poseGuard } from './vehicle-enamel';
-
-/** 再生に渡すもの */
-export interface Match {
-  /** マシンの番号の順（1 対 1 は 2 台。チーム戦は 4 台で、2 = A の相棒、3 = B の相棒。ADR-196） */
-  builds: Build[];
-  /** 体の半径（データの frames[大きさ].r）。builds と同じ並び */
-  radii: number[];
-  stage: Stage;
-  /** ステージの種類（見た目の切り替えに使う。open=プレイマット、blocks=庭） */
-  stageKey?: string;
-  /** 机の上の時間帯（arena.ts の MOODS の番号。リーグが進むと変わる） */
-  mood?: number;
-  frames: FrameRecord[];
-  /** 自機を手で動かした入力の記録。進行中の試合では末尾に追記される。 */
-  hand?: readonly number[];
-  events: BattleEvent[];
-  win: Winner;
-  /** 終盤に場が縮む規則（ステージの shrink、ADR-167）。無ければ柵を描かない */
-  shrink?: ShrinkRule;
-  /** 開発用の主武器の向きのガイドの形（builds と同じ並び、ADR-228）。無ければ出さない */
-  guides?: AimGuideSpec[];
-}
 
 export interface ViewOptions {
   /** 画面の細かさ。Deck では 1 を使う */
@@ -68,6 +50,9 @@ export class BattleView {
   private props!: Props;
   private fx!: Effects;
   private crowd!: Crowd;
+  /** 客席の盛り上がり（0〜1） */
+  private cheer = 0;
+  private story: StorySet | null = null;
   private fence!: Fence;
   private arena: Arena | null = null;
   private readonly shots = new ShotBatch();
@@ -96,6 +81,7 @@ export class BattleView {
   private tmp = new THREE.Vector3();
   private readonly viewport = new THREE.Vector2();
   private cam = new RelayCam();
+  private after: AfterView | null = null;
   private lights = buildLights();
 
   constructor(canvas: HTMLCanvasElement, opts: ViewOptions = {}) {
@@ -115,7 +101,9 @@ export class BattleView {
   load(match: Match): void {
     this.match = match;
     this.renderer.toneMappingExposure = applyMood(this.lights, this.scene, match.mood);
+    this.act(null);
     // 前の試合の物を片付ける（GPU のメモリが試合ごとに溜まらないように）
+    this.story?.dispose(this.trash);
     disposeTree(this.world, this.trash);
     this.arena?.dispose();
     this.world.clear();
@@ -138,13 +126,20 @@ export class BattleView {
     this.fx = new Effects();
     this.fxScene = null;
     this.world.add(this.fx.group);
-    this.crowd = new Crowd(match.stage.fall ? -FALL_DROP : 0);
-    this.world.add(this.crowd.group);
     this.rigs = match.builds.map((b, k) => {
       const rig = buildVehicle(b, match.radii[k], SIDE[k & 1]);
       this.world.add(rig.root);
       return rig;
     });
+    const { story, stage } = match;
+    this.story = new StorySet(story, this.arena, this.rigs, stage);
+    this.cam.enter(story?.boss ? watched(this.camera, story.way) : null);
+    this.crowd = new Crowd(stage.fall ? -FALL_DROP : 0, {
+      share: story?.crowd,
+      back: story?.back,
+      taken: !this.story.books,
+    });
+    this.world.add(this.story.group, this.crowd.group);
     this.marks = this.rigs.map((rig, k) => {
       const mk = new IntentMark(SIDE[k & 1]);
       rig.root.add(mk.group);
@@ -158,6 +153,21 @@ export class BattleView {
       return g;
     });
     this.reindex();
+  }
+
+  /** 前の場面を引き継ぐ（始まりの場面・試合の前の場面）。guest = この試合の間だけ机に残す物。カメラは今の場所から寄る */
+  receive(guest?: THREE.Object3D): void {
+    if (guest) this.world.add(guest);
+    this.cam.enter(this.camera);
+  }
+
+  /** 試合の前と、決着の後に挟む場面（AfterView）。null で片付ける */
+  act(scene: AfterView | null): void {
+    this.after?.dispose(this.trash);
+    this.after = scene;
+    if (!scene) return;
+    this.world.add(scene.group);
+    if (this.arena && this.story) scene.enter?.({ cup: this.arena.cup, crowd: this.crowd, story: this.story });
   }
 
   /** 記録を丸ごと差し替えた時は、台数・状態も含めて作り直す。 */
@@ -386,7 +396,8 @@ export class BattleView {
       const tgt = nearFoe(snaps, tu[2], tu[0], tu[1]);
       P.turret(tu, tu[3] ?? Math.atan2(tgt.y - tu[1], tgt.x - tu[0]));
     }
-    for (const q of f.bo) P.bomb(q as unknown[], i);
+    // 決着の後の場面では、投げたまま宙で止まっている爆弾を片付ける（カメラの前をふさぐ）
+    if (!this.after) for (const q of f.bo) P.bomb(q as unknown[], i);
     for (const q of f.cf) P.chaff(q as unknown[], i);
     for (const q of f.md ?? []) P.mud(q as unknown[], i);
     P.fire(f.fr, t);
@@ -420,7 +431,11 @@ export class BattleView {
     // 星と帯の向きにはこのフレームのカメラを使う。揺れの量は演出を積むと決まる。
     this.cam.aim(this.camera, this.index, m.radii, pos, post, intro);
     this.drawFx(i, pos, snaps, post, t);
+    // 戻ってくる観客は、VS の札の低いカメラのうちから跳ねてくる
+    this.crowd.update(t + (1 - intro) * 1.9, this.cheer);
+    this.story?.update(t, this.rigs[0].root.position);
     this.cam.shake(this.camera, clock, this.shake * this.shakeScale);
+    this.after?.frame(this.camera, this.rigs, this.flare);
     this.renderer.render(this.scene, this.camera);
     if (this.trash.length) {
       for (const mt of this.trash) mt.dispose();
@@ -459,7 +474,7 @@ export class BattleView {
     S.t = t;
     const out = drawEffects(S);
     this.shake = out.shake;
-    this.crowd.update(t, out.cheer);
+    this.cheer = out.cheer;
     // 照り返し: そのフレームでいちばん強い光を、点の光1つに移す
     const L = this.fx.light;
     this.flare.intensity = L.power * FLARE;

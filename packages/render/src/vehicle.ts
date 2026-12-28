@@ -72,6 +72,8 @@ export interface VehicleRig {
   port: THREE.Vector3 | null;
   /** サブ武器の背負い物（回転台に載っていて、記録の sface の向きへ回る。ADR-229）。なければ null */
   subPack: THREE.Group | null;
+  /** ダッシュレッグのウィング。組み立ての場面（kit）のときだけ、外せる部品として分けてある。ほかは空 */
+  tail?: THREE.Group;
   /** サブと装置が載る場所（車体から見た位置。付けていなくても、付く場所を指す）。専用の形の車体にはない */
   mounts?: Record<'sub' | 'device', THREE.Vector3>;
   /** 被弾・溜めで光らせる塗りの材質（砲塔など単色の所と、模様を刷った車体） */
@@ -193,7 +195,7 @@ export function sideRing(R: number, sideColor: string) {
   return ring;
 }
 
-export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig {
+export function buildVehicle(b: Build, R: number, sideColor: string, kit = false): VehicleRig {
   const p = b.paint ?? DEFAULT_PAINT;
   const spec = BODY[b.frame];
   const root = new THREE.Group();
@@ -369,7 +371,10 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
   if (guardPart) moving.push(guardPart);
   if (antenna) moving.push(antenna);
   if (subPack) moving.push(subPack);
+  const tail = kit ? legs.tail : undefined;
+  if (tail) moving.push(tail);
   bakeBody(body, moving, key, subPack, guardPart);
+  if (tail) bake(tail, { lean: true });
 
   const muzzles = muzzlesOf(b.main, R, b.frame);
   return {
@@ -390,6 +395,7 @@ export function buildVehicle(b: Build, R: number, sideColor: string): VehicleRig
     paired,
     port,
     subPack,
+    tail,
     mounts,
     paints: [paint, hullPaint],
     guardPart,

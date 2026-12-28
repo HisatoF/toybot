@@ -3,10 +3,11 @@ import { GAME_DATA } from '@toybot/data';
 import type { Build } from '@toybot/types';
 import type { Wallet } from '@toybot/economy';
 import { h } from './dom';
-import { npcName, stageName, t } from './i18n';
+import { npcName, stageName, t, type UiKey } from './i18n';
+import type { NextMatch } from './menu-panels';
 import type { Rival } from './solo-match';
 import type { Trial, TrialSession } from './trial';
-import { TRIES, winsOf } from './try-many';
+import { rateText, tenths, TRIES, winsOf } from './try-many';
 import { restoreTrial, trialChanges } from './trial-changes';
 
 /** 見出しに置くのは「試す」1 つだけ。操作が増えても減っても、ほかのボタンの場所が動かない（ADR-303） */
@@ -35,26 +36,53 @@ export function tryPanel(): HTMLDetailsElement {
   return box;
 }
 
-/** 「試す」の札と中身: 相手と場所、まとめて試す、練習。比較の操作（trialControls）は後ろに足す */
-export function tryBody(last: Rival, button: HTMLButtonElement, valid: boolean, build: Build, base?: Trial) {
-  const name = npcName(last.b.name);
-  const stage = stageName(last.stage, GAME_DATA.stages[last.stage]?.name ?? last.stage);
+const placeOf = (r: Rival) => stageName(r.stage, GAME_DATA.stages[r.stage]?.name ?? r.stage);
+/** 見出し 1 行: どの試合の話か・相手・場所 */
+function rivalLine(r: Rival, what: UiKey): HTMLElement {
   const label = h('div', 'glast-info');
-  label.append(h('small', '', t(base?.pinned ? 'trialPinned' : 'rvLast')), h('b', '', name), h('span', '', stage));
+  label.append(h('small', '', t(what)), h('b', '', npcName(r.b.name)), h('span', '', placeOf(r)));
+  return label;
+}
+
+/**
+ * まとめて試す相手。負けた相手だけ（ADR-316）: 挑む前に結果が分かると、本番を見なくなる。
+ * リーグのこれからの相手に前に負けていればその相手、そうでなければ直前に負けた相手
+ */
+export function tryRival(last: Rival, { league, opp, retry }: NextMatch): Rival | undefined {
+  if (league && retry) return { b: opp, stage: league.stage };
+  return last.lost ? last : undefined;
+}
+
+/** 「試す」の札と中身: 相手と場所、まとめて試す（負けた相手だけ）、練習。比較の操作（trialControls）は後ろに足す */
+export function tryBody(
+  last: Rival,
+  button: HTMLButtonElement,
+  valid: boolean,
+  build: Build,
+  next: NextMatch,
+  base?: Trial,
+) {
+  const rival = tryRival(last, next);
+  const name = npcName(last.b.name);
+  const stage = placeOf(last);
+  const label = rivalLine(last, base?.pinned ? 'trialPinned' : 'rvLast');
   button.textContent = t('rvPractice');
   button.title = t('rvPreview');
   button.setAttribute('aria-label', `${t('rvPractice')} · ${name} · ${stage}`);
   button.disabled = !valid;
   const panel = h('div', 'gtry');
-  panel.append(label, tryRow(build, last, valid, base?.a), button);
-  return [h('summary', '', t('tryOpen').replace('{0}', name)), panel] as const;
+  const ten = rival && tryRow(build, rival, valid, base?.a);
+  if (ten && rival.b.name !== last.b.name) panel.append(rivalLine(rival, 'nextOpp'), ten, h('hr'), label, button);
+  else panel.append(label, ...(ten ? [ten] : []), button);
+  const title = t(rival ? 'tryOpen' : 'tryWith').replace('{0}', npcName((rival ?? last).b.name));
+  return [h('summary', '', title), panel] as const;
 }
 
 /** まとめて試した勝ち数。同じ組みは何度試しても同じなので、ガレージにいる間は覚えておく */
 const tried = new Map<string, number>();
 const fighter = ({ name: _, paint: __, ...b }: Build) => b;
 
-/** 見ずに 10 回戦わせて、勝った数を出す。前の試合の組みがあれば、並べて比べる */
+/** 見ずに何回も戦わせて、どのくらい勝てるかを割合で出す。前の試合の組みがあれば、並べて比べる */
 function tryRow(build: Build, last: Rival, valid: boolean, before?: Build): HTMLElement {
   const box = h('div', 'gten');
   const go = h('button', 'gten-go', t('tryTen').replace('{0}', String(TRIES)), box);
@@ -69,12 +97,8 @@ function tryRow(build: Build, last: Rival, valid: boolean, before?: Build): HTML
         const wins = tried.get(key(b)) ?? 0;
         const row = h('p', '', '');
         const bar = h('i', 'gten-bar');
-        for (let i = 0; i < TRIES; i++) h('span', i < wins ? 'won' : '', '', bar);
-        row.append(
-          h('span', '', name),
-          bar,
-          h('b', '', t('tryWins').replace('{0}', String(wins)).replace('{1}', String(TRIES))),
-        );
+        for (let i = 0; i < 10; i++) h('span', i < tenths(wins) ? 'won' : '', '', bar);
+        row.append(h('span', '', name), bar, h('b', '', rateText(wins)));
         return row;
       }),
     );
@@ -97,6 +121,9 @@ function tryRow(build: Build, last: Rival, valid: boolean, before?: Build): HTML
   return box;
 }
 
+/** ボタンの下の、何が起きるかの 1 行 */
+const note = (text: string) => h('small', 'gtrial-note', text);
+
 interface TrialActions {
   run: () => void;
   toggle: () => void;
@@ -116,18 +143,18 @@ export function trialControls(
   const hint = t(baseline.pinned ? 'trialPinnedHint' : 'trialHint');
   const summary = changes.map((c) => `${c.label} · ${c.before} → ${c.after}`).join('\n');
   run.disabled = !valid;
-  run.title = hint + '\n' + (summary || t('trialNoChanges'));
-  run.setAttribute('aria-label', `${t('trialRun')} · ${run.title}`);
+  run.title = summary || t('trialNoChanges');
+  run.setAttribute('aria-label', `${t('trialRun')} · ${hint} ${run.title}`);
   if (changes.length) h('small', '', t('trialChanges').replace('{0}', String(changes.length)), run);
   run.onclick = actions.run;
   const pin = h('button', 'gtrial-pin', t(baseline.pinned ? 'trialUnpin' : 'trialPin'));
   pin.setAttribute('aria-pressed', String(!!baseline.pinned));
-  pin.title = t(baseline.pinned ? 'trialUnpinHint' : 'trialPinHint');
   pin.onclick = actions.toggle;
 
   // 試運転直後は比較前へ、さらに編集したら今回の基準へ戻せる。
   const source = changes.length ? baseline : !baseline.pinned && previous;
-  if (!source || (!changes.length && !trialChanges(source.a, build).length)) return [run, pin];
+  const notes = [run, note(hint), pin, note(t(baseline.pinned ? 'trialUnpinHint' : 'trialPinHint'))];
+  if (!source || (!changes.length && !trialChanges(source.a, build).length)) return notes;
   const undo = h('button', 'gtrial-undo', t(changes.length ? 'trialReset' : 'trialRestore'));
   undo.disabled = !restoreTrial(source.a, build, wallet);
   if (undo.disabled) {
@@ -135,5 +162,5 @@ export function trialControls(
     undo.setAttribute('aria-label', undo.title);
   }
   undo.onclick = () => actions.restore(source);
-  return [run, pin, undo];
+  return [...notes, undo];
 }

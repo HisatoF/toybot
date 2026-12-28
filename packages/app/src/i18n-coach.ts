@@ -1,20 +1,22 @@
 /**
  * リーグ前半の案内（チュートリアル、ADR-178）の文言。i18n.ts の表に混ぜて使う。
- * ブリキリーグは直し方まで言い、ゼンマイリーグは向きだけ（自分で考えさせる）。
+ * ブリキリーグは直し方まで言い、ゼンマイリーグは向きだけ（自分で考えさせる）。直し方がある相手の一言は
+ * 「なぜ負けたか。どう直すか。」の順に書く（先に出すのは最初の文だけ、coach.ts の clueOf、ADR-307）。
  * ラジコン・チャンピオンも向きだけで、同じ相手に続けて負けたときだけ出す（回数は coach.ts の COACH_RUN、ADR-296）。改リーグにはない。
  */
 export const COACH_UI = {
   coachTitle: { ja: 'ヒント', en: 'Hint' },
+  coachOpen: { ja: '直し方を見る', en: 'Show a fix' },
   coachFix: { ja: '先頭に入れて再戦', en: 'Move to top & retry' },
   coachFinding: { ja: '今の組みに合う直し方を、裏で試しています…', en: 'Testing fixes for your build…' },
   coachFound: {
-    ja: '今の組みを少し替えて {0} 回試したら、{1} 勝できた。替える所は下で見られる。',
-    en: 'With a small change, your build won {1} of {0} test matches. See the changes below.',
+    ja: '手持ちの物で組み替えて {0} 回試したら、「{1}」と出た。替える所は下で見られる。',
+    en: 'We rebuilt it with what you own and ran {0} test matches: “{1}”. See the changes below.',
   },
   coachFoundGo: { ja: 'この形で再戦', en: 'Retry with this' },
   coachNone: {
-    ja: '手持ちの物で直し方を試したが、{0} 回中 {1} 勝に届く形がなかった。店で新しい武器を見てみよう。',
-    en: 'No fix with what you own won {1} of {0} test matches. Look for a new weapon in the shop.',
+    ja: '手持ちの物で直し方を試したが、{0} 割勝てる形は見つからなかった。店で新しい武器を見てみよう。',
+    en: 'No fix with what you own wins {0} in 10. Look for a new weapon in the shop.',
   },
   coachPreset: { ja: '「突撃」で再戦', en: 'Retry with Charge' },
   coachPreview: { ja: '変更内容を見る', en: 'Preview changes' },

@@ -10,10 +10,13 @@ import { gearRow } from './hud-gear';
 import { belowBand, topBand } from './hud-layout';
 import { t } from './i18n';
 import { COACH_HINTS } from './i18n-coach';
+import { clueOf, type CoachView } from './coach';
 import { renderResult, type SideStats } from './result';
 import { renderLeagueWin } from './league-win';
+import { badgeCase } from './badge-row';
 import { contributionView } from './contribution';
 import { AIM_GUIDE_COLORS } from '@toybot/render';
+import { nameTag, planCard } from './opening-art';
 import { $, h } from './dom';
 
 /** 上の帯（名札2つと時間）と、時間の真下に来た台の頭上ゲージ */
@@ -50,7 +53,12 @@ function band(): void {
 }
 
 /** 結果カード（自分の試合で勝ち: ボタン3つ。英語の長い言葉でもはみ出さない） */
-function result(): void {
+function result(opened = false): void {
+  // 負けた直後は手がかりだけ。押すと、この見本でも直し方に替わる（ADR-307）
+  const answer = { text: COACH_HINTS['モチモチ号']!.ja, btn: { label: '付けて再戦', run: () => {} } };
+  const coach: CoachView = opened
+    ? answer
+    : { text: clueOf('モチモチ号', DEFAULT_BUILD), answer, open: () => result(true) };
   const s = (dealt: number, hits: number, shots: number, chain: number, reads: number): SideStats => ({
     dealt,
     hits,
@@ -78,14 +86,17 @@ function result(): void {
     () => {},
     () => {},
   );
-  // リーグ優勝の場面（ADR-299）
+  // リーグ優勝の札（ADR-299・311）。上半分は、本番では表彰台の場面が見える
   renderLeagueWin(
     $('dsLeagueWin'),
-    { cleared: LEAGUES[0], next: LEAGUES[1], rewards: ['device.decoy'] },
+    { cleared: LEAGUES[3], next: LEAGUES[4], rewards: ['chassis.teleport', 'sub.hack', 'col.copper'] },
     DEFAULT_BUILD,
     { build: () => DEFAULT_BUILD, equip: () => {} },
     () => {},
   );
+  // バッジのケース（ADR-312・313）: まだ空・1 つ取った直後・4 つそろい・2 周目の途中（金のふち 2 つ）・金が 4 つ
+  const cases = [badgeCase(0), badgeCase(1, true), badgeCase(4), badgeCase(6, true), badgeCase(8)];
+  $('dsBadges').replaceChildren(...cases.flatMap((c) => [c, ' ']));
   // 負け＋案内（ADR-178）: 黄の札の一言と、大きなボタン「付けて再戦」
   renderResult(
     $('dsResultCoach'),
@@ -101,7 +112,7 @@ function result(): void {
       edit: () => {},
       stats: [s(212, 18, 44, 6, 0), s(400, 21, 30, 4, 1)],
       note: '昇格まで 3人',
-      coach: { text: COACH_HINTS['モチモチ号']!.ja, btn: { label: '付けて再戦', run: () => {} } },
+      coach,
       // 振り返り: 何に削られたか・攻撃が止められた所（ADR-237）・作戦の働き
       review: {
         contribution: contributionView(
@@ -192,6 +203,13 @@ function aimGuide(): void {
 }
 
 band();
+// 始まりと初勝利の場面の部品: 名札・手がかりの札・作戦の札・人形のせりふ（opening.css）
+$('dsOpening').append(
+  nameTag(t('slotMain'), 'ポップブラスター'),
+  nameTag('', t('opKey')),
+  h('div', 'optag ophint', t('opFit')),
+);
+$('dsOpening').append(planCard('near'), planCard('far'), h('p', 'fwsay on', t('fwThanks')));
 result();
 readPops();
 aimGuide();

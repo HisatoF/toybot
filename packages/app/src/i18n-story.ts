@@ -1,0 +1,55 @@
+/** リーグの物語（ADR-312〜314）の文言: 場所のバッジの名前と、旗の人形のせりふ。i18n.ts の表に混ぜて使う。 */
+export const STORY_UI = {
+  bdTin: { ja: '広場のバッジ', en: 'Plaza Badge' },
+  bdWindup: { ja: '庭のバッジ', en: 'Garden Badge' },
+  bdRc: { ja: '色鉛筆のバッジ', en: 'Pencil Badge' },
+  bdChamp: { ja: '机のはしのバッジ', en: 'Desk-Edge Badge' },
+  bdGold: { ja: '金の{0}', en: 'Gold {0}' },
+  bdCase: { ja: 'バッジのケース {0} / {1}', en: 'Badge case {0} / {1}' },
+  bdHave: { ja: '{0}（{1}で取りもどした）', en: '{0} (won back in the {1})' },
+  bdGift: { ja: '{0}（{1}で、仲直りにもらった）', en: '{0} (a peace gift from the {1})' },
+  bdNeed: {
+    ja: '{0}（いたずら団が持っていった。{1}で取りもどせる）',
+    en: '{0} (taken by the Mischief Gang; win it back in the {1})',
+  },
+  // 1 周目は、始まりの相手の仲間「いたずら団」に持っていかれたバッジとカップを、取りもどす話（ADR-314）
+  stTinArrive: {
+    ja: 'たいへん！ バラバラの仲間の、いたずら団だ！',
+    en: 'Oh no! It’s Scatterbug’s pals, the Mischief Gang!',
+  },
+  stTinArrive2: {
+    ja: '「うちの勝ち抜き戦で勝ったら、返してやる」だって！',
+    en: '“Win our tournament, and you’ll get them back,” they say!',
+  },
+  stTinBoss: { ja: '{0}が下りてきた！', en: 'Here comes {0}!' },
+  stTinBoss2: { ja: '勝って、広場のバッジを取りもどそう！', en: 'Let’s win back the Plaza Badge!' },
+  stWindupArrive: { ja: 'あつい！ いたずら団の、{0}だ！', en: 'Hot! It’s {0}, from the Mischief Gang!' },
+  stWindupArrive2: {
+    ja: '庭のバッジを持ってる！ ここも勝ち上がろう！',
+    en: 'It has the Garden Badge! Let’s win our way up here too!',
+  },
+  stWindupBoss: { ja: '{0}が来るよ！ けむりに気をつけて！', en: '{0} is coming! Watch out for the smoke!' },
+  stWindupBoss2: { ja: '庭のバッジを、取りもどそう！', en: 'Let’s win back the Garden Badge!' },
+  stRcArrive: { ja: 'いたずら団の、{0}だ！', en: 'It’s {0}, from the Mischief Gang!' },
+  stRcArrive2: { ja: '星を集めれば、勝負できるよ！', en: 'Collect stars, and we can challenge it!' },
+  stRcBoss: { ja: '{0}が、色鉛筆のうらを走ってる！', en: '{0} is running behind the pencils!' },
+  stRcBoss2: { ja: '3 つめのバッジを、取りもどそう！', en: 'Let’s win back the third badge!' },
+  stChampArrive: { ja: 'いたずら団の親分、{0}だ！', en: 'It’s {0}, the boss of the Mischief Gang!' },
+  stChampArrive2: { ja: '星を集めて、カップの前まで行こう！', en: 'Collect stars, and make your way to the cup!' },
+  stChampBoss: { ja: 'はやい！ あれが、親分の走りだ！', en: 'So fast! That’s how the boss drives!' },
+  stChampBoss2: { ja: 'バッジもカップも、取りもどそう！', en: 'Let’s win back the badge, and the cup too!' },
+  // 2 周目は、工場で直された相手との仲直りの勝負
+  stTinKArrive: { ja: '{0}だ！ 工場で、直してもらったんだね！', en: 'It’s {0}! The factory fixed it up!' },
+  stTinKArrive2: {
+    ja: 'みんなにあやまって、きみと勝負したいって！',
+    en: 'It says sorry to everyone, and wants a fair match!',
+  },
+  stWindupKArrive: { ja: '{0}も、あやまりに来たよ！', en: '{0} came to say sorry too!' },
+  stWindupKArrive2: { ja: '今度は、いい勝負をしようって！', en: 'This time, it wants to have a good, fair match!' },
+  stRcKArrive: { ja: '{0}も、仲直りしたいって！', en: '{0} wants to make up with us too!' },
+  stRcKArrive2: { ja: '強くなったきみを、見せてあげよう！', en: 'Show it how strong you’ve become!' },
+  stChampKArrive: { ja: '親分の、{0}も来たよ！', en: 'Even the boss is here! It’s {0}!' },
+  stChampKArrive2: { ja: 'カップを取って、ごめんねって！', en: 'It says sorry for taking the cup!' },
+  stBossK: { ja: '{0}と、正々堂々の勝負だ！', en: 'A fair and square match with {0}!' },
+  stBossK2: { ja: 'どっちが勝つかな！', en: 'I wonder who’s going to win!' },
+} as const;
