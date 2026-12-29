@@ -52,12 +52,21 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 function serveDist() {
-  protocol.handle('app', (req) => {
+  protocol.handle('app', async (req) => {
     const rel = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, '') || 'index.html';
     const file = path.normalize(path.join(DIST, rel));
     if (new URL(req.url).host !== 'toybot' || !file.startsWith(DIST + path.sep))
       return new Response('not found', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
+    const response = await net.fetch(pathToFileURL(file).toString());
+    if (!target || rel !== 'index.html') return response;
+    const headers = new Headers(response.headers);
+    const api = target === 'dev' ? 'http://127.0.0.1:8787' : 'https://toybot-api.tokotoko.uk';
+    headers.set(
+      'Content-Security-Policy',
+      "default-src 'self'; object-src 'none'; base-uri 'none'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' " +
+        api,
+    );
+    return new Response(response.body, { status: response.status, headers });
   });
 }
 

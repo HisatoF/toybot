@@ -6,7 +6,7 @@ describe('Steam の券の取り出し（ADR-092）', () => {
   it('preload と同じ形（steam.webTicket）から券を読む', async () => {
     expect(await steamTicket({ steam: { webTicket: async () => 'abcd' } })).toBe('abcd');
   });
-  it('Steam がない・取れない・失敗したときは null（仮ログインに回る）', async () => {
+  it('Steam がない・取れない・失敗したときは null', async () => {
     expect(await steamTicket(undefined)).toBeNull();
     expect(await steamTicket({ steam: { webTicket: async () => null } })).toBeNull();
     expect(

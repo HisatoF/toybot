@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, onTestFinished } from 'vitest';
 import { handle, MemoryStore, type ApiEnv, type Store } from '../src/index';
 import { rateLimiter } from '../src/http';
 import { SqliteStore } from '../src/sqlite-store';
@@ -54,7 +54,9 @@ describe('Steam のログイン（ADR-092）', () => {
   ] as const) {
     it(`${name}: 同じ SteamID は同じアカウントに戻り、前のトークンは使えなくなる`, async () => {
       const seen: string[] = [];
-      const e = env(make());
+      const store = make();
+      if (store instanceof SqliteStore) onTestFinished(() => store.close());
+      const e = env(store);
       const verify = steamVerifier({ appId: '480', key: 'K', fetch: fakeSteam(seen) });
       const a = await steamLoginRoute(e, verify, { ticket: T1, name: 'ひさ' });
       expect(a.status).toBe(200);
