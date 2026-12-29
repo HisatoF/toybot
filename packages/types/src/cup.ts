@@ -18,7 +18,9 @@ export interface CupRule {
   jitter: number;
   /** 1回に組む試合の上限（n 組）。エントリーがそれより多いときは、待った回数が多い人から */
   maxPairs: number;
-  /** 人が奇数のとき、余った1人はリーグの NPC と戦う（NPC のスコアは動かない） */
+  /** 世界大会の最低参加台数。足りない分は順位の付く NPC で補う */
+  minEntrants: number;
+  /** 参加台数が奇数のとき、余った1人はリーグの NPC と戦う（NPC のスコアは動かない） */
   npcFill: boolean;
   /** 報酬をもらうのに要る、開催中の試合数 */
   minGames: number;

@@ -111,7 +111,7 @@ export interface CupResult {
   id: number;
   settledAt: number;
   players: number;
-  top: { account: string; name: string; rating: number; place: number; medal: CupMedal | null }[];
+  top: { account: string; npcName?: string; name: string; rating: number; place: number; medal: CupMedal | null }[];
 }
 
 /** 予想（賭け）。side 0 = A が勝つ、1 = B が勝つ */
