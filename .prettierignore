@@ -2,6 +2,8 @@ proto/
 packages/data/json/
 packages/engine/test/*.json
 node_modules/
+.toybot-owner.json
+packages/app/.play/
 package-lock.json
 *.md
 /tools/

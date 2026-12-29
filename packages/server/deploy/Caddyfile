@@ -1,0 +1,6 @@
+# 入口（ADR-279）。SITE_ADDRESS が名前（例: toybot-api.tokotoko.uk）なら Let's Encrypt の証明書を自動で取って HTTPS にする
+# 手元で試すときは SITE_ADDRESS=:80（HTTP のまま）
+{$SITE_ADDRESS::80} {
+	encode gzip
+	reverse_proxy server:8787
+}

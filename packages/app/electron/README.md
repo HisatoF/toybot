@@ -9,6 +9,17 @@
 | `save.cjs` | セーブのファイル（下） |
 | `steam.cjs` | Steam とのつなぎ（下） |
 
+## 接続先を選んで遊ぶ（ADR-318）
+
+リポジトリの一番上で実行する。窓のタイトルにも接続先が出る。
+
+- `npm run app:dev` は 127.0.0.1 の 8787 番にサーバーを立て、仮ログインする。本体を閉じるとサーバーも止まる。DB は `packages/server/data/dev.db`。先に別のサーバーを立てる必要はない。
+- `npm run app:prod` は運営者本人用。Oracle の本番で遊び、対戦や買い物が本番に残る。初回に専用アカウントを作り、次回から同じ進みで再開する。配布版の Steam アカウントへの引き継ぎは未対応。
+- 保存先はそれぞれ `ToybotGambit-dev`、`ToybotGambit-prod`。通常版と分ける。ブラウザの `npm run app` は従来どおり既定でオフライン。
+
+本人用の初回設定は、サーバーの SSH ホスト鍵を確認して登録し、リポジトリ直下に Git 対象外の `.toybot-owner.json` を置く。形式は `{"host":"ubuntu@VMのホスト名","key":"D:/鍵の場所/秘密鍵ファイル名"}`。鍵の中身は書かない。
+起動ごとに SSH で VM の `/opt/toybot/packages/server/deploy` に入り、稼働中の server で専用コマンドを実行する。前のトークンは無効になる。新しいトークンは Electron が本番への通信にだけ付ける。配布物には本人用のランチャーも設定も入れない。
+
 ## セーブのファイル（ADR-233）
 
 画面は今までどおり `localStorage` を読み書きし、`src/save-file.ts` が `toybot.*` の値を1つの JSON に写す。

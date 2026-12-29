@@ -17,7 +17,7 @@ export const PARTS = [];
 /** 入口のページ（フォルダーを開くと GitHub が表示する）。目次もここに置く */
 export const INDEX = 'README.md';
 
-export const read = (p) => readFileSync(p, 'utf8');
+export const read = (p) => readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 export const pageFiles = () =>
   readdirSync(WIKI)
     .filter((f) => f.endsWith('.md'))

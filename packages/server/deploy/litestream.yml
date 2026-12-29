@@ -1,0 +1,9 @@
+# 控え（ADR-277）。SQLite の変更を VM の外へ送り続ける
+# REPLICA_URL の例: 手元 file:///backup/toybot、本番 s3://<バケット>/toybot?endpoint=https://<アカウント>.r2.cloudflarestorage.com
+# R2 の鍵は LITESTREAM_ACCESS_KEY_ID・LITESTREAM_SECRET_ACCESS_KEY（.env に置き、リポジトリには入れない）
+dbs:
+  - path: /data/toybot.db
+    replica:
+      url: ${REPLICA_URL}
+      # 送る間隔。R2 の無料枠（書き込み 100 万回/月）に収まるよう 1 分にする
+      sync-interval: 1m

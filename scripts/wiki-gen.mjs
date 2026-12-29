@@ -49,9 +49,13 @@ export const COMMANDS = {
     'リーグ前半の相手が、解かせたいコンセプトどおりに効くかを測る（前の構成では負け・狙いの答えで勝つ。--tune <NPC> で作戦チップの手直し案。約15秒）',
   'data:extract': '試作（proto/）からデータを書き出す',
   app: '画面をブラウザで動かす（http://localhost:5173/）',
+  'app:dev': '手元のサーバーと開発用の本体を一緒に起動する',
+  'app:prod': 'SSH で本人確認し、Oracle の本番につなぐ本体を起動する',
   'app:build': '画面を組み立てる（vite build）',
   'app:dist': '配る形（Windows・Linux の版）を packages/app/release/ に作る。作る OS の版だけできる（ADR-274）',
   server: '財布・賭け試合・ランクマッチのサーバーを手元に立てる（http://localhost:8787）',
+  'server:build':
+    'サーバーを置き場所に出す形（dist/main.js）にまとめる。入れ物と Caddy・控えの一式は packages/server/deploy',
   'wiki:gen': 'Wiki の一覧のページをデータから作り直す',
 };
 
