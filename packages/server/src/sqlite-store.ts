@@ -15,6 +15,8 @@ create table if not exists accounts (
   name text not null,
   save text not null
 );
+-- Steam のログイン（ADR-092）: SteamID とアカウントの対応。accounts は作り直さずに足す
+create table if not exists steam_ids (steam_id text primary key, account text unique not null);
 create table if not exists tickets (
   n integer primary key autoincrement,
   id text unique not null,
@@ -182,6 +184,30 @@ export class SqliteStore implements Store {
   }
   accountById(id: string) {
     return this.account(this.one('select * from accounts where id = ?', id));
+  }
+  /** VM 内のコマンド専用。名前では検索せず、Steam とも独立した 1 件の対応で本人を識別する。 */
+  ownerSession(token: string, initial: SoloState): void {
+    this.transaction(() => {
+      this.db.exec(
+        'create table if not exists owner_account (slot integer primary key check(slot=1), account text unique not null references accounts(id))',
+      );
+      const row = this.one('select account from owner_account where slot=1');
+      if (row) this.setToken(String(row.account), token);
+      else {
+        const account = this.createAccount('player', token, initial);
+        this.run('insert into owner_account values (1, ?)', account.id);
+      }
+    });
+  }
+  accountBySteam(steamId: string) {
+    const r = this.one('select account from steam_ids where steam_id = ?', steamId);
+    return r ? this.accountById(String(r.account)) : undefined;
+  }
+  linkSteam(id: string, steamId: string) {
+    this.run('insert into steam_ids (steam_id, account) values (?, ?)', steamId, id);
+  }
+  setToken(id: string, token: string) {
+    this.run('update accounts set token = ? where id = ?', token, id);
   }
   createAccount(name: string, token: string, save: SoloState): Account {
     return this.transaction(() => {

@@ -3,6 +3,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('toybotHost', {
+  ownerAvailable: () => ipcRenderer.sendSync('owner:available'),
   /** Steam のゲームの言語（Steam なしなら空） */
   lang: () => ipcRenderer.sendSync('host:lang') || '',
   /** セーブのファイル（ADR-233）。load は起動時に1回、write は変わるたび */

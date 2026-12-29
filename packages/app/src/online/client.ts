@@ -16,6 +16,7 @@ export function httpApi(base: string, token: () => string | null): Api {
     async call(method, path, body) {
       const tk = token();
       const res = await fetch(base.replace(/\/$/, '') + path, {
+        redirect: 'error',
         method,
         headers: { 'content-type': 'application/json', ...(tk ? { authorization: `Bearer ${tk}` } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -64,7 +65,7 @@ export async function sync(api: Api, o: OnlineState): Promise<SyncReport> {
               : q!.type === 'look'
                 ? await api.call('POST', '/look', { key: q!.key })
                 : await api.call('POST', '/scrap', { loot: q!.loot });
-      if (r.status >= 500) return { state: s, online: true, rejected };
+      if (r.status === 401 || r.status === 429 || r.status >= 500) return { state: s, online: false, rejected };
       if (r.status === 200) {
         const save = q!.type === 'match' ? (r.body as { save: SoloState }).save : (r.body as SoloState);
         s = { ...s, confirmed: save, queue: rest };
@@ -78,7 +79,7 @@ export async function sync(api: Api, o: OnlineState): Promise<SyncReport> {
     }
     const tk = await api.call('POST', '/tickets');
     if (tk.status === 200) s = mergeTickets(s, tk.body as TicketView[]);
-    return { state: s, online: true, rejected };
+    return { state: s, online: tk.status === 200, rejected };
   } catch {
     return { state: s, online: false, rejected };
   }

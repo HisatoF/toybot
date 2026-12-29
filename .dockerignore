@@ -1,0 +1,9 @@
+**/node_modules
+.toybot-owner.json
+packages/app/.play
+**/dist
+.git
+packages/server/data
+packages/server/deploy/backup
+packages/server/deploy/.env
+packages/app/release

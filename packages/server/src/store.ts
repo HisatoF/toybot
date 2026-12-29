@@ -166,6 +166,10 @@ export interface Store {
   accountByToken(token: string): Account | undefined;
   accountById(id: string): Account | undefined;
   createAccount(name: string, token: string, save: SoloState): Account;
+  /** Steam のログイン（ADR-092）: SteamID に紐づくアカウント・紐づけ・トークンの付け替え（前のトークンは使えなくなる） */
+  accountBySteam(steamId: string): Account | undefined;
+  linkSteam(id: string, steamId: string): void;
+  setToken(id: string, token: string): void;
   setSave(id: string, save: SoloState): void;
   putTicket(t: Ticket): void;
   ticket(id: string): Ticket | undefined;
@@ -206,6 +210,7 @@ export interface Store {
 export class MemoryStore implements Store {
   private byToken = new Map<string, Account>();
   private byId = new Map<string, Account>();
+  private steam = new Map<string, string>();
   private gh = new Map<string, Ghost>();
   private ms = new Map<string, Match>();
   private tk = new Map<string, Ticket>();
@@ -234,6 +239,19 @@ export class MemoryStore implements Store {
     this.byToken.set(token, a);
     this.byId.set(a.id, a);
     return structuredClone(a);
+  }
+  accountBySteam(steamId: string) {
+    const id = this.steam.get(steamId);
+    return id === undefined ? undefined : this.accountById(id);
+  }
+  linkSteam(id: string, steamId: string) {
+    this.steam.set(steamId, id);
+  }
+  setToken(id: string, token: string) {
+    const a = this.byId.get(id);
+    if (!a) return;
+    for (const [t, b] of this.byToken) if (b === a) this.byToken.delete(t);
+    this.byToken.set(token, a);
   }
   setSave(id: string, save: SoloState) {
     const a = this.byId.get(id);

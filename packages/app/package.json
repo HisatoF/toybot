@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "electron": "vite build && electron .",
-    "dist": "vite build && node ../../scripts/third-party-licenses.mjs && electron-builder --config electron-builder.yml"
+    "dist": "vite build --mode steam && node ../../scripts/third-party-licenses.mjs && electron-builder --config electron-builder.yml"
   },
   "devDependencies": {
     "electron": "45.4.1",

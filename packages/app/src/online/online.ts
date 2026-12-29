@@ -19,16 +19,16 @@ import {
   type TicketView,
 } from './queue';
 
-const KEY = 'toybot.online.v1';
+const PROD = 'https://toybot-api.tokotoko.uk';
 
 interface Saved {
   token: string | null;
   state: OnlineState;
 }
 
-function load(): Saved {
+function load(key: string): Saved {
   try {
-    const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Saved> | null;
+    const x = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<Saved> | null;
     return { token: typeof x?.token === 'string' ? x.token : null, state: sanitizeOnline(x?.state) };
   } catch {
     return { token: null, state: sanitizeOnline(null) };
@@ -36,7 +36,11 @@ function load(): Saved {
 }
 
 export class Online {
-  private saved = load();
+  private saved: Saved;
+  private key: string;
+  private owner: boolean;
+  private prod: boolean;
+  private local: boolean;
   private api: Api;
   private busy: Promise<void> | null = null;
   /** 最後に試したときつながったか */
@@ -47,7 +51,14 @@ export class Online {
     /** 確定や確認待ちが変わったら呼ぶ（画面を描き直す） */
     private onChange: () => void,
   ) {
-    this.api = httpApi(base, () => this.saved.token);
+    const origin = new URL(base).origin;
+    const host = (globalThis as { toybotHost?: { ownerAvailable?: () => boolean } }).toybotHost;
+    this.prod = origin === PROD;
+    this.owner = this.prod && !!host?.ownerAvailable?.();
+    this.local = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(base).hostname);
+    this.key = 'toybot.online.v1.' + (this.owner ? 'owner' : origin);
+    this.saved = load(this.key);
+    this.api = httpApi(base, () => (this.owner ? null : this.saved.token));
   }
 
   /** 一度でもつながって確定を受け取ったか（それまでは手元の財布を使う） */
@@ -154,8 +165,8 @@ export class Online {
     if (this.busy) return this.busy;
     this.busy = (async () => {
       try {
-        if (!this.saved.token) await this.login();
-        if (!this.saved.token) return;
+        if (!this.owner && !this.saved.token) await this.login();
+        if (!this.owner && !this.saved.token) return;
         const r = await sync(this.api, this.saved.state);
         this.connected = r.online;
         this.saved.state = r.state;
@@ -291,8 +302,12 @@ export class Online {
 
   private async login(): Promise<void> {
     try {
-      // 手元用のログイン（Steam の認証に置き換える、ADR-092）
-      const r = await this.api.call('POST', '/login', { name: 'player' });
+      // 名前だけの仮ログインはループバック専用。Steam の券は本番だけに送る。
+      const ticket = this.prod ? await steamTicket() : null;
+      if (!this.local && !ticket) return;
+      const r = ticket
+        ? await this.api.call('POST', '/login/steam', { ticket })
+        : await this.api.call('POST', '/login', { name: 'player' });
       if (r.status === 200) {
         this.saved.token = (r.body as { token: string }).token;
         this.save();
@@ -309,9 +324,21 @@ export class Online {
   }
   private save(): void {
     try {
-      localStorage.setItem(KEY, JSON.stringify(this.saved));
+      localStorage.setItem(this.key, JSON.stringify(this.saved));
     } catch {
       // 保存できなくても遊べる
     }
+  }
+}
+
+/** Electron の preload が出す Steam の券（window.toybotHost.steam.webTicket）。Steam がないときや取れないときは null */
+export async function steamTicket(
+  host: unknown = (globalThis as { toybotHost?: unknown }).toybotHost,
+): Promise<string | null> {
+  const steam = (host as { steam?: { webTicket?: () => Promise<string | null> } } | undefined)?.steam;
+  try {
+    return (await steam?.webTicket?.()) ?? null;
+  } catch {
+    return null;
   }
 }

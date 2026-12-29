@@ -34,6 +34,8 @@ npm test           # 本番エンジンが試作 v0.13 と同じ結果か（NPC�
 npm run bal -- 20  # 総当たり勝率表
 npm run parts:profile  # パーツの強み・弱み（マスクデータ）の根拠を自動対戦で取り直す（packages/data/json/analysis/）
 npm run app        # 画面をブラウザで（http://localhost:5173/?dev=1 で fps と起動時間を表示）
+npm run app:dev    # ローカルサーバーと Electron 本体を一緒に起動
+npm run app:prod   # Oracle の本番で遊ぶ（本人専用。初回設定は packages/app/electron/README.md）
 npm run server     # 財布と予想のサーバーを手元に立てる（http://localhost:8787、保存は packages/server/data/toybot.db の SQLite。DB=:memory: でメモリ）
 VITE_SERVER_URL=http://localhost:8787 npm run app  # サーバーにつないで遊ぶ（コインはサーバーが確定、つながらない間は「確認待ち」）
 npm run electron -w @toybot/app  # Electron の殻で起動
