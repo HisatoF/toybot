@@ -6,6 +6,7 @@
   "k": 32,
   "jitter": 60,
   "maxPairs": 200,
+  "minEntrants": 30,
   "npcFill": true,
   "minGames": 10,
   "rewards": [

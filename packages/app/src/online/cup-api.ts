@@ -4,6 +4,7 @@ import type { Loot } from '@toybot/economy';
 import type { GhostCard, Replay } from './predict-api';
 
 export interface CupView {
+  npcName?: string;
   name: string;
   rating: number;
   wins: number;
@@ -48,7 +49,7 @@ export interface CupHome {
   lastCup: {
     id: number;
     players: number;
-    top: { account: string; name: string; rating: number; place: number; medal: CupMedal | null }[];
+    top: { account: string; npcName?: string; name: string; rating: number; place: number; medal: CupMedal | null }[];
   } | null;
 }
 export interface BoutReplay {

@@ -1,7 +1,7 @@
 // 世界大会の試合を組む（ADR-183）。決まった間隔（cup.json の roundMinutes）で main.ts から呼ぶ。
 // - エントリー中の人をスコアに少しの揺れ（jitter）を足して並べ、隣どうしで組む＝近い相手からランダムに
 // - 1回に組むのは maxPairs 組まで。あふれた人は次の回で先に組む
-// - 奇数で余った1人はリーグの NPC と戦う（NPC のスコアは動かない）
+// - 順位に入る NPC は人と同じように戦い、奇数の時の補欠だけは順位に入らない（ADR-321）
 // - 日が変わっていたら、前の日に試合をした人へその時の順位で日ごとの報酬を配る（hisato「報酬は日単位でもらえるように」）
 // - 開催の回が変わっていたら、先に前の回を締めて、順位の報酬と勲章を配る（スコアは最初から、エントリーはそのまま）
 import { CUP, GAME_DATA, SHOP } from '@toybot/data';
@@ -10,8 +10,8 @@ import { ENGINE_VERSION, rngF } from '@toybot/engine';
 import { runSim } from './sim-runner';
 import type { Build } from '@toybot/types';
 import { logBattle } from './battle-log';
-import { houseNpcs } from './house';
-import { freshCupRank, gamesOf } from './cup';
+import { houseNpcs, isNpc } from './house';
+import { cupName, freshCupRank, gamesOf } from './cup';
 import type { CupBout, CupPrizeNote, CupRank, CupResult, Store } from './store';
 
 interface Side {
@@ -19,7 +19,7 @@ interface Side {
   name: string;
   build: Build;
   rating: number;
-  human: boolean;
+  ranked: boolean;
 }
 
 /** 報酬を財布に入れ、知らせを付ける（知らせは新しい 10 件まで） */
@@ -42,7 +42,8 @@ export function settleDays(store: Store, now: number, seed: number): number {
       .sort((a, b) => b.rating - a.rating || (a.account < b.account ? -1 : 1));
     list.forEach((r, i) => {
       const prize = dayRewardFor(CUP, i + 1, list.length, r.dayGames ?? 0);
-      if (prize) pay(store, r, { kind: 'day', id: d, place: i + 1, players: list.length, prize }, seed + d);
+      if (prize && !isNpc(r.account))
+        pay(store, r, { kind: 'day', id: d, place: i + 1, players: list.length, prize }, seed + d);
     });
   }
   for (const r of stale) store.putCupRank({ ...r, day: today, dayGames: 0 });
@@ -65,9 +66,9 @@ export function settleCups(store: Store, now: number, seed: number): CupResult[]
     list.forEach((r, i) => {
       const place = i + 1;
       const reward = rewardFor(CUP, place, n, gamesOf(r));
-      const name = store.accountById(r.account)?.name ?? '?';
-      if (place <= 10) top.push({ account: r.account, name, rating: r.rating, place, medal: reward?.medal ?? null });
-      if (!reward) return;
+      if (place <= 10)
+        top.push({ account: r.account, ...cupName(store, r), rating: r.rating, place, medal: reward?.medal ?? null });
+      if (!reward || isNpc(r.account)) return;
       const { medal, coins, shards, locks, loot } = reward;
       pay(store, r, { kind: 'cup', id, place, players: n, prize: { coins, shards, locks, loot }, medal }, seed);
       r.medals = [...(r.medals ?? []), { cup: id, place, medal }];
@@ -77,11 +78,36 @@ export function settleCups(store: Store, now: number, seed: number): CupResult[]
     done.push(res);
   }
   for (const r of stale) {
+    if (isNpc(r.account)) {
+      // 前週の成績は集計済み。参加台数は新しい週の最初の組み合わせで決め直す。
+      store.putCupRank(freshCupRank(r.account, now));
+      continue;
+    }
     const next: CupRank = { ...r, cup: cur, rating: CUP.start, wins: 0, losses: 0, draws: 0 };
     delete next.last;
     store.putCupRank(next);
   }
   return done;
+}
+
+/** 週の途中は既存の選手を残し、取り下げなどで不足した分だけ足す。 */
+function entrants(store: Store, now: number): CupRank[] {
+  const pool = store
+    .cupRanks()
+    .filter((x) => x.entry?.engineVersion === ENGINE_VERSION && (isNpc(x.account) || store.accountById(x.account)));
+  const present = new Set(pool.map((x) => x.account));
+  // リーグ順の名簿を等間隔で拾い、初心者から上級者まで混ぜる。
+  const npcs = houseNpcs().filter((n) => !present.has(n.owner));
+  const needed = Math.min(CUP.minEntrants - pool.length, npcs.length);
+  for (let i = 0; i < needed; i++) {
+    const npc = npcs[Math.floor(((i + 0.5) * npcs.length) / needed)]!;
+    const rank = store.cupRank(npc.owner) ?? freshCupRank(npc.owner, now);
+    const x = { ...rank, entry: { build: npc.build, at: now, engineVersion: ENGINE_VERSION } };
+    store.putCupRank(x);
+    pool.push(x);
+  }
+  // SQLite とメモリで取り出す順序が違っても、同じ種なら同じ組み合わせにする。
+  return pool.sort((a, b) => (a.account < b.account ? -1 : 1));
 }
 
 /** 並べる: 待った回数が多い人を先に選び、レート＋揺れの順に並べる */
@@ -100,10 +126,10 @@ function lineUp(pool: CupRank[], r: () => number): { picked: CupRank[]; left: Cu
 function pairUp(store: Store, list: CupRank[], r: () => number): { pairs: [Side, Side][]; idle: CupRank[] } {
   const side = (x: CupRank): Side => ({
     owner: x.account,
-    name: store.accountById(x.account)!.name,
+    name: isNpc(x.account) ? x.entry!.build.name : store.accountById(x.account)!.name,
     build: x.entry!.build,
     rating: x.rating,
-    human: true,
+    ranked: true,
   });
   const pairs: [Side, Side][] = [];
   const l = [...list];
@@ -114,10 +140,13 @@ function pairUp(store: Store, list: CupRank[], r: () => number): { pairs: [Side,
   const odd = l.length % 2 === 1 ? l.at(-1)! : null;
   if (!odd) return { pairs, idle: [] };
   if (!CUP.npcFill) return { pairs, idle: [odd] };
+  const active = new Set(list.map((x) => x.account));
   const near = houseNpcs()
+    .filter((n) => !active.has(n.owner))
     .sort((a, b) => Math.abs(a.rating - odd.rating) - Math.abs(b.rating - odd.rating) || (a.owner < b.owner ? -1 : 1))
     .slice(0, 3);
-  pairs.push([side(odd), { ...near[Math.floor(r() * near.length) % near.length]!, human: false }]);
+  if (!near.length) return { pairs, idle: [odd] };
+  pairs.push([side(odd), { ...near[Math.floor(r() * near.length) % near.length]!, ranked: false }]);
   return { pairs, idle: [] };
 }
 
@@ -132,9 +161,7 @@ export function runCupRound(store: Store, now: number, seed: number): CupBout[] 
   if (store.bout(`w${round}-0`)) return [];
   const cup = cupOf(CUP, now);
   const r = rngF(seed);
-  const pool = store
-    .cupRanks()
-    .filter((x) => x.entry && x.entry.engineVersion === ENGINE_VERSION && store.accountById(x.account));
+  const pool = entrants(store, now);
   const { picked, left } = lineUp(pool, r);
   const { pairs, idle } = pairUp(store, picked, r);
   for (const x of [...left, ...idle]) store.putCupRank({ ...x, waited: (x.waited ?? 0) + 1 });
@@ -146,8 +173,8 @@ export function runCupRound(store: Store, now: number, seed: number): CupBout[] 
     const run = runSim(GAME_DATA, a.build, b.build, stage, bseed, false);
     const score = run.win === 0 ? 1 : run.win === 1 ? 0 : 0.5;
     const after: [number, number] = [a.rating, b.rating];
-    if (a.human) after[0] = Math.max(0, a.rating + eloDelta(a.rating, b.rating, score, CUP.k));
-    if (b.human) after[1] = Math.max(0, b.rating + eloDelta(b.rating, a.rating, 1 - score, CUP.k));
+    if (a.ranked) after[0] = Math.max(0, a.rating + eloDelta(a.rating, b.rating, score, CUP.k));
+    if (b.ranked) after[1] = Math.max(0, b.rating + eloDelta(b.rating, a.rating, 1 - score, CUP.k));
     const bout: CupBout = {
       id: `w${round}-${k}`,
       cup,
@@ -166,7 +193,7 @@ export function runCupRound(store: Store, now: number, seed: number): CupBout[] 
     };
     store.putBout(bout);
     [a, b].forEach((s, i) => {
-      if (!s.human) return;
+      if (!s.ranked) return;
       const cur = store.cupRank(s.owner) ?? freshCupRank(s.owner, now);
       store.putCupRank({
         ...cur,

@@ -19,6 +19,7 @@ import type { CupBout, CupRank, CupResult, Store } from './store';
 const BOUTS_SHOWN = 12;
 
 export interface CupView {
+  npcName?: string;
   name: string;
   rating: number;
   wins: number;
@@ -73,8 +74,15 @@ export const freshCupRank = (account: string, now: number): CupRank => ({
   draws: 0,
 });
 
+/** 旧版の本体にも NPC の印を出し、新しい本体には翻訳に使う元の名前も渡す。 */
+export function cupName(store: Store, r: CupRank) {
+  if (!isNpc(r.account)) return { name: store.accountById(r.account)?.name ?? '?' };
+  const npcName = r.entry!.build.name;
+  return { name: '[NPC] ' + npcName, npcName };
+}
+
 const view = (store: Store, r: CupRank): CupView => ({
-  name: store.accountById(r.account)?.name ?? '?',
+  ...cupName(store, r),
   rating: r.rating,
   wins: r.wins,
   losses: r.losses,
