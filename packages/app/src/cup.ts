@@ -24,6 +24,12 @@ export interface CupHooks {
   watch: (r: Replay, note: string, mine: boolean) => void;
 }
 
+function entrantName(name: string, npc?: string) {
+  const label = h('span', 'rkname', npc ? npcName(npc) : name);
+  if (npc) label.prepend(h('span', 'cpnpc', 'NPC'));
+  return label;
+}
+
 const RESULT = {
   win: { mark: '○', key: 'rkWon' },
   lose: { mark: '×', key: 'rkLost' },
@@ -127,7 +133,7 @@ export class CupPanel extends OnlineModal {
     li.title = t(res.key);
     li.append(h('b', 'rkmark', res.mark), machinePic(b.opp.card, 1, 'rkopp', 72));
     const who = h('span', 'rkwho');
-    who.append(h('span', 'rkname', b.opp.npc ? npcName(b.opp.name) : b.opp.name), h('small', '', String(b.opp.rating)));
+    who.append(entrantName(b.opp.name, b.opp.npc ? b.opp.name : undefined), h('small', '', String(b.opp.rating)));
     li.append(who, h('span', 'rkdelta', signed(b.after - b.before)));
     if (this.online) {
       const w = h('button', 'ghost rkwatch', `▶ ${t('cpWatch')}`);
@@ -176,7 +182,7 @@ export class CupPanel extends OnlineModal {
     const place = h('div', 'cpplace');
     place.append(
       h('b', '', home.place ? String(home.place) : '—'),
-      h('small', '', home.place ? `/ ${home.players}${t('people')}` : t('rkNoPlace')),
+      h('small', '', home.place ? `/ ${home.players}${t('cpUnits')}` : t('rkNoPlace')),
     );
     const sc = h('div', 'cpscore');
     sc.append(
@@ -236,20 +242,20 @@ export class CupPanel extends OnlineModal {
     );
 
     if (home.top.length) {
-      const top = h('ol', 'rktop');
+      const top = h('ol', 'rktop cptop');
       home.top.forEach((r, i) => {
-        const li = h('li', r.name === me.name && r.rating === me.rating ? 'me' : '');
-        li.append(h('span', 'rkpos', String(i + 1)), h('span', 'rkname', r.name), h('b', '', String(r.rating)));
+        const li = h('li', home.place === i + 1 ? 'me' : '');
+        li.append(h('span', 'rkpos', String(i + 1)), entrantName(r.name, r.npcName), h('b', '', String(r.rating)));
         top.append(li);
       });
-      kids.push(h('div', 'group', t('rkTop')), top);
+      kids.push(h('div', 'group', t('cpTop')), top);
     }
     if (home.lastCup?.top.length) {
       const row = h('div', 'cplast');
       for (const p of home.lastCup.top.slice(0, 3)) {
         const c = h('span', 'cplastp');
         if (p.medal) c.append(medalIcon(p.medal, 22));
-        c.append(h('b', '', p.name), h('small', '', String(p.rating)));
+        c.append(entrantName(p.name, p.npcName), h('small', '', String(p.rating)));
         row.append(c);
       }
       kids.push(h('div', 'group', `${t('cpLast')}（${no(home.lastCup.id)}）`), row);

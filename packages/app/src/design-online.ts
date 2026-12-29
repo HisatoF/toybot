@@ -32,10 +32,10 @@ const cup: CupHome = {
   cup: { id: 2, start: CUP.epoch, end: CUP.epoch + CUP.days * DAY },
   nextRound: NOW + 10 * 60_000,
   me: { name: 'あなた', rating: 1112, wins: 14, losses: 9, draws: 1 },
-  place: 7,
-  players: 312,
+  place: 2,
+  players: 30,
   top: [
-    { name: 'ネジマキ', rating: 1388, wins: 40, losses: 12, draws: 0 },
+    { name: npc(0).name, npcName: npc(0).name, rating: 1388, wins: 40, losses: 12, draws: 0 },
     { name: 'あなた', rating: 1112, wins: 14, losses: 9, draws: 1 },
   ],
   entry: { card: card(DEFAULT_BUILD, 'me'), at: NOW - 3600_000, stale: false },
@@ -65,7 +65,7 @@ const cup: CupHome = {
     id: 1,
     players: 250,
     top: [
-      { account: 'a', name: 'ネジマキ', rating: 1420, place: 1, medal: 'gold' },
+      { account: 'npc:' + npc(0).name, name: npc(0).name, npcName: npc(0).name, rating: 1420, place: 1, medal: 'gold' },
       { account: 'b', name: 'カタカタ', rating: 1390, place: 2, medal: 'silver' },
       { account: 'c', name: 'あなた', rating: 1350, place: 3, medal: 'silver' },
     ],

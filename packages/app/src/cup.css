@@ -347,3 +347,18 @@
 .ds-online .olbox {
   max-height: none;
 }
+
+.rktop.cptop li {
+  grid-template-columns: 2em minmax(0, 1fr) auto;
+}
+.cpnpc {
+  display: inline-block;
+  margin-right: var(--sp-1);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--fill-3);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  vertical-align: middle;
+}

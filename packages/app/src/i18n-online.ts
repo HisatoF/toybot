@@ -3,6 +3,8 @@
  * 試合は決定的なので「運」とは言わない（相手が変わるのは「組み合わせ」と言う）
  */
 export const ONLINE = {
+  cpTop: { ja: '上位のマシン', en: 'Top machines' },
+  cpUnits: { ja: '台', en: ' machines' },
   cpBtn: { ja: '世界大会', en: 'World Cup' },
   cpBtnSub: { ja: 'エントリーして自動で対戦', en: 'Enter and auto-battle' },
   cpTitle: { ja: '世界大会', en: 'World Cup' },
@@ -34,8 +36,8 @@ export const ONLINE = {
   cpMedals: { ja: 'もらった勲章', en: 'Your medals' },
   cpBack: { ja: '世界大会に戻る', en: 'Back to World Cup' },
   cpHow: {
-    ja: 'エントリーしたマシンが、15分ごとにスコアの近い相手と自動で戦います。毎日0時に、その日4試合以上した人へ順位で今日の報酬。毎週月曜0時に締めて順位で報酬と勲章を配り、スコアは1000から始め直します。相手の作戦は見えません。',
-    en: 'Your entered machine auto-battles a rival of similar score every 15 minutes. Every day at 0:00 (JST), players with 4+ matches that day get daily prizes by place. Each Monday the cup closes, prizes and medals go out by place, and scores restart at 1000. Rivals’ tactics stay hidden.',
+    ja: 'エントリーしたマシンが、15分ごとにスコアの近い相手と自動で戦います。参加が少ないときはNPCも順位を競います。毎日0時に、その日4試合以上した人へ順位で今日の報酬。毎週月曜0時に締めて順位で報酬と勲章を配り、スコアは1000から始め直します。相手の作戦は見えません。',
+    en: 'Your entered machine auto-battles a rival of similar score every 15 minutes. NPCs also compete for places when entries are low. Every day at 0:00 (JST), players with 4+ matches that day get daily prizes by place. Each Monday the cup closes, prizes and medals go out by place, and scores restart at 1000. Rivals’ tactics stay hidden.',
   },
   // 報酬の品
   przCoins: { ja: 'コイン', en: 'Coins' },
